@@ -156,8 +156,8 @@ En la Raspberry Pi 5, con la imagen final, tres años de movimientos inventados,
 
 | Qué | Meta | Medido |
 |---|---|---|
-| Panel completo sin nada guardado | 2 s | 0,9 s; el peor de 10, 1,5 s |
-| Memoria en reposo | 250 MB | 25 MB |
+| Panel completo sin nada guardado | 2 s | 0,9 s; el peor de 10, 1,7 s |
+| Memoria en reposo | 250 MB | 19 MB |
 
 ## Fuentes de precios
 
@@ -179,5 +179,5 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
 6. **Objetivos, presupuestos y préstamos.** Terminada. Listo cuando ningún peso queda asignado dos veces.
 7. **Panel completo, gráficos y sin conexión.** Terminada; falta probarla en un Android real con HTTPS. Listo cuando un gasto sin conexión aparece una sola vez.
 8. **Cierre.** Terminada la exportación, la restauración en instalación limpia y la medición con 10.000 movimientos: panel en menos de 2 s y contenedor en reposo bajo 250 MB. HTTPS activo en la red local. Falta probar en un Android real.
-9. **Categorías y torta.** Terminada; falta repetir la medición con 10.000 movimientos en la Raspberry. Listo cuando los porcentajes cuadran con el total, mover una categoría no cambia ningún movimiento ni saldo, y las barras y la torta dicen lo mismo.
+9. **Categorías y torta.** Terminada. Listo cuando los porcentajes cuadran con el total, mover una categoría no cambia ningún movimiento ni saldo, y las barras y la torta dicen lo mismo.
 10. **Banker.** Terminado y probado con un proveedor y un Discord reales. Listo cuando una foto, una nota de voz y un mensaje terminan cada uno en un único movimiento correcto, desde la web y desde Discord; una corrección cambia la propuesta; repetirlos avisa en vez de duplicar, y cambiar de proveedor no cambia el flujo.
