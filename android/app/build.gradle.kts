@@ -12,7 +12,9 @@ val keelVersion: String =
 
 android {
     namespace = "io.creies.keel"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "io.creies.keel"

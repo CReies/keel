@@ -5,7 +5,9 @@ plugins {
 /** Drives the installed app from outside, exactly as it is delivered. */
 android {
     namespace = "io.creies.keel.e2e"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     targetProjectPath = ":app"
     experimentalProperties["android.experimental.self-instrumenting"] = true
 

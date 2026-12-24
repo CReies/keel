@@ -207,8 +207,16 @@ class Keel(private val app: Application) {
 
     private fun check() {
         if (!device.isLoggedIn.value) return
-        if (!link.value.online) scope.launch { runCatching { client.session() } }
+        if (!link.value.online) scope.launch { reach() }
         else if (outbox.list.value.any { it.isSendable }) sync()
+    }
+
+    /** Any answer is enough: the client notices it. */
+    private suspend fun reach() {
+        try {
+            client.session()
+        } catch (_: ApiError) {
+        }
     }
 
     /** Also with the app closed, as soon as there is a network. */
