@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,6 +31,7 @@ import io.creies.keel.api.Currency
 import io.creies.keel.api.GoalList
 import io.creies.keel.api.Loan
 import io.creies.keel.api.LoanDirection
+import io.creies.keel.api.Portfolio
 import io.creies.keel.panel.ReadRow
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
@@ -45,6 +47,7 @@ import io.creies.keel.shared.Title
 import io.creies.keel.shared.monthName
 import io.creies.keel.shared.monthOffset
 import io.creies.keel.shared.palette
+import io.creies.keel.shared.percentOf
 import io.creies.keel.shared.rememberAsked
 import io.creies.keel.shared.rolling
 import io.creies.keel.shared.said
@@ -76,6 +79,11 @@ private fun figureOf(loans: List<Loan>?): Figure? {
     return Figure(own.sumOf { it.owed }, first.currency, if (first.direction == LoanDirection.Borrowed) "Debes" else "Te deben", portion(own.sumOf { it.repaid }, own.sumOf { it.total }))
 }
 
+private fun figureOf(p: Portfolio?): Figure? {
+    val t = p?.totals?.firstOrNull() ?: return null
+    return Figure(t.value, t.currency, if (t.gain == 0L) "Valen hoy" else "${if (t.gain > 0) "Has ganado" else "Has perdido"} ${percentOf(abs(t.gain), t.value - t.gain)}".trimEnd())
+}
+
 /** On the first screen: the way into what is planned, with how it is going. */
 @Composable
 fun PlansBlock(modifier: Modifier = Modifier) {
@@ -84,6 +92,7 @@ fun PlansBlock(modifier: Modifier = Modifier) {
     val goals by plans.goals.collectAsState()
     val months by plans.budgets.collectAsState()
     val loans by plans.loans.collectAsState()
+    val portfolio by plans.portfolio.collectAsState()
     val p = palette
     Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(10.dp)) {
         Title("Mis planes", Modifier.padding(bottom = 2.dp))
@@ -92,6 +101,7 @@ fun PlansBlock(modifier: Modifier = Modifier) {
             Tile("Presupuestos", Pictures.Pie, p.accent, figureOf(months[monthOffset(today(), 0)]), "Cuánto gastar al mes", Modifier.weight(1f).testTag("budgets")) { navigator.open(Place.Budgets()) }
         }
         Side {
+            Tile("Inversiones", Pictures.Growth, p.inflow, figureOf(portfolio), "CDT, fondos y acciones", Modifier.weight(1f).testTag("investments")) { navigator.open(Place.Investments) }
             Tile("Préstamos", Pictures.Loan, p.spend, figureOf(loans), "Lo que debes y te deben", Modifier.weight(1f).testTag("loans")) { navigator.open(Place.Loans) }
         }
     }

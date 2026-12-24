@@ -251,6 +251,23 @@ fun Ring(fraction: Float, color: Color, modifier: Modifier = Modifier, size: Dp 
     }
 }
 
+/** What each part takes of the whole, one next to the other. What is left has no color. */
+@Composable
+fun Portions(parts: List<Pair<Long, Color>>, whole: Long, modifier: Modifier = Modifier) {
+    if (whole <= 0) return
+    val drawn = rememberDrawing("portions")
+    val track = palette.track
+    Canvas(modifier.fillMaxWidth().height(14.dp).clip(CircleShape)) {
+        drawRect(track)
+        var x = 0f
+        parts.forEach { (cents, color) ->
+            val wide = (size.width * (cents.toDouble() / whole)).toFloat() * drawn()
+            drawRect(color, Offset(x, 0f), Size((wide - 2.dp.toPx()).coerceAtLeast(2f), size.height))
+            x += wide
+        }
+    }
+}
+
 /** Deleting cannot be undone here: it asks once more in the same place. */
 @Composable
 fun DeleteAction(name: String, enabled: Boolean, onConfirm: () -> Unit) {

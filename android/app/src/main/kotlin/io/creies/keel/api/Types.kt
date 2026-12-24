@@ -177,7 +177,14 @@ data class Suggestions(
 )
 
 @Serializable
-data class ExchangeRate(val currency: Currency, val date: String, val rate: String)
+data class ExchangeRate(
+    val currency: Currency,
+    val date: String,
+    /** Pesos for each unit. */
+    val rate: String,
+    /** The source did not answer the last time. */
+    val stale: Boolean = false,
+)
 
 @Serializable
 data class SessionStatus(

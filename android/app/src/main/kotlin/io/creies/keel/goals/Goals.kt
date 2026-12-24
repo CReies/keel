@@ -1,16 +1,14 @@
 package io.creies.keel.goals
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,9 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -56,6 +51,7 @@ import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Pictures
+import io.creies.keel.shared.Portions
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Ring
 import io.creies.keel.shared.Rule
@@ -67,7 +63,6 @@ import io.creies.keel.shared.monthName
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberAsked
-import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.said
 import io.creies.keel.shared.shortDate
 import io.creies.keel.transactions.Buttons
@@ -127,22 +122,12 @@ private fun NoGoals(onAdd: () -> Unit) = Empty(
 /** What is saved for something, and what is still for nothing in particular. */
 @Composable
 private fun Assigned(t: GoalTotal, own: List<Goal>, goals: List<Goal>, modifier: Modifier) {
-    val p = palette
-    val drawn = rememberDrawing("goals ${t.currency}")
     val parts = own.filter { it.saved > 0 }.map { it.saved to colorOf(it, goals) }
     val whole = parts.sumOf { it.first } + maxOf(0, t.free)
     Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
         BigFigure(t.assigned, t.currency)
         Text("Ahorrado para tus objetivos. Tienes ${said(t.free, t.currency)} sin objetivo.")
-        if (whole > 0) Canvas(Modifier.fillMaxWidth().height(14.dp).clip(CircleShape)) {
-            drawRect(p.track)
-            var x = 0f
-            parts.forEach { (cents, color) ->
-                val wide = (size.width * (cents.toDouble() / whole)).toFloat() * drawn()
-                drawRect(color, Offset(x, 0f), Size((wide - 2.dp.toPx()).coerceAtLeast(2f), size.height))
-                x += wide
-            }
-        }
+        Portions(parts, whole)
     }
 }
 

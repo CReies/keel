@@ -176,7 +176,7 @@ fun AgendaRow(i: CalendarItem, schedule: Schedule?, modifier: Modifier = Modifie
     Column(modifier.testTag("agenda")) {
         if (ruled) Column(Modifier.padding(horizontal = Edge)) { Rule() }
         LineRow(
-            onClick = place?.let { { navigator.open(it) } },
+            onClick = { navigator.open(place) },
             icon = {
                 when {
                     schedule != null -> ScheduleBadge(schedule)

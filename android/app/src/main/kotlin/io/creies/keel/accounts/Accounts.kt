@@ -93,6 +93,7 @@ fun groupsOf(accounts: List<Account>): List<Group> = Currency.entries.flatMap { 
 fun pageOf(a: Account): Place = when (a.kind) {
     AccountKind.Card -> Place.CardPage(a.id)
     AccountKind.Loan -> Place.LoanPage(a.id)
+    AccountKind.Investment -> Place.InvestmentPage(a.id)
     else -> Place.AccountPage(a.id)
 }
 
@@ -132,6 +133,7 @@ fun AccountsScreen() {
                 Row(Modifier.fillMaxWidth().padding(start = Edge, end = 10.dp, top = if (i == 0) 4.dp else 28.dp, bottom = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Title(g.title)
                     val loans = sectionOf(g.accounts.first()).let { it == Section.Lent || it == Section.Borrowed }
+                    if (sectionOf(g.accounts.first()) == Section.Investments) Action("Ver todo", look = Look.Quiet) { navigator.open(Place.Investments) }
                     if (loans) Action("Abonos", look = Look.Quiet) { navigator.open(Place.Loans) }
                     if (cards) Action("Cupos y pagos", Modifier.testTag("cards-link"), Look.Quiet) { navigator.open(Place.Cards) }
                 }

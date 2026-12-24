@@ -1,10 +1,15 @@
 package io.creies.keel.plans
 
+import io.creies.keel.api.ApiError
+import io.creies.keel.api.Asset
+import io.creies.keel.api.AssetDetail
 import io.creies.keel.api.BudgetMonth
+import io.creies.keel.api.Cdt
 import io.creies.keel.api.Client
 import io.creies.keel.api.Goal
 import io.creies.keel.api.GoalList
 import io.creies.keel.api.Loan
+import io.creies.keel.api.Portfolio
 import io.creies.keel.offline.Kept
 import io.creies.keel.offline.KeptEach
 import io.creies.keel.offline.Store
@@ -13,11 +18,14 @@ import io.creies.keel.shared.today
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.builtins.ListSerializer
 
-/** The goals, the budgets and the loans. All of it stays on the phone, to see it without a connection. */
+/** The goals, the budgets, the loans and the investments. All of it stays on the phone, to see it without a connection. */
 class Plans(store: Store, private val client: Client) {
     private val keptGoals = Kept(store, "goals", GoalList.serializer()) { client.goals() }
     private val keptLoans = Kept(store, "loans", ListSerializer(Loan.serializer())) { client.loans() }
     private val keptBudgets = KeptEach(store, "budgets", BudgetMonth.serializer(), { it == monthOffset(today(), 0) }) { client.budgets(it) }
+
+    private val keptPortfolio = Kept(store, "investments", Portfolio.serializer()) { client.investments() }
+    private val keptAssets = KeptEach(store, "asset", AssetDetail.serializer()) { client.asset(it) }
 
     val goals: StateFlow<GoalList?> = keptGoals.value
     val loans: StateFlow<List<Loan>?> = keptLoans.value
@@ -25,10 +33,15 @@ class Plans(store: Store, private val client: Client) {
     /** By the first day of their month. */
     val budgets: StateFlow<Map<String, BudgetMonth>> = keptBudgets.value
 
+    val portfolio: StateFlow<Portfolio?> = keptPortfolio.value
+    val assets: StateFlow<Map<String, AssetDetail>> = keptAssets.value
+
     fun restore() {
         keptGoals.restore()
         keptLoans.restore()
         keptBudgets.restore()
+        keptPortfolio.restore()
+        keptAssets.restore()
     }
 
     /** What is seen without a connection. One at a time, like the rest. */
@@ -36,6 +49,10 @@ class Plans(store: Store, private val client: Client) {
         refreshGoals()
         refreshLoans()
         refreshBudgets(monthOffset(today(), 0))
+        refreshPortfolio()
+        // The detail of each one is kept from when it was opened.
+        val known = portfolio.value?.accounts.orEmpty().flatMap { it.assets }.mapTo(HashSet()) { it.id }
+        keptAssets.keepOnly { it in known }
     }
 
     suspend fun refreshGoals() {
@@ -47,6 +64,12 @@ class Plans(store: Store, private val client: Client) {
     }
 
     suspend fun refreshBudgets(month: String) = keptBudgets.refresh(month)
+
+    suspend fun refreshPortfolio() {
+        keptPortfolio.refresh()
+    }
+
+    suspend fun refreshAsset(id: String) = keptAssets.refresh(id)
 
     // What Keel answered to a change.
 
@@ -70,9 +93,34 @@ class Plans(store: Store, private val client: Client) {
 
     fun saw(month: String, b: BudgetMonth) = keptBudgets.put(month, b)
 
+    /** An account may be new, or its cash another: only what is already there is changed, and the rest is asked. */
+    suspend fun saw(c: Cdt) {
+        keptPortfolio.change { p -> p.copy(accounts = p.accounts.map { a -> a.copy(cdts = a.cdts.map { if (it.id == c.id) c else it }) }) }
+        refreshQuietly()
+    }
+
+    suspend fun saw(d: AssetDetail) {
+        keptAssets.put(d.asset.id, d)
+        refreshQuietly()
+    }
+
+    fun forget(c: Cdt) = keptPortfolio.change { p -> p.copy(accounts = p.accounts.map { a -> a.copy(cdts = a.cdts.filter { it.id != c.id }) }) }
+
+    fun forget(d: Asset) = keptPortfolio.change { p -> p.copy(accounts = p.accounts.map { a -> a.copy(assets = a.assets.filter { it.id != d.id }) }) }
+
+    /** What was saved stays saved, even if the rest cannot be asked right now. */
+    private suspend fun refreshQuietly() {
+        try {
+            refreshPortfolio()
+        } catch (_: ApiError) {
+        }
+    }
+
     fun forget() {
         keptGoals.forget()
         keptLoans.forget()
         keptBudgets.forget()
+        keptPortfolio.forget()
+        keptAssets.forget()
     }
 }

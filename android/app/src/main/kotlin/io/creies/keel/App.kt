@@ -77,6 +77,17 @@ import io.creies.keel.goals.EditGoalScreen
 import io.creies.keel.goals.GoalScreen
 import io.creies.keel.goals.GoalsScreen
 import io.creies.keel.goals.ShareGoalScreen
+import io.creies.keel.investments.AssetScreen
+import io.creies.keel.investments.CdtScreen
+import io.creies.keel.investments.CorrectCashScreen
+import io.creies.keel.investments.EditAssetScreen
+import io.creies.keel.investments.EditCdtScreen
+import io.creies.keel.investments.InvestmentScreen
+import io.creies.keel.investments.InvestmentsScreen
+import io.creies.keel.investments.OperateScreen
+import io.creies.keel.investments.ReceiveCdtScreen
+import io.creies.keel.investments.WritePriceScreen
+import io.creies.keel.investments.WriteRateScreen
 import io.creies.keel.loans.EditLoanScreen
 import io.creies.keel.loans.LoanInterestScreen
 import io.creies.keel.loans.LoanScreen
@@ -255,6 +266,17 @@ private fun Screen(place: Place) {
             is Place.EditLoan -> EditLoanScreen(place)
             is Place.PayLoan -> PayLoanScreen(place)
             is Place.LoanInterest -> LoanInterestScreen(place)
+            Place.Investments -> InvestmentsScreen()
+            is Place.InvestmentPage -> InvestmentScreen(place.account)
+            is Place.CdtPage -> CdtScreen(place.id)
+            is Place.EditCdt -> EditCdtScreen(place)
+            is Place.ReceiveCdt -> ReceiveCdtScreen(place)
+            is Place.AssetPage -> AssetScreen(place.id)
+            is Place.EditAsset -> EditAssetScreen(place)
+            is Place.Operate -> OperateScreen(place)
+            is Place.WritePrice -> WritePriceScreen(place)
+            is Place.WriteRate -> WriteRateScreen(place)
+            is Place.CorrectCash -> CorrectCashScreen(place)
         }
     }
 }

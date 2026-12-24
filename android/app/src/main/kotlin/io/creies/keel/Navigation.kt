@@ -9,12 +9,11 @@ import androidx.compose.runtime.setValue
 import io.creies.keel.api.Calendar
 import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
+import io.creies.keel.api.OperationKind
 import io.creies.keel.api.json
-import io.creies.keel.goals.Typed
 import io.creies.keel.panel.Period
 import io.creies.keel.shared.monthOffset
 import io.creies.keel.shared.today
-import io.creies.keel.transactions.Form
 import io.creies.keel.transactions.Form as Typed
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -134,6 +133,45 @@ sealed interface Place {
     /** How much of a payment was interest. */
     @Serializable
     data class LoanInterest(val loan: String, val payment: String, override val openedAt: Long) : Form
+
+    /** Everything invested. */
+    @Serializable
+    data object Investments : Place
+
+    /** What a single account has. */
+    @Serializable
+    data class InvestmentPage(val account: String) : Place
+
+    @Serializable
+    data class CdtPage(val id: String) : Place
+
+    /** Opens one, corrects it or renews it: `id` is that of the one that is seen afterwards. */
+    @Serializable
+    data class EditCdt(val id: String, val before: String?, val account: String?, override val openedAt: Long) : Form
+
+    /** The interest of a date or, without one, the end. */
+    @Serializable
+    data class ReceiveCdt(val cdt: String, val payment: String?, override val openedAt: Long) : Form
+
+    @Serializable
+    data class AssetPage(val id: String) : Place
+
+    @Serializable
+    data class EditAsset(val id: String, val isNew: Boolean, val account: String?, override val openedAt: Long) : Form
+
+    /** A purchase, a sale or a dividend. Without `operation`, a new one. */
+    @Serializable
+    data class Operate(val asset: String, val kind: OperationKind, val operation: String?, override val openedAt: Long) : Form
+
+    @Serializable
+    data class WritePrice(val asset: String, override val openedAt: Long) : Form
+
+    @Serializable
+    data class WriteRate(val currency: Currency, override val openedAt: Long) : Form
+
+    /** The cash of an investment account. */
+    @Serializable
+    data class CorrectCash(val account: String, override val openedAt: Long) : Form
 }
 
 val Place.isForm get() = this is Place.Form

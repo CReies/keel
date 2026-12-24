@@ -129,12 +129,11 @@ fun placeOf(intent: Intent): Place {
     return (if (id != null && source != null) placeOf(source, id) else null) ?: Place.Calendar
 }
 
-/** Those that still have no screen of their own do not open. */
-fun placeOf(source: CalendarSource, id: String): Place? = when (source) {
+fun placeOf(source: CalendarSource, id: String): Place = when (source) {
     CalendarSource.Card -> Place.CardPage(id)
     CalendarSource.Schedule -> Place.SchedulePage(id)
     CalendarSource.Loan -> Place.LoanPage(id)
-    CalendarSource.Cdt -> null
+    CalendarSource.Cdt -> Place.CdtPage(id)
 }
 
 /** Whether Android lets Keel notify, and how to ask for it. */
