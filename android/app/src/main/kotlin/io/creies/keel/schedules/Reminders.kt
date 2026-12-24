@@ -133,7 +133,8 @@ fun placeOf(intent: Intent): Place {
 fun placeOf(source: CalendarSource, id: String): Place? = when (source) {
     CalendarSource.Card -> Place.CardPage(id)
     CalendarSource.Schedule -> Place.SchedulePage(id)
-    CalendarSource.Cdt, CalendarSource.Loan -> null
+    CalendarSource.Loan -> Place.LoanPage(id)
+    CalendarSource.Cdt -> null
 }
 
 /** Whether Android lets Keel notify, and how to ask for it. */

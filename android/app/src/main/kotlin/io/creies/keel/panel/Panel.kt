@@ -44,6 +44,7 @@ import io.creies.keel.api.CurrencyTrend
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Summary
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.plans.PlansLines
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.BigFigure
@@ -161,6 +162,7 @@ fun PanelScreen(period: Period) {
                 }
             }
         }
+        if (!period.isYear && shown != null) item("plans") { PlansLines(period.from, Modifier.padding(top = 20.dp)) }
         if (known.isNotEmpty()) item("months") { Title("Mes a mes", Modifier.padding(start = Edge, end = Edge, top = 32.dp, bottom = 14.dp)) }
         known.forEachIndexed { i, t -> item("trend ${t.currency}") { if (i == 0) Trend(t) else Folded(t) } }
     }

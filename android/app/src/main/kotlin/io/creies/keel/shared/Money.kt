@@ -10,7 +10,7 @@ private const val MAX_CENTS = 9_007_199_254_740_991L
 private const val MINUS = '\u2212'
 private const val NBSP = '\u00a0'
 
-private fun groupThousands(integer: String): String =
+internal fun groupThousands(integer: String): String =
     integer.reversed().chunked(3).joinToString(".").reversed()
 
 /** Cents to text: `$ 1.250.000`. Cents show up only if there are any. */
@@ -36,21 +36,23 @@ fun compact(cents: Long): String {
 }
 
 /** Tidies what is being typed: groups thousands and leaves one comma with its decimals. */
-fun formatInput(text: String, signed: Boolean = false): String {
+fun formatInput(text: String, signed: Boolean = false, places: Int = 2): String {
     val start = text.trimStart().firstOrNull()
     val sign = if (signed && (start == '-' || start == MINUS)) "-" else ""
     val parts = text.filter { it in '0'..'9' || it == ',' }.split(",")
     val clean = parts[0].trimStart('0').ifEmpty { if (parts[0].isEmpty()) "" else "0" }
-    val decimals = if (parts.size > 1) "," + parts.drop(1).joinToString("").take(2) else ""
+    val decimals = if (parts.size > 1) "," + parts.drop(1).joinToString("").take(places) else ""
     return sign + groupThousands(clean.ifEmpty { if (decimals.isEmpty()) "" else "0" }) + decimals
 }
 
 private val PASTED_DECIMAL = Regex("""^[^\d-]*-?[\d,]*\d\.\d{1,2}$""")
+/** Three decimals could be thousands: with more precision, only another length is clear. */
+private val PASTED_EXACT = Regex("""^[^\d-]*-?[\d,]*\d\.(\d{1,2}|\d{4,8})$""")
 
 /** A pasted amount may come with a decimal point: `1250.5` or `1,250.50`. */
-fun parsePasted(text: String): String {
+fun parsePasted(text: String, places: Int = 2): String {
     val t = text.trim()
-    return if (PASTED_DECIMAL.matches(t)) t.replace(",", "").replace(".", ",") else t
+    return if ((if (places > 2) PASTED_EXACT else PASTED_DECIMAL).matches(t)) t.replace(",", "").replace(".", ",") else t
 }
 
 private val AMOUNT = Regex("""^(-?)(\d+)(?:,(\d{0,2}))?$""")

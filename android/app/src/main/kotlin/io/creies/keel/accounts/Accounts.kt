@@ -34,6 +34,7 @@ import io.creies.keel.api.LoanDirection
 import io.creies.keel.bank.NoticesLine
 import io.creies.keel.mismatch
 import io.creies.keel.panel.MonthCard
+import io.creies.keel.plans.PlansBlock
 import io.creies.keel.schedules.SoonBlock
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
@@ -88,6 +89,17 @@ fun groupsOf(accounts: List<Account>): List<Group> = Currency.entries.flatMap { 
     }
 }
 
+/** Each kind opens the page that says more about it. */
+fun pageOf(a: Account): Place = when (a.kind) {
+    AccountKind.Card -> Place.CardPage(a.id)
+    AccountKind.Loan -> Place.LoanPage(a.id)
+    else -> Place.AccountPage(a.id)
+}
+
+/** Those in use, pesos first. */
+fun currenciesOf(accounts: List<Account>, chosen: Currency = Currency.COP): List<Currency> =
+    Currency.entries.filter { c -> c == chosen || accounts.any { it.currency == c && !it.archived } }
+
 @Composable
 fun AccountsScreen() {
     val keel = LocalKeel.current
@@ -119,10 +131,12 @@ fun AccountsScreen() {
             item(g.title) {
                 Row(Modifier.fillMaxWidth().padding(start = Edge, end = 10.dp, top = if (i == 0) 4.dp else 28.dp, bottom = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Title(g.title)
+                    val loans = sectionOf(g.accounts.first()).let { it == Section.Lent || it == Section.Borrowed }
+                    if (loans) Action("Abonos", look = Look.Quiet) { navigator.open(Place.Loans) }
                     if (cards) Action("Cupos y pagos", Modifier.testTag("cards-link"), Look.Quiet) { navigator.open(Place.Cards) }
                 }
             }
-            items(g.accounts, { it.id }) { AccountRow(it, Modifier.animateItem()) { navigator.open(if (cards) Place.CardPage(it.id) else Place.AccountPage(it.id)) } }
+            items(g.accounts, { it.id }) { AccountRow(it, Modifier.animateItem()) { navigator.open(pageOf(it)) } }
             if (g.accounts.size > 1) {
                 item("total ${g.title}") {
                     Column(Modifier.padding(horizontal = Edge)) { Rule(palette.ink, 2.dp) }
@@ -130,13 +144,16 @@ fun AccountsScreen() {
                 }
             }
             // Right after what there is to pay it with.
-            if (i == 0) item("soon") { SoonBlock(Modifier.padding(top = 28.dp)) }
+            if (i == 0) {
+                item("soon") { SoonBlock(Modifier.padding(top = 28.dp)) }
+                item("plans") { PlansBlock(Modifier.padding(top = 28.dp)) }
+            }
         }
         if (archived.isNotEmpty()) {
             item("archived") {
                 Action("${if (showsArchived) "Ocultar" else "Ver"} las archivadas (${archived.size})", Modifier.padding(start = 10.dp, top = 20.dp), Look.Quiet) { showsArchived = !showsArchived }
             }
-            if (showsArchived) items(archived, { it.id }) { AccountRow(it) { navigator.open(Place.AccountPage(it.id)) } }
+            if (showsArchived) items(archived, { it.id }) { AccountRow(it) { navigator.open(pageOf(it)) } }
         }
     }
 }

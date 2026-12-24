@@ -67,9 +67,21 @@ import io.creies.keel.bank.LearnedScreen
 import io.creies.keel.bank.NoticesScreen
 import io.creies.keel.bank.formOf
 import io.creies.keel.banker.BankerScreen
+import io.creies.keel.budgets.BudgetsScreen
+import io.creies.keel.budgets.EditBudgetScreen
 import io.creies.keel.cards.CardScreen
 import io.creies.keel.cards.CardsScreen
 import io.creies.keel.cards.ConfigureScreen
+import io.creies.keel.goals.CloseGoalScreen
+import io.creies.keel.goals.EditGoalScreen
+import io.creies.keel.goals.GoalScreen
+import io.creies.keel.goals.GoalsScreen
+import io.creies.keel.goals.ShareGoalScreen
+import io.creies.keel.loans.EditLoanScreen
+import io.creies.keel.loans.LoanInterestScreen
+import io.creies.keel.loans.LoanScreen
+import io.creies.keel.loans.LoansScreen
+import io.creies.keel.loans.PayLoanScreen
 import io.creies.keel.login.LoginScreen
 import io.creies.keel.login.NewPin
 import io.creies.keel.login.PhoneLock
@@ -231,6 +243,18 @@ private fun Screen(place: Place) {
             is Place.NewPrice -> NewPriceScreen(place)
             is Place.EditSchedule -> EditScheduleScreen(place)
             Place.Calendar -> CalendarScreen()
+            Place.Goals -> GoalsScreen()
+            is Place.GoalPage -> GoalScreen(place.id)
+            is Place.EditGoal -> EditGoalScreen(place)
+            is Place.ShareGoal -> ShareGoalScreen(place)
+            is Place.CloseGoal -> CloseGoalScreen(place)
+            is Place.Budgets -> BudgetsScreen(place.month)
+            is Place.EditBudget -> EditBudgetScreen(place)
+            Place.Loans -> LoansScreen()
+            is Place.LoanPage -> LoanScreen(place.id)
+            is Place.EditLoan -> EditLoanScreen(place)
+            is Place.PayLoan -> PayLoanScreen(place)
+            is Place.LoanInterest -> LoanInterestScreen(place)
         }
     }
 }

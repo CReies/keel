@@ -1,0 +1,145 @@
+package io.creies.keel.plans
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import io.creies.keel.LocalKeel
+import io.creies.keel.LocalNavigator
+import io.creies.keel.Place
+import io.creies.keel.api.BudgetMonth
+import io.creies.keel.api.Currency
+import io.creies.keel.api.GoalList
+import io.creies.keel.api.Loan
+import io.creies.keel.api.LoanDirection
+import io.creies.keel.panel.ReadRow
+import io.creies.keel.shared.Action
+import io.creies.keel.shared.Amount
+import io.creies.keel.shared.Badge
+import io.creies.keel.shared.Edge
+import io.creies.keel.shared.Gauge
+import io.creies.keel.shared.Look
+import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Pictures
+import io.creies.keel.shared.Sheet
+import io.creies.keel.shared.Strong
+import io.creies.keel.shared.Title
+import io.creies.keel.shared.monthName
+import io.creies.keel.shared.monthOffset
+import io.creies.keel.shared.palette
+import io.creies.keel.shared.rememberAsked
+import io.creies.keel.shared.rolling
+import io.creies.keel.shared.said
+import io.creies.keel.shared.today
+import kotlin.math.abs
+
+/** What there is to say of a section in one look. */
+private class Figure(val cents: Long, val currency: Currency, val caption: String, val fraction: Float? = null, val isOver: Boolean = false)
+
+private fun portion(part: Long, whole: Long) = if (whole > 0) (part.toDouble() / whole).toFloat() else 0f
+
+private fun figureOf(list: GoalList?): Figure? {
+    val total = list?.totals?.firstOrNull { it.assigned > 0 } ?: return null
+    val own = list.goals.filter { it.currency == total.currency }
+    return Figure(total.assigned, total.currency, "Ahorrado", portion(own.sumOf { minOf(it.saved, it.target) }, own.sumOf { it.target }))
+}
+
+private fun figureOf(month: BudgetMonth?): Figure? {
+    val c = month?.currencies?.firstOrNull() ?: return null
+    val left = c.limit - c.spent
+    return Figure(abs(left), c.currency, if (left < 0) "Te pasaste este mes" else "Te queda este mes", portion(c.spent, c.limit), isOver = left < 0)
+}
+
+private fun figureOf(loans: List<Loan>?): Figure? {
+    val open = loans.orEmpty().filter { !it.archived && it.owed > 0 }
+    // What is owed weighs more than what is to be received.
+    val first = open.firstOrNull { it.direction == LoanDirection.Borrowed } ?: open.firstOrNull() ?: return null
+    val own = open.filter { it.direction == first.direction && it.currency == first.currency }
+    return Figure(own.sumOf { it.owed }, first.currency, if (first.direction == LoanDirection.Borrowed) "Debes" else "Te deben", portion(own.sumOf { it.repaid }, own.sumOf { it.total }))
+}
+
+/** On the first screen: the way into what is planned, with how it is going. */
+@Composable
+fun PlansBlock(modifier: Modifier = Modifier) {
+    val plans = LocalKeel.current.plans
+    val navigator = LocalNavigator.current
+    val goals by plans.goals.collectAsState()
+    val months by plans.budgets.collectAsState()
+    val loans by plans.loans.collectAsState()
+    val p = palette
+    Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(10.dp)) {
+        Title("Mis planes", Modifier.padding(bottom = 2.dp))
+        Side {
+            Tile("Objetivos", Pictures.Savings, p.income, figureOf(goals), "Ahorra para algo", Modifier.weight(1f).testTag("goals")) { navigator.open(Place.Goals) }
+            Tile("Presupuestos", Pictures.Pie, p.accent, figureOf(months[monthOffset(today(), 0)]), "Cuánto gastar al mes", Modifier.weight(1f).testTag("budgets")) { navigator.open(Place.Budgets()) }
+        }
+        Side {
+            Tile("Préstamos", Pictures.Loan, p.spend, figureOf(loans), "Lo que debes y te deben", Modifier.weight(1f).testTag("loans")) { navigator.open(Place.Loans) }
+        }
+    }
+}
+
+/** Both as tall as the tallest. */
+@Composable
+private fun Side(content: @Composable RowScope.() -> Unit) = Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp), content = content)
+
+@Composable
+private fun Tile(name: String, icon: ImageVector, color: Color, figure: Figure?, invitation: String, modifier: Modifier, onClick: () -> Unit) {
+    val p = palette
+    Column(
+        modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(p.sheet).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        Arrangement.spacedBy(4.dp),
+    ) {
+        Badge(icon, color)
+        Text(name, Modifier.padding(top = 4.dp), fontWeight = Strong)
+        if (figure == null) Muted(invitation)
+        else {
+            Amount(rolling(figure.cents), figure.currency, color = if (figure.isOver) p.alert else p.ink)
+            Muted(figure.caption)
+            figure.fraction?.let { Gauge(it, if (figure.isOver) p.alert else color, Modifier.padding(top = 4.dp)) }
+        }
+    }
+}
+
+/** In the panel: what is left of the month to spend, and the way to the goals. */
+@Composable
+fun PlansLines(month: String, modifier: Modifier = Modifier) {
+    val plans = LocalKeel.current.plans
+    val navigator = LocalNavigator.current
+    val months by plans.budgets.collectAsState()
+    val goals by plans.goals.collectAsState()
+    rememberAsked(month) { plans.refreshBudgets(month) }
+    val list = months[month]?.currencies.orEmpty()
+    Column(modifier) {
+        list.forEach { c ->
+            val left = c.limit - c.spent
+            Sheet(Modifier.padding(bottom = 12.dp).testTag("budget-card"), onClick = { navigator.open(Place.Budgets(month)) }) {
+                Muted("Presupuesto de ${monthName(month)}")
+                Text("${if (left < 0) "Te pasaste por" else "Te quedan"} ${said(abs(left), c.currency)}", fontWeight = Strong)
+                Gauge(portion(c.spent, c.limit), if (left < 0) palette.alert else palette.accent, height = 8.dp)
+            }
+        }
+        if (list.isEmpty()) Action("Presupuestos", Modifier.padding(start = 10.dp), Look.Quiet) { navigator.open(Place.Budgets(month)) }
+        val saved = goals?.totals.orEmpty().filter { it.assigned > 0 }
+        saved.forEach { t -> ReadRow(if (t.currency == Currency.COP) "Ahorrado para objetivos" else "Ahorrado para objetivos, aparte", t.assigned, t.currency) { navigator.open(Place.Goals) } }
+        if (saved.isEmpty()) Action("Objetivos de ahorro", Modifier.padding(start = 10.dp), Look.Quiet) { navigator.open(Place.Goals) }
+    }
+}

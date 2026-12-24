@@ -14,6 +14,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
@@ -129,6 +130,12 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
     private suspend fun <T> write(type: KSerializer<T>, method: String, path: String, body: JsonElement? = null): T =
         decode(type, send(method, path, body?.toString()?.toRequestBody(JSON_TYPE)).body)
 
+    private suspend fun <T, D> write(type: KSerializer<T>, method: String, path: String, sent: KSerializer<D>, d: D): T =
+        write(type, method, path, json.encodeToJsonElement(sent, d))
+
+    private fun <D> fieldsOf(type: KSerializer<D>, d: D, vararg more: Pair<String, JsonElement>) =
+        JsonObject((json.encodeToJsonElement(type, d) as JsonObject) + more)
+
     // Session.
 
     suspend fun session(address: String? = credentials.address): SessionStatus =
@@ -213,13 +220,10 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
 
     /** Repeating it with the same identifier does not add another. */
     suspend fun schedule(id: String, d: ScheduleData, amount: Long) =
-        write(ScheduleDetail.serializer(), "POST", "/schedules", fieldsOf(d, "id" to JsonPrimitive(id), "amount" to JsonPrimitive(amount)))
+        write(ScheduleDetail.serializer(), "POST", "/schedules", fieldsOf(ScheduleData.serializer(), d, "id" to JsonPrimitive(id), "amount" to JsonPrimitive(amount)))
 
     suspend fun reschedule(id: String, d: ScheduleData, version: Long) =
-        write(ScheduleDetail.serializer(), "PUT", "/schedules/$id", fieldsOf(d, "version" to JsonPrimitive(version)))
-
-    private fun fieldsOf(d: ScheduleData, vararg more: Pair<String, JsonElement>) =
-        JsonObject((json.encodeToJsonElement(ScheduleData.serializer(), d) as JsonObject) + more)
+        write(ScheduleDetail.serializer(), "PUT", "/schedules/$id", fieldsOf(ScheduleData.serializer(), d, "version" to JsonPrimitive(version)))
 
     suspend fun changePrice(s: Schedule, amount: Long, from: String) = write(
         ScheduleDetail.serializer(), "PUT", "/schedules/${s.id}/price",
@@ -247,6 +251,71 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
 
     override suspend fun reopen(id: String, date: String) =
         decode(ScheduleDetail.serializer(), send("DELETE", "/schedules/$id/occurrences/$date").body)
+
+    // Goals.
+
+    suspend fun goals() = get(GoalList.serializer(), "/goals")
+
+    /** Repeating it with the same identifier does not add another. */
+    suspend fun addGoal(id: String, currency: Currency, d: GoalData) =
+        write(Goal.serializer(), "POST", "/goals", fieldsOf(GoalData.serializer(), d, "id" to JsonPrimitive(id), "currency" to JsonPrimitive(currency.name)))
+
+    suspend fun changeGoal(g: Goal, d: GoalData) =
+        write(Goal.serializer(), "PUT", "/goals/${g.id}", fieldsOf(GoalData.serializer(), d, "version" to JsonPrimitive(g.version)))
+
+    suspend fun deleteGoal(g: Goal) {
+        send("DELETE", "/goals/${g.id}?version=${g.version}")
+    }
+
+    suspend fun shareGoal(g: Goal, shares: List<GoalShare>) = write(
+        Goal.serializer(), "PUT", "/goals/${g.id}/shares",
+        buildJsonObject {
+            put("version", g.version)
+            put("shares", json.encodeToJsonElement(ListSerializer(GoalShare.serializer()), shares))
+        },
+    )
+
+    /** A purchase has its own date. */
+    suspend fun closeGoal(id: String, date: String, purchase: Purchase?) = write(
+        Goal.serializer(), "PUT", "/goals/$id/closing",
+        buildJsonObject {
+            put("date", date)
+            put("purchase", purchase?.let { json.encodeToJsonElement(Purchase.serializer(), it) } ?: JsonNull)
+        },
+    )
+
+    suspend fun reopenGoal(id: String) = write(Goal.serializer(), "DELETE", "/goals/$id/closing")
+
+    // Budgets.
+
+    suspend fun budgets(month: String) = get(BudgetMonth.serializer(), "/budgets?month=$month")
+
+    suspend fun budget(d: BudgetInput) = write(BudgetMonth.serializer(), "PUT", "/budgets", BudgetInput.serializer(), d)
+
+    // Loans.
+
+    suspend fun loans() = get(ListSerializer(Loan.serializer()), "/loans")
+
+    suspend fun addLoan(d: NewLoan) = write(Loan.serializer(), "POST", "/loans", NewLoan.serializer(), d)
+
+    suspend fun changeLoan(id: String, d: LoanEdit) = write(Loan.serializer(), "PUT", "/loans/$id", LoanEdit.serializer(), d)
+
+    suspend fun deleteLoan(l: Loan) {
+        send("DELETE", "/loans/${l.id}?version=${l.version}")
+    }
+
+    suspend fun payLoan(id: String, d: LoanPayment) = write(Loan.serializer(), "POST", "/loans/$id/payments", LoanPayment.serializer(), d)
+
+    suspend fun forgetPayment(loan: String, transaction: String) = write(Loan.serializer(), "DELETE", "/loans/$loan/payments/$transaction")
+
+    /** How much of a payment already recorded was interest. Zero takes it away. */
+    suspend fun setInterest(loan: String, transaction: String, interest: Long, id: String) = write(
+        Loan.serializer(), "PUT", "/loans/$loan/payments/$transaction/interest",
+        buildJsonObject {
+            put("interest", interest)
+            put("interest_id", id)
+        },
+    )
 
     // The panel.
 

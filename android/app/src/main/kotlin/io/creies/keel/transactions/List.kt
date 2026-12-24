@@ -75,7 +75,7 @@ private class Pages(val filter: Filter, val list: List<Transaction>, val next: S
 
 /** The names the lines need. */
 @Composable
-private fun rememberDescribe(): (Transaction) -> Line {
+fun rememberDescribe(): (Transaction) -> Line {
     val keel = LocalKeel.current
     val accounts by keel.accounts.collectAsState(null)
     val categories by keel.categories.collectAsState()

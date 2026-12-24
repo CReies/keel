@@ -13,13 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.creies.keel.Keel
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
@@ -45,46 +42,13 @@ import io.creies.keel.shared.Segment
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.parseAmount
+import io.creies.keel.shared.rememberSaving
 import io.creies.keel.shared.said
 import io.creies.keel.shared.shortDate
 import io.creies.keel.shared.toInput
 import io.creies.keel.shared.today
 import io.creies.keel.transactions.categoryOptions
 import kotlin.math.abs
-
-/** What every form here does when saving: once at a time, telling why not, and leaving if it went well. */
-private class Saving(private val keel: Keel, private val feel: (HapticFeedbackType) -> Unit) {
-    var submitted by mutableStateOf(false)
-    var busy by mutableStateOf(false)
-        private set
-    var error by mutableStateOf<String?>(null)
-        private set
-
-    fun save(isReady: Boolean, then: () -> Unit, f: suspend () -> Unit) {
-        submitted = true
-        if (busy) return
-        if (!isReady) return feel(HapticFeedbackType.Reject)
-        busy = true
-        error = null
-        keel.act(done = { why ->
-            busy = false
-            error = why
-            if (why == null) {
-                feel(HapticFeedbackType.Confirm)
-                then()
-            }
-        }, f)
-    }
-
-    fun said(e: String?) = e.takeIf { submitted }
-}
-
-@Composable
-private fun rememberSaving(): Saving {
-    val keel = LocalKeel.current
-    val haptic = LocalHapticFeedback.current
-    return remember { Saving(keel, haptic::performHapticFeedback) }
-}
 
 /** The one a form is about, or what to show meanwhile. */
 @Composable

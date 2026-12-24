@@ -18,7 +18,6 @@ import io.creies.keel.api.Category
 import io.creies.keel.api.Client
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Proposal
-import io.creies.keel.api.SessionStatus
 import io.creies.keel.api.Suggestions
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
@@ -45,6 +44,7 @@ import io.creies.keel.offline.asTransaction
 import io.creies.keel.offline.withQueued
 import io.creies.keel.panel.Board
 import io.creies.keel.panel.Period
+import io.creies.keel.plans.Plans
 import io.creies.keel.schedules.Agenda
 import io.creies.keel.schedules.canRemind
 import io.creies.keel.schedules.remindLater
@@ -116,6 +116,7 @@ class Keel(private val app: Application) {
 
     val board = Board(store, client)
     val agenda: Agenda = Agenda(store, client, outbox.list, scope)
+    val plans = Plans(store, client)
     val inbox = Inbox(read = { store.read("desk", Desk.serializer())?.first }, write = { store.write("desk", Desk.serializer(), it, System.currentTimeMillis()) })
 
     /** With what is still to be sent already in their balances. `null` while there is nothing to show. */
@@ -148,6 +149,7 @@ class Keel(private val app: Application) {
             outbox.load()
             board.restore()
             agenda.restore()
+            plans.restore()
             inbox.load()
             keptSuggestions.restore()
             keptCategories.restore()
@@ -212,6 +214,7 @@ class Keel(private val app: Application) {
             board.refresh(Period.monthOf())
             keptRecent.refresh()
             agenda.refreshRest()
+            plans.refresh()
             learn()
             checkVersion()
         } catch (e: ApiError) {
@@ -418,6 +421,7 @@ class Keel(private val app: Application) {
         kept.forEach { it.forget() }
         board.forget()
         agenda.forget()
+        plans.forget()
         stopReminding(app)
         store.forgetSaved()
         inbox.forgetAll()

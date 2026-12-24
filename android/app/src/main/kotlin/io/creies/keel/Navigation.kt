@@ -1,14 +1,21 @@
 package io.creies.keel
 
+import android.os.SystemClock
+import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import io.creies.keel.api.Calendar
 import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
 import io.creies.keel.api.json
+import io.creies.keel.goals.Typed
 import io.creies.keel.panel.Period
+import io.creies.keel.shared.monthOffset
+import io.creies.keel.shared.today
 import io.creies.keel.transactions.Form
+import io.creies.keel.transactions.Form as Typed
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -16,6 +23,12 @@ import kotlinx.serialization.builtins.ListSerializer
 /** Each screen, with what it needs to open again if the phone closes the app. */
 @Serializable
 sealed interface Place {
+    /** Something to fill in: it covers the bar, and opening it again starts over. `openedAt` is on the clock that starts with the phone. */
+    @Serializable
+    sealed interface Form : Place {
+        val openedAt: Long
+    }
+
     @Serializable
     data object Accounts : Place
 
@@ -46,9 +59,9 @@ sealed interface Place {
     @Serializable
     data object Learned : Place
 
-    /** `openedAt` is on the clock that starts with the phone, to measure how long it takes. */
+    /** When it was opened also measures how long it takes. */
     @Serializable
-    data class Record(val form: Form, val openedAt: Long) : Place
+    data class Record(val form: Typed, override val openedAt: Long) : Form
 
     /** The limits of the cards and what they charge. */
     @Serializable
@@ -58,7 +71,7 @@ sealed interface Place {
     data class CardPage(val id: String) : Place
 
     @Serializable
-    data class Configure(val card: String, val openedAt: Long) : Place
+    data class Configure(val card: String, override val openedAt: Long) : Form
 
     /** What repeats: subscriptions, bills, the salary. */
     @Serializable
@@ -69,32 +82,72 @@ sealed interface Place {
 
     /** `due` is the date being answered, even if it was paid another day. */
     @Serializable
-    data class Confirm(val schedule: String, val due: String, val openedAt: Long) : Place
+    data class Confirm(val schedule: String, val due: String, override val openedAt: Long) : Form
 
     @Serializable
-    data class NewPrice(val schedule: String, val openedAt: Long) : Place
+    data class NewPrice(val schedule: String, override val openedAt: Long) : Form
 
     /** `id` is the one it is born with, so saving it twice does not repeat it. */
     @Serializable
-    data class EditSchedule(val id: String, val isNew: Boolean, val openedAt: Long) : Place
+    data class EditSchedule(val id: String, val isNew: Boolean, override val openedAt: Long) : Form
 
     @Serializable
     data object Calendar : Place
+
+    /** What the user saves for. */
+    @Serializable
+    data object Goals : Place
+
+    @Serializable
+    data class GoalPage(val id: String) : Place
+
+    @Serializable
+    data class EditGoal(val id: String, val isNew: Boolean, override val openedAt: Long) : Form
+
+    /** Which part of each account is for it. */
+    @Serializable
+    data class ShareGoal(val id: String, override val openedAt: Long) : Form
+
+    @Serializable
+    data class CloseGoal(val id: String, override val openedAt: Long) : Form
+
+    /** By the first day of the month. */
+    @Serializable
+    data class Budgets(val month: String = monthOffset(today(), 0)) : Place
+
+    /** Without a category, a new one. */
+    @Serializable
+    data class EditBudget(val month: String, val category: String?, val currency: Currency, override val openedAt: Long) : Form
+
+    @Serializable
+    data object Loans : Place
+
+    @Serializable
+    data class LoanPage(val id: String) : Place
+
+    @Serializable
+    data class EditLoan(val id: String, val isNew: Boolean, override val openedAt: Long) : Form
+
+    @Serializable
+    data class PayLoan(val id: String, override val openedAt: Long) : Form
+
+    /** How much of a payment was interest. */
+    @Serializable
+    data class LoanInterest(val loan: String, val payment: String, override val openedAt: Long) : Form
 }
 
-/** Something to fill in: it covers the bar, and opening it again starts over. */
-val Place.isForm get() = opening != null
+val Place.isForm get() = this is Place.Form
 
 /** Tells apart two of the same kind. */
 val Place.opening: String?
     get() = when (this) {
         is Place.Record -> form.id
-        is Place.Configure -> "$openedAt"
-        is Place.Confirm -> "$openedAt"
-        is Place.NewPrice -> "$openedAt"
-        is Place.EditSchedule -> "$openedAt"
+        is Place.Form -> "$openedAt"
         else -> null
     }
+
+/** The clock that starts with the phone: each time a form opens is another one. */
+fun now() = SystemClock.elapsedRealtime()
 
 fun <T> jsonSaver(type: KSerializer<T>) = Saver<T, String>(
     save = { json.encodeToString(type, it) },

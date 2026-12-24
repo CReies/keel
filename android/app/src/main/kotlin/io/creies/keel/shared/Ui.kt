@@ -51,6 +51,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
@@ -66,9 +67,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -229,6 +233,38 @@ fun Gauge(fraction: Float, color: Color, modifier: Modifier = Modifier, height: 
     }
 }
 
+/** The same as a gauge, around a drawing. */
+@Composable
+fun Ring(fraction: Float, color: Color, modifier: Modifier = Modifier, size: Dp = 46.dp, content: @Composable () -> Unit) {
+    val drawn = rememberDrawing("ring")
+    val track = palette.track
+    val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(650, easing = EaseOut), label = "ring")
+    Box(modifier.size(size), Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val line = this.size.minDimension * 0.09f
+            val box = Size(this.size.width - line, this.size.height - line)
+            val start = Offset(line / 2, line / 2)
+            drawArc(track, 0f, 360f, false, start, box, style = Stroke(line))
+            if (shown > 0) drawArc(color, -90f, 360f * shown * drawn(), false, start, box, style = Stroke(line, cap = StrokeCap.Round))
+        }
+        content()
+    }
+}
+
+/** Deleting cannot be undone here: it asks once more in the same place. */
+@Composable
+fun DeleteAction(name: String, enabled: Boolean, onConfirm: () -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    if (!asking) return Action("Eliminar", Modifier.testTag("delete"), Look.Danger, enabled) { asking = true }
+    Action("Sí, eliminar $name", Modifier.testTag("delete-yes"), Look.Danger, enabled, onConfirm)
+    Action("No", look = Look.Quiet) { asking = false }
+}
+
+/** What was left behind, folded under how many there are. */
+@Composable
+fun Fold(name: String, count: Int, open: Boolean, onChange: (Boolean) -> Unit) =
+    Action("${if (open) "Ocultar" else "Ver"} $name ($count)", Modifier.padding(start = 10.dp, top = 20.dp), Look.Quiet) { onChange(!open) }
+
 /** For the middle of a sentence. */
 @Composable
 fun said(cents: Long, currency: Currency) = if (LocalHidden.current) "monto oculto" else format(cents, currency)
@@ -320,6 +356,7 @@ fun AmountEntry(
     error: String? = null,
     signed: Boolean = false,
     large: Boolean = false,
+    places: Int = 2,
     actions: KeyboardActions = KeyboardActions.Default,
 ) {
     var state by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
@@ -337,10 +374,10 @@ fun AmountEntry(
                     typed == state.text -> typed
                     // Some keyboards only offer the point as decimal separator.
                     typed.length == state.text.length + 1 && cursor > 0 && typed[cursor - 1] == '.' -> typed.replaceRange(cursor - 1, cursor, ",")
-                    typed.length > state.text.length + 1 -> parsePasted(typed)
+                    typed.length > state.text.length + 1 -> parsePasted(typed, places)
                     else -> typed
                 }
-                val tidy = formatInput(text, signed)
+                val tidy = formatInput(text, signed, places)
                 val place = if (tidy == typed) next.selection else TextRange((tidy.length - (typed.length - cursor)).coerceIn(0, tidy.length))
                 state = TextFieldValue(tidy, place)
                 if (tidy != value) onChange(tidy)
@@ -431,20 +468,24 @@ fun Check(text: String, on: Boolean, modifier: Modifier = Modifier, onChange: (B
 
 private const val DAY_MILLIS = 86_400_000L
 
-/** With `onClear` the date can be left empty. */
+private data class Until(val last: String?) : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long) = last == null || utcTimeMillis <= LocalDate.parse(last).toEpochDay() * DAY_MILLIS
+}
+
+/** With `onClear` the date can be left empty. `last` is the last one that can be chosen. */
 @Composable
-fun DateEntry(label: String, value: String?, onChange: (String) -> Unit, tag: String, modifier: Modifier = Modifier, help: String? = null, onClear: (() -> Unit)? = null) {
+fun DateEntry(label: String, value: String?, onChange: (String) -> Unit, tag: String, modifier: Modifier = Modifier, help: String? = null, error: String? = null, last: String? = null, onClear: (() -> Unit)? = null) {
     var open by rememberSaveable { mutableStateOf(false) }
     val name = value?.let { if (it == today()) "Hoy, ${shortDate(it)}" else shortDate(it) } ?: "Sin elegir"
-    Labelled(label, modifier, help) {
+    Labelled(label, modifier, help, error) {
         Box(
-            Modifier.clip(Corner).clickable(onClickLabel = "Elegir", role = Role.Button) { open = true }.boxed(open, false).testTag(tag)
+            Modifier.clip(Corner).clickable(onClickLabel = "Elegir", role = Role.Button) { open = true }.boxed(open, error != null).testTag(tag)
                 .semantics { contentDescription = "$label: $name" },
             Alignment.CenterStart,
         ) { Text(name, color = if (value == null) palette.muted else palette.ink, maxLines = 1) }
     }
     if (!open) return
-    val state = rememberDatePickerState(LocalDate.parse(value ?: today()).toEpochDay() * DAY_MILLIS, yearRange = 1990..2100)
+    val state = rememberDatePickerState(LocalDate.parse(value ?: today()).toEpochDay() * DAY_MILLIS, yearRange = 1990..2100, selectableDates = Until(last))
     DatePickerDialog(
         onDismissRequest = { open = false },
         confirmButton = {
