@@ -18,7 +18,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The same cases as `web/src/dashboard/*.test.ts`. */
+/** The same cases as the tests in `web/src/dashboard`. */
 class PanelTest {
     private fun category(id: String, parent: String? = null) = Category(id, id.uppercase(), CategoryKind.Expense, parent, archived = false, system = false)
     private val categories = listOf(category("daily"), category("market", "daily"), category("taxi", "daily"), category("games"), category("arcade", "games"), category("home"))
