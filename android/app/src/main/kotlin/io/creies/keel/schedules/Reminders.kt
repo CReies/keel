@@ -1,0 +1,174 @@
+package io.creies.keel.schedules
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import io.creies.keel.KeelApp
+import io.creies.keel.LocalGate
+import io.creies.keel.LocalKeel
+import io.creies.keel.MainActivity
+import io.creies.keel.Place
+import io.creies.keel.R
+import io.creies.keel.api.CalendarItem
+import io.creies.keel.api.CalendarSource
+import io.creies.keel.shared.Action
+import io.creies.keel.shared.Check
+import io.creies.keel.shared.Look
+import io.creies.keel.shared.Muted
+import io.creies.keel.shared.format
+import io.creies.keel.shared.untilHour
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.launch
+
+const val DUE = "io.creies.keel.DUE"
+private const val SOURCE = "source"
+private const val ID = "id"
+
+private const val CHANNEL = "dues"
+private const val WORK = "reminders"
+/** To tell them apart from those of the bank. */
+private const val KIND = 2
+private const val MORNING = 8
+
+private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
+
+fun canRemind(context: Context): Boolean =
+    manager(context).run { areNotificationsEnabled() && getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE }
+
+/** One for each morning: asking for it again does not repeat it. */
+fun remindLater(context: Context) {
+    val (day, wait) = untilHour(MORNING)
+    val work = OneTimeWorkRequestBuilder<RemindWorker>().setInitialDelay(wait, TimeUnit.MILLISECONDS).addTag(WORK).build()
+    WorkManager.getInstance(context).enqueueUniqueWork("$WORK $day", ExistingWorkPolicy.KEEP, work)
+}
+
+fun stopReminding(context: Context) {
+    WorkManager.getInstance(context).cancelAllWorkByTag(WORK)
+}
+
+class RemindWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): Result {
+        val keel = (applicationContext as KeelApp).keel
+        if (!keel.device.isLoggedIn.value || !keel.device.reminds.value) return Result.success()
+        remindLater(applicationContext)
+        keel.remind()
+        return Result.success()
+    }
+}
+
+/** The one of the day before becomes the one of the same day. */
+private fun tagOf(i: CalendarItem) = "due ${i.source} ${i.id} ${i.date}"
+
+fun reminderTitle(r: Reminder): String {
+    val what = if (r.item.source == CalendarSource.Card) "el pago de ${r.item.name}" else r.item.name
+    return "${r.day} ${if (r.day == "Ayer") "venció" else "vence"} $what"
+}
+
+fun tellDues(context: Context, list: List<Reminder>, hidden: Boolean) {
+    if (!canRemind(context)) return
+    manager(context).createNotificationChannel(NotificationChannel(CHANNEL, "Pagos que vencen", NotificationManager.IMPORTANCE_DEFAULT))
+    for (r in list) {
+        val i = r.item
+        val tag = tagOf(i)
+        val open = Intent(DUE, null, context, MainActivity::class.java).putExtra(SOURCE, i.source.name).putExtra(ID, i.id)
+        val amount = "${if (i.source == CalendarSource.Card) "Mínimo: " else ""}${format(i.amount, i.currency)}"
+        val what = Notification.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.notice)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setContentTitle(reminderTitle(r))
+            .setContentText(if (hidden) "Tócalo para verlo" else amount)
+            .setContentIntent(PendingIntent.getActivity(context, tag.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            .setAutoCancel(true)
+        manager(context).notify(tag, KIND, what.build())
+    }
+}
+
+/** Already paid, here or elsewhere: its reminder is no longer needed. */
+fun untellPaid(context: Context, open: List<Reminder>) {
+    val tags = open.mapTo(HashSet()) { tagOf(it.item) }
+    manager(context).activeNotifications.filter { it.id == KIND && it.tag !in tags }.forEach { manager(context).cancel(it.tag, KIND) }
+}
+
+/** The screen a reminder opens. */
+fun placeOf(intent: Intent): Place? {
+    val id = intent.getStringExtra(ID) ?: return null
+    return placeOf(CalendarSource.entries.find { it.name == intent.getStringExtra(SOURCE) } ?: return null, id) ?: Place.Calendar
+}
+
+/** Those that still have no screen of their own do not open. */
+fun placeOf(source: CalendarSource, id: String): Place? = when (source) {
+    CalendarSource.Card -> Place.CardPage(id)
+    CalendarSource.Schedule -> Place.SchedulePage(id)
+    CalendarSource.Cdt, CalendarSource.Loan -> null
+}
+
+/** Whether Android lets Keel notify, and how to ask for it. */
+@Composable
+private fun rememberPermission(onAnswer: (Boolean) -> Unit = {}): Pair<Boolean, () -> Unit> {
+    val keel = LocalKeel.current
+    val gate = LocalGate.current
+    val context = LocalContext.current
+    fun tells() = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    var told by remember { mutableStateOf(tells()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { told = tells() }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
+        told = yes
+        if (yes) keel.scope.launch { keel.remindLater() } else keel.notify("Android no lo permitió. Actívalo en los ajustes de la app.")
+        onAnswer(yes)
+    }
+    return told to {
+        gate.isOutOnPurpose = true
+        ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}
+
+/** Next to what has to be paid, until the user answers. */
+@Composable
+fun OfferReminders(modifier: Modifier = Modifier) {
+    val keel = LocalKeel.current
+    val reminds by keel.device.reminds.collectAsState()
+    val (told, ask) = rememberPermission { yes -> if (!yes) keel.device.setReminds(false) }
+    if (!reminds || told) return
+    Action("Avisarme el día antes", modifier.testTag("offer-reminders"), onClick = ask)
+}
+
+@Composable
+fun ReminderSettings() {
+    val keel = LocalKeel.current
+    val reminds by keel.device.reminds.collectAsState()
+    val (told, ask) = rememberPermission()
+    Check("Avisarme antes de que venza un pago", reminds, Modifier.testTag("reminds")) { on ->
+        keel.device.setReminds(on)
+        keel.scope.launch { keel.remindLater() }
+        if (on && !told) ask()
+    }
+    Muted("En la mañana, el día antes y el mismo día. De las tarjetas, también si se pasó la fecha. No te avisa de lo que se registra solo ni de lo que se carga a una tarjeta.")
+    if (reminds && !told) {
+        Text("Falta el permiso de Android para avisarte.")
+        Action("Permitir que me avise", look = Look.Strong, onClick = ask)
+    }
+}

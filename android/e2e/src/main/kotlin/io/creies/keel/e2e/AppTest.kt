@@ -404,6 +404,133 @@ class AppTest {
         assertEquals(2, device.findObjects(By.text("Game mods")).size)
     }
 
+    /** The first screen, down to something. */
+    private fun accountsDownTo(what: BySelector): UiObject2 = find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(what)) ?: throw AssertionError("Not on the screen: $what")
+    private fun down(list: String, what: BySelector): UiObject2 = tag(list).scrollUntil(Direction.DOWN, Until.findObject(what)) ?: throw AssertionError("Not in $list: $what")
+
+    @Test
+    fun d6_theCardsSayWhatIsLeftAndWhatIsDue() {
+        shell("settings put global animator_duration_scale 1")
+        open()
+        text("Wallet")
+        accountsDownTo(By.res("calendar"))
+        text("Debo pagar pronto")
+        shot("27-pagar-pronto")
+        accountsDownTo(By.res("cards-link")).click()
+        tag("card")
+        shot("28-tarjetas")
+        tag("card").click()
+        tag("pay")
+        containing("mañana")
+        shot("29-tarjeta")
+        down("card-page", By.res("cutoff"))
+        text("Último corte")
+        find(By.desc("Corte siguiente")).click()
+        text("Próximo corte")
+        shot("30-cortes")
+        down("card-page", By.res("simulate")).text = "3000000"
+        down("card-page", By.textContains("Deuda después del pago"))
+        shot("31-simular")
+        down("card-page", By.text("Laptop"))
+        shot("32-cuotas")
+        tag("configure").click()
+        text("Configurar tarjeta")
+        shot("33-configurar")
+        shell("settings put global animator_duration_scale 0")
+    }
+
+    @Test
+    fun d7_itRemindsTheDayBefore() {
+        open()
+        text("Wallet")
+        // The work is left for the morning a moment after opening. Here it is not waited for.
+        Thread.sleep(6_000)
+        device.pressHome()
+        val jobs = Regex("""JOB #\w+/(\d+): \w+ .*$APP/""").findAll(shell("dumpsys jobscheduler $APP")).map { it.groupValues[1] }.toSet()
+        assertTrue("Nothing is left for the morning", jobs.isNotEmpty())
+        jobs.forEach { Log.i("KeelE2E", "Job $it: " + shell("cmd jobscheduler run -f -n androidx.work.systemjobscheduler $APP $it")) }
+        device.openNotification()
+        text("Hoy vence Internet", 30_000)
+        val due = text("Mañana vence el pago de Rainbow Card")
+        shot("34-aviso-vence")
+        due.click()
+        tag("pay")
+    }
+
+    @Test
+    fun d8_whatIsPaidOfflineIsNotDueAndArrivesOnce() {
+        open()
+        text("Wallet")
+        shell("cmd connectivity airplane-mode enable")
+        accountsDownTo(By.res("schedules")).click()
+        tag("pending")
+        shot("35-programados")
+        tag("confirm").click()
+        text("Registrar Internet")
+        shot("36-confirmar")
+        tag("save").click()
+        containing("1 movimiento por enviar")
+        gone(By.res("pending"))
+        back()
+        accountsDownTo(By.res("cards-link")).click()
+        tag("card").click()
+        tag("pay-card").click()
+        tag("save").click()
+        tag("waiting-payment")
+        text("El mínimo está pagado.")
+        containing("2 movimientos por enviar")
+        shot("37-pagada-sin-conexion")
+
+        shell("cmd connectivity airplane-mode disable")
+        assertTrue(device.wait(Until.gone(By.res("offline")), 90_000))
+        gone(By.res("waiting-payment"))
+        text("El mínimo está pagado.")
+        gone(By.textContains("por enviar"))
+        tab("Movimientos")
+        for (name in listOf("Internet", "Pago Rainbow Card")) {
+            tag("search").text = name
+            gone(By.text("Taxi"))
+            text(name)
+            assertEquals(1, device.findObjects(By.text(name).clazz("android.widget.TextView")).size)
+        }
+    }
+
+    @Test
+    fun d9_aScheduleIsCreatedChangedAndDeleted() {
+        open()
+        text("Wallet")
+        accountsDownTo(By.res("schedules")).click()
+        tag("add-schedule").click()
+        tag("name").text = "Books"
+        tag("amount").text = "45000"
+        find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(By.res("subscription"))).click()
+        shot("38-programar")
+        tag("save").click()
+        tag("change-price")
+        containing("45.000")
+        shot("39-programado")
+        tag("change-price").click()
+        tag("amount").text = "50000"
+        tag("save").click()
+        gone(By.res("save"))
+        containing("50.000")
+        down("schedule-page", By.res("pause")).click()
+        down("schedule-page", By.res("resume")).click()
+        down("schedule-page", By.res("pause"))
+        down("schedule-page", By.res("delete-schedule")).click()
+        tag("schedule-list")
+        gone(By.text("Books"))
+        find(By.desc("Calendario")).click()
+        tag("calendar-page")
+        containing("Por pagar:")
+        shot("40-calendario")
+        down("calendar-page", By.text("Internet"))
+        shot("41-calendario-lista")
+        find(By.desc("Mes siguiente")).click()
+        down("calendar-page", By.text("Gym"))
+        shot("42-mes-siguiente")
+    }
+
     @Test
     fun e1_asksForThePin() {
         start()

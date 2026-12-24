@@ -123,6 +123,14 @@ class Device(context: Context) : Credentials {
         file.edit { putBoolean("pie", value) }
     }
 
+    /** Whether it reminds of what has to be paid. */
+    private val reminding = MutableStateFlow(file.getBoolean("reminds", true))
+    val reminds: StateFlow<Boolean> = reminding
+    fun setReminds(value: Boolean) {
+        reminding.value = value
+        file.edit { putBoolean("reminds", value) }
+    }
+
     /** How long the last expense took, in milliseconds. Zero if none has been recorded. */
     private val recording = MutableStateFlow(file.getLong("recorded_in", 0))
     val recordedIn: StateFlow<Long> = recording

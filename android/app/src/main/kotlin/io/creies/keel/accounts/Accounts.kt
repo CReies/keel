@@ -1,9 +1,12 @@
 package io.creies.keel.accounts
 
 import androidx.activity.compose.ReportDrawnWhen
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,7 +18,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.BuildConfig
 import io.creies.keel.LocalKeel
@@ -29,6 +34,7 @@ import io.creies.keel.api.LoanDirection
 import io.creies.keel.bank.NoticesLine
 import io.creies.keel.mismatch
 import io.creies.keel.panel.MonthCard
+import io.creies.keel.schedules.SoonBlock
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Badge
@@ -109,14 +115,22 @@ fun AccountsScreen() {
         item("notices") { NoticesLine(Modifier.padding(bottom = 24.dp)) }
         if (groups.isEmpty()) item { Empty("Aún no hay cuentas. Por ahora se agregan en la web de Keel.") }
         groups.forEachIndexed { i, g ->
-            item(g.title) { Title(g.title, Modifier.padding(start = Edge, end = Edge, top = if (i == 0) 4.dp else 28.dp, bottom = 10.dp)) }
-            items(g.accounts, { it.id }) { AccountRow(it, Modifier.animateItem()) { navigator.open(Place.AccountPage(it.id)) } }
+            val cards = sectionOf(g.accounts.first()) == Section.Cards
+            item(g.title) {
+                Row(Modifier.fillMaxWidth().padding(start = Edge, end = 10.dp, top = if (i == 0) 4.dp else 28.dp, bottom = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Title(g.title)
+                    if (cards) Action("Cupos y pagos", Modifier.testTag("cards-link"), Look.Quiet) { navigator.open(Place.Cards) }
+                }
+            }
+            items(g.accounts, { it.id }) { AccountRow(it, Modifier.animateItem()) { navigator.open(if (cards) Place.CardPage(it.id) else Place.AccountPage(it.id)) } }
             if (g.accounts.size > 1) {
                 item("total ${g.title}") {
                     Column(Modifier.padding(horizontal = Edge)) { Rule(palette.ink, 2.dp) }
                     LineRow(end = { Amount(rolling(g.total), g.currency, style = androidx.compose.material3.MaterialTheme.typography.titleMedium) }) { Text("Total", fontWeight = Strong) }
                 }
             }
+            // Right after what there is to pay it with.
+            if (i == 0) item("soon") { SoonBlock(Modifier.padding(top = 28.dp)) }
         }
         if (archived.isNotEmpty()) {
             item("archived") {

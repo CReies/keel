@@ -67,12 +67,21 @@ import io.creies.keel.bank.LearnedScreen
 import io.creies.keel.bank.NoticesScreen
 import io.creies.keel.bank.formOf
 import io.creies.keel.banker.BankerScreen
+import io.creies.keel.cards.CardScreen
+import io.creies.keel.cards.CardsScreen
+import io.creies.keel.cards.ConfigureScreen
 import io.creies.keel.login.LoginScreen
 import io.creies.keel.login.NewPin
 import io.creies.keel.login.PhoneLock
 import io.creies.keel.login.PinLock
 import io.creies.keel.panel.CategoryScreen
 import io.creies.keel.panel.PanelScreen
+import io.creies.keel.schedules.CalendarScreen
+import io.creies.keel.schedules.ConfirmScreen
+import io.creies.keel.schedules.EditScheduleScreen
+import io.creies.keel.schedules.NewPriceScreen
+import io.creies.keel.schedules.ScheduleScreen
+import io.creies.keel.schedules.SchedulesScreen
 import io.creies.keel.settings.SettingsScreen
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.IconAction
@@ -170,6 +179,13 @@ private fun Shell() {
         }
         gate.wantsToReview = null
     }
+    val due = gate.wantsToPay
+    LaunchedEffect(due) {
+        if (due == null) return@LaunchedEffect
+        navigator.tab(Place.Accounts)
+        navigator.open(due)
+        gate.wantsToPay = null
+    }
     BackHandler(navigator.canGoBack) { navigator.back() }
     val screens = rememberSaveableStateHolder()
     CompositionLocalProvider(LocalNavigator provides navigator) {
@@ -182,11 +198,11 @@ private fun Shell() {
                     label = "screen",
                 ) { places ->
                     val here = places.last()
-                    screens.SaveableStateProvider("${places.size} ${here::class.simpleName} ${(here as? Place.Record)?.form?.id}") { Screen(here) }
+                    screens.SaveableStateProvider("${places.size} ${here::class.simpleName} ${here.opening}") { Screen(here) }
                 }
                 SnackbarHost(bar, Modifier.align(Alignment.BottomCenter))
             }
-            if (navigator.here !is Place.Record && !WindowInsets.isImeVisible) BottomBar(navigator)
+            if (!navigator.here.isForm && !WindowInsets.isImeVisible) BottomBar(navigator)
         }
     }
 }
@@ -194,7 +210,7 @@ private fun Shell() {
 @Composable
 private fun Screen(place: Place) {
     Column(Modifier.fillMaxSize()) {
-        if (place !is Place.Record) ConnectionNotice(place)
+        if (!place.isForm) ConnectionNotice(place)
         when (place) {
             Place.Accounts -> AccountsScreen()
             is Place.AccountPage -> AccountScreen(place.id)
@@ -206,6 +222,15 @@ private fun Screen(place: Place) {
             Place.Notices -> NoticesScreen()
             Place.Learned -> LearnedScreen()
             is Place.Record -> RecordScreen(place.form, place.openedAt)
+            Place.Cards -> CardsScreen()
+            is Place.CardPage -> CardScreen(place.id)
+            is Place.Configure -> ConfigureScreen(place)
+            Place.Schedules -> SchedulesScreen()
+            is Place.SchedulePage -> ScheduleScreen(place.id)
+            is Place.Confirm -> ConfirmScreen(place)
+            is Place.NewPrice -> NewPriceScreen(place)
+            is Place.EditSchedule -> EditScheduleScreen(place)
+            Place.Calendar -> CalendarScreen()
         }
     }
 }
@@ -214,8 +239,9 @@ private fun Screen(place: Place) {
 private fun moveBetween(from: List<Place>, to: List<Place>): Move {
     fun isTab(places: List<Place>) = places.size == 1 || (places.size == 2 && places.last().let { it is Place.Movements || it is Place.Panel || it is Place.Banker })
     return when {
-        to.last() is Place.Record -> Move.Up
-        from.last() is Place.Record -> Move.Down
+        // From a form to another one, or to the page of what was just created, it goes on.
+        to.last().isForm && to.size > from.size -> Move.Up
+        from.last().isForm && to.size < from.size -> Move.Down
         isTab(from) && isTab(to) -> Move.Beside
         to.size >= from.size -> Move.Deeper
         else -> Move.Back
@@ -229,7 +255,7 @@ private fun BottomBar(navigator: Navigator) {
     Column(Modifier.navigationBarsPadding()) {
         Rule()
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Tab("Cuentas", Pictures.Wallet, root is Place.Accounts || root is Place.AccountPage || root is Place.Settings || root is Place.Notices || root is Place.Learned) { navigator.tab(Place.Accounts) }
+            Tab("Cuentas", Pictures.Wallet, root !is Place.Movements && root !is Place.Panel && root !is Place.Banker) { navigator.tab(Place.Accounts) }
             Tab("Movimientos", Pictures.Entries, root is Place.Movements) { navigator.tab(Place.Movements()) }
             Box(Modifier.weight(1f), Alignment.Center) {
                 IconAction(Pictures.Plus, "Registrar", Modifier.size(56.dp, 48.dp).testTag("record"), strong = true) {

@@ -43,3 +43,10 @@ interface TransactionsApi {
     suspend fun replace(d: TransactionInput, version: Long): Transaction
     suspend fun delete(id: String, version: Long)
 }
+
+/** What the outbox needs to answer the dates of the schedules. */
+interface SchedulesApi {
+    suspend fun schedule(id: String): ScheduleDetail
+    suspend fun answer(id: String, date: String, r: Resolution): ScheduleDetail
+    suspend fun reopen(id: String, date: String): ScheduleDetail
+}

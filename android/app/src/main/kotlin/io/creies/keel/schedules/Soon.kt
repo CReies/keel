@@ -1,0 +1,119 @@
+package io.creies.keel.schedules
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import io.creies.keel.LocalKeel
+import io.creies.keel.LocalNavigator
+import io.creies.keel.Place
+import io.creies.keel.accounts.Section
+import io.creies.keel.accounts.sectionOf
+import io.creies.keel.api.CalendarItem
+import io.creies.keel.api.CalendarStatus
+import io.creies.keel.shared.Action
+import io.creies.keel.shared.Amount
+import io.creies.keel.shared.Edge
+import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Problem
+import io.creies.keel.shared.Title
+import io.creies.keel.shared.addDays
+import io.creies.keel.shared.palette
+import io.creies.keel.shared.pluralize
+import io.creies.keel.shared.rememberDrawing
+import io.creies.keel.shared.rolling
+import io.creies.keel.shared.said
+import io.creies.keel.shared.today
+import io.creies.keel.transactions.Buttons
+import kotlin.math.abs
+
+/** The rest is a tap away: the first screen is to look at in a moment. */
+private const val SHOWN = 4
+
+/** What has to be paid soon, with the cards, and what would really be left. */
+@Composable
+fun SoonBlock(modifier: Modifier = Modifier) {
+    val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
+    val calendar by keel.agenda.soon.collectAsState()
+    val list by keel.agenda.schedules.collectAsState()
+    val accounts by keel.accounts.collectAsState(null)
+    val c = calendar ?: return
+    val schedules = list?.schedules.orEmpty()
+    val items = remember(c) { soonItems(c) }
+    val totals = c.totals.filter { it.toPay > 0 }
+    Column(modifier.testTag("soon"), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(6.dp)) {
+            Title("Debo pagar pronto")
+            totals.forEach { Amount(rolling(it.toPay), it.currency, style = MaterialTheme.typography.headlineSmall) }
+            Muted(if (totals.isEmpty()) "Nada por pagar en los próximos $SOON_DAYS días." else "En los próximos $SOON_DAYS días.")
+            if (totals.isNotEmpty()) DaysAhead(items, Modifier.padding(vertical = 4.dp))
+            totals.forEach { t ->
+                val own = accounts.orEmpty().filter { !it.archived && it.currency == t.currency && sectionOf(it) == Section.Accounts }
+                if (own.isEmpty()) return@forEach
+                val left = own.sumOf { it.value } - t.toPay
+                if (left < 0) Problem("Te faltarían ${said(abs(left), t.currency)} en tus cuentas para pagarlo.") else Muted("Después de pagar te quedan ${said(left, t.currency)} en tus cuentas.")
+            }
+        }
+        PriceNotices(schedules)
+        Column { items.take(SHOWN).forEach { i -> AgendaRow(i, schedules.find { it.id == i.id }, showsDate = true) } }
+        Column(Modifier.padding(horizontal = Edge)) {
+            if (items.size > SHOWN) Muted("Y ${pluralize(items.size - SHOWN, "pago")} más en el calendario.")
+            Buttons {
+                Action("Programados", Modifier.testTag("schedules")) { navigator.open(Place.Schedules) }
+                Action("Calendario", Modifier.testTag("calendar")) { navigator.open(Place.Calendar) }
+                if (items.isNotEmpty()) OfferReminders()
+            }
+        }
+    }
+}
+
+/** A mark for each day from today: taller where more has to be paid. The rows below say it in words. */
+@Composable
+private fun DaysAhead(items: List<CalendarItem>, modifier: Modifier) {
+    val p = palette
+    val drawn = rememberDrawing("soon")
+    val now = today()
+    // What is overdue weighs on today. Of several currencies, each counts against its own.
+    val days = remember(items, now) {
+        val most = items.groupBy { it.currency }.mapValues { (_, l) -> l.maxOf { it.amount }.coerceAtLeast(1) }
+        List(SOON_DAYS + 1) { n ->
+            val date = addDays(now, n.toLong())
+            val here = items.filter { if (n == 0) it.date <= date else it.date == date }
+            val height = here.sumOf { (it.amount.toDouble() / most.getValue(it.currency)) }.coerceAtMost(1.0).toFloat()
+            val late = here.any { it.status == CalendarStatus.Due && it.date < now }
+            if (here.isEmpty()) null else height to late
+        }
+    }
+    Column(modifier) {
+        Canvas(Modifier.fillMaxWidth().height(44.dp)) {
+            val slot = size.width / days.size
+            val width = slot * 0.6f
+            val dot = 4.dp.toPx()
+            days.forEachIndexed { i, day ->
+                val x = slot * i + (slot - width) / 2
+                val height = if (day == null) dot else dot + (size.height - dot) * (0.25f + 0.75f * day.first) * drawn()
+                val color = if (day == null) p.track else if (day.second) p.alert else p.spend
+                drawRoundRect(color, Offset(x, size.height - height), Size(width, height), CornerRadius(3.dp.toPx()))
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {
+            Muted("Hoy")
+            Muted("En $SOON_DAYS días")
+        }
+    }
+}

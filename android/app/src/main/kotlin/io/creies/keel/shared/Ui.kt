@@ -3,8 +3,10 @@
 package io.creies.keel.shared
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,20 +21,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -57,6 +65,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -182,6 +192,44 @@ fun LineRow(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, icon: 
         end()
     }
 }
+
+/** Things that go together, apart from the page. */
+@Composable
+fun Sheet(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.padding(horizontal = Edge).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(palette.sheet)
+        .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(16.dp),
+    Arrangement.spacedBy(10.dp), content = content,
+)
+
+/** Something to fill in, with its button always in sight. What cannot wait for a connection says so. */
+@Composable
+fun FormPage(title: String, save: String, onBack: () -> Unit, onSave: () -> Unit, saving: Boolean, error: String?, isOffline: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    Header(title, onBack = onBack, close = true)
+    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 6.dp), Arrangement.spacedBy(16.dp), content = content)
+        Rule()
+        Column(Modifier.padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(4.dp)) {
+            if (error != null) Problem(error, Modifier.testTag("error"))
+            if (isOffline) Muted("Para guardar esto necesitas conexión con Keel.")
+            Action(if (saving) "Guardando…" else save, Modifier.fillMaxWidth().testTag("save"), Look.Strong, !saving && !isOffline, onSave)
+        }
+    }
+}
+
+/** How much of something there is, from 0 to 1. The words next to it say the same. */
+@Composable
+fun Gauge(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 6.dp, track: Color = palette.track) {
+    val drawn = rememberDrawing("gauge")
+    val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(650, easing = EaseOut), label = "gauge")
+    Canvas(modifier.fillMaxWidth().height(height).clip(CircleShape)) {
+        drawRect(track)
+        drawRoundRect(color, size = Size(size.width * shown * drawn(), size.height), cornerRadius = CornerRadius(size.height / 2))
+    }
+}
+
+/** For the middle of a sentence. */
+@Composable
+fun said(cents: Long, currency: Currency) = if (LocalHidden.current) "monto oculto" else format(cents, currency)
 
 @Composable
 fun Loading(modifier: Modifier = Modifier) = Muted("Cargando…", modifier.padding(Edge))

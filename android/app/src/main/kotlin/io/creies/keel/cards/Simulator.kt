@@ -1,0 +1,140 @@
+package io.creies.keel.cards
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import io.creies.keel.LocalKeel
+import io.creies.keel.api.ApiError
+import io.creies.keel.api.CardProgress
+import io.creies.keel.api.Currency
+import io.creies.keel.api.Simulation
+import io.creies.keel.shared.AmountEntry
+import io.creies.keel.shared.Chip
+import io.creies.keel.shared.DateEntry
+import io.creies.keel.shared.Edge
+import io.creies.keel.shared.Gauge
+import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Option
+import io.creies.keel.shared.Pick
+import io.creies.keel.shared.Problem
+import io.creies.keel.shared.Strong
+import io.creies.keel.shared.Title
+import io.creies.keel.shared.palette
+import io.creies.keel.shared.parseAmount
+import io.creies.keel.shared.pluralize
+import io.creies.keel.shared.said
+import io.creies.keel.shared.shortDate
+import io.creies.keel.shared.toInput
+import io.creies.keel.shared.today
+import io.creies.keel.transactions.Buttons
+import kotlinx.coroutines.delay
+
+/** What paying an amount would do. Nothing is saved. */
+@Composable
+fun Simulator(id: String, currency: Currency, detail: CardProgress, minimum: Long, debt: Long, modifier: Modifier = Modifier) {
+    val keel = LocalKeel.current
+    val connection by keel.connection.collectAsState()
+    val changes by keel.changes.collectAsState()
+    var text by rememberSaveable { mutableStateOf("") }
+    var date by rememberSaveable { mutableStateOf(today()) }
+    var target by rememberSaveable { mutableStateOf<String?>(null) }
+    var result by remember { mutableStateOf<Simulation?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val amount = parseAmount(text)?.takeIf { it > 0 }
+    LaunchedEffect(amount, date, target, changes, connection.online) {
+        if (amount == null || !connection.online) return@LaunchedEffect
+        // While it is typed.
+        delay(300)
+        try {
+            result = keel.client.simulate(id, amount, date, target)
+            error = null
+        } catch (e: ApiError) {
+            keel.forgetIfClosed(e)
+            error = e.message
+        }
+    }
+    Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(12.dp)) {
+        Title("Simular un pago")
+        if (!connection.online) return@Column Muted("Para simular necesitas conexión con Keel.")
+        AmountEntry("Si pago", text, { text = it }, "simulate")
+        Buttons {
+            if (minimum > 0) Chip("El mínimo", amount == minimum) { text = toInput(minimum) }
+            if (debt > minimum) Chip("Toda la deuda", amount == debt) { text = toInput(debt) }
+        }
+        DateEntry("El día", date, { date = it }, "simulate-date", help = "Entre hoy y el próximo corte, ${shortDate(detail.next.cutoff)}.")
+        val deferred = detail.purchases.filter { it.installmentsLeft > 0 }
+        if (deferred.isNotEmpty()) {
+            Pick(
+                "Lo que sobre del mínimo abona a",
+                listOf(Option<String?>(null, "Lo que decida el banco")) + deferred.map { Option(it.transactionId, "${it.description.ifEmpty { "Compra" }}, ${shortDate(it.date)}") },
+                target, { target = it }, "simulate-target",
+            )
+        }
+        Column(Modifier.fillMaxWidth().animateContentSize().testTag("simulation")) {
+            val s = result
+            if (amount != null) error?.let { Problem(it) } ?: s?.let { Result(it, currency) }
+        }
+    }
+}
+
+@Composable
+private fun Result(s: Simulation, currency: Currency) {
+    val p = palette
+    val saved = s.futureInterestWithMinimum - s.futureInterest
+    val sooner = s.cutoffsLeftWithMinimum - s.cutoffsLeft
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (s.shortfall > 0) {
+            Problem("Te faltan ${said(s.shortfall, currency)} para el mínimo. ${if (s.coversAlternative) "Alcanza el pago alternativo: no hay mora." else "Lo que falte queda en mora."}")
+        } else Text(if (s.minimumPending > 0) "Cubre el mínimo." else "No había mínimo pendiente.", color = p.inflow, fontWeight = Strong)
+        if (s.futureInterestWithMinimum > 0) {
+            val most = maxOf(s.futureInterest, s.futureInterestWithMinimum).toFloat()
+            Text("Intereses hasta terminar", fontWeight = Strong)
+            Interest("Con este pago", s.futureInterest, most, p.accent, currency)
+            Interest("Solo con el mínimo", s.futureInterestWithMinimum, most, p.border, currency)
+        }
+        Line("Deuda después del pago", said(s.debtAfter, currency))
+        if (s.prepaid > 0) Line("Abona a cuotas futuras", said(s.prepaid, currency))
+        if (s.credit > 0) Line("Queda a favor", said(s.credit, currency))
+        if (s.lateInterest > 0) Line("Mora en el próximo corte", said(s.lateInterest, currency))
+        s.next?.let { Line("Mínimo del ${shortDate(it.cutoff)}", said(it.minimum, currency)) }
+        val less = listOfNotNull(
+            if (saved > 0) "ahorras ${said(saved, currency)} de intereses" else null,
+            if (sooner > 0) "terminas ${pluralize(sooner, "corte")} antes" else null,
+        )
+        val end = if (s.cutoffsLeft > 0) "Terminas de pagar en ${pluralize(s.cutoffsLeft, "corte")}." else "No queda nada por cobrar."
+        Muted(if (less.isEmpty()) end else "$end Frente a pagar solo el mínimo, ${less.joinToString(" y ")}.")
+        missingText(s.missingRates)?.let { Muted(it) }
+    }
+}
+
+@Composable
+private fun Interest(name: String, cents: Long, most: Float, color: Color, currency: Currency) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Muted("$name: ${said(cents, currency)}")
+        Gauge(cents / most, color, height = 10.dp)
+    }
+}
+
+@Composable
+private fun Line(name: String, value: String) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+        Text(name, Modifier.weight(1f))
+        Text(value)
+    }
+}

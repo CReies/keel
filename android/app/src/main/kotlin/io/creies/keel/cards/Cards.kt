@@ -1,0 +1,163 @@
+package io.creies.keel.cards
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import io.creies.keel.LocalKeel
+import io.creies.keel.LocalNavigator
+import io.creies.keel.Place
+import io.creies.keel.accounts.Section
+import io.creies.keel.accounts.sectionOf
+import io.creies.keel.api.CardSummary
+import io.creies.keel.api.Currency
+import io.creies.keel.shared.Amount
+import io.creies.keel.shared.Badge
+import io.creies.keel.shared.BigFigure
+import io.creies.keel.shared.EaseOut
+import io.creies.keel.shared.Edge
+import io.creies.keel.shared.Empty
+import io.creies.keel.shared.Header
+import io.creies.keel.shared.Loading
+import io.creies.keel.shared.LocalHidden
+import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Pictures
+import io.creies.keel.shared.Problem
+import io.creies.keel.shared.Sheet
+import io.creies.keel.shared.Strong
+import io.creies.keel.shared.palette
+import io.creies.keel.shared.relativeDay
+import io.creies.keel.shared.rememberDrawing
+import io.creies.keel.shared.rolling
+import io.creies.keel.shared.said
+import io.creies.keel.shared.shortDate
+
+/** One segment per card, as wide as its limit. The colored part is what is left. */
+@Composable
+fun LimitBar(cards: List<CardSummary>, modifier: Modifier = Modifier, thin: Boolean = false) {
+    val known = cards.mapNotNull { it.status }.filter { it.limit > 0 }
+    if (known.isEmpty()) return
+    val p = palette
+    val hidden = LocalHidden.current
+    val drawn = rememberDrawing("limit")
+    Row(modifier.fillMaxWidth().height(if (thin) 8.dp else 14.dp), Arrangement.spacedBy(3.dp)) {
+        known.forEach { s ->
+            val percent = percentLeft(s.available, s.limit)
+            val left by animateFloatAsState(if (hidden) 0f else percent / 100f, tween(650, easing = EaseOut), label = "left")
+            val color = if (percent < LOW) p.alert else p.accent
+            Canvas(Modifier.weight(s.limit.toFloat()).fillMaxHeight().clip(CircleShape)) {
+                drawRect(p.track)
+                // It starts whole and shortens to what is left.
+                drawRect(color, size = Size(size.width * (1 - (1 - left) * drawn()), size.height))
+            }
+        }
+    }
+}
+
+@Composable
+fun LimitFoot(limit: Long, available: Long, currency: Currency) {
+    val left = percentLeft(available, limit)
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        Muted("Cupo ${said(limit, currency)}")
+        if (limit > 0 && left < LOW) Problem("Queda el $left\u00a0%") else Muted("Usado ${said(limit - available, currency)}")
+    }
+}
+
+@Composable
+fun CardsScreen() {
+    val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
+    val cards by keel.agenda.cards.collectAsState()
+    val failure by keel.failure.collectAsState()
+    Header("Tarjetas", onBack = navigator::back)
+    val list = cards ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { keel.sync() } } ?: Loading()
+    if (list.isEmpty()) return Empty("Agrega en la web una cuenta de tipo tarjeta de crédito, o importa sus extractos.")
+    LazyColumn(Modifier.fillMaxSize().testTag("cards"), contentPadding = PaddingValues(bottom = 24.dp)) {
+        totalsOf(list).forEach { t ->
+            if (t.ready.isNotEmpty()) item("total ${t.currency}") { Total(t, Modifier.padding(bottom = 20.dp)) }
+            items(t.ready + t.pending, { it.accountId }) { CardRow(it, Modifier.padding(bottom = 12.dp).animateItem()) }
+        }
+    }
+}
+
+@Composable
+private fun Total(t: Totals, modifier: Modifier) {
+    val n = t.ready.size
+    Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
+        Muted("Cupo disponible en ${if (n == 1) "tu tarjeta" else "tus $n tarjetas"}")
+        BigFigure(t.available, t.currency)
+        LimitBar(t.ready)
+        LimitFoot(t.limit, t.available, t.currency)
+        ToPay(t)
+    }
+}
+
+/** Whether what is in the accounts covers the minimums. */
+@Composable
+private fun ToPay(t: Totals) {
+    if (t.minimum == 0L) return Text("No tienes pagos mínimos pendientes.")
+    val accounts by LocalKeel.current.accounts.collectAsState(null)
+    if (t.overdue) Problem("Hay un pago vencido.")
+    val until = t.due?.let { if (t.ready.count { c -> c.status?.due != null } > 1) "; el primer pago vence el ${shortDate(it)}" else " hasta el ${shortDate(it)}" }.orEmpty()
+    Text("De lo usado, debes pagar ${said(t.minimum, t.currency)}$until.")
+    val have = accounts?.filter { !it.archived && it.currency == t.currency && sectionOf(it) == Section.Accounts }?.sumOf { it.balance } ?: return
+    if (have >= t.minimum) Muted("Tienes ${said(have, t.currency)} en cuentas, te alcanza.") else Problem("Tienes ${said(have, t.currency)} en cuentas, no te alcanza.")
+}
+
+@Composable
+private fun CardRow(c: CardSummary, modifier: Modifier) {
+    val navigator = LocalNavigator.current
+    val s = c.status
+    Sheet(modifier.testTag("card"), onClick = { navigator.open(Place.CardPage(c.accountId)) }) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Badge(Pictures.Card, palette.accent)
+            Column(Modifier.weight(1f)) {
+                Text(c.name, fontWeight = Strong)
+                if (!s?.last4.isNullOrEmpty()) Muted("Termina en ${s.last4}")
+            }
+            Icon(Pictures.Next, null, Modifier.size(20.dp), palette.muted)
+        }
+        if (s == null) {
+            Muted("Debes ${said(c.debt, c.currency)}. Falta configurar el cupo y el corte.")
+            return@Sheet
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
+            Muted("Disponible")
+            Amount(rolling(s.available), c.currency, style = MaterialTheme.typography.titleLarge)
+        }
+        LimitBar(listOf(c), thin = true)
+        LimitFoot(s.limit, s.available, c.currency)
+        if (s.minimumPending > 0) {
+            val due = s.due
+            val text = "${if (s.overdue) "Pago vencido" else "Pago mínimo"}${due?.let { " ${if (s.overdue) "del" else "hasta el"} ${shortDate(it)}, ${relativeDay(it)}" }.orEmpty()}"
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { if (s.overdue) Problem(text) else Muted(text) }
+                Amount(s.minimumPending, c.currency, style = MaterialTheme.typography.titleMedium)
+            }
+        } else Muted("Nada por pagar. Próximo corte: ${shortDate(s.nextCutoff)}")
+    }
+}

@@ -27,22 +27,18 @@ import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
-import io.creies.keel.shared.format
 import io.creies.keel.shared.monthName
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberDrawing
+import io.creies.keel.shared.said
 import io.creies.keel.shared.shortMonth
 import kotlin.math.abs
 
 fun String.capital() = replaceFirstChar { it.uppercase() }
-
-@Composable
-fun said(cents: Long, currency: Currency) = if (LocalHidden.current) "monto oculto" else format(cents, currency)
 
 /** Up to twelve months: what came in, what was spent and what everything was worth. */
 @Composable

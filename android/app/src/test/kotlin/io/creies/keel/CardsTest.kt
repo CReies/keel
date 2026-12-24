@@ -1,0 +1,129 @@
+package io.creies.keel
+
+import io.creies.keel.api.Bill
+import io.creies.keel.api.Breakdown
+import io.creies.keel.api.CardCutoff
+import io.creies.keel.api.CardProgress
+import io.creies.keel.api.CardRates
+import io.creies.keel.api.CardSettings
+import io.creies.keel.api.CardStatus
+import io.creies.keel.api.CardSummary
+import io.creies.keel.api.CardTerms
+import io.creies.keel.api.CardView
+import io.creies.keel.api.Currency
+import io.creies.keel.api.DatedRate
+import io.creies.keel.api.DueRule
+import io.creies.keel.api.LaterCutoff
+import io.creies.keel.api.MissingRate
+import io.creies.keel.api.PaymentRule
+import io.creies.keel.api.json
+import io.creies.keel.cards.RateForm
+import io.creies.keel.cards.SettingsForm
+import io.creies.keel.cards.SettingsReading
+import io.creies.keel.cards.breakdownLines
+import io.creies.keel.cards.cutsOf
+import io.creies.keel.cards.formOf
+import io.creies.keel.cards.missingText
+import io.creies.keel.cards.percentLeft
+import io.creies.keel.cards.rateText
+import io.creies.keel.cards.totalsOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private fun card(name: String, limit: Long, available: Long, minimum: Long = 0, due: String? = null, currency: Currency = Currency.COP) =
+    CardSummary(name, name, currency, limit - available, CardStatus("1234", limit, available, minimum, due, false, "2027-01-10"))
+
+private val NOTHING = Breakdown(0, 0, 0, 0, 0, 0, 0, 0)
+private fun bill(cutoff: String, minimum: Long) = Bill(cutoff, cutoff, minimum, minimum, NOTHING)
+
+/** The same cases as `web/src/cards/model.test.ts`, and those of the app. */
+class CardsTest {
+    @Test
+    fun `adds up the limits of every card, without mixing currencies`() {
+        val unknown = CardSummary("x", "x", Currency.COP, 500)
+        val list = listOf(card("a", 800, 565, 155, "2027-03-20"), card("b", 500, 451, 48, "2027-03-12"), unknown, card("c", 90, 90, currency = Currency.USD))
+        val (cop, usd) = totalsOf(list)
+        assertEquals(listOf(1300L, 1016L, 203L), listOf(cop.limit, cop.available, cop.minimum))
+        assertEquals("2027-03-12", cop.due)
+        assertEquals(listOf(unknown), cop.pending)
+        assertEquals(90L, usd.limit)
+        assertNull(usd.due)
+    }
+
+    @Test
+    fun `the percentage left never claims full or empty when it is not`() {
+        assertEquals(listOf(99, 1, 100, 0, 0), listOf(percentLeft(999, 1000), percentLeft(1, 1000), percentLeft(1000, 1000), percentLeft(0, 1000), percentLeft(5, 0)))
+    }
+
+    @Test
+    fun `the breakdown adds up to the minimum and hides what is zero`() {
+        val lines = breakdownLines(Breakdown(single = 850, installments = 700, advances = 0, interest = 5, lateInterest = 0, fees = 0, previous = 0, credit = 55))
+        assertEquals(listOf(850L, 700L, 5L, -55L), lines.map { it.second })
+        assertEquals(1500L, lines.sumOf { it.second })
+    }
+
+    @Test
+    fun `says which rates are missing`() {
+        assertNull(missingText(emptyList()))
+        assertTrue(missingText(listOf(MissingRate.Purchase, MissingRate.Late))!!.contains("la tasa de compras y la tasa de mora"))
+        assertEquals("25,5\u00a0% EA", rateText("25.5"))
+    }
+
+    @Test
+    fun `the chart goes from the oldest cutoff to the last one, with what the bank charged`() {
+        val progress = CardProgress(
+            closed = List(20) { CardCutoff(bill("closed %02d".format(it), it.toLong()), unrecorded = 0) },
+            next = bill("next", 50), later = listOf(LaterCutoff("later", 40, 2)), purchases = emptyList(),
+        )
+        val cuts = cutsOf(progress)
+        assertEquals(14, cuts.size)
+        assertEquals("closed 11", cuts.first().cutoff)
+        assertEquals(listOf("closed 00", "next", "later"), cuts.takeLast(3).map { it.cutoff })
+        assertEquals(50L, cuts[12].minimum)
+    }
+
+    @Test
+    fun `configuring keeps the rules of the bank that are not shown`() {
+        val terms = CardTerms(15, false, PaymentRule(DueRule.DaysAfter, 20), 12_000_00, "daily", true, true, "oldest_purchase", true, 50)
+        val rates = CardRates(purchase = listOf(DatedRate("2026-05-01", "26.1"), DatedRate("2000-01-01", "25.5")), advance = listOf(DatedRate("2000-01-01", "28")))
+        val before = CardSettings(3, 5_000_000_00, "1234", terms, rates)
+        val form = formOf(before)
+        assertEquals(listOf("25,5", "26,1"), form.purchase.map { it.annual })
+        // Without touching anything, the same goes back.
+        val same = SettingsReading(form, before).input()
+        assertEquals(before.copy(rates = rates.copy(purchase = rates.purchase.asReversed())), same)
+        val changed = SettingsReading(form.copy(cutoff = "31", fee = "", limit = "6.000.000"), before).input()
+        assertEquals(terms.copy(cutoffDay = 31, monthlyFee = 0), changed.terms)
+        assertEquals(6_000_000_00L, changed.limit)
+        assertEquals(3L, changed.version)
+    }
+
+    @Test
+    fun `a new card says what is missing`() {
+        val empty = SettingsReading(SettingsForm(), null)
+        assertFalse(empty.isReady)
+        assertNotNull(empty.limitError)
+        val form = SettingsForm(limit = "1.000", cutoff = "15", payment = "40", purchase = listOf(RateForm("2000-01-01", "mucho")))
+        assertNotNull(SettingsReading(form, null).paymentError)
+        val after = form.copy(rule = DueRule.DaysAfter)
+        assertNull(SettingsReading(after, null).paymentError)
+        assertFalse(SettingsReading(after, null).isReady)
+        assertFalse(SettingsReading(after.copy(purchase = emptyList(), last4 = "12"), null).isReady)
+        val ready = SettingsReading(after.copy(purchase = emptyList()), null)
+        assertTrue(ready.isReady)
+        assertEquals(CardTerms(15, true, PaymentRule(DueRule.DaysAfter, 40)), ready.input().terms)
+        assertEquals(0L, ready.input().version)
+    }
+
+    @Test
+    fun `reads what the server answers and sends the terms whole`() {
+        val view = json.decodeFromString(CardView.serializer(), """{"summary":{"account_id":"c","name":"Card","currency":"COP","debt":0,"status":null},"settings":null,"detail":null}""")
+        assertNull(view.summary.status)
+        val sent = json.encodeToString(CardTerms.serializer(), CardTerms(15, payment = PaymentRule(DueRule.DayOfMonth, 5)))
+        listOf("cutoff_day", "includes_cutoff_day", "monthly_fee", "interest_method", "excess", "alternative_percent", "\"day_of_month\"").forEach { assertTrue(it, sent.contains(it)) }
+    }
+}

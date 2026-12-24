@@ -40,9 +40,9 @@ async function send<T = { id: string }>(method: string, path: string, body: unkn
   const text = await r.text();
   return text ? JSON.parse(text) : (null as T);
 }
-async function account(name: string, balance: number, currency = "COP", charges_gmf = false) {
+async function account(name: string, balance: number, currency = "COP", charges_gmf = false, kind = "bank") {
   const id = newId();
-  await send("POST", "/accounts", { id, name, currency, charges_gmf, kind: "bank", opening_balance: balance * 100, opening_date: addDays(today(), -70) });
+  await send("POST", "/accounts", { id, name, currency, charges_gmf, kind, opening_balance: balance * 100, opening_date: addDays(today(), -70) });
   return id;
 }
 const record = (days: number, description: string, amount: number, account_id: string, category_id: string | null, extra: object = {}) =>
@@ -71,6 +71,33 @@ await record(4, "", 200_000, bank, null, { kind: "transfer", to_account_id: wall
 await record(2, "Weekly groceries", 412_300, bank, "mercado");
 await record(0, "Electricity", 95_000, wallet, "servicios");
 await record(1, "Taxi", 18_500, wallet, "transporte");
+// A card whose minimum is due tomorrow, and what repeats. The amounts of the wallet do not change: the tests count on them.
+const card = await account("Rainbow Card", 0, "COP", false, "card");
+const cutoff = addDays(today(), -5);
+await send("PUT", `/cards/${card}`, {
+  version: 0, credit_limit: 5_000_000_00, last4: "4321",
+  terms: {
+    cutoff_day: Number(cutoff.slice(8)), includes_cutoff_day: true, payment: { rule: "days_after", value: 6 }, monthly_fee: 0, interest_method: "monthly",
+    defers_first_interest: false, charges_payment_day: false, excess: "last_installments", truncates_installments: false, alternative_percent: null,
+  },
+  rates: { purchase: [{ from: "2000-01-01", annual: "25.5" }], advance: [], late: [{ from: "2000-01-01", annual: "27" }] },
+});
+const installments = (n: number) => ({ card: { nature: "purchase", installments: n, with_interest: n > 1, annual_rate: null, target_id: null } });
+await record(12, "Headphones", 120_000, card, "compras", installments(1));
+await record(20, "Laptop", 2_400_000, card, "compras", installments(12));
+await record(2, "Shoes", 240_000, card, "compras", installments(3));
+const schedule = (name: string, amount: number, start: number, extra: object = {}) => {
+  const id = newId();
+  return send("POST", "/schedules", {
+    id, name, kind: "expense", account_id: bank, to_account_id: null, category_id: null, charges_gmf: false, subscription: false, automatic: false, amount: amount * 100,
+    recurrence: { start: addDays(today(), start), unit: "month", every: 1, month_end: false, until: null }, ...extra,
+  }).then(() => id);
+};
+await schedule("Internet", 89_900, 0, { category_id: "internet" });
+await schedule("Gym", 75_000, 4, { category_id: "salud" });
+await schedule("Movies club", 38_900, 3, { account_id: card, category_id: "suscripciones-y-celular", subscription: true, automatic: true });
+await schedule("Payroll", 4_300_000, 9, { kind: "income", category_id: "ingresos" });
+await schedule("Savings", 300_000, 6, { kind: "transfer", to_account_id: south, automatic: true });
 await send("PUT", "/assistant", {
   provider: "compatible", url: model.url, model: "made-up", key: "made-up-key", reads_images: true,
   price: { input: 100_000, cached: 10_000, output: 500_000 },

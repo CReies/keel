@@ -44,7 +44,6 @@ import io.creies.keel.Place
 import io.creies.keel.api.CardNature
 import io.creies.keel.api.Currency
 import io.creies.keel.api.ExchangeRate
-import io.creies.keel.api.PendingPurchase
 import io.creies.keel.api.Suggestions
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
@@ -84,7 +83,7 @@ private val SAVED = mapOf(
     TransactionKind.Opening to "Saldo inicial guardado",
 )
 
-private const val HERE = "Guardado en este celular. Se envía cuando haya conexión"
+const val HERE = "Guardado en este celular. Se envía cuando haya conexión"
 
 /** Records a new transaction, edits one or, if it comes from the assistant, confirms it. */
 @Composable
@@ -322,7 +321,8 @@ private fun CardExtras(form: Form, onChange: (Form) -> Unit, read: Reading, use:
     val d = form.card
     if (use == CardUse.Payment || use == CardUse.Refund) {
         val card = read.card?.id ?: return
-        val purchases by produceState(emptyList<PendingPurchase>(), card) { value = runCatching { keel.client.purchases(card) }.getOrDefault(emptyList()) }
+        val views by keel.agenda.views.collectAsState()
+        val purchases = views[card]?.detail?.purchases.orEmpty()
         if (purchases.isEmpty() && d.target == null) return
         val none = if (use == CardUse.Refund) "Sin elegir" else "Lo que decida el banco"
         val chosen = if (d.target != null && purchases.none { it.transactionId == d.target }) listOf(Option<String?>(d.target, "La compra ya elegida")) else emptyList()

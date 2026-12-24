@@ -19,6 +19,10 @@ data class ErrorDetail(
 /** The codes that never come from Keel. */
 const val OFFLINE = "offline"
 const val CERTIFICATE = "certificate"
+/** A date of a schedule that already had another amount: in `account`, the one it has. */
+const val RECORDED_OTHERWISE = "recorded_otherwise"
+/** Another transaction may be the one of that date. */
+const val SIMILAR = "similar"
 
 class ApiError(val code: String, message: String, val detail: ErrorDetail? = null) : Exception(message) {
     constructor(detail: ErrorDetail) : this(detail.code, errorText(detail), detail)
@@ -35,6 +39,8 @@ fun errorText(e: ErrorDetail): String = when (e.code) {
     "money_already_recorded" -> "En esa cuenta ya hay un movimiento igual del ${date(e)}. Ábrelo y conviértelo en transferencia con la cuenta de inversión; aquí elige que el dinero está en la inversión."
     "goal_over_assigned" -> "«${e.account}» no tiene tanto dinero sin objetivo."
     "loan_money_recorded" -> "En esa cuenta ya hay un movimiento igual del ${date(e)}. Si es el mismo, elige que ya está en tus movimientos."
+    RECORDED_OTHERWISE -> "${e.name} del ${date(e)} ya estaba registrado por ${e.account}. Si el monto es otro, corrígelo en ese movimiento."
+    SIMILAR -> "Ya hay un movimiento parecido del ${date(e)}. Revisa si es el mismo."
     "not_enough_units" -> "No alcanzan las unidades que tenías el ${date(e)}."
     else -> TEXTS[e.code] ?: "El servidor no respondió bien. Intenta de nuevo."
 }

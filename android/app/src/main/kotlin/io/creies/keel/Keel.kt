@@ -45,6 +45,12 @@ import io.creies.keel.offline.asTransaction
 import io.creies.keel.offline.withQueued
 import io.creies.keel.panel.Board
 import io.creies.keel.panel.Period
+import io.creies.keel.schedules.Agenda
+import io.creies.keel.schedules.canRemind
+import io.creies.keel.schedules.remindLater
+import io.creies.keel.schedules.stopReminding
+import io.creies.keel.schedules.tellDues
+import io.creies.keel.schedules.untellPaid
 import io.creies.keel.shared.Device
 import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.today
@@ -72,7 +78,7 @@ import kotlinx.serialization.builtins.ListSerializer
 class KeelApp : Application(), Configuration.Provider {
     val keel by lazy { Keel(this) }
 
-    /** Started only when something has to wait, not every time the app opens. */
+    /** Started only when something has to wait or, for the reminders, once the first screen is there. */
     override val workManagerConfiguration get() = Configuration.Builder().build()
 
     override fun onCreate() {
@@ -100,7 +106,7 @@ class Keel(private val app: Application) {
 
     val client = Client(device, onAnswer = ::answered)
     private val store = Store(app)
-    val outbox = Outbox(client, store, isOnline = { link.value.online }, onQueued = ::sendLater)
+    val outbox: Outbox = Outbox(client, client, store, isOnline = { link.value.online }, onQueued = ::sendLater, onSent = { agenda.arrived(it) })
 
     private val keptAccounts = Kept(store, "accounts", ListSerializer(Account.serializer())) { client.get(ListSerializer(Account.serializer()), "/accounts") }
     private val keptCategories = Kept(store, "categories", ListSerializer(Category.serializer())) { client.get(ListSerializer(Category.serializer()), "/categories") }
@@ -109,6 +115,7 @@ class Keel(private val app: Application) {
     private val kept = listOf(keptAccounts, keptCategories, keptSuggestions, keptRecent)
 
     val board = Board(store, client)
+    val agenda: Agenda = Agenda(store, client, outbox.list, scope)
     val inbox = Inbox(read = { store.read("desk", Desk.serializer())?.first }, write = { store.write("desk", Desk.serializer(), it, System.currentTimeMillis()) })
 
     /** With what is still to be sent already in their balances. `null` while there is nothing to show. */
@@ -140,6 +147,7 @@ class Keel(private val app: Application) {
             seen(keptAccounts.restore())
             outbox.load()
             board.restore()
+            agenda.restore()
             inbox.load()
             keptSuggestions.restore()
             keptCategories.restore()
@@ -194,12 +202,16 @@ class Keel(private val app: Application) {
             if (sent > 0) notify(if (sent == 1) "1 movimiento enviado" else "${pluralize(sent, "movimiento")} enviados")
             seen(keptAccounts.refresh())
             trouble.value = null
+            // Before the rest: nobody pays again what was just sent.
+            agenda.refreshFirst()
             round.value++
+            untellPaid(app, agenda.reminders())
             // One at a time: the Raspberry has other things to do.
             keptSuggestions.refresh()
             keptCategories.refresh()
             board.refresh(Period.monthOf())
             keptRecent.refresh()
+            agenda.refreshRest()
             learn()
             checkVersion()
         } catch (e: ApiError) {
@@ -232,6 +244,11 @@ class Keel(private val app: Application) {
         if (watch != null) return
         sync()
         scope.launch { runCatching { Listener.wake(app) } }
+        scope.launch {
+            // After the first screen, so as not to delay it.
+            delay(3_000)
+            remindLater()
+        }
         app.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
         watch = scope.launch {
             while (true) {
@@ -348,6 +365,25 @@ class Keel(private val app: Application) {
         sync()
     }
 
+    // The reminders of what has to be paid.
+
+    /** Each morning, also with the app closed. */
+    fun remindLater() {
+        if (device.isLoggedIn.value && device.reminds.value && canRemind(app)) remindLater(app) else stopReminding(app)
+    }
+
+    /** Without a connection, with what was known the last time. */
+    suspend fun remind() {
+        outbox.load()
+        agenda.restoreFirst()
+        try {
+            withTimeoutOrNull(30_000) { agenda.refreshFirst() }
+        } catch (e: ApiError) {
+            if (e.code == "no_session") return closeHere()
+        }
+        tellDues(app, agenda.reminders(), device.hidden.value)
+    }
+
     // Session.
 
     suspend fun logIn(address: String, password: String, name: String) {
@@ -381,6 +417,8 @@ class Keel(private val app: Application) {
         device.logOut()
         kept.forEach { it.forget() }
         board.forget()
+        agenda.forget()
+        stopReminding(app)
         store.forgetSaved()
         inbox.forgetAll()
         untellAll(app)

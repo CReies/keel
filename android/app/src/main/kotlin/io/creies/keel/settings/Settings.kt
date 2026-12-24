@@ -28,6 +28,7 @@ import io.creies.keel.login.ChangePin
 import io.creies.keel.login.askFingerprint
 import io.creies.keel.login.hasFingerprint
 import io.creies.keel.mismatch
+import io.creies.keel.schedules.ReminderSettings
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Check
 import io.creies.keel.shared.Edge
@@ -86,6 +87,7 @@ fun SettingsScreen() {
                 Action("Cambiar PIN") { proving = Proof.Change }
             }
         }
+        Part("Pagos que vencen") { ReminderSettings() }
         Part("Avisos del banco") { BankSettings() }
         Part("Tu Keel") {
             Text(keel.device.address.orEmpty())

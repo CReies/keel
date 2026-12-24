@@ -26,19 +26,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
 import io.creies.keel.api.ApiError
+import io.creies.keel.api.Candidate
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.api.errorText
+import io.creies.keel.offline.Occurrence
 import io.creies.keel.offline.Queued
 import io.creies.keel.offline.RECENT
 import io.creies.keel.offline.asTransaction
 import io.creies.keel.offline.filterRecent
+import io.creies.keel.schedules.answer
+import io.creies.keel.schedules.linkTo
+import io.creies.keel.schedules.rememberDoing
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Edge
@@ -56,6 +62,7 @@ import io.creies.keel.shared.Title
 import io.creies.keel.shared.dayName
 import io.creies.keel.shared.marksOf
 import io.creies.keel.shared.palette
+import io.creies.keel.shared.said
 import io.creies.keel.shared.shortDate
 import kotlinx.coroutines.delay
 
@@ -137,7 +144,15 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
         item("header") { header() }
         if (waiting.isNotEmpty()) {
             item("waiting") { Title("Por enviar", Modifier.padding(start = Edge, end = Edge, top = 16.dp, bottom = 6.dp)) }
-            items(waiting, { "waiting ${it.id}" }) { q -> if (q.theirs != null) ConflictRow(q, q.theirs, describe) else WaitingRow(q, describe, ::open) }
+            items(waiting, { "waiting ${it.id}" }) { q -> when {
+                    q.theirs != null -> ConflictRow(q, q.theirs, describe)
+                    q.occurrence?.similar != null -> SimilarRow(q, q.occurrence, q.occurrence.similar, describe)
+                    else -> WaitingRow(q, describe) { m ->
+                        // The date of a schedule is corrected where it was confirmed: it is not a transaction of its own yet.
+                        val o = q.occurrence
+                        if (o != null) navigator.open(Place.Confirm(o.schedule, o.due, SystemClock.elapsedRealtime())) else open(m)
+                    }
+                } }
         }
         if (!connection.online) item("old") { Muted("Sin conexión solo están tus $RECENT movimientos más recientes.", Modifier.padding(horizontal = Edge, vertical = 12.dp)) }
         days.forEach { (date, list) ->
@@ -222,6 +237,33 @@ private fun ConflictRow(q: Queued, theirs: Transaction, describe: (Transaction) 
             Buttons {
                 Action("Dejar el de este celular", enabled = !choosing) { choose("Quedó el de este celular") { keel.outbox.keepMine(q) } }
                 Action("Dejar el de Keel", enabled = !choosing) { choose("Quedó el de Keel") { keel.outbox.keepTheirs(q) } }
+            }
+        }
+    }
+}
+
+/** Confirmed here without a connection, and meanwhile Keel got one that may be the same payment. */
+@Composable
+private fun SimilarRow(q: Queued, o: Occurrence, c: Candidate, describe: (Transaction) -> Line) {
+    val keel = LocalKeel.current
+    val doing = rememberDoing()
+    val line = describe(asTransaction(q.input))
+    Column(Modifier.padding(vertical = 6.dp).testTag("similar")) {
+        Text("¿Es el mismo pago? Lo confirmaste aquí y a Keel llegó uno parecido.", Modifier.padding(horizontal = Edge, vertical = 8.dp))
+        Muted("Lo que confirmaste", Modifier.padding(horizontal = Edge))
+        TransactionRow(line, date = q.input.date, onClick = null)
+        Muted("Lo que llegó: ${c.description.ifEmpty { "sin descripción" }}, ${said(c.amount, line.currency)}, del ${shortDate(c.date)}.", Modifier.padding(horizontal = Edge))
+        Column(Modifier.padding(horizontal = Edge)) {
+            Buttons {
+                Action("Es el mismo", Modifier.testTag("same"), Look.Strong, !doing.busy) {
+                    doing.run {
+                        // Asked again: with its price of now it is known whether this is a new one.
+                        val s = keel.client.schedule(o.schedule).schedule
+                        answer(keel, s, o.due, linkTo(s, o.due, c))
+                        keel.outbox.keepTheirs(q)
+                    }
+                }
+                Action("Son dos pagos", enabled = !doing.busy) { doing.run { keel.outbox.keepBoth(q) } }
             }
         }
     }

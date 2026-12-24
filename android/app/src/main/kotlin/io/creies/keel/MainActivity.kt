@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.creies.keel.bank.NOTICE
 import io.creies.keel.bank.REVIEW
+import io.creies.keel.schedules.DUE
+import io.creies.keel.schedules.placeOf
 import io.creies.keel.shared.ThemeChoice
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -36,6 +38,9 @@ class Gate {
 
     /** The notification of the bank that was tapped. */
     var wantsToReview by mutableStateOf<String?>(null)
+
+    /** The reminder of a payment that was tapped. */
+    var wantsToPay by mutableStateOf<Place?>(null)
 
     /** The camera or the gallery were opened from here: coming back is not coming from outside. */
     var isOutOnPurpose = false
@@ -77,6 +82,7 @@ class MainActivity : ComponentActivity() {
         when (intent.action) {
             RECORD -> gate.wantsToRecord = since
             REVIEW -> gate.wantsToReview = intent.getStringExtra(NOTICE)
+            DUE -> gate.wantsToPay = placeOf(intent)
         }
     }
 

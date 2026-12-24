@@ -26,6 +26,24 @@ fun dayName(date: String, today: String = today()): String {
     return if (date.take(4) == today.take(4)) "${DAYS[d.dayOfWeek.value - 1]}, $day" else "$day de ${d.year}"
 }
 
+/** `3 de marzo` */
+fun dayAndMonth(date: String): String = "${LocalDate.parse(date).dayOfMonth} de ${monthOnly(date)}"
+
+/** `hoy`, `mañana`, `en 5 días`, `hace 2 días`. */
+fun relativeDay(date: String, today: String = today()): String = when (val n = daysBetween(today, date)) {
+    0 -> "hoy"
+    1 -> "mañana"
+    -1 -> "ayer"
+    else -> if (n > 0) "en $n días" else "hace ${-n} días"
+}
+
+/** Until the next time it is that hour in Colombia, and the day it will be. */
+fun untilHour(hour: Int): Pair<String, Long> {
+    val now = LocalDateTime.now(ZONE)
+    val next = now.toLocalDate().atTime(hour, 0).let { if (it > now) it else it.plusDays(1) }
+    return next.toLocalDate().toString() to java.time.Duration.between(now, next).toMillis()
+}
+
 /** `3 mar 2026` */
 fun shortDate(date: String): String {
     val d = LocalDate.parse(date)

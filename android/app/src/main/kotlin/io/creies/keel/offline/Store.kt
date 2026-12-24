@@ -15,7 +15,7 @@ import kotlinx.serialization.KSerializer
  * What stays on the phone: the last answers of Keel and what is still to be sent.
  * An update of the app never touches the outbox: change its columns only with a migration.
  */
-class Store(context: Context) : SQLiteOpenHelper(context, "keel.db", null, 1), Shelf {
+class Store(context: Context) : SQLiteOpenHelper(context, "keel.db", null, 2), Shelf {
     init {
         setWriteAheadLoggingEnabled(true)
     }
@@ -30,12 +30,14 @@ class Store(context: Context) : SQLiteOpenHelper(context, "keel.db", null, 1), S
         db.execSQL(
             """CREATE TABLE outbox (
                  id TEXT PRIMARY KEY, input TEXT NOT NULL, revision TEXT NOT NULL,
-                 attempted INTEGER NOT NULL, discarded INTEGER NOT NULL, error TEXT, theirs TEXT
+                 attempted INTEGER NOT NULL, discarded INTEGER NOT NULL, error TEXT, theirs TEXT, occurrence TEXT
                )""",
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, from: Int, to: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, from: Int, to: Int) {
+        if (from < 2) db.execSQL("ALTER TABLE outbox ADD COLUMN occurrence TEXT")
+    }
 
     /** The last answer kept and when it was asked, if this version still understands it. */
     fun <T> read(key: String, type: KSerializer<T>): Pair<T, Long>? =
@@ -59,7 +61,7 @@ class Store(context: Context) : SQLiteOpenHelper(context, "keel.db", null, 1), S
     }
 
     override fun all(): List<Queued> =
-        readableDatabase.rawQuery("SELECT id, input, revision, attempted, discarded, error, theirs FROM outbox ORDER BY id", null).use { c ->
+        readableDatabase.rawQuery("SELECT id, input, revision, attempted, discarded, error, theirs, occurrence FROM outbox ORDER BY id", null).use { c ->
             generateSequence { if (c.moveToNext()) queued(c) else null }.toList()
         }
 
@@ -71,6 +73,7 @@ class Store(context: Context) : SQLiteOpenHelper(context, "keel.db", null, 1), S
         discarded = c.getInt(4) != 0,
         error = c.getString(5)?.let { json.decodeFromString(ErrorDetail.serializer(), it) },
         theirs = c.getString(6)?.let { json.decodeFromString(Transaction.serializer(), it) },
+        occurrence = c.getString(7)?.let { json.decodeFromString(Occurrence.serializer(), it) },
     )
 
     override fun put(q: Queued) {
@@ -82,6 +85,7 @@ class Store(context: Context) : SQLiteOpenHelper(context, "keel.db", null, 1), S
             put("discarded", q.discarded)
             put("error", q.error?.let { json.encodeToString(ErrorDetail.serializer(), it) })
             put("theirs", q.theirs?.let { json.encodeToString(Transaction.serializer(), it) })
+            put("occurrence", q.occurrence?.let { json.encodeToString(Occurrence.serializer(), it) })
         }
         writableDatabase.insertWithOnConflict("outbox", null, row, SQLiteDatabase.CONFLICT_REPLACE)
     }

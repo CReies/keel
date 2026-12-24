@@ -1,12 +1,30 @@
 package io.creies.keel.offline
 
 import io.creies.keel.api.Account
+import io.creies.keel.api.Candidate
 import io.creies.keel.api.Entry
 import io.creies.keel.api.EntryRole
 import io.creies.keel.api.ErrorDetail
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
+import kotlinx.serialization.Serializable
+
+/** The date of a schedule that a transaction answers. Keel keeps a single answer for each date. */
+@Serializable
+data class Occurrence(
+    val schedule: String,
+    val due: String,
+    /** The amount becomes the price from here on. */
+    val updatePrice: Boolean = false,
+    /** Similar transactions the user already said are not this one. */
+    val others: List<String> = emptyList(),
+    /** One that appeared meanwhile, perhaps from the bank: the user says whether it is this one. */
+    val similar: Candidate? = null,
+) {
+    /** The same one for the same date: confirming it twice here is confirming it once. */
+    val id get() = "$schedule $due"
+}
 
 /** A transaction recorded here that Keel has not confirmed. */
 data class Queued(
@@ -22,11 +40,13 @@ data class Queued(
     val error: ErrorDetail? = null,
     /** The one Keel has, if it was changed there meanwhile. */
     val theirs: Transaction? = null,
+    /** It answers a schedule: Keel creates the transaction with its own identifier. */
+    val occurrence: Occurrence? = null,
 ) {
-    val isSendable get() = discarded || (error == null && theirs == null)
+    val isSendable get() = discarded || (error == null && theirs == null && occurrence?.similar == null)
 
     /** Keel does not have it yet. */
-    val isWaiting get() = !discarded && theirs == null
+    val isWaiting get() = !discarded && theirs == null && occurrence?.similar == null
 }
 
 /** 4 for every 1,000, rounded to the cent. The server calculates it again when it arrives. */

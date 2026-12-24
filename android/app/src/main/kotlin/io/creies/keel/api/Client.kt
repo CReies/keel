@@ -62,7 +62,7 @@ private const val PATIENCE = 8L
 private const val UPLOAD = 90L
 
 /** Everything the app asks Keel. Failures are always an [ApiError]. */
-class Client(private val credentials: Credentials, private val onAnswer: (reached: Boolean) -> Unit = {}) : TransactionsApi {
+class Client(private val credentials: Credentials, private val onAnswer: (reached: Boolean) -> Unit = {}) : TransactionsApi, SchedulesApi {
     private val http = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
         .callTimeout(PATIENCE, TimeUnit.SECONDS)
@@ -188,7 +188,65 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
 
     suspend fun rates(date: String) = get(ListSerializer(ExchangeRate.serializer()), "/rates?date=$date")
 
-    suspend fun purchases(card: String) = get(CardView.serializer(), "/cards/$card").detail?.purchases.orEmpty()
+    // Cards.
+
+    suspend fun cards() = get(ListSerializer(CardSummary.serializer()), "/cards")
+
+    suspend fun card(id: String) = get(CardView.serializer(), "/cards/$id")
+
+    suspend fun configure(id: String, d: CardSettings) =
+        write(CardView.serializer(), "PUT", "/cards/$id", json.encodeToJsonElement(CardSettings.serializer(), d))
+
+    /** Records the interest and the fees that a cutoff charged. */
+    suspend fun recordCosts(id: String, cutoff: String) = write(CardView.serializer(), "POST", "/cards/$id/statements/$cutoff/costs")
+
+    suspend fun simulate(id: String, amount: Long, date: String, target: String?) =
+        get(Simulation.serializer(), "/cards/$id/simulation?amount=$amount&date=$date${target?.let { "&target=$it" }.orEmpty()}")
+
+    // Schedules.
+
+    suspend fun calendar(from: String, to: String) = get(Calendar.serializer(), "/calendar?from=$from&to=$to")
+
+    suspend fun schedules() = get(ScheduleList.serializer(), "/schedules")
+
+    override suspend fun schedule(id: String) = get(ScheduleDetail.serializer(), "/schedules/$id")
+
+    /** Repeating it with the same identifier does not add another. */
+    suspend fun schedule(id: String, d: ScheduleData, amount: Long) =
+        write(ScheduleDetail.serializer(), "POST", "/schedules", fieldsOf(d, "id" to JsonPrimitive(id), "amount" to JsonPrimitive(amount)))
+
+    suspend fun reschedule(id: String, d: ScheduleData, version: Long) =
+        write(ScheduleDetail.serializer(), "PUT", "/schedules/$id", fieldsOf(d, "version" to JsonPrimitive(version)))
+
+    private fun fieldsOf(d: ScheduleData, vararg more: Pair<String, JsonElement>) =
+        JsonObject((json.encodeToJsonElement(ScheduleData.serializer(), d) as JsonObject) + more)
+
+    suspend fun changePrice(s: Schedule, amount: Long, from: String) = write(
+        ScheduleDetail.serializer(), "PUT", "/schedules/${s.id}/price",
+        buildJsonObject {
+            put("amount", amount)
+            put("from", from)
+            put("version", s.version)
+        },
+    )
+
+    suspend fun changeStatus(s: Schedule, status: ScheduleStatus) = write(
+        ScheduleDetail.serializer(), "PUT", "/schedules/${s.id}/status",
+        buildJsonObject {
+            put("version", s.version)
+            put("status", status.code)
+        },
+    )
+
+    suspend fun deleteSchedule(s: Schedule) {
+        send("DELETE", "/schedules/${s.id}?version=${s.version}")
+    }
+
+    override suspend fun answer(id: String, date: String, r: Resolution) =
+        write(ScheduleDetail.serializer(), "PUT", "/schedules/$id/occurrences/$date", json.encodeToJsonElement(Resolution.serializer(), r))
+
+    override suspend fun reopen(id: String, date: String) =
+        decode(ScheduleDetail.serializer(), send("DELETE", "/schedules/$id/occurrences/$date").body)
 
     // The panel.
 

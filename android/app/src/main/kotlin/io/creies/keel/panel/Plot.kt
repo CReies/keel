@@ -163,14 +163,14 @@ fun DrawScope.dot(area: Area, index: Int, value: Long?, color: Color, paper: Col
     drawCircle(color, 5.dp.toPx(), at)
 }
 
-/** From zero, rounded only at its end. `side` is -1 on the left of the slot and 1 on the right. */
+/** From zero, rounded only at its end. `side` is -1 on the left of the slot, 1 on the right and 0 for one that has it all. */
 fun DrawScope.bar(area: Area, index: Int, value: Long, side: Int, color: Color, progress: Float) {
     if (value == 0L) return
     val gap = 1.dp.toPx()
-    val width = min(area.slot * 0.36f, 18.dp.toPx())
+    val width = if (side == 0) min(area.slot * 0.62f, 24.dp.toPx()) else min(area.slot * 0.36f, 18.dp.toPx())
     val zero = area.y(0)
     val end = zero + (area.y(value) - zero) * progress
-    val left = area.x(index) + if (side < 0) -gap - width else gap
+    val left = area.x(index) + if (side < 0) -gap - width else if (side > 0) gap else -width / 2
     val round = CornerRadius(min(3.dp.toPx(), abs(end - zero)))
     val none = CornerRadius.Zero
     val up = value > 0

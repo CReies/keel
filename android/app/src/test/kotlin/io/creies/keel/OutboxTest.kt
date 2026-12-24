@@ -1,11 +1,28 @@
 package io.creies.keel
 
 import io.creies.keel.api.ApiError
+import io.creies.keel.api.Candidate
+import io.creies.keel.api.Currency
 import io.creies.keel.api.ErrorDetail
+import io.creies.keel.api.FrequencyUnit
 import io.creies.keel.api.OFFLINE
+import io.creies.keel.api.OccurrenceStatus
+import io.creies.keel.api.PastOccurrence
+import io.creies.keel.api.PendingOccurrence
+import io.creies.keel.api.Price
+import io.creies.keel.api.RECORDED_OTHERWISE
+import io.creies.keel.api.Recurrence
+import io.creies.keel.api.Resolution
+import io.creies.keel.api.SIMILAR
+import io.creies.keel.api.Schedule
+import io.creies.keel.api.ScheduleDetail
+import io.creies.keel.api.ScheduleStatus
+import io.creies.keel.api.SchedulesApi
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
+import io.creies.keel.api.TransactionKind
 import io.creies.keel.api.TransactionsApi
+import io.creies.keel.offline.Occurrence
 import io.creies.keel.offline.Outbox
 import io.creies.keel.offline.Queued
 import io.creies.keel.offline.Shelf
@@ -14,6 +31,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -21,7 +39,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /** Answers like the server: each identifier is saved once, and only on top of the version that was seen. */
-private class FakeKeel : TransactionsApi {
+private class FakeKeel : TransactionsApi, SchedulesApi {
     val saved = LinkedHashMap<String, Pair<TransactionInput, Long>>()
     val deleted = HashSet<String>()
     var reachable = true
@@ -59,6 +77,40 @@ private class FakeKeel : TransactionsApi {
         return answer(view(d.id))
     }
 
+    /** Of the only schedule there is, one of 100 pesos: what was recorded for each date, and the similar one the bank brought. */
+    val dates = LinkedHashMap<String, Long>()
+    var similar: Candidate? = null
+    var answers = 0
+
+    private fun detail(): ScheduleDetail {
+        val s = Schedule(
+            "s", 1, "Internet", TransactionKind.Expense, "a", chargesGmf = false, subscription = false, automatic = false,
+            recurrence = Recurrence("2027-01-05", FrequencyUnit.Month), status = ScheduleStatus.Active, currency = Currency.COP, onCard = false, amount = 100_00,
+            pending = listOf("2027-01-05", "2027-02-05").filter { it !in dates }.map { PendingOccurrence(it, 100_00, candidate = similar) }, finished = false,
+        )
+        return ScheduleDetail(s, listOf(Price("2027-01-05", 100_00)), dates.map { (date, amount) -> PastOccurrence(date, OccurrenceStatus.Recorded, "t $date", amount) })
+    }
+
+    override suspend fun schedule(id: String): ScheduleDetail {
+        arrive()
+        return detail()
+    }
+
+    override suspend fun answer(id: String, date: String, r: Resolution): ScheduleDetail {
+        arrive()
+        rejects?.let(::error)
+        answers++
+        // As the server does: a date already recorded stays as it was, without complaining.
+        dates.putIfAbsent(date, (r as Resolution.Record).amount)
+        return answer(detail())
+    }
+
+    override suspend fun reopen(id: String, date: String): ScheduleDetail {
+        arrive()
+        dates.remove(date)
+        return answer(detail())
+    }
+
     override suspend fun delete(id: String, version: Long) {
         find(id)
         if (saved.getValue(id).second != version) error("transaction_changed")
@@ -79,7 +131,8 @@ class OutboxTest {
     private val shelf = Memory()
     private var online = true
     private var asked = 0
-    private fun open() = Outbox(keel, shelf, { online }, { asked++ })
+    private val sent = mutableListOf<String>()
+    private fun open() = Outbox(keel, keel, shelf, { online }, { asked++ }, { sent += it.id })
     private val outbox = open()
 
     @Test
@@ -205,6 +258,108 @@ class OutboxTest {
         outbox.takeBack(input())
         outbox.flush()
         assertEquals(setOf("t"), keel.deleted)
+    }
+
+    private fun payment(amount: Long = 100_00) = input("s 2027-01-05", amount)
+    private val january = Occurrence("s", "2027-01-05")
+
+    @Test
+    fun `a schedule confirmed without a connection arrives once`() = runBlocking {
+        online = false
+        keel.reachable = false
+        assertNull(outbox.confirm(payment(), january))
+        // Again, from another screen: it is the same date.
+        assertNull(outbox.confirm(payment(), january))
+        assertEquals(1, outbox.list.value.size)
+        val later = open()
+        later.load()
+        assertEquals(january, later.list.value.single().occurrence)
+        keel.reachable = true
+        assertEquals(1, later.flush())
+        assertEquals(0, later.flush())
+        assertEquals(mapOf("2027-01-05" to 100_00L), keel.dates)
+        assertEquals(1, keel.answers)
+        assertEquals(listOf("s 2027-01-05"), sent)
+        assertTrue(keel.saved.isEmpty())
+    }
+
+    @Test
+    fun `if the answer about a schedule is lost it is not recorded twice`() = runBlocking {
+        keel.losesAnswers = true
+        assertNull(outbox.confirm(payment(), january))
+        keel.losesAnswers = false
+        assertEquals(1, outbox.flush())
+        assertEquals(1, keel.dates.size)
+        assertTrue(shelf.rows.isEmpty())
+    }
+
+    @Test
+    fun `if the bank brought it meanwhile, the user is asked`() = runBlocking {
+        online = false
+        outbox.confirm(payment(), january)
+        keel.similar = Candidate("bank", "2027-01-05", 100_00, "INTERNET CO")
+        assertEquals(0, outbox.flush())
+        val q = outbox.list.value.single()
+        assertEquals("bank", q.occurrence?.similar?.transactionId)
+        assertFalse(q.isWaiting)
+        assertEquals(0, outbox.flush())
+        assertTrue(keel.dates.isEmpty())
+        // They are two payments: from then on that one is no longer a doubt.
+        outbox.keepBoth(q)
+        assertEquals(1, outbox.flush())
+        assertEquals(1, keel.dates.size)
+    }
+
+    @Test
+    fun `a transaction that waits leaves before the schedule it may be paying`() = runBlocking {
+        online = false
+        outbox.confirm(payment(), january)
+        outbox.record(input("z"))
+        outbox.flush()
+        assertEquals(listOf("z", "s 2027-01-05"), sent)
+    }
+
+    @Test
+    fun `with a connection a similar one is told at once and nothing stays`() = runBlocking {
+        keel.similar = Candidate("bank", "2027-01-05", 100_00, "")
+        try {
+            outbox.confirm(payment(), january)
+            fail("it was recorded")
+        } catch (e: ApiError) {
+            assertEquals(SIMILAR, e.code)
+        }
+        assertTrue(outbox.list.value.isEmpty())
+        assertNotNull(outbox.confirm(payment(), january.copy(others = listOf("bank"))))
+        assertEquals(1, keel.dates.size)
+    }
+
+    @Test
+    fun `a date recorded elsewhere with another amount is told`() = runBlocking {
+        online = false
+        outbox.confirm(payment(90_00), january)
+        keel.dates["2027-01-05"] = 100_00
+        assertEquals(0, outbox.flush())
+        val q = outbox.list.value.single()
+        assertEquals(RECORDED_OTHERWISE, q.error?.code)
+        // Discarding it does not touch the one that was there.
+        outbox.discard(q.id)
+        outbox.flush()
+        assertTrue(outbox.list.value.isEmpty())
+        assertEquals(100_00L, keel.dates["2027-01-05"])
+    }
+
+    @Test
+    fun `undoing a confirmation opens the date again, here or there`() = runBlocking {
+        online = false
+        outbox.confirm(payment(), january)
+        outbox.takeBack(payment(), january)
+        assertTrue(shelf.rows.isEmpty())
+        outbox.confirm(payment(), january)
+        outbox.flush()
+        outbox.takeBack(payment(), january)
+        outbox.flush()
+        assertTrue(keel.dates.isEmpty())
+        assertTrue(shelf.rows.isEmpty())
     }
 
     @Test

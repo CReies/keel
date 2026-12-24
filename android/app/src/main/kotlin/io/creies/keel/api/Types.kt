@@ -180,19 +180,6 @@ data class Suggestions(
 data class ExchangeRate(val currency: Currency, val date: String, val rate: String)
 
 @Serializable
-data class PendingPurchase(
-    @SerialName("transaction_id") val transactionId: String,
-    val description: String,
-    val date: String,
-)
-
-@Serializable
-data class CardProgress(val purchases: List<PendingPurchase> = emptyList())
-
-@Serializable
-data class CardView(val detail: CardProgress? = null)
-
-@Serializable
 data class SessionStatus(
     val configured: Boolean,
     val active: Boolean,
