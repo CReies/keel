@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Like the icons of the phone, with the colors it takes from the wallpaper. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:pathData="M0 24a24 24 0 1 0 48 0a24 24 0 1 0-48 0z" android:fillColor="@color/phone_back" />
+    <group android:translateX="14.4" android:translateY="14.4" android:scaleX="0.8" android:scaleY="0.8">
+        <path android:pathData="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" android:strokeColor="@color/phone_front" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>

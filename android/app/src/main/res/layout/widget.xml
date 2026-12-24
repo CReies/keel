@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The buttons that do not fit are hidden from Widget.kt. -->
+<!-- The buttons that do not fit are hidden from Widget.kt, and the other styles change its colors. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -11,23 +11,23 @@
     android:padding="5dp">
 
     <LinearLayout android:id="@+id/expense" style="@style/WidgetButton" android:background="@drawable/widget_strong">
-        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/widget_expense" android:tint="@color/on_accent" />
-        <TextView style="@style/WidgetLabel" android:text="@string/widget_expense" android:textColor="@color/on_accent" />
+        <ImageView android:id="@+id/expense_icon" android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/widget_expense" android:tint="@color/on_accent" />
+        <TextView android:id="@+id/expense_label" style="@style/WidgetLabel" android:text="@string/widget_expense" android:textColor="@color/on_accent" />
     </LinearLayout>
 
     <LinearLayout android:id="@+id/income" style="@style/WidgetButton" android:background="@drawable/widget_plain">
-        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/widget_income" android:tint="@color/ink" />
-        <TextView style="@style/WidgetLabel" android:text="@string/widget_income" android:textColor="@color/ink" />
+        <ImageView android:id="@+id/income_icon" android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/widget_income" android:tint="@color/ink" />
+        <TextView android:id="@+id/income_label" style="@style/WidgetLabel" android:text="@string/widget_income" android:textColor="@color/ink" />
     </LinearLayout>
 
     <LinearLayout android:id="@+id/transfer" style="@style/WidgetButton" android:background="@drawable/widget_plain">
-        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/widget_transfer" android:tint="@color/ink" />
-        <TextView style="@style/WidgetLabel" android:text="@string/widget_transfer" android:textColor="@color/ink" />
+        <ImageView android:id="@+id/transfer_icon" android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/widget_transfer" android:tint="@color/ink" />
+        <TextView android:id="@+id/transfer_label" style="@style/WidgetLabel" android:text="@string/widget_transfer" android:textColor="@color/ink" />
     </LinearLayout>
 
     <LinearLayout android:id="@+id/banker" style="@style/WidgetButton" android:background="@drawable/widget_plain">
-        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/widget_banker" android:tint="@color/ink" />
-        <TextView style="@style/WidgetLabel" android:text="@string/widget_banker" android:textColor="@color/ink" />
+        <ImageView android:id="@+id/banker_icon" android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/widget_banker" android:tint="@color/ink" />
+        <TextView android:id="@+id/banker_label" style="@style/WidgetLabel" android:text="@string/widget_banker" android:textColor="@color/ink" />
     </LinearLayout>
 
 </LinearLayout>

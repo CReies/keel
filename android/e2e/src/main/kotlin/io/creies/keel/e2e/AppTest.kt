@@ -802,7 +802,10 @@ class AppTest {
     fun di_theWidgetOpensWhatEachButtonSays() {
         open()
         text("Wallet")
-        settingsDownTo("place-widget").click()
+        settingsDownTo("widget").click()
+        tag("style-Keel")
+        shot("73-estilos")
+        tag("place-widget").click()
         // The words of the launcher.
         find(By.text(Pattern.compile("(?i)add to home screen|add automatically|add")).clickable(true)).click()
         Thread.sleep(2_000)
@@ -829,6 +832,19 @@ class AppTest {
         text("Ingreso guardado")
         onHome("Banker").click()
         tag("message")
+        settingsDownTo("widget").click()
+        for (style in listOf("Phone", "Black", "Circles")) {
+            downTo(By.res("style-$style")).click()
+            Thread.sleep(1_000)
+            device.pressHome()
+            find(if (style == "Circles") By.desc("Transferir") else By.text("Transferir"))
+            shot("74-widget-$style")
+            // Not away for long enough to be asked for the PIN.
+            if (style != "Circles") shell("am start -W -n $ACTIVITY")
+        }
+        // Without words, each one still says what it is.
+        find(By.desc("Gasto")).click()
+        find(By.res("amount").focused(true))
     }
 
     @Test

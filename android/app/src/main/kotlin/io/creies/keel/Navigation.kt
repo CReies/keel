@@ -54,6 +54,9 @@ sealed interface Place {
     @Serializable
     data object Backups : Place
 
+    @Serializable
+    data object WidgetStyles : Place
+
     /** Statements, the history of another app or a CSV. */
     @Serializable
     data object Import : Place

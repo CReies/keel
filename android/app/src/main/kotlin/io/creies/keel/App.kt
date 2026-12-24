@@ -115,6 +115,7 @@ import io.creies.keel.settings.BackupsScreen
 import io.creies.keel.settings.CategoriesScreen
 import io.creies.keel.settings.EditCategoryScreen
 import io.creies.keel.settings.SettingsScreen
+import io.creies.keel.settings.WidgetScreen
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.IconAction
 import io.creies.keel.shared.KeelTheme
@@ -256,6 +257,7 @@ private fun Screen(place: Place) {
             Place.Categories -> CategoriesScreen()
             is Place.EditCategory -> EditCategoryScreen(place)
             Place.Backups -> BackupsScreen()
+            Place.WidgetStyles -> WidgetScreen()
             Place.Import -> ImportScreen()
             is Place.SetUpBanker -> SetUpBankerScreen(place)
             Place.Discord -> DiscordScreen()

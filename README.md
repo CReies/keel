@@ -137,7 +137,7 @@ Necesita Android 15 o posterior y la misma versión que el servidor.
 
 Si usas una autoridad de certificados propia, instala antes su certificado raíz en Android. Fuera de casa, conecta tu VPN.
 
-Mantén pulsado el icono para llegar directo a «Registrar»; arrástralo a la pantalla de inicio si lo quieres siempre a mano. También hay un widget con Gasto, Ingreso, Transferir y Banker: ponlo desde Ajustes o desde los widgets de tu pantalla de inicio. Lo que registres sin conexión se envía solo cuando vuelva, aunque la app esté cerrada.
+Mantén pulsado el icono para llegar directo a «Registrar»; arrástralo a la pantalla de inicio si lo quieres siempre a mano. También hay un widget con Gasto, Ingreso, Transferir y Banker: ponlo desde Ajustes o desde los widgets de tu pantalla de inicio. Tiene cuatro estilos; dos toman los colores de tu fondo. Lo que registres sin conexión se envía solo cuando vuelva, aunque la app esté cerrada.
 
 Si olvidas el PIN, la app te deja entrar con tu contraseña y crear otro. Para actualizarla, instala el APK nuevo encima.
 

@@ -6,6 +6,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.edit
+import io.creies.keel.WidgetStyle
 import io.creies.keel.api.Credentials
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -66,6 +67,13 @@ class Device(context: Context) : Credentials {
     fun setTheme(value: ThemeChoice) {
         chosenTheme.value = value
         file.edit { putString("theme", value.name) }
+    }
+
+    private val chosenWidget = MutableStateFlow(WidgetStyle.entries.firstOrNull { it.name == file.getString("widget", null) } ?: WidgetStyle.Keel)
+    val widgetStyle: StateFlow<WidgetStyle> = chosenWidget
+    fun setWidgetStyle(value: WidgetStyle) {
+        chosenWidget.value = value
+        file.edit { putString("widget", value.name) }
     }
 
     private val locked = MutableStateFlow(file.getBoolean("lock", true))
