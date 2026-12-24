@@ -3,7 +3,11 @@ import type { CategoryExpense } from "./CategoryExpense";
 import type { Currency } from "./Currency";
 import type { DayExpense } from "./DayExpense";
 
-export type CurrencySummary = { currency: Currency, income: number, expenses: number, previous_income: number, previous_expenses: number, categories: Array<CategoryExpense>, 
+export type CurrencySummary = { currency: Currency, income: number, expenses: number, previous_income: number, previous_expenses: number, 
+/**
+ * Also those with expenses only in the previous period: their parent compares with them.
+ */
+categories: Array<CategoryExpense>, 
 /**
  * Only the days with expenses, in order.
  */

@@ -154,7 +154,7 @@ pub async fn save_template(
     .await
 }
 
-fn cells(text: &str, separator: char) -> ApiResult<Vec<Vec<String>>> {
+pub(super) fn cells(text: &str, separator: char) -> ApiResult<Vec<Vec<String>>> {
     let separator =
         u8::try_from(separator).map_err(|_| ApiError::Invalid(ErrorCode::SeparatorNotSupported))?;
     csv::ReaderBuilder::new()

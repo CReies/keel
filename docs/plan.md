@@ -108,6 +108,15 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - Los gráficos se leen moviéndose sobre ellos, tocándolos o con las flechas. Lo elegido se escribe debajo, con el enlace a sus movimientos, y cada uno tiene su tabla.
 - El patrimonio de cada mes se calcula con los movimientos, precios, ventas y cierres conocidos hasta ese día. Cada moneda va por separado.
 
+## Categorías: decisiones
+
+- Hay dos niveles. El panel agrupa por categoría principal, y al entrar en una se ven sus subcategorías y lo que está directamente en ella.
+- Barras y torta muestran las mismas cifras. La elección se recuerda en cada dispositivo.
+- La torta tiene hasta cinco porciones y «Otras». Al lado siempre están el nombre, el porcentaje y el monto, y hay una tabla.
+- Una categoría en la que las devoluciones superan los gastos sale aparte y sin porcentaje. Los porcentajes de las demás suman 100.
+- Una categoría se puede mover, salvo si tiene subcategorías, si es la del 4x1000 o si su tope no cabe en el de la nueva principal. Los meses anteriores se ven con la nueva agrupación; ningún movimiento ni saldo cambia.
+- Del CSV de Cashew entran solo las categorías que se elijan, nunca sus movimientos.
+
 ## Sin conexión: decisiones
 
 - Cada gasto nace con su identificador en el dispositivo y el servidor guarda cada identificador una sola vez. Por eso reenviarlo, incluso desde dos pestañas, no lo repite.
@@ -154,3 +163,4 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
 6. **Objetivos, presupuestos y préstamos.** Terminada. Listo cuando ningún peso queda asignado dos veces.
 7. **Panel completo, gráficos y sin conexión.** Terminada; falta probarla en un Android real con HTTPS. Listo cuando un gasto sin conexión aparece una sola vez.
 8. **Cierre.** Terminada la exportación, la restauración en instalación limpia y la medición con 10.000 movimientos: panel en menos de 2 s y contenedor en reposo bajo 250 MB. HTTPS activo en la red local. Falta probar en un Android real.
+9. **Categorías y torta.** Terminada; falta repetir la medición con 10.000 movimientos en la Raspberry. Listo cuando los porcentajes cuadran con el total, mover una categoría no cambia ningún movimiento ni saldo, y las barras y la torta dicen lo mismo.

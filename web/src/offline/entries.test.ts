@@ -48,6 +48,8 @@ test("filters what is kept here like the server", () => {
   const ids = (f: object) => filterRecent(list, f, categories).map((m) => m.id);
   expect(ids({ text: " cafe " })).toEqual(["1", "2"]);
   expect(ids({ category_id: "daily" })).toEqual(["1"]);
+  expect(ids({ category_id: "daily", direct: true })).toEqual([]);
+  expect(ids({ category_id: "comida", direct: true })).toEqual(["1"]);
   expect(ids({ category_id: "none" })).toEqual(["2"]);
   expect(ids({ category_id: "gmf" })).toEqual(["3"]);
   expect(ids({ account_id: "b" })).toEqual(["3"]);

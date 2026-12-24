@@ -27,6 +27,9 @@ export function decode(data: ArrayBuffer | Uint8Array): string {
   }
 }
 
+/** The CSV that Cashew exports has its own columns for the categories. */
+export const isCashew = (text: string) => /^\ufeff?[^\n]*\bcategory name,subcategory name\b/.test(text);
+
 /** Recognizes each file by its content and extracts the text of the PDFs on this device. */
 export async function readFiles(files: File[], onProgress: (done: number, total: number) => void): Promise<LoadedFiles> {
   const loaded: LoadedFiles = { actual: null, csv: [], texts: [], locked: [], unrecognized: [] };

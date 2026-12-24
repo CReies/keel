@@ -119,6 +119,8 @@ pub struct TransactionFilter {
     pub account_id: Option<String>,
     /// Includes its subcategories. `none` finds those without one.
     pub category_id: Option<String>,
+    /// Leaves the subcategories out.
+    pub direct: Option<bool>,
     pub kind: Option<TransactionKind>,
     #[ts(type = "string", optional)]
     pub from: Option<Date>,
@@ -604,7 +606,8 @@ pub const MATCHES: &str = "m.deleted_at IS NULL
                 AND p.role = 'main' AND p.category_id IS NULL))
         OR EXISTS (
               SELECT 1 FROM entries p JOIN categories k ON k.id = p.category_id
-              WHERE p.transaction_id = m.id AND (k.id = :category OR k.parent_id = :category)))
+              WHERE p.transaction_id = m.id
+                AND (k.id = :category OR (:direct IS NOT 1 AND k.parent_id = :category))))
    AND (:tag IS NULL OR EXISTS (
          SELECT 1 FROM transaction_tags me JOIN tags e ON e.id = me.tag_id
          WHERE me.transaction_id = m.id AND e.name = :tag))
@@ -646,6 +649,7 @@ fn show(c: &Connection, f: &TransactionFilter) -> ApiResult<TransactionPage> {
                 ":pattern": f.pattern(),
                 ":account": f.account_id,
                 ":category": f.category_id,
+                ":direct": f.direct,
                 ":tag": f.tag,
                 ":verified": f.verified,
                 ":limit": limit + 1,

@@ -102,6 +102,7 @@ pub enum ErrorCode {
         category: String,
         kind: TransactionKind,
     },
+    CategoryHasChildren,
     CategoryNameTaken,
     CategoryNotAllowed,
     CategoryNotFound,

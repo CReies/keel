@@ -11,7 +11,7 @@ import { navigate, useSearch } from "../shared/route.tsx";
 import { useConnection } from "../offline/connection.ts";
 import { RECENT } from "../offline/saved.ts";
 import { Waiting } from "../offline/ui.tsx";
-import { KIND_NAME, describe, exportPath, readFilter, transactionsPath, type FilterKey, type View } from "./model.ts";
+import { KIND_NAME, describe, exportPath, readFilter, transactionsPath, type FilterChange, type View } from "./model.ts";
 import { useRecord } from "./RecordSheet.tsx";
 
 interface Row {
@@ -36,10 +36,10 @@ export function Transactions() {
 
   const rows: Row[] = (q.data?.pages ?? []).flatMap((p) => p.transactions).map((m) => ({ m, v: describe(m, accounts, categories) }));
   const selectedTxs = rows.filter((f) => selected.has(f.m.id)).map((f) => f.m);
-  const activeFilters = Object.keys(filter).filter((k) => k !== "text").length;
+  const activeFilters = Object.keys(filter).filter((k) => k !== "text" && k !== "direct").length;
 
-  const applyFilter = (change: Partial<Record<FilterKey, string>>) =>
-    navigate(transactionsPath({ ...(filter as Record<FilterKey, string>), ...change }), { replace: true });
+  const applyFilter = (change: FilterChange) =>
+    navigate(transactionsPath({ ...filter, direct: filter.direct ? "true" : "", ...change }), { replace: true });
   const toggle = (id: string) =>
     setSelected((s) => {
       const n = new Set(s);
@@ -167,7 +167,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
   );
 }
 
-type FiltersProps = { filter: ReturnType<typeof readFilter>; applyFilter: (c: Partial<Record<FilterKey, string>>) => void };
+type FiltersProps = { filter: ReturnType<typeof readFilter>; applyFilter: (c: FilterChange) => void };
 
 function Filters({ filter, applyFilter }: FiltersProps) {
   const { data: accounts = [] } = useAccounts();
@@ -189,13 +189,19 @@ function Filters({ filter, applyFilter }: FiltersProps) {
       </Field>
       <Field label="Categoría">
         {(a) => (
-          <select {...a} value={filter.category_id ?? ""} onChange={(e) => applyFilter({ category_id: e.target.value })}>
+          <select {...a} value={filter.category_id ?? ""} onChange={(e) => applyFilter({ category_id: e.target.value, direct: "" })}>
             <option value="">Todas</option>
             <option value="none">Sin categoría</option>
             <CategoryOptions categories={categories} />
           </select>
         )}
       </Field>
+      {filter.category_id && categories.some((c) => c.parent_id === filter.category_id) && (
+        <label className="check">
+          <input type="checkbox" checked={Boolean(filter.direct)} onChange={(e) => applyFilter({ direct: e.target.checked ? "true" : "" })} />
+          Sin sus subcategorías
+        </label>
+      )}
       <Field label="Tipo">
         {(a) => (
           <select {...a} value={filter.kind ?? ""} onChange={(e) => applyFilter({ kind: e.target.value })}>

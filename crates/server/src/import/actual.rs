@@ -766,12 +766,20 @@ impl<'a> Job<'a> {
             .r
             .find("actual", "category", key)?
             .filter(|id| existing.iter().any(|x| x.id == *id));
-        let id = match prior.or_else(|| named(&k.name).map(|x| x.id.clone())) {
+        // The same name may be in several places: the one inside its group goes first.
+        let group = named(&k.group).filter(|x| x.parent_id.is_none());
+        let inside = group.and_then(|g| {
+            let n = normalize(&k.name);
+            existing.iter().find(|x| {
+                x.parent_id.as_ref() == Some(&g.id) && !x.system && normalize(&x.name) == n
+            })
+        });
+        let found = inside.or_else(|| named(&k.name));
+        let id = match prior.or_else(|| found.map(|x| x.id.clone())) {
             Some(id) => id,
             None => {
-                let parent = named(&k.group).filter(|x| x.parent_id.is_none());
                 let id =
-                    categories::insert(self.r.c, &k.name, k.kind, parent.map(|x| x.id.as_str()))?;
+                    categories::insert(self.r.c, &k.name, k.kind, group.map(|x| x.id.as_str()))?;
                 self.r.record("actual", "category", key, &id, Effect::Created, None)?;
                 self.created.borrow_mut().insert(k.name.clone());
                 id

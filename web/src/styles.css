@@ -22,6 +22,15 @@
   /* Validated together: they stay apart with any color vision, next to their legend. */
   --income: light-dark(#1c7a52, #36a378);
   --spend: light-dark(#bb6f12, #c9822a);
+  /* For the slices of a pie, in this order: validated on the paper of each theme. */
+  --hue-0: light-dark(#257de0, #338ced);
+  --hue-1: light-dark(#d9561a, #e76624);
+  --hue-2: light-dark(#00937a, #00a888);
+  --hue-3: light-dark(#a87400, #d28e05);
+  --hue-4: light-dark(#d9518b, #e24d8b);
+  --hue-5: light-dark(#008a17, #0aac23);
+  --hue-6: light-dark(#6a4ce2, #9887ef);
+  --hue-7: light-dark(#d93a3c, #eb6263);
   --backdrop: rgb(8 18 14 / 0.45);
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
   --radius: 6px;
@@ -557,6 +566,132 @@ summary.line {
 .category-bar .before {
   font-size: 0.875rem;
   text-align: right;
+}
+.by-category {
+  container-type: inline-size;
+  margin-top: 1.5rem;
+}
+.by-category > .head h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.by-category h3:focus {
+  outline: none;
+}
+.by-category .segment {
+  position: relative;
+  flex: none;
+}
+.inside-total {
+  align-items: baseline;
+}
+.category-bar .shares,
+.slice-row .shares {
+  text-align: right;
+}
+.percent {
+  display: inline-block;
+  min-width: 3.25em;
+  margin-right: 0.6rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.name {
+  overflow-wrap: anywhere;
+}
+.name.opens::after,
+.name.expands::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin: 0 0 0.1em 0.5em;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.name.expands::after {
+  margin-bottom: 0.2em;
+  transform: rotate(45deg);
+}
+[aria-expanded="true"] > .name.expands::after {
+  margin-bottom: -0.05em;
+  transform: rotate(-135deg);
+}
+.refunds {
+  margin: 0.75rem 0;
+}
+.pie {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 0.5rem;
+}
+.pie > svg {
+  width: min(100%, 17rem);
+  margin-inline: auto;
+}
+@container (min-width: 35rem) {
+  .pie {
+    grid-template-columns: 16rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.hue-0 { --mark: var(--hue-0); }
+.hue-1 { --mark: var(--hue-1); }
+.hue-2 { --mark: var(--hue-2); }
+.hue-3 { --mark: var(--hue-3); }
+.hue-4 { --mark: var(--hue-4); }
+.hue-5 { --mark: var(--hue-5); }
+.hue-6 { --mark: var(--hue-6); }
+.hue-7 { --mark: var(--hue-7); }
+.hue-rest { --mark: var(--border); }
+.slice {
+  fill: var(--mark);
+  stroke: var(--paper);
+  stroke-width: 2px;
+  transition: opacity 120ms ease-out;
+}
+.slice[data-state="other"] {
+  opacity: 0.35;
+}
+.pie text {
+  fill: light-dark(#ffffff, #13241d);
+  font-size: 0.15px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.slice-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.slice-row:has(.swatch) {
+  grid-template-columns: 0.85rem minmax(0, 1fr) auto;
+}
+.pie li[data-state="chosen"] > .slice-row {
+  background: var(--track);
+}
+.swatch {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 3px;
+  background: var(--mark);
+}
+.pie .rest {
+  padding-left: 1.6rem;
 }
 .period {
   display: grid;
@@ -1750,6 +1885,18 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
 }
 .backups {
   width: 100%;
+}
+.found-categories {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 36rem;
+}
+.found-categories legend {
+  padding: 0;
+  font-weight: 650;
+}
+.found-categories .check {
+  overflow-wrap: anywhere;
 }
 .tree > li {
   padding: 0.25rem 0;

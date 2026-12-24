@@ -60,6 +60,7 @@ En Ajustes, «Importar movimientos» recibe:
 - Extractos en PDF de Nequi, Nu Cuenta, tarjeta Nu, RappiCuenta, RappiCard y Davivienda, sueltos o en un ZIP. Se leen en el navegador. El archivo y su contraseña no salen del dispositivo; al servidor llega el texto.
 - El ZIP que exporta Actual Budget. Si agregas también los extractos, cada cuenta entra hasta la fecha del último.
 - CSV de cualquier banco. Puedes guardar las columnas como plantilla.
+- El CSV que exporta Cashew, solo para traer sus categorías y subcategorías.
 
 Verás qué entra antes de guardar. Repetir un archivo no duplica, y cada importación se puede deshacer completa. De las tarjetas, entran las compras, pagos e intereses de cada extracto, y su cupo y corte quedan configurados.
 

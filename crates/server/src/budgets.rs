@@ -160,6 +160,26 @@ fn build(c: &Connection, month: Date, today: Date) -> ApiResult<BudgetMonth> {
     Ok(BudgetMonth { period, days_left, currencies, averages: summary::averages(c, today)? })
 }
 
+/// From a month on, the subcategories have to fit in the budget of their parent.
+pub fn check_fit(c: &Connection, from: Date) -> ApiResult<()> {
+    for currency in [Currency::Cop, Currency::Usd, Currency::Eur] {
+        // A limit changed for later also has to fit.
+        let mut months = BTreeSet::from([from]);
+        let mut s = c.prepare_cached(
+            "SELECT DISTINCT month FROM budgets WHERE currency = ?1 AND month > ?2",
+        )?;
+        for later in s.query_map([currency.code(), &from.to_string()], |f| f.get::<_, String>(0))? {
+            months.insert(stored_date(&later?)?);
+        }
+        for m in months {
+            if !fits(&lines(c, &limits(c, currency, m)?, &HashMap::new())?) {
+                return Err(ApiError::Invalid(ErrorCode::BudgetExceedsParent));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Saves the limit from a month on. Repeating it changes nothing.
 pub async fn set(
     State(e): State<AppState>,
@@ -181,21 +201,7 @@ pub async fn set(
              ON CONFLICT DO UPDATE SET amount = excluded.amount",
             params![d.category_id, d.currency.code(), month.to_string(), d.amount],
         )?;
-        // A limit changed for later also has to fit.
-        let mut months = BTreeSet::from([month]);
-        let mut s = c.prepare_cached(
-            "SELECT DISTINCT month FROM budgets WHERE currency = ?1 AND month > ?2",
-        )?;
-        for later in
-            s.query_map([d.currency.code(), &month.to_string()], |f| f.get::<_, String>(0))?
-        {
-            months.insert(stored_date(&later?)?);
-        }
-        for m in months {
-            if !fits(&lines(c, &limits(c, d.currency, m)?, &HashMap::new())?) {
-                return Err(ApiError::Invalid(ErrorCode::BudgetExceedsParent));
-            }
-        }
+        check_fit(c, month)?;
         Ok(Json(build(c, month, today)?))
     })
     .await

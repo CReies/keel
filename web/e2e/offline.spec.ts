@@ -68,8 +68,10 @@ test("an expense without a connection shows up once, before and after sending it
   await expect(page.getByText("Lunch").first()).toBeVisible();
   await page.waitForTimeout(450);
   await page.screenshot({ path: `screenshots/${info.project.name}-offline.png` });
+  // The days out of sight have an estimated height until one gets to them, and their rows would measure as if they overlapped.
+  await page.evaluate(() => document.querySelectorAll<HTMLElement>(".day").forEach((d) => (d.style.contentVisibility = "visible")));
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
-  expect(r.violations.map((v) => v.id)).toEqual([]);
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await page.goto(`/cuenta?id=${id}`);
   await expect(page.locator(".grand-total")).toHaveText(/87\.500/);

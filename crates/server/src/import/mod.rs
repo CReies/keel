@@ -2,6 +2,7 @@
 //! and can be undone.
 
 pub mod actual;
+pub mod cashew;
 pub mod columns;
 pub mod reading;
 

@@ -1,10 +1,11 @@
-use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode, is_duplicate};
 use crate::web::JsonBody;
+use crate::{AppState, budgets};
 use axum::{
     Json,
     extract::{Path, State},
 };
+use jiff::civil::Date;
 use keel_core::transaction::TransactionKind;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
@@ -56,6 +57,16 @@ pub struct NewCategory {
 pub struct CategoryEdit {
     name: String,
     archived: bool,
+    /// Without it, the category stays where it is.
+    #[ts(optional)]
+    place: Option<CategoryPlace>,
+}
+
+#[derive(Deserialize, TS)]
+#[ts(export)]
+pub struct CategoryPlace {
+    /// Empty: it is a main one.
+    parent_id: Option<String>,
 }
 
 const COLUMNS: &str = "id, name, kind, parent_id, archived, system";
@@ -116,6 +127,39 @@ pub fn validate(c: &Connection, id: &str, kind: TransactionKind) -> ApiResult<()
     }
 }
 
+/// There are two levels: whatever has subcategories cannot be inside another one.
+fn check_parent(c: &Connection, parent: &str, kind: CategoryKind) -> ApiResult<()> {
+    let parent = find(c, parent)?;
+    if parent.kind != kind || parent.parent_id.is_some() {
+        return Err(ApiError::Invalid(ErrorCode::InvalidParentCategory));
+    }
+    Ok(())
+}
+
+/// Puts a category inside another one, or among the main ones. Its transactions stay as they are.
+pub fn relocate(c: &Connection, id: &str, parent: Option<&str>, today: Date) -> ApiResult<()> {
+    let category = find(c, id)?;
+    if category.parent_id.as_deref() == parent {
+        return Ok(());
+    }
+    if category.system {
+        return Err(ApiError::Invalid(ErrorCode::SystemCategory));
+    }
+    if let Some(parent) = parent {
+        let has_children =
+            c.prepare_cached("SELECT 1 FROM categories WHERE parent_id = ?1")?.exists([id])?;
+        if parent == id || has_children {
+            return Err(ApiError::Invalid(ErrorCode::CategoryHasChildren));
+        }
+        check_parent(c, parent, category.kind)?;
+    }
+    save_unique(
+        c.execute("UPDATE categories SET parent_id = ?2 WHERE id = ?1", [Some(id), parent]),
+    )?;
+    // The budgets of the months that ended are left as they were.
+    budgets::check_fit(c, today.first_of_month())
+}
+
 fn check_name(name: &str) -> ApiResult<String> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > 60 {
@@ -142,10 +186,7 @@ pub async fn create(
 ) -> ApiResult<Json<Category>> {
     e.db.write(move |c| {
         if let Some(parent) = &d.parent_id {
-            let parent = find(c, parent)?;
-            if parent.kind != d.kind || parent.parent_id.is_some() {
-                return Err(ApiError::Invalid(ErrorCode::InvalidParentCategory));
-            }
+            check_parent(c, parent, d.kind)?;
         }
         let id = insert(c, &d.name, d.kind, d.parent_id.as_deref())?;
         Ok(Json(find(c, &id)?))
@@ -159,6 +200,7 @@ pub async fn edit(
     JsonBody(d): JsonBody<CategoryEdit>,
 ) -> ApiResult<Json<Category>> {
     let name = check_name(&d.name)?;
+    let today = e.clock.today();
     e.db.write(move |c| {
         if find(c, &id)?.system {
             return Err(ApiError::Invalid(ErrorCode::SystemCategory));
@@ -167,6 +209,9 @@ pub async fn edit(
             "UPDATE categories SET name = ?2, archived = ?3 WHERE id = ?1",
             params![id, name, d.archived],
         ))?;
+        if let Some(place) = d.place {
+            relocate(c, &id, place.parent_id.as_deref(), today)?;
+        }
         Ok(Json(find(c, &id)?))
     })
     .await

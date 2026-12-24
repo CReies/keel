@@ -59,21 +59,25 @@ export function describe(m: Transaction, accounts: Account[], categories: Catego
   };
 }
 
-const FILTER_KEYS = ["text", "account_id", "category_id", "kind", "from", "to", "tag"] as const;
+const FILTER_KEYS = ["text", "account_id", "category_id", "direct", "kind", "from", "to", "tag"] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
+
+/** Empty takes it away. */
+export type FilterChange = Partial<Record<FilterKey, string>>;
 
 export function readFilter(search: string): TransactionFilter {
   const q = new URLSearchParams(search);
-  return Object.fromEntries(FILTER_KEYS.flatMap((k) => (q.get(k) ? [[k, q.get(k)]] : []))) as TransactionFilter;
+  const texts = Object.fromEntries(FILTER_KEYS.flatMap((k) => (k !== "direct" && q.get(k) ? [[k, q.get(k)]] : [])));
+  return { ...texts, ...(q.get("direct") === "true" && { direct: true }) };
 }
 
 /** What the filter shows, for a spreadsheet. */
 export const exportPath = (filter: TransactionFilter) => {
-  const q = new URLSearchParams(filter as Record<string, string>);
+  const q = new URLSearchParams(Object.entries(filter).map(([k, v]) => [k, String(v)]));
   return `/api/transactions/export${q.size ? `?${q}` : ""}`;
 };
 
-export function transactionsPath(filter: Partial<Record<FilterKey, string>>): string {
+export function transactionsPath(filter: FilterChange): string {
   const q = new URLSearchParams(Object.entries(filter).filter(([, v]) => v));
   return `/movimientos${q.size ? `?${q}` : ""}`;
 }

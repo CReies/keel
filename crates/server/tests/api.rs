@@ -243,7 +243,9 @@ async fn the_summary_ignores_transfers_and_adjustments() {
         m["categories"],
         json!([
             { "category_id": "mercado", "total": 30_000, "previous": 0 },
-            { "category_id": "gmf", "total": 4_000, "previous": 0 }
+            { "category_id": "gmf", "total": 4_000, "previous": 0 },
+            // Nothing this month: it is only there to compare.
+            { "category_id": null, "total": 0, "previous": 10_000 }
         ])
     );
 }

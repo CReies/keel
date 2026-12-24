@@ -7,7 +7,7 @@ const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u0302\u0308]/g
 /** The filters of the list, over what is kept here. */
 export function filterRecent(list: Transaction[], f: TransactionFilter, categories: Category[]): Transaction[] {
   const text = f.text && plain(f.text.trim());
-  const ofCategory = (id: string | null) => id !== null && (id === f.category_id || categories.some((c) => c.id === id && c.parent_id === f.category_id));
+  const ofCategory = (id: string | null) => id !== null && (id === f.category_id || (!f.direct && categories.some((c) => c.id === id && c.parent_id === f.category_id)));
   return list.filter(
     (m) =>
       (!text || plain(`${m.description} ${m.note}`).includes(text)) &&

@@ -5,7 +5,11 @@ export type TransactionFilter = { text?: string, account_id?: string,
 /**
  * Includes its subcategories. `none` finds those without one.
  */
-category_id?: string, kind?: TransactionKind, from?: string, to?: string, tag?: string, 
+category_id?: string, 
+/**
+ * Leaves the subcategories out.
+ */
+direct?: boolean, kind?: TransactionKind, from?: string, to?: string, tag?: string, 
 /**
  * Whether it is confirmed in the filter's account. Requires `account_id`.
  */

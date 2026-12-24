@@ -48,6 +48,7 @@ const TEXTS: Record<PlainCode, string> = {
   batch_size: "Selecciona entre 1 y 500 movimientos.",
   card_not_configured: "Primero configura el cupo y el corte de la tarjeta.",
   card_payment_scheduled: "El pago de la tarjeta ya sale solo en el calendario, con lo que toque cada mes.",
+  category_has_children: "Esa categoría tiene subcategorías. Muévelas antes de ponerla dentro de otra.",
   category_name_taken: "Ya hay una categoría con ese nombre.",
   category_not_allowed: "Solo los ingresos y los gastos llevan categoría.",
   category_not_found: "Esa categoría no existe.",

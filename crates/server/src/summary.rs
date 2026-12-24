@@ -59,6 +59,7 @@ pub struct CurrencySummary {
     pub expenses: i64,
     pub previous_income: i64,
     pub previous_expenses: i64,
+    /// Also those with expenses only in the previous period: their parent compares with them.
     pub categories: Vec<CategoryExpense>,
     /// Only the days with expenses, in order.
     pub days: Vec<DayExpense>,
@@ -170,7 +171,7 @@ pub fn by_currency(
          FROM transactions m JOIN entries p ON p.transaction_id = m.id JOIN accounts a ON a.id = p.account_id
          WHERE m.deleted_at IS NULL AND (m.kind = 'expense' OR p.role = 'gmf')
            AND (m.date BETWEEN ?1 AND ?2 OR m.date BETWEEN ?3 AND ?4) AND a.currency = ?5
-         GROUP BY 1 HAVING max(m.date) >= ?1 ORDER BY 2 DESC",
+         GROUP BY 1 ORDER BY 2 DESC",
     )?;
     rows.into_iter()
         .map(|(code, income, expenses, previous_income, previous_expenses)| {

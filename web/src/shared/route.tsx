@@ -2,10 +2,11 @@ import { useSyncExternalStore, type ComponentProps } from "react";
 
 const CHANGE = "keel-path";
 
-export function navigate(target: string, { replace = false } = {}) {
+/** With `stay`, the page changes something of itself and does not go back to the top. */
+export function navigate(target: string, { replace = false, stay = false } = {}) {
   history[replace ? "replaceState" : "pushState"](null, "", target);
   dispatchEvent(new Event(CHANGE));
-  if (!replace) scrollTo(0, 0);
+  if (!replace && !stay) scrollTo(0, 0);
 }
 
 const subscribe = (f: () => void) => {
@@ -20,7 +21,7 @@ const subscribe = (f: () => void) => {
 export const usePath = () => useSyncExternalStore(subscribe, () => location.pathname);
 export const useSearch = () => useSyncExternalStore(subscribe, () => location.search);
 
-export function Link({ href, onClick, ...rest }: ComponentProps<"a"> & { href: string }) {
+export function Link({ href, stay = false, onClick, ...rest }: ComponentProps<"a"> & { href: string; stay?: boolean }) {
   return (
     <a
       href={href}
@@ -29,7 +30,7 @@ export function Link({ href, onClick, ...rest }: ComponentProps<"a"> & { href: s
         onClick?.(e);
         if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
-        navigate(href);
+        navigate(href, { stay });
       }}
     />
   );

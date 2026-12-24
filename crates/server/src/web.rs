@@ -39,6 +39,8 @@ pub fn create_app(state: AppState) -> Router {
         .route("/imports/csv", post(import::columns::read))
         .route("/imports/reading", post(import::reading::confirm))
         .route("/imports/reading/preview", post(import::reading::preview))
+        .route("/imports/categories", post(import::cashew::confirm))
+        .route("/imports/categories/preview", post(import::cashew::preview))
         .route("/imports/actual", post(import::actual::confirm))
         .route("/imports/actual/preview", post(import::actual::preview))
         .route("/csv-templates/{name}", put(import::columns::save_template))

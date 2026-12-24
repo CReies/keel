@@ -10,8 +10,9 @@ import { dayOf, shortDate } from "../shared/dates.ts";
 import { newId } from "../shared/id.ts";
 import { Field, Loading, Failure } from "../shared/ui.tsx";
 import { Link } from "../shared/route.tsx";
-import { readFiles, readPdfs, type LoadedFiles } from "./files.ts";
+import { isCashew, readFiles, readPdfs, type LoadedFiles } from "./files.ts";
 import { ReviewActual } from "./ReviewActual.tsx";
+import { ReviewCategories } from "./ReviewCategories.tsx";
 import { ReviewCsv } from "./ReviewCsv.tsx";
 import { ReviewStatements } from "./ReviewStatements.tsx";
 
@@ -19,7 +20,8 @@ import { ReviewStatements } from "./ReviewStatements.tsx";
 type ImportPart =
   | { kind: "actual"; id: string; file: File; statements: ParsedStatements }
   | { kind: "statements"; id: string; name: string; statements: ParsedStatements }
-  | { kind: "csv"; id: string; name: string; text: string };
+  | { kind: "csv"; id: string; name: string; text: string }
+  | { kind: "categories"; id: string; name: string; text: string };
 
 type Step =
   | { at: "start"; error?: string }
@@ -36,7 +38,7 @@ export function Import() {
     const statements: ParsedStatements = loaded.texts.length
       ? await request("POST", "/imports/statements", loaded.texts)
       : { products: [], unread: [] };
-    const parts: ImportPart[] = loaded.csv.map((c) => ({ kind: "csv", id: newId(), ...c }));
+    const parts: ImportPart[] = loaded.csv.map((c) => ({ kind: isCashew(c.text) ? "categories" : "csv", id: newId(), ...c }));
     if (loaded.actual) parts.unshift({ kind: "actual", id: newId(), file: loaded.actual, statements });
     else if (statements.products.length) {
       parts.unshift({ kind: "statements", id: newId(), name: pluralize(loaded.texts.length, "extracto"), statements });
@@ -130,6 +132,7 @@ function Review({ part, remaining, unrecognized, onDone }: { part: ImportPart; r
       )}
       {part.kind === "actual" && <ReviewActual file={part.file} statements={part.statements.products} hasNext={remaining > 0} onDone={onDone} />}
       {part.kind === "statements" && <ReviewStatements name={part.name} products={part.statements.products} hasNext={remaining > 0} onDone={onDone} />}
+      {part.kind === "categories" && <ReviewCategories text={part.text} hasNext={remaining > 0} onDone={onDone} />}
       {part.kind === "csv" && <ReviewCsv name={part.name} text={part.text} hasNext={remaining > 0} onDone={onDone} />}
     </>
   );
@@ -138,7 +141,7 @@ function Review({ part, remaining, unrecognized, onDone }: { part: ImportPart; r
 function ChooseFiles({ error, onChoose }: { error: string | undefined; onChoose: (a: File[]) => void }) {
   return (
     <div className="choose">
-      <Field label="Archivos" error={error} help="Extractos en PDF, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y archivos CSV.">
+      <Field label="Archivos" error={error} help="Extractos en PDF, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y archivos CSV. Del CSV de Cashew entran las categorías.">
         {(a) => <input {...a} type="file" multiple accept=".pdf,.zip,.csv,.txt" onChange={(e) => onChoose([...(e.target.files ?? [])])} />}
       </Field>
       <p className="muted">Verás qué entra antes de guardar nada. Los PDF se abren en este dispositivo.</p>

@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { useCategories, useAccounts, useRates, useSummary } from "../api/queries.ts";
+import { useAccounts, useRates, useSummary } from "../api/queries.ts";
 import type { Account } from "../api/types/Account";
 import type { Currency } from "../api/types/Currency";
 import type { CurrencySummary } from "../api/types/CurrencySummary";
@@ -14,7 +13,9 @@ import { GoalsLine } from "../goals/GoalsLine.tsx";
 import { Soon } from "../schedules/Soon.tsx";
 import { rateText, toPesos } from "../investments/model.ts";
 import { shortDate } from "../shared/dates.ts";
+import { Categories } from "./Categories.tsx";
 import { Pace } from "./Pace.tsx";
+import { readInside, withInside } from "./breakdown.ts";
 import { monthOf, pairName, periodPath, rangeOf, readPeriod, step, titleOf, yearOf, type Period } from "./period.ts";
 import { Trends } from "./Trends.tsx";
 import { transactionsPath } from "../transactions/model.ts";
@@ -155,8 +156,10 @@ const STEP_NAME = { month: "Mes", year: "Año", range: "Periodo" };
 
 function Month() {
   const day = today();
-  const period = readPeriod(useSearch(), day);
-  const go = (p: Period) => navigate(periodPath(p, day), { replace: true });
+  const search = useSearch();
+  const period = readPeriod(search, day);
+  // The category that was open stays open: that is how one follows it from month to month.
+  const go = (p: Period) => navigate(withInside(periodPath(p, day), readInside(search)), { replace: true });
   const q = useSummary(period.from, period.to, period.compare);
   const waiting = useOutbox().some(isWaiting);
   const stepName = STEP_NAME[period.kind];
@@ -238,48 +241,14 @@ function PeriodComparison({ m, pair, inProgress }: { m: CurrencySummary; pair: s
   );
 }
 
-const SHOWN = 7;
-
 function MonthFigures({ m, summary, period, pair }: { m: CurrencySummary; summary: Summary; period: Period; pair: string }) {
-  const { data: categories = [] } = useCategories();
-  const [showAll, setShowAll] = useState(false);
   const { from, to } = summary.period;
-  const largest = Math.max(1, ...m.categories.flatMap((c) => [c.total, c.previous]));
-  const list = showAll ? m.categories : m.categories.slice(0, SHOWN);
-  const width = (v: number) => `${Math.max(0, (v / largest) * 100)}%`;
   return (
     <div className="month-figures">
       <BigFigure className="second-total" value={m.expenses} currency={m.currency} />
       <PeriodComparison m={m} pair={pair} inProgress={to < period.to} />
       <Pace key={`${from}${summary.previous.from}`} m={m} period={summary.period} previous={summary.previous} pair={pair} />
-      <ul className="bars">
-        {list.map((c) => (
-          <li key={c.category_id ?? "none"}>
-            <Link
-              className="category-bar"
-              href={transactionsPath(
-                c.category_id ? { category_id: c.category_id, from, to } : { category_id: "none", kind: "expense", from, to },
-              )}
-            >
-              <span>{categories.find((k) => k.id === c.category_id)?.name ?? "Sin categoría"}</span>
-              <Amount value={c.total} currency={m.currency} />
-              <span className="track" aria-hidden="true">
-                <span style={{ width: width(c.total) }} />
-              </span>
-              {c.previous > 0 && (
-                <span className="before muted">
-                  antes <Amount value={c.previous} currency={m.currency} />
-                </span>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {m.categories.length > SHOWN && (
-        <button type="button" className="button quiet" onClick={() => setShowAll(!showAll)}>
-          {showAll ? "Ver menos" : `Ver las ${m.categories.length} categorías`}
-        </button>
-      )}
+      <Categories m={m} period={summary.period} />
       <p className="line">
         <Link href={`/presupuestos?mes=${from.slice(0, 7)}`}>Presupuestos</Link>
       </p>

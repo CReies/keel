@@ -198,11 +198,14 @@ function Categories() {
 function EditForm({ category, all, onDone }: { category: Category | undefined; all: Category[]; onDone: () => void }) {
   const [name, setName] = useState(category?.name ?? "");
   const [kind, setKind] = useState<CategoryKind>("expense");
-  const [parent, setParent] = useState("");
+  const [parent, setParent] = useState(category?.parent_id ?? "");
+  const hasChildren = all.some((c) => c.parent_id === category?.id);
+  const parents = all.filter((c) => c.kind === (category?.kind ?? kind) && !c.parent_id && c.id !== category?.id && (!c.archived || c.id === parent));
+  const moved = category !== undefined && parent !== (category.parent_id ?? "");
   const [submitted, setSubmitted] = useState(false);
   const save = useWrite((archived: boolean) =>
     category
-      ? request<Category>("PUT", `/categories/${category.id}`, { name, archived })
+      ? request<Category>("PUT", `/categories/${category.id}`, { name, archived, place: { parent_id: parent || null } })
       : request<Category>("POST", "/categories", { name, kind, parent_id: parent || null }),
   );
   const error = name.trim() ? undefined : "Escribe el nombre de la categoría.";
@@ -223,8 +226,8 @@ function EditForm({ category, all, onDone }: { category: Category | undefined; a
       <Field label="Nombre" error={submitted ? error : undefined}>
         {(a) => <input {...a} value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
       </Field>
-      {!category && (
-        <div className="pair">
+      <div className={category ? undefined : "pair"}>
+        {!category && (
           <Field label="Tipo">
             {(a) => (
               <select
@@ -240,22 +243,20 @@ function EditForm({ category, all, onDone }: { category: Category | undefined; a
               </select>
             )}
           </Field>
-          <Field label="Dentro de">
-            {(a) => (
-              <select {...a} value={parent} onChange={(e) => setParent(e.target.value)}>
-                <option value="">Ninguna</option>
-                {all
-                  .filter((c) => c.kind === kind && !c.parent_id && !c.archived)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-              </select>
-            )}
-          </Field>
-        </div>
-      )}
+        )}
+        <Field label="Dentro de" help={hasChildren ? "Tiene subcategorías: para ponerla dentro de otra, muévelas antes." : moved ? "Sus movimientos y saldos no cambian. Los gráficos y presupuestos de los meses anteriores también la muestran en su nuevo lugar." : undefined}>
+          {(a) => (
+            <select {...a} value={parent} disabled={hasChildren} onChange={(e) => setParent(e.target.value)}>
+              <option value="">Ninguna, es principal</option>
+              {parents.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
       <footer className="sheet-foot">
         {save.isError && (
           <p className="error" role="alert">

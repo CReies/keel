@@ -73,6 +73,7 @@ fn write(c: &Connection, f: &TransactionFilter) -> ApiResult<Vec<u8>> {
         ":pattern": f.pattern(),
         ":account": f.account_id,
         ":category": f.category_id,
+        ":direct": f.direct,
         ":tag": f.tag,
         ":verified": f.verified,
     })?;
