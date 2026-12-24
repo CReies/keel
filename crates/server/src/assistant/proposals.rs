@@ -117,6 +117,26 @@ fn find(c: &Connection, id: &str, now: i64) -> ApiResult<Stored> {
         .ok_or(ApiError::NotFound(ErrorCode::ProposalNotFound))
 }
 
+/// One proposal, as it is now.
+pub fn view(c: &Connection, id: &str, now: i64) -> ApiResult<ProposalView> {
+    let mut v = find(c, id, now)?.view;
+    if v.status == ProposalStatus::Open {
+        v.similar = similar(c, &v.data, now)?;
+    }
+    Ok(v)
+}
+
+/// Changes what is proposed. It still has to be confirmed.
+pub fn revise(c: &Connection, id: &str, d: &TransactionInput, now: i64) -> ApiResult<()> {
+    match find(c, id, now)?.view.status {
+        ProposalStatus::Open => {}
+        ProposalStatus::Expired => return Err(ApiError::Conflict(ErrorCode::ProposalExpired)),
+        _ => return Err(ApiError::Conflict(ErrorCode::ProposalClosed)),
+    }
+    c.execute("UPDATE proposals SET data = ?2 WHERE id = ?1", [id, &to_json(d)?])?;
+    Ok(())
+}
+
 /// Same account and same amount within three days, already recorded or proposed before.
 pub(super) fn similar(c: &Connection, d: &TransactionInput, now: i64) -> ApiResult<Vec<Similar>> {
     let effect = if d.kind == TransactionKind::Income { d.amount } else { -d.amount };

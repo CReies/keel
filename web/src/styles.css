@@ -1922,6 +1922,29 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   max-width: 36rem;
   margin-top: 1rem;
 }
+.discord {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 36rem;
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+.discord .steps {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.link-steps {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+.link-code {
+  font-size: 1.2em;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
 .prices {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));

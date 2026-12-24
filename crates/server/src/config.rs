@@ -13,6 +13,8 @@ pub struct Config {
     pub prices: Option<String>,
     /// Other addresses to which the assistant may send its requests.
     pub providers: Vec<String>,
+    /// Where Discord answers. Empty if its bot is not used.
+    pub discord: Option<String>,
 }
 
 impl Config {
@@ -32,6 +34,8 @@ impl Config {
                 .split_whitespace()
                 .map(|url| url.trim_end_matches('/').to_owned())
                 .collect(),
+            discord: Some(read("KEEL_DISCORD", "https://discord.com/api/v10"))
+                .filter(|url| url.starts_with("http")),
             https: matches!(read("KEEL_HTTPS", "0").as_str(), "1" | "true" | "yes"),
         })
     }

@@ -179,6 +179,36 @@ test("several conversations, seen from any device", async ({ page }) => {
   await review(page, "banker-new");
 });
 
+test("the Discord bot is set up from the settings", async ({ page }) => {
+  await setUp(page);
+  await page.goto("/asistente");
+  const discord = page.getByRole("region", { name: "Discord" });
+  await discord.getByLabel("Token del bot").fill("another");
+  await discord.getByRole("button", { name: "Guardar el bot" }).click();
+  await expect(discord.getByRole("alert")).toHaveText("Discord no aceptó ese token. Cópialo de nuevo.");
+  await discord.getByLabel("Token del bot").fill("made-up-token");
+  await discord.getByRole("button", { name: "Guardar el bot" }).click();
+  await expect(discord.getByRole("status")).toContainText("Banker de prueba se está conectando. Falta que te reconozca.");
+  await expect(discord.locator(".link-code")).toHaveText(/^[0-9a-f]{10}$/);
+  await expect(discord.getByRole("link", { name: /Agrega el bot/ })).toHaveAttribute("href", /client_id=900/);
+  await discord.scrollIntoViewIfNeeded();
+  await review(page, "banker-discord");
+
+  // Someone wrote the code: it is seen without reloading.
+  await page.route("**/api/discord", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const r = await route.fetch();
+    await route.fulfill({ response: r, json: { ...(await r.json()), connected: true, linked: "Alex", code: null } });
+  });
+  await expect(discord.getByRole("status")).toContainText("está conectado y solo le responde a Alex.", { timeout: 8_000 });
+  await discord.scrollIntoViewIfNeeded();
+  await review(page, "banker-discord-linked");
+  await page.unroute("**/api/discord");
+  await discord.getByRole("button", { name: "Quitar Discord" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Quitar el bot" }).click();
+  await expect(discord.getByLabel("Token del bot")).toBeVisible();
+});
+
 test("stops at the limit until the user goes on, and the rest does not depend on it", async ({ page }) => {
   const m = unique();
   await setUp(page, { monthly_limit: 0 });

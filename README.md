@@ -84,6 +84,32 @@ En Presupuestos pones cuánto quieres gastar al mes en una categoría y ves cuá
 
 En Préstamos anotas lo que debes y lo que te deben. Los abonos no son gastos: solo los intereses. Si el banco ya trajo el movimiento, elígelo en vez de escribirlo otra vez.
 
+## Hablar con el Banker
+
+El Banker es un asistente opcional. Le cuentas por texto, foto o nota de voz qué compraste y arma el movimiento; nada se guarda hasta que lo confirmas. También responde preguntas sobre tus finanzas.
+
+1. Crea una clave en la página de tu proveedor: OpenAI, Anthropic u otro compatible con OpenAI. El uso lo cobra el proveedor.
+2. En Ajustes, «Configurar el Banker», elige proveedor y modelo, pega la clave y pon un tope mensual. Al llegar al tope, el Banker se detiene hasta que decidas seguir.
+
+Lo que escribes, las fotos, los audios y las cifras que consulta para responder salen hacia ese proveedor. Keel borra las fotos y los audios después de leerlos. Las conversaciones se quedan en Keel hasta que las elimines o venza el plazo que elijas. El micrófono del navegador necesita [HTTPS](#https).
+
+Keel solo envía a proveedores conocidos. Para permitir otro, por ejemplo un modelo en tu red, escribe su dirección en `KEEL_PROVIDERS` en `compose.yaml`; si son varias, sepáralas con espacios.
+
+### Desde Discord
+
+El bot es tuyo y solo le responde a quien le escriba el código que muestra Keel. No hay que abrir puertos.
+
+1. En el [portal de desarrolladores de Discord](https://discord.com/developers/applications), crea una aplicación. En «Bot», genera el token. No actives ninguno de los permisos especiales («Privileged Gateway Intents»).
+2. En Keel, en los ajustes del Banker, pega el token.
+3. Abre el enlace que aparece para agregar el bot a un servidor tuyo; puede ser uno donde solo estés tú.
+4. Mándale por mensaje privado el código que muestra Keel.
+
+Lo que hables con el bot queda también en Discord.
+
+### Las claves y las copias
+
+La clave del proveedor y el token del bot se guardan cifrados. El secreto que los abre está en `secret.key`, junto a la base, y no va en las copias. Si restauras una copia en otra instalación, escríbelos de nuevo. Lo demás se recupera igual.
+
 ## Usar sin conexión
 
 Para instalar Keel en Android, con [HTTPS](#https):
@@ -109,7 +135,7 @@ Hay una fila por cada cuenta que toca un movimiento, así que una transferencia 
 
 ## Copiar y restaurar
 
-Una copia tiene todo lo que hay en Keel, incluida la contraseña. Keel guarda una cada día y otra antes de importar o deshacer. Conserva las 7 más recientes, la última de cada una de 4 semanas y de cada uno de 12 meses. En Ajustes puedes hacer una en el momento y descargarla.
+Una copia tiene todo lo que hay en Keel, incluida la contraseña y las conversaciones con el Banker. Keel guarda una cada día y otra antes de importar o deshacer. Conserva las 7 más recientes, la última de cada una de 4 semanas y de cada uno de 12 meses. En Ajustes puedes hacer una en el momento y descargarla.
 
 Las copias quedan en `/data/backups`, en el mismo disco que la base. Para que sobrevivan a un daño del disco, monta una carpeta de otro y apunta `KEEL_BACKUPS` a ella. `compose.yaml` trae el ejemplo. La carpeta debe pertenecer al usuario 10001.
 

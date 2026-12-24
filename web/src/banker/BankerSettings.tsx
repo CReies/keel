@@ -9,6 +9,7 @@ import type { Provider } from "../api/types/Provider";
 import { Link, navigate } from "../shared/route.tsx";
 import { notify } from "../shared/toasts.tsx";
 import { Failure, Field, Loading } from "../shared/ui.tsx";
+import { Discord } from "./Discord.tsx";
 import { chatPath, parseUsd, usd, usdInput } from "./model.ts";
 import { useAssistant } from "./queries.ts";
 
@@ -41,6 +42,7 @@ export function BankerSettings() {
         </p>
       )}
       <Form s={q.data} />
+      {q.data.settings && <Discord />}
     </>
   );
 }

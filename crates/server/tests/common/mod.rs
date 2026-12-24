@@ -77,6 +77,17 @@ impl TestApp {
         self.app = web::create_app(self.state.clone());
     }
 
+    /// The assistant and the Discord bot, both somewhere else.
+    pub fn bot_at(&mut self, provider: &str, discord: &str) {
+        let config = Config {
+            providers: vec![provider.into()],
+            discord: Some(discord.into()),
+            ..config(self.dir.path())
+        };
+        self.state = AppState::new(config, self.db.clone(), self.state.clock.clone());
+        self.app = web::create_app(self.state.clone());
+    }
+
     pub fn folder(&self) -> &std::path::Path {
         self.dir.path()
     }
@@ -133,6 +144,7 @@ fn config(dir: &std::path::Path) -> Config {
         https: false,
         prices: None,
         providers: vec![],
+        discord: None,
     }
 }
 

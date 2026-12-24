@@ -483,11 +483,16 @@ fn seal(
 }
 
 /// Goes past the limit until the month ends.
+pub fn go_past_limit(c: &Connection, e: &AppState) -> ApiResult<()> {
+    let month = month_of(e.clock.today());
+    c.execute("UPDATE assistant SET unlocked_month = ?1 WHERE id = 1", [month])?;
+    Ok(())
+}
+
 pub async fn unlock(State(e): State<AppState>) -> ApiResult<Json<AssistantStatus>> {
     e.db.clone()
         .write(move |c| {
-            let month = month_of(e.clock.today());
-            c.execute("UPDATE assistant SET unlocked_month = ?1 WHERE id = 1", [month])?;
+            go_past_limit(c, &e)?;
             Ok(Json(status(c, &e)?))
         })
         .await

@@ -8,11 +8,12 @@ mod tools;
 mod turn;
 
 pub use proposals::{
-    ProposalStatus, ProposalView, Similar, cancel, confirm, confirm_one, resolve_cancel, undo,
-    undo_one,
+    ProposalStatus, ProposalView, Similar, cancel, confirm, confirm_one, resolve_cancel, revise,
+    undo, undo_one, view,
 };
 pub use provider::Media;
-pub use settings::{save, show, unlock};
+pub use settings::{KeyState, go_past_limit, save, show, unlock};
+pub use tools::{Book, refit};
 pub use turn::{answer, receive};
 
 use crate::AppState;

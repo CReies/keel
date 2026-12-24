@@ -1,8 +1,8 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::{
-    AppState, accounts, assistant, backups, budgets, calendar, cards, categories, export, goals,
-    import, investments, loans, prices, reconciliation, schedules, session, summary, transactions,
-    trends,
+    AppState, accounts, assistant, backups, budgets, calendar, cards, categories, discord, export,
+    goals, import, investments, loans, prices, reconciliation, schedules, session, summary,
+    transactions, trends,
 };
 use axum::{
     Json, Router,
@@ -52,6 +52,8 @@ pub fn create_app(state: AppState) -> Router {
     let private_routes = Router::new()
         .route("/assistant", get(assistant::show).put(assistant::save))
         .route("/assistant/unlock", post(assistant::unlock))
+        .route("/discord", get(discord::show).put(discord::save).delete(discord::remove))
+        .route("/discord/code", post(discord::new_code))
         .route("/conversations", get(assistant::list))
         .route("/conversations/{id}", get(assistant::show_conversation).delete(assistant::delete))
         .route("/proposals/{id}/confirm", post(assistant::confirm))

@@ -127,6 +127,21 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - El dispositivo guarda lo último visto y los 400 movimientos más recientes, sin cifrado propio: los protege el bloqueo del celular. Cerrar sesión, o que venza, borra todo menos lo que está por enviar.
 - Se envía con Keel abierto: al volver la red, al abrirlo y cada 15 segundos mientras falte algo.
 
+## Banker: decisiones
+
+- El modelo solo entiende y propone. Los cálculos los hace Keel, y nada se guarda sin que la persona lo confirme con un botón.
+- La propuesta vive en el servidor con el identificador del futuro movimiento: confirmarla dos veces, o desde dos sitios, lo guarda una sola vez. Vence a las 24 horas.
+- Avisa si ya hay algo con el mismo monto y cuenta a tres días o menos. No lo impide: puede ser otra compra igual.
+- No edita ni elimina movimientos que ya existían. Lo que él registró queda marcado y se puede deshacer.
+- Un mismo flujo para la web y Discord, y para los tres formatos de proveedor (Responses, Messages y Chat Completions). Cambiar de proveedor no cambia nada más.
+- El texto de una foto, un audio o un movimiento es un dato, nunca una orden. Aunque el modelo se confunda, solo puede consultar y proponer.
+- Los números de tarjeta que se escriben se ocultan antes de enviarlos. Los de una foto no se pueden ocultar, y los ajustes lo dicen.
+- La clave y el token se cifran con un secreto que no está en la base ni en las copias. No vuelven al navegador ni a los registros.
+- Solo se envía a una lista de direcciones, para que nadie use Keel para alcanzar otros equipos de la red.
+- El tope mensual es un cálculo de Keel con los precios configurados. El cobro real es el del proveedor.
+- El bot de Discord se conecta hacia afuera, sin abrir puertos ni pedir permisos especiales. Responde solo a la cuenta vinculada con un código de 15 minutos. Tras 6 horas de silencio empieza otra conversación, para no pagar por releer la anterior.
+- Las herramientas del asistente están en su propio módulo (`assistant/tools.rs`). No se usa OpenClaw: sería otro programa siempre encendido con acceso a las finanzas, y no añade nada a este flujo.
+
 ## Exportar y copiar: decisiones
 
 - El CSV lleva una fila por partida, así que las filas de una cuenta suman su saldo. Con un filtro por cuenta salen solo las suyas.
@@ -164,3 +179,4 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
 7. **Panel completo, gráficos y sin conexión.** Terminada; falta probarla en un Android real con HTTPS. Listo cuando un gasto sin conexión aparece una sola vez.
 8. **Cierre.** Terminada la exportación, la restauración en instalación limpia y la medición con 10.000 movimientos: panel en menos de 2 s y contenedor en reposo bajo 250 MB. HTTPS activo en la red local. Falta probar en un Android real.
 9. **Categorías y torta.** Terminada; falta repetir la medición con 10.000 movimientos en la Raspberry. Listo cuando los porcentajes cuadran con el total, mover una categoría no cambia ningún movimiento ni saldo, y las barras y la torta dicen lo mismo.
+10. **Banker.** Terminado; falta probarlo con un proveedor y un Discord reales. Listo cuando una foto, una nota de voz y un mensaje terminan cada uno en un único movimiento correcto, desde la web y desde Discord; una corrección cambia la propuesta; repetirlos avisa en vez de duplicar, y cambiar de proveedor no cambia el flujo.

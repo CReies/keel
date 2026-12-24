@@ -85,8 +85,8 @@ CREATE INDEX assistant_usage_month ON assistant_usage (month);
 CREATE TABLE discord (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   token TEXT NOT NULL,
-  -- To know when the token is another one without reading it.
-  version INTEGER NOT NULL DEFAULT 1,
+  app_id TEXT NOT NULL,
+  bot_name TEXT NOT NULL,
   user_id TEXT,
   user_name TEXT,
   code TEXT,

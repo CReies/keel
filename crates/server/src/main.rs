@@ -1,6 +1,7 @@
 use keel_server::schedules::occurrences;
 use keel_server::{
-    AppState, assistant, backups, clock::Clock, config::Config, db::Db, prices, session, web,
+    AppState, assistant, backups, clock::Clock, config::Config, db::Db, discord, prices, session,
+    web,
 };
 use std::error::Error;
 use std::io::{Read, Write};
@@ -46,6 +47,7 @@ async fn serve(config: Config) -> Outcome {
     tokio::spawn(occurrences::watch(state.clone()));
     tokio::spawn(prices::watch(state.clone()));
     tokio::spawn(assistant::watch(state.clone()));
+    tokio::spawn(discord::watch(state.clone()));
     axum::serve(listener, web::create_app(state)).with_graceful_shutdown(shutdown_signal()).await?;
     Ok(())
 }

@@ -13,7 +13,7 @@ export default async function (config: FullConfig) {
   const model = await startModel();
   process.env.KEEL_MODEL = model.url;
   const server = spawn(join("..", "target", "release", "keel"), {
-    env: { ...process.env, KEEL_DATA: data, KEEL_WEB: "dist", KEEL_PRICES: prices.url, KEEL_PROVIDERS: model.url, KEEL_PORT: String(config.metadata.port), NO_COLOR: "1" },
+    env: { ...process.env, KEEL_DATA: data, KEEL_WEB: "dist", KEEL_PRICES: prices.url, KEEL_PROVIDERS: model.url, KEEL_DISCORD: model.url, KEEL_PORT: String(config.metadata.port), NO_COLOR: "1" },
   });
   process.env.KEEL_CODE = await new Promise<string>((resolve, reject) => {
     let output = "";

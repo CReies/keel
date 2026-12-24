@@ -10,6 +10,7 @@ pub mod categories;
 pub mod clock;
 pub mod config;
 pub mod db;
+pub mod discord;
 pub mod error;
 pub mod export;
 pub mod goals;
@@ -39,6 +40,7 @@ pub struct AppState {
     pub price_wanted: Arc<tokio::sync::Notify>,
     pub funds: Arc<prices::FundList>,
     pub secrets: secrets::Secrets,
+    pub discord: Arc<discord::Link>,
 }
 
 impl AppState {
@@ -47,6 +49,7 @@ impl AppState {
             db,
             clock,
             secrets: secrets::Secrets::new(&config.data),
+            discord: Arc::default(),
             login_guard: Arc::default(),
             config: Arc::new(config),
             price_wanted: Arc::default(),

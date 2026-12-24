@@ -117,7 +117,7 @@ impl Book {
     }
 
     /// Those one pays with. Investments and loans have their own screens.
-    fn payable(&self) -> impl Iterator<Item = &Account> {
+    pub fn payable(&self) -> impl Iterator<Item = &Account> {
         self.accounts
             .iter()
             .filter(|a| !matches!(a.kind, AccountKind::Investment | AccountKind::Loan))
@@ -145,7 +145,7 @@ impl Book {
             .collect()
     }
 
-    fn path(&self, k: &Category) -> String {
+    pub fn path(&self, k: &Category) -> String {
         match k.parent_id.as_ref().and_then(|id| self.categories.iter().find(|p| p.id == *id)) {
             Some(parent) => format!("{} > {}", parent.name, k.name),
             None => k.name.clone(),
@@ -306,46 +306,64 @@ fn propose(book: &Book, a: &Value) -> Told<Proposed> {
     let cut = |t: &str, n: usize| t.chars().take(n).collect::<String>();
     d.description = text(a, "description").map(|t| cut(t, 200)).unwrap_or_default();
     d.note = text(a, "note").map(|t| cut(t, 1000)).unwrap_or_default();
-    d.charges_gmf = kind != TransactionKind::Income
-        && !refund
-        && account.currency == Currency::Cop
-        && account.charges_gmf;
-    d.card = card(account, target, kind, refund, a)?;
-    Ok(Proposed { input: d, corrects: a["corrects"].as_i64() })
-}
-
-/// The same defaults as the form.
-fn card(
-    account: &Account,
-    target: Option<&Account>,
-    kind: TransactionKind,
-    refund: bool,
-    a: &Value,
-) -> Told<Option<CardDetail>> {
-    let on_card = account.kind == AccountKind::Card;
-    let nature = if target.is_some_and(|t| t.kind == AccountKind::Card) {
-        CardNature::Payment
-    } else if !on_card {
-        return Ok(None);
-    } else {
-        match kind {
-            TransactionKind::Transfer => CardNature::Advance,
-            TransactionKind::Expense if !refund => CardNature::Purchase,
-            _ => CardNature::Refund,
-        }
-    };
-    let deferrable = matches!(nature, CardNature::Purchase | CardNature::Advance);
     let installments = match &a["installments"] {
-        Value::Number(n) if deferrable => {
+        Value::Number(n) if account.kind == AccountKind::Card && !refund => {
             let n =
                 n.as_u64().and_then(|n| u32::try_from(n).ok()).filter(|n| (1..=120).contains(n));
             n.ok_or("installments goes from 1 to 120.")?
         }
         _ => 1,
     };
+    fit_accounts(&mut d, account, target, installments, a["with_interest"] != false);
+    Ok(Proposed { input: d, corrects: a["corrects"].as_i64() })
+}
+
+/// What depends on the accounts, with the same defaults as the form.
+fn fit_accounts(
+    d: &mut TransactionInput,
+    account: &Account,
+    target: Option<&Account>,
+    installments: u32,
+    interest: bool,
+) {
+    let refund = d.kind == TransactionKind::Expense && d.amount < 0;
+    let leaves = d.kind != TransactionKind::Income && !refund;
+    d.charges_gmf = leaves && account.currency == Currency::Cop && account.charges_gmf;
+    let nature = if target.is_some_and(|t| t.kind == AccountKind::Card) {
+        CardNature::Payment
+    } else if account.kind != AccountKind::Card {
+        d.card = None;
+        return;
+    } else {
+        match d.kind {
+            TransactionKind::Transfer => CardNature::Advance,
+            TransactionKind::Expense if !refund => CardNature::Purchase,
+            _ => CardNature::Refund,
+        }
+    };
+    let deferrable = matches!(nature, CardNature::Purchase | CardNature::Advance);
+    let installments = if deferrable { installments } else { 1 };
     let costs = installments > 1 || nature == CardNature::Advance;
-    let with_interest = deferrable && costs && a["with_interest"] != false;
-    Ok(Some(CardDetail { nature, installments, with_interest, annual_rate: None, target_id: None }))
+    let with_interest = deferrable && costs && interest;
+    d.card = Some(CardDetail {
+        nature,
+        installments,
+        with_interest,
+        annual_rate: None,
+        target_id: None,
+    });
+}
+
+/// After choosing other accounts, outside the form of the web.
+pub fn refit(book: &Book, d: &mut TransactionInput) {
+    let find = |id: &str| book.accounts.iter().find(|a| a.id == id);
+    let Some(account) = find(&d.account_id) else { return };
+    let target = d.to_account_id.as_deref().and_then(find);
+    let (n, interest) = d
+        .card
+        .as_ref()
+        .map_or((1, true), |k| (k.installments, k.with_interest || k.installments == 1));
+    fit_accounts(d, account, target, n, interest);
 }
 
 /// "COP 25000.00": exact, and never mistaken for cents.
