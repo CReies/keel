@@ -326,7 +326,7 @@ fun BankSettings() {
         Action("Desactivar", look = Look.Quiet) { leave(Listener.settings(context)) }
     } else {
         Text("Keel puede leer los avisos de ${BankApp.entries.joinToString(" y ") { it.label }} y registrar tus pagos. La primera vez de cada comercio te pregunta qué fue; después los guarda solo y te cuenta.")
-        Muted("Android solo sabe dar permiso para ver todas las notificaciones. Keel descarta las de otras apps sin leerlas. Al Banker solo le llega el comercio, el monto y la fecha del pago que tú le expliques.")
+        Muted("Android solo sabe dar permiso para ver todas las notificaciones. Keel descarta las de otras apps sin leerlas. Cuando le explicas un pago al Banker, a su proveedor le llegan el comercio, el monto, la fecha y la cuenta, o el texto del aviso si Keel no lo entendió.")
         Action("Activar", Modifier.testTag("allow-notices"), Look.Strong) { leave(Listener.settings(context)) }
         Muted("Si Android dice que es un ajuste restringido, abre la información de la app, toca los tres puntos de arriba, elige «Permitir ajustes restringidos» y vuelve a intentarlo.")
         Action("Información de la app") { leave(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())) }
