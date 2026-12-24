@@ -8,9 +8,11 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.Calendar
+import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
 import io.creies.keel.api.OperationKind
+import io.creies.keel.api.Statement
 import io.creies.keel.api.json
 import io.creies.keel.panel.Period
 import io.creies.keel.shared.monthOffset
@@ -42,6 +44,26 @@ sealed interface Place {
     /** Its balance against that of the bank. */
     @Serializable
     data class Reconcile(val id: String) : Place
+
+    @Serializable
+    data object Categories : Place
+
+    @Serializable
+    data class EditCategory(val id: String?, val kind: CategoryKind, override val openedAt: Long) : Form
+
+    @Serializable
+    data object Backups : Place
+
+    /** Statements, the history of another app or a CSV. */
+    @Serializable
+    data object Import : Place
+
+    /** The provider, the key and the limit of the Banker. */
+    @Serializable
+    data class SetUpBanker(override val openedAt: Long) : Form
+
+    @Serializable
+    data object Discord : Place
 
     /** What the bank charged in a cutoff of a card. */
     @Serializable

@@ -308,8 +308,7 @@ private fun rememberVerify(a: Account): ((List<Transaction>) -> Unit)? {
         doing.run {
             keel.client.verify(a.id, list, true)
             keel.notify(if (list.size == 1) "Movimiento verificado" else "${pluralize(list.size, "movimiento")} verificados") {
-                // Their version is another one since they were marked.
-                keel.client.verify(a.id, list.map { it.copy(version = it.version + 1) }, false)
+                keel.client.verify(a.id, list, false)
             }
         }
     }

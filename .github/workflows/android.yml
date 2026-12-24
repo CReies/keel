@@ -3,7 +3,7 @@ name: Android
 on:
   push:
     branches: [main]
-    paths: ["android/**", "crates/**", "Cargo.*", "web/e2e/model.ts", ".github/workflows/android.yml"]
+    paths: ["android/**", "crates/**", "Cargo.*", "web/e2e/model.ts", "web/src/import/**", "web/phone/**", "web/phone.config.ts", "web/pnpm-lock.yaml", ".github/workflows/android.yml"]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -26,6 +26,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # The app reads PDFs with the reader of the web.
+      - name: Build the PDF reader
+        working-directory: web
+        run: corepack enable && pnpm install --frozen-lockfile && pnpm build:phone
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Test, check and build
         working-directory: android
@@ -127,6 +134,13 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # The app reads PDFs with the reader of the web.
+      - name: Build the PDF reader
+        working-directory: web
+        run: corepack enable && pnpm install --frozen-lockfile && pnpm build:phone
       # Nothing kept from other runs goes into what is signed.
       - name: Build and sign
         env:

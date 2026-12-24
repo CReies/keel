@@ -16,30 +16,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.creies.keel.BuildConfig
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
+import io.creies.keel.Place
 import io.creies.keel.bank.BankSettings
 import io.creies.keel.lastColdStart
 import io.creies.keel.login.ChangePin
 import io.creies.keel.login.askFingerprint
 import io.creies.keel.login.hasFingerprint
 import io.creies.keel.mismatch
+import io.creies.keel.now
 import io.creies.keel.schedules.ReminderSettings
 import io.creies.keel.shared.Action
+import io.creies.keel.shared.Badge
 import io.creies.keel.shared.Check
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Header
 import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Segment
 import io.creies.keel.shared.ThemeChoice
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.palette
+import io.creies.keel.shared.today
 
 const val RELEASES = "https://github.com/CReies/keel/releases/latest"
 
@@ -89,9 +97,22 @@ fun SettingsScreen() {
         }
         Part("Pagos que vencen") { ReminderSettings() }
         Part("Avisos del banco") { BankSettings() }
+        Column {
+            Part("Tus datos") {}
+            Way("Categorías", "Agrega, ordena y archiva", Pictures.Tag, "categories") { navigator.open(Place.Categories) }
+            Way("Importar", "Extractos en PDF, el CSV de un banco u otra app", Pictures.Import, "import") { navigator.open(Place.Import) }
+            val export = rememberDownload("text/csv", "Movimientos exportados")
+            Way("Exportar movimientos", "Todos, en un CSV para Excel. Para una parte, usa los filtros de Movimientos", Pictures.Export, "export") { export("keel-${today()}.csv", "/transactions/export") }
+            Way("Copias de seguridad", "Cada día y antes de importar", Pictures.Shield, "backups") { navigator.open(Place.Backups) }
+        }
+        Column {
+            Part("Banker") {}
+            Way("Proveedor, clave y tope", "El asistente que registra lo que le cuentas", Pictures.Chat, "banker-settings") { navigator.open(Place.SetUpBanker(now())) }
+            Way("Discord", "Háblale por mensaje privado", Pictures.People, "discord") { navigator.open(Place.Discord) }
+        }
+        Part("Celulares con la app") { Devices() }
         Part("Tu Keel") {
             Text(keel.device.address.orEmpty())
-            Muted("El Banker, las categorías, la importación y las copias se configuran en la web.")
             Action("Abrir la web") { open(keel.device.address.orEmpty()) }
             // Those discarded also count: they are still to be deleted there.
             if (queued.isNotEmpty()) Problem("Antes de cerrar sesión, envía o descarta lo que está por enviar en Movimientos.")
@@ -125,4 +146,10 @@ private fun Part(title: String, content: @Composable () -> Unit) {
         Title(title)
         content()
     }
+}
+
+@Composable
+private fun Way(name: String, text: String, icon: ImageVector, tag: String, onClick: () -> Unit) = LineRow(Modifier.testTag(tag), onClick = onClick, icon = { Badge(icon, palette.accent) }, end = {}) {
+    Text(name)
+    Muted(text)
 }

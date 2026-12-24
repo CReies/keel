@@ -95,7 +95,7 @@ fun CardsScreen() {
     val failure by keel.failure.collectAsState()
     Header("Tarjetas", onBack = navigator::back)
     val list = cards ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { keel.sync() } } ?: Loading()
-    if (list.isEmpty()) return Empty("Agrega en la web una cuenta de tipo tarjeta de crédito, o importa sus extractos.")
+    if (list.isEmpty()) return Empty("Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos desde Ajustes.")
     LazyColumn(Modifier.fillMaxSize().testTag("cards"), contentPadding = PaddingValues(bottom = 24.dp)) {
         totalsOf(list).forEach { t ->
             if (t.ready.isNotEmpty()) item("total ${t.currency}") { Total(t, Modifier.padding(bottom = 20.dp)) }

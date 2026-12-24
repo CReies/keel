@@ -82,6 +82,20 @@ fun fromPesos(cents: Long, rate: String): Long {
     return if (r.signum() == 0) 0 else BigDecimal(cents).divide(r, 0, RoundingMode.HALF_UP).toLong()
 }
 
+private val DOLLARS = Regex("""^(\d{1,6})(?:[.,](\d{0,6}))?$""")
+
+/** What was typed, `0,10`, in millionths of a dollar. `null` if it cannot be read. */
+fun parseUsd(text: String): Long? {
+    val (integer, fraction) = DOLLARS.matchEntire(text.trim())?.destructured ?: return null
+    return (integer + fraction.padEnd(6, '0')).toLong()
+}
+
+/** For filling a field. */
+fun usdInput(micros: Long): String {
+    val fraction = (micros % 1_000_000).toString().padStart(6, '0').trimEnd('0')
+    return "${micros / 1_000_000}${if (fraction.isEmpty()) "" else ",${fraction.padEnd(2, '0')}"}"
+}
+
 /** Millionths of a dollar, as the user reads them. */
 fun usd(micros: Long): String {
     if (micros in 1..9_999) return "menos de 0,01 USD"

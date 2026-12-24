@@ -36,6 +36,7 @@ import io.creies.keel.bank.tellSaved
 import io.creies.keel.bank.tidyPlace
 import io.creies.keel.bank.untell
 import io.creies.keel.bank.untellAll
+import io.creies.keel.importing.Importing
 import io.creies.keel.offline.Kept
 import io.creies.keel.offline.Outbox
 import io.creies.keel.offline.RECENT
@@ -117,6 +118,7 @@ class Keel(private val app: Application) {
     val board = Board(store, client)
     val agenda: Agenda = Agenda(store, client, outbox.list, scope)
     val plans = Plans(store, client)
+    val importing = Importing(client, scope)
     val inbox = Inbox(read = { store.read("desk", Desk.serializer())?.first }, write = { store.write("desk", Desk.serializer(), it, System.currentTimeMillis()) })
 
     /** With what is still to be sent already in their balances. `null` while there is nothing to show. */
@@ -422,6 +424,7 @@ class Keel(private val app: Application) {
         board.forget()
         agenda.forget()
         plans.forget()
+        importing.leave()
         stopReminding(app)
         store.forgetSaved()
         inbox.forgetAll()

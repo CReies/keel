@@ -4,10 +4,13 @@ import io.creies.keel.bank.Memory
 import io.creies.keel.bank.MemoryChange
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
@@ -462,6 +465,110 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
     // The assistant.
 
     suspend fun assistant() = get(AssistantStatus.serializer(), "/assistant")
+
+    suspend fun setUpAssistant(d: AssistantInput) = write(AssistantStatus.serializer(), "PUT", "/assistant", AssistantInput.serializer(), d)
+
+    suspend fun discord() = get(DiscordStatus.serializer(), "/discord")
+
+    /** The server asks Discord whether it is good. */
+    suspend fun connectDiscord(token: String) = decode(
+        DiscordStatus.serializer(), send("PUT", "/discord", buildJsonObject { put("token", token) }.toString().toRequestBody(JSON_TYPE), client = patient).body,
+    )
+
+    suspend fun discordCode() = write(DiscordStatus.serializer(), "POST", "/discord/code")
+
+    suspend fun disconnectDiscord() = write(DiscordStatus.serializer(), "DELETE", "/discord")
+
+    // Imports.
+
+    suspend fun imports() = get(ListSerializer(ImportRecord.serializer()), "/imports")
+
+    /** Files are long, and Keel makes a copy before. */
+    private suspend fun <T, D> bring(type: KSerializer<T>, path: String, sent: KSerializer<D>, d: D): T =
+        decode(type, send("POST", path, json.encodeToString(sent, d).toRequestBody(JSON_TYPE), client = patient).body)
+
+    suspend fun undoImport(id: String) = decode(Undone.serializer(), send("POST", "/imports/$id/undo", client = patient).body)
+
+    suspend fun parseStatements(texts: List<StatementText>) = bring(ParsedStatements.serializer(), "/imports/statements", ListSerializer(StatementText.serializer()), texts)
+
+    suspend fun previewReading(d: Readings) = bring(ListSerializer(ReadingResult.serializer()), "/imports/reading/preview", Readings.serializer(), d)
+
+    suspend fun confirmReading(d: Readings) = bring(ListSerializer(ReadingResult.serializer()), "/imports/reading", Readings.serializer(), d)
+
+    /** Without options, the saved template is used, or they are inferred. */
+    suspend fun parseCsv(text: String, options: CsvOptions?) = bring(
+        ParsedCsv.serializer(), "/imports/csv", JsonObject.serializer(),
+        buildJsonObject {
+            put("text", text)
+            put("options", options?.let { json.encodeToJsonElement(CsvOptions.serializer(), it) } ?: JsonNull)
+        },
+    )
+
+    /** What it answers is of no use here. */
+    suspend fun saveTemplate(name: String, headers: List<String>, options: CsvOptions) {
+        val path = "http://keel/".toHttpUrl().newBuilder().addPathSegment(name).build().encodedPath
+        val body = buildJsonObject {
+            put("headers", json.encodeToJsonElement(ListSerializer(String.serializer()), headers))
+            put("options", json.encodeToJsonElement(CsvOptions.serializer(), options))
+        }
+        send("PUT", "/csv-templates$path", body.toString().toRequestBody(JSON_TYPE))
+    }
+
+    suspend fun previewCategories(text: String) =
+        bring(ListSerializer(FoundCategory.serializer()), "/imports/categories/preview", JsonObject.serializer(), buildJsonObject { put("text", text) })
+
+    suspend fun saveCategories(d: List<ChosenCategory>) = bring(SavedCategories.serializer(), "/imports/categories", ListSerializer(ChosenCategory.serializer()), d)
+
+    /** The history of Actual. Without confirming, only what would happen. */
+    suspend fun actual(file: ByteArray, options: ActualOptions, confirm: Boolean): ActualImport {
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("file", "actual.zip", file.toRequestBody("application/zip".toMediaType()))
+            .addFormDataPart("options", json.encodeToString(ActualOptions.serializer(), options))
+        return decode(ActualImport.serializer(), send("POST", "/imports/actual${if (confirm) "" else "/preview"}", form.build(), client = patient).body)
+    }
+
+    // Categories, phones and copies.
+
+    suspend fun addCategory(name: String, kind: CategoryKind, parent: String?) = write(
+        Category.serializer(), "POST", "/categories",
+        buildJsonObject {
+            put("name", name)
+            put("kind", json.encodeToJsonElement(CategoryKind.serializer(), kind))
+            put("parent_id", parent)
+        },
+    )
+
+    suspend fun changeCategory(id: String, name: String, archived: Boolean, parent: String?) = write(
+        Category.serializer(), "PUT", "/categories/$id",
+        buildJsonObject {
+            put("name", name)
+            put("archived", archived)
+            putJsonObject("place") { put("parent_id", parent) }
+        },
+    )
+
+    suspend fun devices() = get(ListSerializer(Device.serializer()), "/devices")
+
+    suspend fun revoke(device: String) = write(ListSerializer(Device.serializer()), "DELETE", "/devices/$device")
+
+    suspend fun backups() = get(ListSerializer(BackupFile.serializer()), "/backups")
+
+    suspend fun backUp() = decode(ListSerializer(BackupFile.serializer()), send("POST", "/backups", client = patient).body)
+
+    /** Brings a file as it is, without holding it in memory. */
+    suspend fun download(path: String, to: () -> OutputStream): Unit = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url("${credentials.address}/api$path")
+        credentials.token?.let { request.header("Cookie", "$COOKIE=$it") }
+        try {
+            patient.newCall(request.build()).execute().use { r ->
+                if (!r.isSuccessful) read(r)
+                if (r.header("Content-Disposition") == null) throw outOfReach()
+                to().use { r.body.byteStream().copyTo(it) }
+            }
+        } catch (e: IOException) {
+            throw outOfReach(e)
+        }
+    }
 
     suspend fun unlockAssistant() = write(AssistantStatus.serializer(), "POST", "/assistant/unlock")
 

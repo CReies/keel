@@ -1,0 +1,83 @@
+package io.creies.keel.importing
+
+import java.io.IOException
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
+import java.util.zip.ZipInputStream
+
+/** The same rules as `web/src/import/files.ts`. */
+
+class NamedFile(val name: String, val data: ByteArray)
+class NamedText(val name: String, val text: String)
+
+/** What was chosen, by what it is. The PDFs are still to be read. */
+class Sorted(
+    /** The ZIP that Actual exports. */
+    val actual: NamedFile?,
+    val csv: List<NamedText>,
+    val pdfs: List<NamedFile>,
+    /** Not a PDF, a CSV or an Actual copy, or they are damaged. */
+    val unrecognized: List<String>,
+)
+
+const val MAX_PDF_SIZE = 25_000_000
+/** What Keel accepts at once. */
+const val MAX_FILE_SIZE = 64_000_000
+private const val MAX_PDFS = 300
+
+/** Banks export in UTF-8 or in the old Windows encoding. */
+fun decode(data: ByteArray): String = try {
+    Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(data)).toString().removePrefix("\ufeff")
+} catch (_: CharacterCodingException) {
+    String(data, Charset.forName("windows-1252"))
+}
+
+private val CASHEW = Regex("""^[^\n]*\bcategory name,subcategory name\b""")
+
+/** The CSV that Cashew exports has its own columns for the categories. */
+fun isCashew(text: String): Boolean = CASHEW.find(text) != null
+
+private fun String.isA(vararg extensions: String) = extensions.any { endsWith(it, ignoreCase = true) }
+
+/** Up to a limit. `null` if there is more. */
+fun InputStream.readUpTo(limit: Int): ByteArray? = readNBytes(limit + 1).takeIf { it.size <= limit }
+
+/** The PDFs inside a ZIP. `null` if it is the one of Actual. */
+private fun pdfsIn(data: ByteArray): List<NamedFile>? {
+    val found = mutableListOf<NamedFile>()
+    ZipInputStream(data.inputStream()).use { zip ->
+        while (true) {
+            val entry = zip.nextEntry ?: break
+            if (entry.name == "db.sqlite") return null
+            if (!entry.isDirectory && entry.name.isA(".pdf") && found.size < MAX_PDFS) zip.readUpTo(MAX_PDF_SIZE)?.let { found += NamedFile(entry.name.substringAfterLast('/'), it) }
+        }
+    }
+    return found
+}
+
+/** Recognizes each file by its name and, inside a ZIP, by what it has. */
+fun sort(files: List<NamedFile>): Sorted {
+    var actual: NamedFile? = null
+    val csv = mutableListOf<NamedText>()
+    val pdfs = mutableListOf<NamedFile>()
+    val unrecognized = mutableListOf<String>()
+    files.forEach { f ->
+        when {
+            f.name.isA(".zip") -> try {
+                val inner = pdfsIn(f.data)
+                if (inner == null) actual = f else if (inner.isEmpty()) unrecognized += f.name else pdfs += inner
+            } catch (_: IOException) {
+                unrecognized += f.name
+            } catch (_: IllegalArgumentException) {
+                // Names in an encoding that is not known.
+                unrecognized += f.name
+            }
+            f.name.isA(".pdf") && f.data.size <= MAX_PDF_SIZE -> pdfs += f
+            f.name.isA(".csv", ".txt") -> csv += NamedText(f.name, decode(f.data))
+            else -> unrecognized += f.name
+        }
+    }
+    return Sorted(actual, csv, pdfs, unrecognized)
+}

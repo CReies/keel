@@ -2,8 +2,6 @@
 
 package io.creies.keel.api
 
-import io.creies.keel.panel.Part
-import io.creies.keel.shared.Saving
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

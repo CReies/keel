@@ -1,6 +1,8 @@
 target/
 node_modules/
 dist/
+# The PDF reader of the web, built for the app with `pnpm build:phone`
+android/app/src/main/assets/pdf/
 data/
 .env
 # What is specific to one installation: domain, network and folders

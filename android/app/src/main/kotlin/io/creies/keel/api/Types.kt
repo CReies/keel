@@ -1,5 +1,6 @@
 package io.creies.keel.api
 
+import io.creies.keel.banker.Voice
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -38,14 +39,14 @@ data class Account(
     val currency: Currency,
     @SerialName("charges_gmf") val chargesGmf: Boolean,
     val archived: Boolean,
-    /** Zero in what was kept before it was needed here. */
-    val version: Long = 0,
     val balance: Long,
     /** What it is worth today. It only differs from the balance in an investment. */
     val value: Long,
     @SerialName("closed_until") val closedUntil: String? = null,
     /** How much the balance moved as of the last closing date. */
     @SerialName("closed_change") val closedChange: Long = 0,
+    /** Zero in what was kept before it was needed here. */
+    val version: Long = 0,
 )
 
 @Serializable
@@ -233,23 +234,6 @@ data class MonthTrend(val from: String, val to: String, val income: Long, val ex
 data class CurrencyTrend(val currency: Currency, val months: List<MonthTrend>)
 
 // The assistant.
-
-@Serializable
-data class AssistantSettings(
-    @SerialName("reads_images") val readsImages: Boolean,
-    @SerialName("monthly_limit") val monthlyLimit: Long,
-)
-
-@Serializable
-data class AssistantStatus(
-    /** Empty until it is set up. */
-    val settings: AssistantSettings? = null,
-    val ready: Boolean,
-    val listens: Boolean,
-    /** Of this month, in millionths of a dollar. */
-    val spent: Long,
-    val stopped: Boolean,
-)
 
 @Serializable
 data class ConversationSummary(

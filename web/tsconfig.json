@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "e2e", "vite.config.ts"]
+  "include": ["src", "e2e", "vite.config.ts", "phone.config.ts"]
 }

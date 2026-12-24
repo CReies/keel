@@ -1,6 +1,5 @@
 package io.creies.keel.banker
 
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,7 +36,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -223,8 +221,8 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
                 notice?.takeIf { !it.done }?.let { ToExplain(it) }
                 when {
                     !online -> Muted("El Banker necesita conexión. Mientras tanto puedes usar Registrar.")
-                    settings == null -> Setup("El Banker registra gastos por ti a partir de un mensaje, una foto o una nota de voz, y responde preguntas sobre tus finanzas. Se configura en la web, con tu propia clave de un proveedor.")
-                    !status.ready -> Setup("Falta la clave del proveedor, o se guardó en otra instalación y hay que escribirla de nuevo en la web.")
+                    settings == null -> Setup("El Banker registra gastos por ti a partir de un mensaje, una foto o una nota de voz, y responde preguntas sobre tus finanzas. Se configura con tu propia clave de un proveedor.")
+                    !status.ready -> Setup("Falta la clave del proveedor, o se guardó en otra instalación y hay que escribirla de nuevo.")
                     status.stopped -> Limit(status.spent, settings.monthlyLimit, onStatus)
                     else -> Composer(now?.isAnswering == true, settings.readsImages, status.listens, explains = notice?.done == false, ::say)
                 }
@@ -296,11 +294,10 @@ private fun Message(m: ChatMessage, onChanged: () -> Unit, onRetry: () -> Unit) 
 
 @Composable
 private fun Setup(why: String) {
-    val keel = LocalKeel.current
-    val context = LocalContext.current
+    val navigator = LocalNavigator.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(why)
-        Action("Configurar en la web", look = Look.Strong) { context.startActivity(Intent(Intent.ACTION_VIEW, "${keel.device.address}/asistente".toUri())) }
+        Action("Configurar el Banker", Modifier.testTag("set-up-banker"), Look.Strong) { navigator.open(Place.SetUpBanker(now())) }
     }
 }
 
@@ -309,7 +306,7 @@ private fun Limit(spent: Long, limit: Long, onStatus: () -> Unit) {
     val keel = LocalKeel.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Llegaste al tope del mes", fontWeight = Strong)
-        Muted("Llevas ${usd(spent)} de ${usd(limit)}. El resto de Keel sigue igual. El tope se cambia en la web.")
+        Muted("Llevas ${usd(spent)} de ${usd(limit)}. El resto de Keel sigue igual. El tope se cambia en los ajustes del Banker.")
         Action("Seguir usándolo este mes", look = Look.Strong) { keel.act(done = { onStatus() }) { keel.client.unlockAssistant() } }
     }
 }

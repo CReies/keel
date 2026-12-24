@@ -69,6 +69,8 @@ import io.creies.keel.bank.LearnedScreen
 import io.creies.keel.bank.NoticesScreen
 import io.creies.keel.bank.formOf
 import io.creies.keel.banker.BankerScreen
+import io.creies.keel.banker.DiscordScreen
+import io.creies.keel.banker.SetUpBankerScreen
 import io.creies.keel.budgets.BudgetsScreen
 import io.creies.keel.budgets.EditBudgetScreen
 import io.creies.keel.cards.CardScreen
@@ -80,6 +82,7 @@ import io.creies.keel.goals.EditGoalScreen
 import io.creies.keel.goals.GoalScreen
 import io.creies.keel.goals.GoalsScreen
 import io.creies.keel.goals.ShareGoalScreen
+import io.creies.keel.importing.ImportScreen
 import io.creies.keel.investments.AssetScreen
 import io.creies.keel.investments.CdtScreen
 import io.creies.keel.investments.CorrectCashScreen
@@ -108,6 +111,9 @@ import io.creies.keel.schedules.EditScheduleScreen
 import io.creies.keel.schedules.NewPriceScreen
 import io.creies.keel.schedules.ScheduleScreen
 import io.creies.keel.schedules.SchedulesScreen
+import io.creies.keel.settings.BackupsScreen
+import io.creies.keel.settings.CategoriesScreen
+import io.creies.keel.settings.EditCategoryScreen
 import io.creies.keel.settings.SettingsScreen
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.IconAction
@@ -242,6 +248,12 @@ private fun Screen(place: Place) {
             is Place.AccountPage -> AccountScreen(place.id)
             is Place.EditAccount -> EditAccountScreen(place)
             is Place.Reconcile -> ReconcileScreen(place.id)
+            Place.Categories -> CategoriesScreen()
+            is Place.EditCategory -> EditCategoryScreen(place)
+            Place.Backups -> BackupsScreen()
+            Place.Import -> ImportScreen()
+            is Place.SetUpBanker -> SetUpBankerScreen(place)
+            Place.Discord -> DiscordScreen()
             is Place.Statement -> StatementScreen(place)
             is Place.Movements -> MovementsScreen(place.filter)
             is Place.Panel -> PanelScreen(place.period)
