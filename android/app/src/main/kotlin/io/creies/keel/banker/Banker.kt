@@ -177,8 +177,14 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
         // Only the first message has to say what it is about.
         val about = notice?.takeIf { !it.done && it.conversation != id }
         val account = about?.movement?.let { accountOf(it.source, accounts.orEmpty(), desk?.memory ?: Memory()) }
-        chat = keel.client.say(id, message, if (about == null) text else about(about, account, text), files)
+        // Linked before sending it: if the user leaves halfway, what comes out of it is not lost.
         if (about != null) withContext(Dispatchers.IO) { keel.inbox.link(about.id, id) }
+        try {
+            chat = keel.client.say(id, message, if (about == null) text else about(about, account, text), files)
+        } catch (e: ApiError) {
+            if (about != null) withContext(Dispatchers.IO) { keel.inbox.link(about.id, about.conversation) }
+            throw e
+        }
         // Asks right away, without waiting for its turn.
         if (exists) round++ else navigator.replace(Place.Banker(id, asked))
     }

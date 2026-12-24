@@ -80,7 +80,7 @@ class Inbox(private val read: () -> Desk?, private val write: (Desk) -> Unit) {
 
     fun dismiss(id: String) = changeOne(id) { it.copy(done = true, saved = null) }
 
-    fun link(id: String, conversation: String) = changeOne(id) { it.copy(conversation = conversation) }
+    fun link(id: String, conversation: String?) = changeOne(id) { it.copy(conversation = conversation) }
 
     /**
      * It is to be reviewed again. If it had been recorded, what was learned from it is forgotten: it was wrong.
