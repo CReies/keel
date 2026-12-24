@@ -1,0 +1,141 @@
+import type { ErrorCode } from "./types/ErrorCode";
+import { shortDate } from "../shared/dates.ts";
+
+type PlainCode = Exclude<ErrorCode["code"], "password_too_short" | "too_many_attempts" | "category_mismatch" | "account_without_transactions" | "money_already_recorded" | "not_enough_units" | "goal_over_assigned" | "loan_money_recorded">;
+
+const TEXTS: Record<PlainCode, string> = {
+  account_archived: "La cuenta está archivada. Reactívala para usarla.",
+  account_changed: "La cuenta cambió desde otro dispositivo. Revisa la versión actual.",
+  account_has_balance: "La cuenta todavía tiene saldo. Transfiérelo o ajústalo antes de archivarla.",
+  account_has_investments: "La cuenta tiene CDT o inversiones: debe seguir siendo de inversión.",
+  asset_has_operations: "Primero elimina sus compras, ventas y dividendos.",
+  asset_name_taken: "Ya hay una inversión con ese nombre en la cuenta.",
+  asset_not_found: "Esa inversión no existe.",
+  cdt_closed: "Ese CDT ya terminó. Deshaz el cierre para cambiarlo.",
+  cdt_has_payments: "Con esos datos no cuadran los intereses que ya registraste.",
+  cdt_not_found: "Ese CDT no existe.",
+  cdt_payment_not_pending: "Ese pago de intereses no está pendiente.",
+  cdt_payments_pending: "Primero registra los intereses pendientes.",
+  cdt_renewed: "Ese CDT se renovó. Elimina primero el nuevo.",
+  future_investment: "La fecha no puede ser futura.",
+  invalid_cdt_terms: "Revisa el capital, la tasa y las fechas del CDT.",
+  invalid_operation: "Revisa las unidades, el monto y la comisión.",
+  invalid_price: "Escribe un precio mayor que cero.",
+  investment_changed: "Esto cambió desde otro dispositivo. Revisa la versión actual.",
+  not_an_investment: "Elige una cuenta de tipo inversión.",
+  prices_unavailable: "La fuente de precios no responde. Puedes escribir el precio a mano.",
+  budget_exceeds_parent: "Las subcategorías no pueden sumar más que el presupuesto de su categoría principal.",
+  emergency_fund_exists: "Ya tienes un fondo de emergencia en esa moneda.",
+  goal_changed: "El objetivo cambió desde otro dispositivo. Revisa la versión actual.",
+  goal_closed: "Ese objetivo ya terminó. Vuelve a abrirlo para cambiarlo.",
+  goal_not_found: "Ese objetivo no existe.",
+  invalid_goal: "Revisa la meta del objetivo y dónde está su dinero.",
+  future_date: "La fecha no puede ser futura.",
+  invalid_loan: "La fecha límite no puede ser anterior al préstamo.",
+  loan_changed: "El préstamo cambió desde otro dispositivo. Revisa la versión actual.",
+  loan_currency: "Esa cuenta tiene otra moneda.",
+  loan_has_movements: "El préstamo ya tiene abonos o cuotas programadas. Quítalos primero, o archívalo cuando quede en cero.",
+  loan_not_found: "Ese préstamo no existe.",
+  loan_overpaid: "Es más de lo que falta. Si parte fue interés, escríbelo aparte.",
+  loan_pending: "Todavía falta dinero por pagar en ese préstamo.",
+  account_name_taken: "Ya hay una cuenta con ese nombre.",
+  account_not_found: "Esa cuenta no existe.",
+  actual_too_large: "La base de Actual es demasiado grande.",
+  amount_not_positive: "Escribe un monto mayor que cero.",
+  amount_too_large: "El monto supera el máximo permitido.",
+  amounts_mismatch: "En la misma moneda, lo que sale debe ser igual a lo que llega.",
+  backup_not_found: "Esa copia no existe.",
+  batch_size: "Selecciona entre 1 y 500 movimientos.",
+  card_not_configured: "Primero configura el cupo y el corte de la tarjeta.",
+  card_payment_scheduled: "El pago de la tarjeta ya sale solo en el calendario, con lo que toque cada mes.",
+  category_name_taken: "Ya hay una categoría con ese nombre.",
+  category_not_allowed: "Solo los ingresos y los gastos llevan categoría.",
+  category_not_found: "Esa categoría no existe.",
+  csv_columns_not_found: "No se reconocen columnas de fecha y monto en este archivo.",
+  date_out_of_range: "La fecha debe estar entre 1990 y 2100.",
+  difference_remains: "Todavía hay una diferencia. Resuélvela o ajústala.",
+  future_closing: "No se puede cerrar una fecha futura.",
+  future_statement: "Ese corte todavía no ha llegado.",
+  import_not_found: "Esa importación no existe o ya se deshizo.",
+  internal: "Ocurrió un error en el servidor. Revisa sus registros.",
+  invalid_card_terms: "Revisa el cupo, el corte y el pago de la tarjeta.",
+  invalid_data: "Los datos enviados no tienen el formato esperado.",
+  invalid_date: "La fecha no es válida.",
+  invalid_id: "El identificador no es válido.",
+  invalid_installments: "Las cuotas deben estar entre 1 y 120.",
+  invalid_page: "La página solicitada no es válida.",
+  invalid_parent_category: "Elige una categoría principal del mismo tipo.",
+  invalid_statement: "Revisa los valores del extracto: el total no puede ser menor que el mínimo y el pago vence después del corte.",
+  invalid_recurrence: "Revisa cada cuánto se repite y hasta cuándo.",
+  missing_file: "Falta el archivo.",
+  missing_separator: "Elige el separador de columnas.",
+  missing_target: "Elige la cuenta de destino.",
+  missing_target_amount: "Las cuentas tienen monedas distintas. Escribe cuánto llegó al destino.",
+  name_length: "El nombre debe tener entre 1 y 60 caracteres.",
+  no_session: "Inicia sesión para continuar.",
+  not_a_card: "Esa cuenta no es una tarjeta de crédito.",
+  not_actual_export: "El archivo no es una exportación de Actual Budget.",
+  not_csv: "El archivo no tiene forma de CSV.",
+  occurrence_not_found: "Esa fecha ya no está pendiente en este programado.",
+  occurrence_resolved: "Esa fecha ya tenía otra respuesta. Revisa la versión actual.",
+  only_last_four_digits: "De la tarjeta solo se guardan los últimos 4 dígitos.",
+  opening_cannot_convert: "Un saldo inicial no puede cambiar de tipo ni de cuenta.",
+  opening_needs_account: "El saldo inicial se define al crear la cuenta.",
+  other_site: "La solicitud viene de otro sitio.",
+  password_already_set: "La contraseña ya está configurada.",
+  password_not_set: "Primero configura la contraseña.",
+  payment_date_out_of_range: "Elige un día entre hoy y el próximo corte.",
+  price_date_taken: "Ya hay fechas registradas después de ese día. Elige una posterior.",
+  purchase_not_found: "Esa compra no existe o fue eliminada.",
+  route_not_found: "Esa ruta no existe.",
+  same_account: "La cuenta de origen y la de destino deben ser distintas.",
+  schedule_changed: "El programado cambió desde otro dispositivo. Revisa la versión actual.",
+  schedule_currency: "Las cuentas de un programado deben tener la misma moneda.",
+  schedule_has_history: "Ya tiene movimientos registrados. Cancélalo para conservarlos.",
+  schedule_not_found: "Ese programado no existe.",
+  schedule_start: "La próxima fecha debe ser desde hoy y posterior a la última registrada.",
+  separator_not_supported: "Ese separador de columnas no se admite.",
+  split_not_allowed: "Solo un gasto o un ingreso se divide, en dos o más partes.",
+  splits_mismatch: "Las partes deben sumar el monto total.",
+  statement_imported: "Ese corte viene de un extracto importado. Para quitarlo, deshaz la importación.",
+  statement_not_found: "Ese corte no existe.",
+  system_category: "Esta categoría la usa el sistema y no se edita.",
+  tag_too_long: "Una etiqueta admite hasta 40 caracteres.",
+  target_not_allowed: "Solo una transferencia lleva cuenta de destino.",
+  text_too_long: "La descripción o la nota son demasiado largas.",
+  too_many_tags: "Un movimiento admite hasta 20 etiquetas.",
+  transaction_already_saved: "Este movimiento ya se había guardado con otros datos. Búscalo en la lista para corregirlo.",
+  transaction_changed: "El movimiento cambió desde otro dispositivo. Revisa la versión actual.",
+  transaction_does_not_match: "Ese movimiento es de otra cuenta o de otro tipo.",
+  transaction_linked: "Ese movimiento ya corresponde a otra fecha programada.",
+  transaction_not_found: "Ese movimiento no existe o fue eliminado.",
+  upload_failed: "El archivo no llegó completo o es demasiado grande.",
+  wrong_password: "La contraseña no es correcta.",
+  wrong_setup_code: "El código no coincide con el de los registros.",
+  zero_adjustment: "Un ajuste no puede ser de cero.",
+  zero_split: "Cada parte necesita un monto.",
+};
+
+/** The text shown for each code the API answers. */
+export function errorText(e: ErrorCode): string {
+  switch (e.code) {
+    case "password_too_short":
+      return `La contraseña debe tener al menos ${e.min} caracteres.`;
+    case "too_many_attempts":
+      return `Demasiados intentos. Prueba de nuevo en ${e.seconds} segundos.`;
+    case "category_mismatch":
+      return `La categoría «${e.category}» no corresponde a un ${e.kind === "income" ? "ingreso" : "gasto"}.`;
+    case "account_without_transactions":
+      return `«${e.name}» no tiene movimientos.`;
+    case "money_already_recorded":
+      return `En esa cuenta ya hay un movimiento igual del ${shortDate(e.date)}. Ábrelo y conviértelo en transferencia con la cuenta de inversión; aquí elige que el dinero está en la inversión.`;
+    case "goal_over_assigned":
+      return `«${e.account}» no tiene tanto dinero sin objetivo.`;
+    case "loan_money_recorded":
+      return `En esa cuenta ya hay un movimiento igual del ${shortDate(e.date)}. Si es el mismo, elige que ya está en tus movimientos.`;
+    case "not_enough_units":
+      return `No alcanzan las unidades que tenías el ${shortDate(e.date)}.`;
+    default:
+      return TEXTS[e.code];
+  }
+}

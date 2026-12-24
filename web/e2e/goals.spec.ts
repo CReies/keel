@@ -1,0 +1,109 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { GoalList } from "../src/api/types/GoalList";
+import { balance, createAccount, createExpense, createGoal, unique } from "./data.ts";
+
+const money = (text: string) => new RegExp(`\\$\\s${text.replaceAll(".", "\\.")}(?![.,]?\\d)`);
+/** The open form. The notices are dialogs too. */
+const dialog = (page: Page) => page.locator(".sheet");
+
+/** What is left without a goal in an account, checking that nothing is counted twice. */
+async function free(page: Page, account: string): Promise<number> {
+  const list: GoalList = await (await page.request.get("/api/goals")).json();
+  const a = list.accounts.find((x) => x.name === account)!;
+  const covered = list.goals.flatMap((g) => g.places).filter((p) => p.account_id === a.account_id).reduce((s, p) => s + p.covered, 0);
+  expect(covered + a.free).toBe(a.value);
+  return a.free / 100;
+}
+
+test("creates a goal and spreads it over two accounts", async ({ page }) => {
+  const m = unique();
+  await createAccount(page.request, `Bank ${m}`, 2_000_000);
+  await createAccount(page.request, `Box ${m}`, 300_000);
+  await page.goto("/objetivos");
+  await page.getByRole("button", { name: "Agregar objetivo" }).click();
+  await dialog(page).getByRole("button", { name: "Guardar objetivo" }).click();
+  await expect(dialog(page).getByText("Escribe para qué ahorras.")).toBeVisible();
+  await dialog(page).getByLabel("Nombre").fill(`Trip ${m}`);
+  await dialog(page).getByLabel("Necesito").fill("1800000");
+  await dialog(page).getByRole("button", { name: "Guardar objetivo" }).click();
+  await expect(page.getByRole("heading", { name: `Trip ${m}` })).toBeVisible();
+
+  await page.getByRole("button", { name: "Asignar dinero" }).click();
+  await dialog(page).getByLabel(`Cómo asignar de Bank ${m}`).selectOption("percent");
+  await dialog(page).getByLabel(`Bank ${m}`, { exact: true }).fill("25");
+  await dialog(page).getByLabel(`Box ${m}`, { exact: true }).fill("100000");
+  await dialog(page).getByRole("button", { name: "Guardar reparto" }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByText(/Faltan/)).toContainText(money("1.200.000"));
+  expect(await free(page, `Bank ${m}`)).toBe(1_500_000);
+  expect(await free(page, `Box ${m}`)).toBe(200_000);
+  expect(await balance(page, `Bank ${m}`)).toBe(2_000_000);
+});
+
+test("the same peso does not fit in two goals", async ({ page }) => {
+  const m = unique();
+  const bank = await createAccount(page.request, `Bank ${m}`, 1_000_000);
+  const first = await createGoal(page.request, `One ${m}`, 900_000, { [bank]: 700_000 });
+  const second = await createGoal(page.request, `Two ${m}`, 900_000);
+  await page.goto(`/objetivo?id=${second}`);
+  await page.getByRole("button", { name: "Asignar dinero" }).click();
+  await expect(dialog(page).getByText(`Puedes asignar hasta $\u00a0300.000.`)).toBeVisible();
+  await dialog(page).getByLabel(`Bank ${m}`, { exact: true }).fill("300001");
+  await dialog(page).getByRole("button", { name: "Guardar reparto" }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText(`«Bank ${m}» no tiene tanto dinero sin objetivo.`);
+  await dialog(page).getByLabel(`Bank ${m}`, { exact: true }).fill("300000");
+  await dialog(page).getByRole("button", { name: "Guardar reparto" }).click();
+  await expect(dialog(page)).toBeHidden();
+  expect(await free(page, `Bank ${m}`)).toBe(0);
+
+  // When the money goes away, it says what is short instead of counting it twice.
+  await createExpense(page.request, bank, 600_000, `Surprise ${m}`);
+  expect(await free(page, `Bank ${m}`)).toBe(0);
+  await page.goto(`/objetivo?id=${second}`);
+  await expect(page.getByText(/ya no tienen/)).toContainText(money("300.000"));
+  await page.goto(`/objetivo?id=${first}`);
+  await expect(page.getByText(/ya no tienen/)).toContainText(money("300.000"));
+});
+
+test("ends with a purchase, even if the answer is lost, and is undone", async ({ page }) => {
+  const m = unique();
+  const bank = await createAccount(page.request, `Bank ${m}`, 1_000_000);
+  const id = await createGoal(page.request, `Bicycle ${m}`, 800_000, { [bank]: 800_000 });
+  await page.goto(`/objetivo?id=${id}`);
+  await page.getByRole("button", { name: "Terminar", exact: true }).click();
+  await dialog(page).getByLabel("Costó").fill("750000");
+  await expect(dialog(page).getByLabel("Pagaste con")).toHaveValue(bank);
+  await page.route("**/closing", async (r) => {
+    await r.fetch();
+    await r.abort();
+  }, { times: 1 });
+  await dialog(page).getByRole("button", { name: "Terminar objetivo" }).click();
+  await expect(page.getByText(/La compra costó/)).toContainText(money("750.000"));
+  expect(await balance(page, `Bank ${m}`)).toBe(250_000);
+  expect(await free(page, `Bank ${m}`)).toBe(250_000);
+  await page.reload();
+  await page.getByRole("button", { name: "Volver a abrir" }).click();
+  await expect(page.getByRole("button", { name: "Terminar", exact: true })).toBeVisible();
+  expect(await balance(page, `Bank ${m}`)).toBe(1_000_000);
+  expect(await free(page, `Bank ${m}`)).toBe(200_000);
+});
+
+test("ends with an expense that was already recorded and is deleted", async ({ page }) => {
+  const m = unique();
+  const bank = await createAccount(page.request, `Bank ${m}`, 1_000_000);
+  await createExpense(page.request, bank, 400_000, `Fridge ${m}`);
+  const id = await createGoal(page.request, `Kitchen ${m}`, 500_000, { [bank]: 500_000 });
+  await page.goto(`/objetivo?id=${id}`);
+  await page.getByRole("button", { name: "Terminar", exact: true }).click();
+  await dialog(page).getByLabel("¿Compraste algo con este ahorro?").selectOption({ label: "Ya la registré" });
+  await dialog(page).getByLabel("Buscar el movimiento").fill(m);
+  await dialog(page).getByRole("radio", { name: new RegExp(`Fridge ${m}`) }).check();
+  await dialog(page).getByRole("button", { name: "Terminar objetivo" }).click();
+  await expect(page.getByText(/La compra costó/)).toContainText(money("400.000"));
+  expect(await balance(page, `Bank ${m}`)).toBe(600_000);
+  await page.getByRole("button", { name: "Eliminar", exact: true }).click();
+  await page.getByRole("button", { name: /^Sí, eliminar/ }).click();
+  await expect(page.getByRole("heading", { name: "Objetivos" })).toBeVisible();
+  await expect(page.getByText(`Kitchen ${m} eliminado`)).toBeVisible();
+  expect(await balance(page, `Bank ${m}`)).toBe(600_000);
+});

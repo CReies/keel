@@ -1,0 +1,197 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { request } from "../api/client.ts";
+import { useAccounts } from "../api/queries.ts";
+import type { IgnoreReason } from "../api/types/IgnoreReason";
+import type { ParsedCsv } from "../api/types/ParsedCsv";
+import type { Decimal } from "../api/types/Decimal";
+import type { DateFormat } from "../api/types/DateFormat";
+import type { Reading } from "../api/types/Reading";
+import type { CsvOptions } from "../api/types/CsvOptions";
+import { pluralize } from "../shared/money.ts";
+import { newId } from "../shared/id.ts";
+import { Field, Loading, Failure } from "../shared/ui.tsx";
+import { Link } from "../shared/route.tsx";
+import { ReviewReadings } from "./ReviewReadings.tsx";
+
+const FORMATS: Record<DateFormat, string> = { dmy: "Día, mes, año", mdy: "Mes, día, año", ymd: "Año, mes, día" };
+const DECIMALS: Record<Decimal, string> = { comma: "1.234,50", dot: "1,234.50" };
+const IGNORED: Record<IgnoreReason, string> = {
+  date: "La fecha no se entiende.",
+  amount: "El monto no se entiende.",
+  zero_amount: "El monto es cero.",
+};
+type AmountLayout = "single" | "inverted" | "split";
+
+type Props = { name: string; text: string; hasNext: boolean; onDone: () => void };
+
+export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
+  const [key] = useState(newId);
+  const [options, setOptions] = useState<CsvOptions | null>(null);
+  const [account, setAccount] = useState("");
+  const [template, setTemplate] = useState("");
+  const { data: accounts = [] } = useAccounts();
+  const q = useQuery({
+    queryKey: ["preview", key, options],
+    queryFn: () => request<ParsedCsv>("POST", "/imports/csv", { text, options }),
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+  });
+  const d = q.data;
+  const readings = useMemo<Reading[]>(() => {
+    if (!account || !d?.rows.length) return [];
+    const to = d.rows.reduce((a, f) => (f.date > a ? f.date : a), "");
+    return [{ account_id: account, product: null, rows: d.rows, cutoffs: d.final_balance === null ? [] : [{ to, balance: d.final_balance }], skip: [], separate: [] }];
+  }, [account, d]);
+
+  if (q.isPending) return <Loading />;
+  if (q.isError || !d) return <Failure error={q.error} onRetry={() => (options ? setOptions(null) : void q.refetch())} />;
+  if (!accounts.length) {
+    return (
+      <div className="empty">
+        <p>Para importar un CSV necesitas la cuenta a la que pertenece.</p>
+        <Link className="button strong" href="/cuentas">
+          Agregar cuenta
+        </Link>
+      </div>
+    );
+  }
+  const o = d.options;
+  const headers = d.headers.map((t, i) => t || `Columna ${i + 1}`);
+  const update = (c: Partial<CsvOptions>) => setOptions({ ...o, ...c });
+  const layout: AmountLayout = o.amount.layout === "split" ? "split" : o.amount.invert ? "inverted" : "single";
+  const [first, second] = o.amount.layout === "split" ? [o.amount.outflow, o.amount.inflow] : [o.amount.column, o.amount.column];
+  const setLayout = (k: AmountLayout) =>
+    update({ amount: k === "split" ? { layout: "split", outflow: first, inflow: second } : { layout: "single", column: first, invert: k === "inverted" } });
+  const column = (label: string, value: number | null, set: (n: number | null) => void, optional = false) => (
+    <Field label={label}>
+      {(a) => (
+        <select {...a} value={value ?? ""} onChange={(e) => set(e.target.value === "" ? null : Number(e.target.value))}>
+          {optional && <option value="">Ninguna</option>}
+          {headers.map((t, i) => (
+            <option key={i} value={i}>
+              {t}
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
+  );
+
+  return (
+    <>
+      <section className="columns" aria-busy={q.isFetching}>
+        <h2>{name}</h2>
+        <Field label="Cuenta" className="csv-account">
+          {(a) => (
+            <select {...a} value={account} onChange={(e) => setAccount(e.target.value)}>
+              <option value="">Elige la cuenta</option>
+              {accounts.filter((c) => !c.archived && c.kind !== "loan").map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <div className="sample" role="region" aria-label="Primeras filas del archivo" tabIndex={0}>
+          <table>
+            <thead>
+              <tr>
+                {headers.map((t, i) => (
+                  <th key={i} scope="col">
+                    {t}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {d.sample.map((f, i) => (
+                <tr key={i}>
+                  {d.headers.map((_, j) => (
+                    <td key={j}>{f[j]}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="muted">{d.template ? `Columnas de la plantilla ${d.template}.` : "Keel dedujo las columnas. Revísalas."}</p>
+        <div className="csv-options">
+          {column("Fecha", o.date, (n) => n !== null && update({ date: n }))}
+          <Field label="Orden de la fecha">
+            {(a) => (
+              <select {...a} value={o.date_format} onChange={(e) => update({ date_format: e.target.value as DateFormat })}>
+                {Object.entries(FORMATS).map(([k, n]) => (
+                  <option key={k} value={k}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          {column("Descripción", o.description, (n) => update({ description: n }), true)}
+          <Field label="Los montos vienen">
+            {(a) => (
+              <select {...a} value={layout} onChange={(e) => setLayout(e.target.value as AmountLayout)}>
+                <option value="single">Con signo: menos es gasto</option>
+                <option value="inverted">Con signo: más es gasto</option>
+                <option value="split">En dos columnas</option>
+              </select>
+            )}
+          </Field>
+          {o.amount.layout === "split" ? (
+            <>
+              {column("Sale", o.amount.outflow, (n) => n !== null && update({ amount: { layout: "split", outflow: n, inflow: second } }))}
+              {column("Entra", o.amount.inflow, (n) => n !== null && update({ amount: { layout: "split", outflow: first, inflow: n } }))}
+            </>
+          ) : (
+            column("Monto", first, (n) => n !== null && update({ amount: { layout: "single", column: n, invert: layout === "inverted" } }))
+          )}
+          {column("Saldo", o.balance, (n) => update({ balance: n }), true)}
+          <Field label="Los números se escriben">
+            {(a) => (
+              <select {...a} value={o.decimal} onChange={(e) => update({ decimal: e.target.value as Decimal })}>
+                {Object.entries(DECIMALS).map(([k, n]) => (
+                  <option key={k} value={k}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </div>
+        <Field label="Guardar estas columnas como" help="La próxima vez, un archivo con los mismos títulos se lee solo." className="csv-account">
+          {(a) => <input {...a} value={template} maxLength={60} autoComplete="off" placeholder={d.template ?? "Nombre del banco"} onChange={(e) => setTemplate(e.target.value)} />}
+        </Field>
+        {d.ignored.length > 0 && (
+          <details>
+            <summary>{d.ignored.length === 1 ? "1 fila no se puede leer" : `${d.ignored.length} filas no se pueden leer`}</summary>
+            <ul className="muted">
+              {d.ignored.slice(0, 50).map((i) => (
+                <li key={i.line}>
+                  Fila {i.line}: {IGNORED[i.reason]}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+      {readings.length ? (
+        <ReviewReadings
+          file={name}
+          readings={readings}
+          hasNext={hasNext}
+          onImport={async () => {
+            if (template.trim()) await request("PUT", `/csv-templates/${encodeURIComponent(template.trim())}`, { headers: d.headers, options: o });
+          }}
+          onDone={onDone}
+        />
+      ) : (
+        <p className="muted">{d.rows.length ? `${pluralize(d.rows.length, "movimiento")} por importar. Elige la cuenta para seguir.` : "Ninguna fila se puede leer con estas columnas."}</p>
+      )}
+    </>
+  );
+}

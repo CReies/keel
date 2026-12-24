@@ -1,0 +1,23 @@
+<!doctype html><html lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Keel: tarjetas (maqueta con datos inventados)</title>
+<link href="https://fonts.googleapis.com/css2?family=Ancizar+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+:root{--papel:#EDF2EC;--tinta:#13241D;--tenue:#4C5E55;--raya:#C2CFC5;--barra:#2F6B52;--gastado:#C9D5CC;--alerta:#A3261B;--sello:#3A3CA6;color-scheme:light}
+[data-tema=oscuro]{--papel:#1C2F28;--tinta:#EFF4EB;--tenue:#AFC0B6;--raya:#3B5348;--barra:#8FC1A9;--gastado:#355047;--alerta:#FFB3A6;--sello:#C2C5FF;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--papel);color:var(--tinta);font:400 17px/1.4 "Ancizar Sans",Candara,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1120px;margin:auto;padding:28px 40px 60px}p,h1,h2{margin:0}h1{font-size:19px;font-weight:600}h2{font-size:20px;font-weight:700}.t{color:var(--tenue)}
+button{font:inherit;color:var(--tenue);background:none;border:0;text-decoration:underline;text-underline-offset:4px;cursor:pointer;min-height:44px}
+.cab{display:flex;justify-content:space-between;align-items:baseline}.g{font-size:62px;font-weight:600;line-height:1.05;letter-spacing:-.01em}
+/* La parte oscura es lo que queda disponible; se acorta con cada compra. */
+.barra{display:flex;gap:4px;margin:16px 0 8px}.barra span{background:var(--gastado);height:18px;border-radius:3px;overflow:hidden}.barra i{display:block;height:100%;background:var(--barra);transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.pie{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.avisot{margin-top:18px;padding-top:14px;border-top:1px solid var(--raya)}
+.lista{margin-top:44px}.tc{display:grid;grid-template-columns:230px minmax(0,1fr) 250px;column-gap:40px;padding:22px 0;border-top:1px solid var(--raya);align-items:center}.tc .barra{margin:8px 0 6px}.tc .barra span{height:12px;width:100%}
+.disp{font-size:29px;font-weight:600;line-height:1.1}.pago{text-align:right}.pago b{font-size:20px}.poco{color:var(--alerta);font-weight:600}
+@media(prefers-reduced-motion:reduce){.barra i{transition:none}}
+@media(max-width:760px){main{padding:16px 20px 60px}.g{font-size:46px}.tc{grid-template-columns:1fr;row-gap:10px}.pago{text-align:left;display:flex;justify-content:space-between;align-items:baseline}.lista{margin-top:30px}}
+</style></head><body><main><div class="cab"><h1>Cupo disponible en tus 3 tarjetas</h1><button onclick="document.documentElement.dataset.tema=document.documentElement.dataset.tema?'':'oscuro'">Cambiar tema</button></div><div id="r"></div></main><script>
+const $=v=>'$\u00a0'+String(v).replace(/\B(?=(\d{3})+(?!\d))/g,'.');if(new URLSearchParams(location.search).get('tema'))document.documentElement.dataset.tema='oscuro';
+const C=[['Banco Uno','Visa 4821',8000000,5650000,1550000,'20 de marzo'],['Banco Dos','Mastercard 1190',5000000,4513800,486200,'25 de marzo'],['Banco Tres','Visa 7035',3500000,980000,690000,'28 de marzo']];
+const s=k=>C.reduce((a,c)=>a+c[k],0);
+r.innerHTML=`<p class="g">${$(s(3))}</p><div class="barra" role="img" aria-label="Disponible ${$(s(3))} de ${$(s(2))}">${C.map(c=>`<span style="flex:${c[2]}"><i style="width:${c[3]/c[2]*100}%"></i></span>`).join('')}</div><div class="pie t"><span>Cupo total ${$(s(2))}</span><span>Usado ${$(s(2)-s(3))}</span></div>
+<p class="avisot">De lo usado, debes pagar <b>${$(s(4))}</b> antes del 28 de marzo. Tienes <b>$\u00a09.227.300</b> en cuentas, te alcanza.</p>
+<div class="lista">${C.map(c=>`<section class="tc"><div><h2>${c[0]}</h2><p class="t">${c[1]}</p></div><div><p class="disp">${$(c[3])} <span class="t" style="font-size:17px;font-weight:400">disponible</span></p><div class="barra"><span><i style="width:${c[3]/c[2]*100}%"></i></span></div><p class="pie t"><span>Cupo ${$(c[2])}</span><span class="${c[3]/c[2]<.3?'poco':''}">${c[3]/c[2]<.3?'Queda el '+Math.round(c[3]/c[2]*100)+' %':'Usado '+$(c[2]-c[3])}</span></p></div><div class="pago"><p class="t">Pago mínimo<br>hasta el ${c[5]}</p><b>${$(c[4])}</b></div></section>`).join('')}</div>`;
+</script></body></html>

@@ -1,0 +1,35 @@
+import type { FullConfig } from "@playwright/test";
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { startPrices } from "./prices.ts";
+
+/** Starts Keel with an empty database in a temporary folder and reads the first-use code. */
+export default async function (config: FullConfig) {
+  const data = mkdtempSync(join(tmpdir(), "keel-e2e-"));
+  const prices = await startPrices();
+  const server = spawn(join("..", "target", "release", "keel"), {
+    env: { ...process.env, KEEL_DATA: data, KEEL_WEB: "dist", KEEL_PRICES: prices.url, KEEL_PORT: String(config.metadata.port), NO_COLOR: "1" },
+  });
+  process.env.KEEL_CODE = await new Promise<string>((resolve, reject) => {
+    let output = "";
+    const read = (t: Buffer) => {
+      output += t.toString();
+      const code = /password: ([0-9a-f]+)/.exec(output)?.[1];
+      if (code && output.includes("is ready")) resolve(code);
+    };
+    server.stdout.on("data", read);
+    server.stderr.on("data", read);
+    server.on("error", reject);
+    server.on("exit", () => reject(new Error(`Keel did not start:\n${output}`)));
+  });
+  return async () => {
+    server.removeAllListeners("exit");
+    const closed = new Promise((f) => server.once("exit", f));
+    server.kill();
+    await closed;
+    prices.close();
+    rmSync(data, { recursive: true, force: true });
+  };
+}

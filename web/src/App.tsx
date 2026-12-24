@@ -1,0 +1,154 @@
+import { useEffect } from "react";
+import { useSession } from "./api/queries.ts";
+import { Login } from "./login/Login.tsx";
+import { CalendarPage } from "./schedules/Calendar.tsx";
+import { SchedulePage } from "./schedules/SchedulePage.tsx";
+import { Schedules } from "./schedules/Schedules.tsx";
+import { Settings } from "./settings/Settings.tsx";
+import { setAmountVisibility, useWide, useAmountVisibility } from "./shared/store.ts";
+import { Loading, Failure } from "./shared/ui.tsx";
+import { Link, navigate, usePath } from "./shared/route.tsx";
+import { AccountDetail } from "./accounts/AccountDetail.tsx";
+import { Accounts } from "./accounts/Accounts.tsx";
+import { CardPage } from "./cards/CardPage.tsx";
+import { Cards } from "./cards/Cards.tsx";
+import { AssetPage } from "./investments/AssetPage.tsx";
+import { CdtPage } from "./investments/CdtPage.tsx";
+import { Investments } from "./investments/Investments.tsx";
+import { Budgets } from "./budgets/Budgets.tsx";
+import { GoalPage } from "./goals/GoalPage.tsx";
+import { Goals } from "./goals/Goals.tsx";
+import { LoanPage } from "./loans/LoanPage.tsx";
+import { Loans } from "./loans/Loans.tsx";
+import { Import } from "./import/Import.tsx";
+import { Transactions } from "./transactions/Transactions.tsx";
+import { RecordProvider, useRecord } from "./transactions/RecordSheet.tsx";
+import { ConnectionNotice } from "./offline/ui.tsx";
+import { Dashboard } from "./dashboard/Dashboard.tsx";
+
+const VIEWS = [
+  { path: "/", name: "Panel", View: Dashboard },
+  { path: "/movimientos", name: "Movimientos", View: Transactions },
+  { path: "/cuentas", name: "Cuentas", View: Accounts },
+  { path: "/ajustes", name: "Ajustes", View: Settings },
+];
+
+/** On the phone the bar is full: these are reached from the dashboard and the accounts. */
+const SCHEDULES = { path: "/programados", name: "Programados", View: Schedules, parent: "/" };
+const CARDS = { path: "/tarjetas", name: "Tarjetas", View: Cards, parent: "/cuentas" };
+const INVESTMENTS = { path: "/inversiones", name: "Inversiones", View: Investments, parent: "/cuentas" };
+const LOANS = { path: "/prestamos", name: "Préstamos", View: Loans, parent: "/cuentas" };
+const GOALS = { path: "/objetivos", name: "Objetivos", View: Goals, parent: "/" };
+const BUDGETS = { path: "/presupuestos", name: "Presupuestos", View: Budgets, parent: "/" };
+
+/** Screens that hang from one in the menu. */
+const INNER_VIEWS = [
+  { path: "/cuenta", name: "Cuenta", View: AccountDetail, parent: "/cuentas" },
+  { path: "/importar", name: "Importar", View: Import, parent: "/ajustes" },
+  CARDS,
+  INVESTMENTS,
+  { path: "/cdt", name: "CDT", View: CdtPage, parent: "/inversiones" },
+  { path: "/activo", name: "Inversión", View: AssetPage, parent: "/inversiones" },
+  LOANS,
+  { path: "/prestamo", name: "Préstamo", View: LoanPage, parent: "/prestamos" },
+  GOALS,
+  { path: "/objetivo", name: "Objetivo", View: GoalPage, parent: "/objetivos" },
+  BUDGETS,
+  SCHEDULES,
+  { path: "/programado", name: "Programado", View: SchedulePage, parent: "/programados" },
+  { path: "/calendario", name: "Calendario", View: CalendarPage, parent: "/programados" },
+  { path: "/tarjeta", name: "Tarjeta", View: CardPage, parent: "/tarjetas" },
+];
+
+export function App() {
+  const s = useSession();
+  if (s.isPending) return <Loading />;
+  if (s.isError) return <Failure error={s.error} onRetry={() => void s.refetch()} />;
+  if (!s.data.active) return <Login configured={s.data.configured} />;
+  return (
+    <RecordProvider>
+      <Shell />
+    </RecordProvider>
+  );
+}
+
+function Shell() {
+  const path = usePath();
+  const view = INNER_VIEWS.find((v) => v.path === path) ?? VIEWS.find((v) => v.path === path) ?? VIEWS[0]!;
+  const hidden = useAmountVisibility() === "hidden";
+  const wide = useWide();
+  const menu = wide ? VIEWS.toSpliced(3, 0, CARDS, INVESTMENTS, LOANS, GOALS, BUDGETS, SCHEDULES) : VIEWS;
+  let inMenu = view.path;
+  while (!menu.some((v) => v.path === inMenu)) inMenu = INNER_VIEWS.find((v) => v.path === inMenu)?.parent ?? "/";
+  const record = useRecord();
+
+  useEffect(() => {
+    document.title = view.path === "/" ? "Keel" : `${view.name}, Keel`;
+  }, [view]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const typing = (e.target as HTMLElement).closest("input, select, textarea, [role=dialog]");
+      if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "n") {
+        e.preventDefault();
+        record();
+      } else if (e.key === "/") {
+        e.preventDefault();
+        if (location.pathname !== "/movimientos") navigate("/movimientos");
+        requestAnimationFrame(() => document.getElementById("search")?.focus());
+      }
+    }
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [record]);
+
+  // The shortcut of the installed app.
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has("registrar")) return;
+    navigate("/", { replace: true });
+    record();
+  }, [record]);
+
+  const links = menu.map((v) => (
+    <Link key={v.path} href={v.path} aria-current={v.path === inMenu ? (v.path === view.path ? "page" : "true") : undefined}>
+      {v.name}
+    </Link>
+  ));
+  const newButton = (
+    <button type="button" className="button strong record" onClick={() => record()}>
+      Registrar{wide && <kbd>N</kbd>}
+    </button>
+  );
+  const eye = (
+    <button type="button" className="button quiet eye" aria-pressed={hidden} onClick={() => setAmountVisibility(hidden ? "visible" : "hidden")}>
+      {hidden ? "Mostrar montos" : "Ocultar montos"}
+    </button>
+  );
+  return (
+    <div className="shell">
+      <a className="skip" href="#content">
+        Ir al contenido
+      </a>
+      {wide ? (
+        <nav className="sidebar" aria-label="Principal">
+          <p className="brand" translate="no">Keel</p>
+          {newButton}
+          {links}
+          {eye}
+        </nav>
+      ) : (
+        <nav className="bottom-bar" aria-label="Principal">
+          {links.slice(0, 2)}
+          {newButton}
+          {links.slice(2)}
+        </nav>
+      )}
+      <main id="content" tabIndex={-1}>
+        <ConnectionNotice />
+        {!wide && view.path === "/" && eye}
+        <view.View />
+      </main>
+    </div>
+  );
+}

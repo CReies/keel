@@ -1,0 +1,120 @@
+import { useState, type ReactNode } from "react";
+import type { Comparison } from "../api/types/Comparison";
+import type { Row } from "../api/types/Row";
+import type { AccountKind } from "../api/types/AccountKind";
+import type { Currency } from "../api/types/Currency";
+import { pluralize } from "../shared/money.ts";
+import { shortDate } from "../shared/dates.ts";
+import { Amount } from "../shared/ui.tsx";
+import { Link } from "../shared/route.tsx";
+import { accountPath } from "../accounts/model.ts";
+
+const INITIAL_ROWS = 50;
+
+/** Collapsed list. Shows the first ones and lets the rest be requested. */
+export function List<T>({ title, items, open = false, children }: { title: string; items: T[]; open?: boolean; children: (t: T) => ReactNode }) {
+  const [showAll, setShowAll] = useState(false);
+  if (!items.length) return null;
+  return (
+    <details open={open}>
+      <summary>{title}</summary>
+      <ul className="read-rows">{(showAll ? items : items.slice(0, INITIAL_ROWS)).map(children)}</ul>
+      {!showAll && items.length > INITIAL_ROWS && (
+        <button type="button" className="button quiet" onClick={() => setShowAll(true)}>
+          Ver {pluralize(items.length, "movimiento")}
+        </button>
+      )}
+    </details>
+  );
+}
+
+export function RowLine({ row, currency = "COP", children }: { row: Row; currency?: Currency | undefined; children?: ReactNode }) {
+  return (
+    <>
+      <span className="row-text">
+        <span className="row-title" title={row.description}>
+          {row.description || "Sin descripción"}
+        </span>
+        <span className="muted">
+          {shortDate(row.date)}
+          {children}
+        </span>
+      </span>
+      <Amount value={row.amount} currency={currency} signed />
+    </>
+  );
+}
+
+/** The bank's balances against Keel's, one per statement. */
+export function Comparisons({ list, currency = "COP" }: { list: Comparison[]; currency?: Currency | undefined }) {
+  if (!list.length) return null;
+  const mismatched = list.filter((c) => c.bank !== c.keel);
+  const n = list.length;
+  if (!mismatched.length) {
+    return (
+      <p className="matches">
+        {n === 1 ? `El saldo al ${shortDate(list[0]!.to)} coincide con el banco.` : `Los ${n} saldos del banco coinciden.`}
+      </p>
+    );
+  }
+  return (
+    <div className="mismatches">
+      <p className="error">
+        {n === 1 ? "El saldo no coincide con el banco." : `${mismatched.length === 1 ? "1 saldo no coincide" : `${mismatched.length} saldos no coinciden`} con el banco, de ${n}.`}
+      </p>
+      <ul>
+        {mismatched.slice(0, 12).map((c) => (
+          <li key={c.to}>
+            {shortDate(c.to)}: el banco dice <Amount value={c.bank} currency={currency} /> y Keel, <Amount value={c.keel} currency={currency} />.
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export interface ImportedAccount {
+  account_id: string;
+  name: string;
+  kind?: AccountKind | undefined;
+  currency?: Currency | undefined;
+  comparisons: Comparison[];
+}
+
+export function ImportResult({ created, accounts, hasNext, onDone }: { created: number; accounts: ImportedAccount[]; hasNext: boolean; onDone: () => void }) {
+  return (
+    <section className="result">
+      <div role="status">
+        <h2>{created ? `${created === 1 ? "Entró" : "Entraron"} ${pluralize(created, "movimiento")}` : "No había movimientos nuevos"}</h2>
+      </div>
+      <ul>
+        {accounts.map((c) => (
+          <li key={c.account_id} className="imported-account">
+            <Link href={accountPath({ id: c.account_id, kind: c.kind })}>{c.name}</Link>
+            <Comparisons list={c.comparisons} currency={c.currency} />
+          </li>
+        ))}
+      </ul>
+      <div className="actions">
+        <button type="button" className="button strong" onClick={onDone}>
+          {hasNext ? "Seguir con el próximo archivo" : "Terminar"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function ImportFooter({ included, busy, blockedBy, error, onImport }: { included: number; busy: boolean; blockedBy?: string | undefined; error?: string | undefined; onImport: () => void }) {
+  return (
+    <footer className="import-foot">
+      {(error ?? blockedBy) && (
+        <p className={error ? "error" : "muted"} role={error ? "alert" : undefined}>
+          {error ?? blockedBy}
+        </p>
+      )}
+      <button type="button" className="button strong" disabled={busy || Boolean(blockedBy)} onClick={onImport}>
+        {busy ? "Importando…" : included ? `Importar ${pluralize(included, "movimiento")}` : "Confirmar"}
+      </button>
+    </footer>
+  );
+}

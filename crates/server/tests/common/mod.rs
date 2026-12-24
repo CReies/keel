@@ -1,0 +1,166 @@
+//! Helpers to test the API on a real database in a temporary folder.
+
+#![allow(clippy::unwrap_used, dead_code)]
+
+use axum::{
+    Router,
+    body::Body,
+    http::{Request, StatusCode, header},
+};
+use http_body_util::BodyExt;
+use keel_server::{AppState, clock::Clock, config::Config, db::Db, session, web};
+use serde_json::{Value, json};
+use std::sync::{
+    Arc,
+    atomic::{AtomicI64, Ordering},
+};
+use tempfile::TempDir;
+use tower::ServiceExt;
+use uuid::Uuid;
+
+pub const PASSWORD: &str = "a made-up password";
+/// March 15, 2027 at 10:00 in Bogotá.
+pub const NOW: i64 = 1_805_122_800;
+
+pub struct TestApp {
+    pub app: Router,
+    pub db: Db,
+    pub code: String,
+    pub cookie: String,
+    pub clock: Arc<AtomicI64>,
+    pub state: AppState,
+    dir: TempDir,
+}
+
+impl TestApp {
+    pub async fn new() -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let seconds = Arc::new(AtomicI64::new(NOW));
+        let source = seconds.clone();
+        let clock = Clock::with(move || {
+            jiff::Timestamp::from_second(source.load(Ordering::Relaxed)).unwrap()
+        })
+        .unwrap();
+        let db = Db::open(dir.path(), NOW).unwrap();
+        let code = db.write(|c| session::prepare_first_use(c)).await.unwrap().unwrap();
+        let state = AppState::new(config(dir.path()), db.clone(), clock);
+        let app = web::create_app(state.clone());
+        Self { app, db, code, cookie: String::new(), clock: seconds, state, dir }
+    }
+
+    /// Opens the same database again, as when the machine restarts.
+    pub fn restart(&mut self) {
+        self.db = Db::open(self.dir.path(), self.clock.load(Ordering::Relaxed)).unwrap();
+        self.state =
+            AppState::new(config(self.dir.path()), self.db.clone(), self.state.clock.clone());
+        self.app = web::create_app(self.state.clone());
+    }
+
+    /// Moves the clock to 10:00 of a day in Bogotá and logs in again: the session may have expired.
+    pub async fn go_to(&mut self, day: &str) {
+        let at: jiff::Timestamp = format!("{day}T10:00:00-05:00").parse().unwrap();
+        self.clock.store(at.as_second(), Ordering::Relaxed);
+        self.open("/api/session", json!({ "password": PASSWORD })).await;
+    }
+
+    /// Reads the public prices from somewhere else.
+    pub fn prices_from(&mut self, url: &str) {
+        let config = Config { prices: Some(url.into()), ..config(self.dir.path()) };
+        self.state = AppState::new(config, self.db.clone(), self.state.clock.clone());
+        self.app = web::create_app(self.state.clone());
+    }
+
+    pub async fn logged_in() -> Self {
+        let mut p = Self::new().await;
+        let code = p.code.clone();
+        p.open("/api/setup", json!({ "code": code, "password": PASSWORD })).await;
+        p
+    }
+
+    pub async fn open(&mut self, path: &str, body: Value) {
+        let r = self.app.clone().oneshot(http_request("POST", path, "", &body)).await.unwrap();
+        assert_eq!(r.status(), StatusCode::OK);
+        let c = r.headers()[header::SET_COOKIE].to_str().unwrap();
+        assert!(c.contains("HttpOnly") && c.contains("SameSite=Strict"));
+        self.cookie = c.split(';').next().unwrap().to_owned();
+    }
+
+    pub async fn request(&self, method: &str, path: &str, body: Value) -> (StatusCode, Value) {
+        let s = http_request(method, path, &self.cookie, &body);
+        let r = self.app.clone().oneshot(s).await.unwrap();
+        let status = r.status();
+        let bytes = r.into_body().collect().await.unwrap().to_bytes();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    pub async fn ok(&self, method: &str, path: &str, body: Value) -> Value {
+        let (status, v) = self.request(method, path, body).await;
+        assert_eq!(status, StatusCode::OK, "{method} {path}: {v}");
+        v
+    }
+
+    pub async fn account(&self, name: &str, currency: &str, balance: i64) -> String {
+        let id = Uuid::now_v7().to_string();
+        let c = json!({ "id": id, "name": name, "kind": "bank", "currency": currency,
+            "charges_gmf": true, "opening_balance": balance, "opening_date": "2027-01-01" });
+        assert_eq!(self.ok("POST", "/api/accounts", c).await["balance"], balance);
+        id
+    }
+
+    pub async fn balance(&self, id: &str) -> i64 {
+        let v = self.ok("GET", "/api/accounts", Value::Null).await;
+        v.as_array().unwrap().iter().find(|c| c["id"] == id).unwrap()["balance"].as_i64().unwrap()
+    }
+}
+
+fn config(dir: &std::path::Path) -> Config {
+    Config {
+        data: dir.into(),
+        backups: dir.join("backups"),
+        web: dir.into(),
+        port: 0,
+        https: false,
+        prices: None,
+    }
+}
+
+pub fn http_request(method: &str, path: &str, cookie: &str, body: &Value) -> Request<Body> {
+    let body = if body.is_null() { Body::empty() } else { Body::from(body.to_string()) };
+    Request::builder()
+        .method(method)
+        .uri(path)
+        .header(header::HOST, "keel.test")
+        .header(header::ORIGIN, "https://keel.test")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::COOKIE, cookie)
+        .body(body)
+        .unwrap()
+}
+
+pub fn tx(kind: &str, account: &str, amount: i64, date: &str) -> Value {
+    json!({ "id": Uuid::now_v7().to_string(), "date": date, "kind": kind, "account_id": account,
+        "to_account_id": null, "amount": amount, "to_amount": null, "category_id": null,
+        "description": "", "note": "", "tags": [], "charges_gmf": false })
+}
+
+pub fn with(mut v: Value, fields: Value) -> Value {
+    v.as_object_mut().unwrap().extend(fields.as_object().unwrap().clone());
+    v
+}
+
+/// A form with a file, as the browser sends it.
+pub fn form(path: &str, cookie: &str, file: &[u8], options: &Value) -> Request<Body> {
+    let mut body = b"--boundary-line\r\nContent-Disposition: form-data; name=\"file\"; filename=\"export.zip\"\r\n\r\n".to_vec();
+    body.extend_from_slice(file);
+    body.extend_from_slice(
+        format!("\r\n--boundary-line\r\nContent-Disposition: form-data; name=\"options\"\r\n\r\n{options}\r\n--boundary-line--\r\n")
+            .as_bytes(),
+    );
+    let mut s = http_request("POST", path, cookie, &Value::Null);
+    s.headers_mut().insert(
+        header::CONTENT_TYPE,
+        "multipart/form-data; boundary=boundary-line".parse().unwrap(),
+    );
+    *s.body_mut() = Body::from(body);
+    s
+}

@@ -1,0 +1,47 @@
+import type { Account } from "../api/types/Account";
+import type { EntryView } from "../api/types/EntryView";
+import type { Transaction } from "../api/types/Transaction";
+import type { TransactionInput } from "../api/types/TransactionInput";
+import type { Queued } from "./db.ts";
+
+/** 4 for every 1,000, rounded to the cent. The server calculates it again when it arrives. */
+export const gmfOf = (amount: number) => Math.floor((Math.max(0, amount) * 4 + 500) / 1000);
+
+/** The entries it will have in Keel. Only to show it meanwhile: the form already validated it. */
+export function entriesOf(d: TransactionInput): EntryView[] {
+  const entry = (account_id: string, amount: number, extra: Partial<EntryView> = {}): EntryView => ({
+    account_id, amount, role: "main", category_id: d.category_id, date: null, verified: false, ...extra,
+  });
+  const sign = d.kind === "expense" ? -1 : 1;
+  const main =
+    d.kind === "transfer"
+      ? [entry(d.account_id, -d.amount), entry(d.to_account_id ?? "", d.to_amount ?? d.amount, { date: d.to_date ?? null })]
+      : d.splits?.length
+        ? d.splits.map((s) => entry(d.account_id, sign * s.amount, { category_id: s.category_id }))
+        : [entry(d.account_id, sign * d.amount)];
+  const gmf = d.charges_gmf && (d.kind === "expense" || d.kind === "transfer") ? gmfOf(d.amount) : 0;
+  return gmf ? [...main, entry(d.account_id, -gmf, { role: "gmf", category_id: "gmf" })] : main;
+}
+
+/** As a transaction of Keel, to list and edit it. Version zero says it is only here. */
+export const asTransaction = (d: TransactionInput): Transaction => ({
+  id: d.id, date: d.date, kind: d.kind, description: d.description, note: d.note, tags: d.tags, version: 0, entries: entriesOf(d), card: d.card ?? null,
+});
+
+/** Those Keel does not have yet. */
+export const isWaiting = (q: Queued) => !q.discarded && !q.theirs;
+
+/** The balances with what is still to be sent, up to today. */
+export function withQueued(accounts: Account[], queued: Queued[], today: string): Account[] {
+  const change = new Map<string, number>();
+  for (const { input } of queued.filter(isWaiting)) {
+    for (const e of entriesOf(input)) {
+      if ((e.date ?? input.date) <= today) change.set(e.account_id, (change.get(e.account_id) ?? 0) + e.amount);
+    }
+  }
+  if (!change.size) return accounts;
+  return accounts.map((a) => {
+    const extra = change.get(a.id) ?? 0;
+    return extra ? { ...a, balance: a.balance + extra, value: a.value + extra } : a;
+  });
+}

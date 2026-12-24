@@ -1,0 +1,10 @@
+**
+!Cargo.toml
+!Cargo.lock
+!crates
+!web
+web/node_modules
+web/dist
+web/screenshots
+web/**/test-results
+web/playwright-report

@@ -1,0 +1,209 @@
+use crate::error::{ApiError, ApiResult};
+use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
+use thiserror::Error;
+
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/001_base.sql"),
+    include_str!("../migrations/002_import_and_reconciliation.sql"),
+    include_str!("../migrations/003_cards.sql"),
+    include_str!("../migrations/004_schedules.sql"),
+    include_str!("../migrations/005_investments.sql"),
+    include_str!("../migrations/006_plans.sql"),
+];
+
+#[derive(Debug, Error)]
+pub enum DbError {
+    #[error("the database could not be opened: {0}")]
+    Sqlite(#[from] rusqlite::Error),
+    #[error("the data folder could not be prepared: {0}")]
+    File(#[from] std::io::Error),
+    #[error("the database is from a newer version ({found}) than this program ({supported})")]
+    FutureVersion { found: usize, supported: usize },
+    #[error("the file is not a Keel backup or it is damaged")]
+    Unreadable,
+}
+
+/// A single writer and a reader. SQLite in WAL mode allows reading while writing.
+#[derive(Clone)]
+pub struct Db {
+    writer: Arc<Mutex<Connection>>,
+    reader: Arc<Mutex<Connection>>,
+}
+
+impl Db {
+    pub fn open(folder: &Path, stamp: i64) -> Result<Self, DbError> {
+        std::fs::create_dir_all(folder)?;
+        let path = folder.join("keel.db");
+        let mut writer = Connection::open(&path)?;
+        writer.pragma_update(None, "journal_mode", "WAL")?;
+        // FULL: a committed transaction survives a power cut.
+        writer.pragma_update(None, "synchronous", "FULL")?;
+        prepare(&writer)?;
+        migrate(&mut writer, folder, stamp, MIGRATIONS)?;
+        let reader = Connection::open_with_flags(
+            &path,
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )?;
+        prepare(&reader)?;
+        Ok(Self { writer: Arc::new(Mutex::new(writer)), reader: Arc::new(Mutex::new(reader)) })
+    }
+
+    pub async fn read<T: Send + 'static>(
+        &self,
+        f: impl FnOnce(&Connection) -> ApiResult<T> + Send + 'static,
+    ) -> ApiResult<T> {
+        let reader = self.reader.clone();
+        in_thread(move || f(&reader.lock().unwrap_or_else(PoisonError::into_inner))).await
+    }
+
+    /// Consistent copy of the whole database without stopping the application.
+    pub async fn copy(&self, folder: PathBuf, name: String) -> ApiResult<PathBuf> {
+        let writer = self.writer.clone();
+        in_thread(move || {
+            let c = writer.lock().unwrap_or_else(PoisonError::into_inner);
+            copy(&c, &folder, &name).map_err(|e| ApiError::Internal(e.to_string()))
+        })
+        .await
+    }
+
+    /// Runs everything and discards it: shows what would happen without saving anything.
+    pub async fn preview<T: Send + 'static>(
+        &self,
+        f: impl FnOnce(&Transaction) -> ApiResult<T> + Send + 'static,
+    ) -> ApiResult<T> {
+        let writer = self.writer.clone();
+        in_thread(move || {
+            let mut connection = writer.lock().unwrap_or_else(PoisonError::into_inner);
+            let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let value = f(&tx)?;
+            tx.rollback()?;
+            Ok(value)
+        })
+        .await
+    }
+
+    /// Runs everything inside a transaction. An error undoes the whole set.
+    pub async fn write<T: Send + 'static>(
+        &self,
+        f: impl FnOnce(&Transaction) -> ApiResult<T> + Send + 'static,
+    ) -> ApiResult<T> {
+        let writer = self.writer.clone();
+        in_thread(move || {
+            let mut connection = writer.lock().unwrap_or_else(PoisonError::into_inner);
+            let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let value = f(&tx)?;
+            tx.commit()?;
+            Ok(value)
+        })
+        .await
+    }
+}
+
+async fn in_thread<T: Send + 'static>(
+    f: impl FnOnce() -> ApiResult<T> + Send + 'static,
+) -> ApiResult<T> {
+    tokio::task::spawn_blocking(f).await.map_err(|e| ApiError::Internal(e.to_string()))?
+}
+
+fn prepare(c: &Connection) -> rusqlite::Result<()> {
+    c.busy_timeout(std::time::Duration::from_secs(5))?;
+    c.pragma_update(None, "foreign_keys", true)?;
+    // The container has no temporary folder.
+    c.pragma_update(None, "temp_store", "MEMORY")?;
+    c.pragma_update(None, "cache_size", -8000)
+}
+
+/// The version of a database, if it is readable, intact and usable by this program.
+pub fn check(c: &Connection) -> Result<usize, DbError> {
+    let status: String = c.query_row("PRAGMA integrity_check", [], |f| f.get(0))?;
+    let version: i64 = c.pragma_query_value(None, "user_version", |f| f.get(0))?;
+    let version = usize::try_from(version).unwrap_or(usize::MAX);
+    if status != "ok" || version == 0 {
+        return Err(DbError::Unreadable);
+    }
+    if version > MIGRATIONS.len() {
+        return Err(DbError::FutureVersion { found: version, supported: MIGRATIONS.len() });
+    }
+    Ok(version)
+}
+
+fn migrate(
+    c: &mut Connection,
+    folder: &Path,
+    stamp: i64,
+    migrations: &[&str],
+) -> Result<(), DbError> {
+    let current: i64 = c.pragma_query_value(None, "user_version", |f| f.get(0))?;
+    let current = usize::try_from(current).unwrap_or(usize::MAX);
+    if current > migrations.len() {
+        return Err(DbError::FutureVersion { found: current, supported: migrations.len() });
+    }
+    if current == migrations.len() {
+        return Ok(());
+    }
+    if current > 0 {
+        let name = format!("before-migrate-v{current}-{stamp}");
+        let copy = copy(c, &folder.join("backups"), &name)?;
+        tracing::info!(copy = %copy.display(), "backup taken before migrating");
+    }
+    for (i, sql) in migrations.iter().enumerate().skip(current) {
+        let tx = c.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute_batch(sql)?;
+        tx.pragma_update(None, "user_version", i64::try_from(i + 1).unwrap_or(i64::MAX))?;
+        tx.commit()?;
+        tracing::info!(version = i + 1, "migration applied");
+    }
+    Ok(())
+}
+
+/// Consistent copy even while the database is in use.
+pub fn copy(c: &Connection, folder: &Path, name: &str) -> Result<PathBuf, DbError> {
+    std::fs::create_dir_all(folder)?;
+    let target = folder.join(format!("{name}.db"));
+    c.execute("VACUUM INTO ?1", [target.to_string_lossy()])?;
+    Ok(target)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn migrates_once_and_copies_before_updating() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut c = Connection::open(dir.path().join("x.db")).unwrap();
+        let v1 = "CREATE TABLE a (n INTEGER); INSERT INTO a VALUES (7);";
+        migrate(&mut c, dir.path(), 1, &[v1]).unwrap();
+        migrate(&mut c, dir.path(), 1, &[v1]).unwrap();
+        assert!(!dir.path().join("backups").exists());
+
+        migrate(&mut c, dir.path(), 2, &[v1, "ALTER TABLE a ADD COLUMN m INTEGER;"]).unwrap();
+        assert!(c.prepare("SELECT m FROM a").is_ok());
+        let copy = Connection::open(dir.path().join("backups/before-migrate-v1-2.db")).unwrap();
+        assert!(copy.prepare("SELECT m FROM a").is_err());
+        let n: i64 = copy.query_row("SELECT n FROM a", [], |f| f.get(0)).unwrap();
+        assert_eq!(n, 7);
+    }
+
+    #[test]
+    fn a_failed_migration_leaves_no_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut c = Connection::open_in_memory().unwrap();
+        assert!(migrate(&mut c, dir.path(), 1, &["CREATE TABLE a (n); BROKEN;"]).is_err());
+        let n: i64 = c.query_row("SELECT count(*) FROM sqlite_master", [], |f| f.get(0)).unwrap();
+        assert_eq!(n, 0);
+    }
+
+    #[test]
+    fn does_not_open_a_newer_database() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut c = Connection::open_in_memory().unwrap();
+        c.pragma_update(None, "user_version", 9).unwrap();
+        assert!(matches!(
+            migrate(&mut c, dir.path(), 1, MIGRATIONS),
+            Err(DbError::FutureVersion { found: 9, .. })
+        ));
+    }
+}

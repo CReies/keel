@@ -1,0 +1,110 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { Account } from "../src/api/types/Account";
+import { today } from "../src/shared/dates.ts";
+import { balance, createAccount, createLoan, post, unique } from "./data.ts";
+
+const money = (text: string) => new RegExp(`\\$\\s${text.replaceAll(".", "\\.")}(?![.,]?\\d)`);
+/** The open form. The notices are dialogs too. */
+const dialog = (page: Page) => page.locator(".sheet");
+const history = (page: Page) => page.getByRole("region", { name: "Movimientos" });
+
+/** What the accounts of a test are worth together. */
+async function worth(page: Page, m: string): Promise<number> {
+  const accounts: Account[] = await (await page.request.get("/api/accounts")).json();
+  return accounts.filter((a) => a.name.includes(m)).reduce((s, a) => s + a.value, 0) / 100;
+}
+
+test("borrows, pays with interest even if the answer is lost, and undoes it", async ({ page }) => {
+  const m = unique();
+  await createAccount(page.request, `Bank ${m}`, 500_000);
+  await page.goto("/prestamos");
+  await page.getByRole("button", { name: "Agregar préstamo" }).click();
+  await dialog(page).getByRole("button", { name: "Guardar préstamo" }).click();
+  await expect(dialog(page).getByText("Escribe a quién le debes.")).toBeVisible();
+  await dialog(page).getByLabel("A quién").fill(`Credit ${m}`);
+  await dialog(page).getByLabel("El dinero llegó a").selectOption({ label: `Bank ${m}` });
+  await dialog(page).getByLabel("Monto").fill("1000000");
+  await dialog(page).getByRole("button", { name: "Guardar préstamo" }).click();
+  await expect(page.getByRole("heading", { name: `Credit ${m}` })).toBeVisible();
+  expect(await balance(page, `Bank ${m}`)).toBe(1_500_000);
+  expect(await worth(page, m)).toBe(500_000);
+
+  await page.getByRole("button", { name: "Registrar abono" }).click();
+  await dialog(page).getByLabel("Pagaste desde").selectOption({ label: `Bank ${m}` });
+  await dialog(page).getByLabel("Pagaste en total").fill("220000");
+  await dialog(page).getByLabel("De eso, intereses").fill("20000");
+  await expect(dialog(page).getByText(/Después faltarán/)).toContainText(money("800.000"));
+  await page.route("**/payments", async (r) => {
+    await r.fetch();
+    await r.abort();
+  }, { times: 1 });
+  const save = dialog(page).getByRole("button", { name: "Registrar abono" });
+  await save.click();
+  await expect(dialog(page).getByRole("alert")).toContainText("No hay conexión");
+  await save.click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(history(page).getByRole("listitem")).toHaveCount(2);
+  expect(await balance(page, `Credit ${m}`)).toBe(-800_000);
+  expect(await balance(page, `Bank ${m}`)).toBe(1_280_000);
+  expect(await worth(page, m)).toBe(480_000);
+
+  await history(page).getByRole("button", { name: /^Quitar el abono/ }).click();
+  await expect(history(page).getByRole("listitem")).toHaveCount(1);
+  expect(await worth(page, m)).toBe(500_000);
+});
+
+test("lends, collects everything and archives", async ({ page }) => {
+  const m = unique();
+  const bank = await createAccount(page.request, `Bank ${m}`, 500_000);
+  const id = await createLoan(page.request, `Alice ${m}`, "lent", 300_000, { account: bank });
+  await page.goto("/cuentas");
+  await page.getByRole("link", { name: new RegExp(`Alice ${m}`) }).click();
+  await expect(page.getByText("Es lo que te deben.")).toBeVisible();
+  await page.getByRole("button", { name: "Registrar abono" }).click();
+  await dialog(page).getByLabel("Te pagaron en", { exact: true }).selectOption({ label: `Bank ${m}` });
+  await dialog(page).getByLabel("Te pagaron en total").fill("300001");
+  await dialog(page).getByRole("button", { name: "Registrar abono" }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText("Es más de lo que falta");
+  await dialog(page).getByLabel("Te pagaron en total").fill("300000");
+  await dialog(page).getByRole("button", { name: "Registrar abono" }).click();
+  await expect(page.getByText("Está pagado.")).toBeVisible();
+  await page.getByRole("button", { name: "Archivar" }).click();
+  await expect(page.getByRole("button", { name: "Reactivar" })).toBeVisible();
+  expect(await balance(page, `Bank ${m}`)).toBe(500_000);
+  await page.goto(`/cuenta?id=${id}`);
+  await expect(page.getByRole("button", { name: "Editar" })).toBeHidden();
+});
+
+test("uses the movements of the bank instead of counting them twice", async ({ page }) => {
+  const m = unique();
+  const bank = await createAccount(page.request, `Bank ${m}`, 0);
+  await post(page.request, "/imports/reading", {
+    file: "statement.pdf",
+    readings: [{ account_id: bank, product: null, cutoffs: [], rows: [
+      { date: today(), description: `DESEMBOLSO ${m}`, amount: 1_000_000_00 }, { date: today(), description: `CUOTA ${m}`, amount: -120_000_00 },
+    ] }],
+  });
+  await page.goto("/prestamos");
+  await page.getByRole("button", { name: "Agregar préstamo" }).click();
+  await dialog(page).getByLabel("A quién").fill(`Credit ${m}`);
+  await dialog(page).getByLabel("El dinero llegó a").selectOption({ label: `Bank ${m}` });
+  await dialog(page).getByLabel("Monto").fill("1000000");
+  await dialog(page).getByRole("button", { name: "Guardar préstamo" }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText("ya hay un movimiento igual");
+  await expect(dialog(page).getByLabel("Es otro movimiento distinto")).toBeVisible();
+  await dialog(page).getByLabel("El dinero llegó a").selectOption({ label: "Ya está en mis movimientos" });
+  await dialog(page).getByLabel("Buscar el movimiento").fill(m);
+  await dialog(page).getByRole("radio", { name: new RegExp(`DESEMBOLSO ${m}`) }).check();
+  await dialog(page).getByRole("button", { name: "Guardar préstamo" }).click();
+  await expect(page.getByRole("heading", { name: `Credit ${m}` })).toBeVisible();
+  expect(await balance(page, `Bank ${m}`)).toBe(880_000);
+
+  await page.getByRole("button", { name: "Registrar abono" }).click();
+  await dialog(page).getByLabel("Pagaste desde").selectOption({ label: "Ya está en mis movimientos" });
+  await dialog(page).getByLabel("Buscar el movimiento").fill(m);
+  await dialog(page).getByRole("radio", { name: new RegExp(`CUOTA ${m}`) }).check();
+  await dialog(page).getByRole("button", { name: "Registrar abono" }).click();
+  await expect(history(page).getByRole("listitem")).toHaveCount(2);
+  expect(await balance(page, `Credit ${m}`)).toBe(-880_000);
+  expect(await balance(page, `Bank ${m}`)).toBe(880_000);
+});

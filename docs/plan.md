@@ -1,0 +1,140 @@
+# Keel: plan
+
+Aplicación privada de finanzas personales para un solo usuario. Corre en una Raspberry Pi 5 (8 GB, SSD) dentro de la red local. Los ejemplos de este repositorio usan datos inventados.
+
+## Arquitectura
+
+| Parte | Decisión | Motivo |
+|---|---|---|
+| Reglas | Crate `keel-core`: Rust puro, sin base de datos, HTTP ni reloj | Se prueba solo. La fecha siempre llega como parámetro |
+| Servidor | Crate `keel-server`: Axum, Tokio y SQLite (WAL) en un binario | Un proceso, poca memoria |
+| Web | React, Vite, TypeScript y TanStack Query | Los tipos de la API se generan desde Rust |
+| Sin conexión | PWA con Workbox y Dexie. El dispositivo guarda la orden y el servidor aplica las reglas al recibirla | Las reglas se escriben una vez, sin llevar WebAssembly al celular |
+
+Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, inversiones, objetivos.
+
+## Datos
+
+- El dinero va en enteros de centavos. Tasas, cantidades y precios se guardan como decimal exacto en texto.
+- Un **movimiento** agrupa **partidas** y cada partida afecta una cuenta. Una transferencia son dos partidas del mismo movimiento, así que no puede quedar a medias ni contarse como gasto.
+- La **categoría** pertenece a la partida, para admitir compras divididas entre varias. El 4x1000 es una partida aparte.
+- Los saldos se calculan desde las partidas. Nunca se guardan.
+- Cada movimiento nace con un identificador creado en el dispositivo. Repetir un envío no lo duplica.
+- Cada registro lleva versión. Editar sobre una versión vieja se rechaza en lugar de pisar la nueva.
+- Eliminar marca el movimiento y se puede deshacer.
+
+## Decisiones de producto
+
+- **Importación desde Actual Budget.** Lee el zip de exportación (`db.sqlite` y `metadata.json`) en una copia, sin modificarlo. Actual guarda cada transferencia como dos transacciones enlazadas, que aquí se unen en un movimiento. Las compras divididas pasan a ser varias partidas. Las cuentas que solo guardan una valoración (inversiones, CDT, dólares) se importan como saldo y luego pasan a su módulo.
+- **Dólares.** Son una cuenta en USD. Al convertir, la aplicación sugiere la TRM y el usuario decide la tasa o los pesos recibidos.
+- **Oro.** Es un fondo de inversión basado en oro y se maneja como los demás fondos.
+- **Tarjetas.** Cada una muestra su cupo disponible con una barra que se acorta. Una vista suma los cupos de todas. Ver `maquetas/tarjetas.html`.
+- **Acceso.** Red local o VPN, sin abrir puertos del router. Falta decidir el certificado HTTPS.
+
+## Importación y cuadre: decisiones
+
+- Los extractos mandan. Cada cuenta entra hasta la fecha de su último extracto; lo posterior queda por fuera.
+- La vista previa ejecuta la importación completa en una transacción y la revierte. Lo que se ve es lo que entra.
+- El texto de los PDF se extrae en el navegador. El servidor recibe renglones, nunca el archivo ni su contraseña.
+- De las tarjetas entran las filas nuevas de cada extracto. Una compra que sigue en cuotas aparece en varios y se guarda una sola vez.
+- Cerrar una fecha guarda el saldo del banco. Si algo anterior cambia, la cuenta lo avisa y dice qué cambió.
+- Un ajuste corrige el saldo y no cuenta como gasto ni como ingreso.
+
+## Tarjetas: supuestos configurables
+
+Cada tarjeta guarda sus propias reglas. Una tarjeta nueva empieza con estas:
+
+- Una compra hecha el mismo día del corte entra en ese corte.
+- En compras con interés, la primera cuota cobra un mes completo sobre el capital. El interés se redondea al peso.
+- El residuo de dividir en cuotas va en la última.
+- La mora usa su propia tasa. Si falta, la aplicación la pide.
+- Un excedente abona a las cuotas más lejanas, salvo que el usuario elija la compra.
+- Los valores del extracto real mandan. Keel muestra su cálculo y la diferencia, y sigue desde lo que dijo el banco.
+- Los intereses y cargos calculados no son gasto hasta registrarlos. Los del extracto entran con la importación.
+
+Al importar el primer extracto, la tarjeta queda configurada con las reglas comprobadas de su banco:
+
+| Regla | Nu | RappiCard |
+|---|---|---|
+| Interés | Por día | Por día, incluido el día del pago |
+| Primer interés | En el segundo corte | En el primero |
+| Cuotas | Redondeadas al centavo | Cortadas al centavo |
+| Excedente | Últimas cuotas | Compra más antigua |
+| Pago alternativo | No aparece | 30 % del mínimo |
+
+Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movimientos entran por CSV.
+
+## Programados: decisiones
+
+- Las fechas se calculan siempre desde la primera, no desde la anterior: un 31 pasa por el 28 de febrero y vuelve al 31. Desde un mes corto se puede elegir «siempre el último día».
+- Cada fecha se resuelve una vez: registrada, enlazada a un movimiento que ya existía, omitida o en pausa. La base de datos impide una segunda.
+- Lo automático se registra con la fecha que le tocaba, al arrancar y cada 5 minutos. Los días apagados se recuperan solos.
+- Ante la duda, pregunta en vez de registrar: si hay un movimiento parecido a 5 días o menos, si la cuenta ya está cuadrada hasta después o si está archivada.
+- El precio tiene historial por fecha. Cambiarlo, pausar o cancelar solo afecta lo que viene. Al reanudar no se cobra lo que pasó en medio.
+- Si el extracto trae el cobro con otro monto, avisa y deja elegir el del banco, que pasa a ser el precio nuevo.
+- Lo que se carga a una tarjeta aparece en el calendario, pero no suma en «por pagar»: se paga con la tarjeta.
+- El pago de una tarjeta no se programa: sale de sus cortes. Los cortes futuros son estimados con lo comprado hasta hoy.
+- Los avisos se ven dentro de Keel. Las notificaciones del celular no están hechas: necesitan HTTPS.
+
+## Inversiones: decisiones
+
+- Las partidas de una cuenta de inversión son solo el dinero que entra y sale de ella. Su efectivo y su valor se calculan aparte, con lo que tiene. Así lo ya cuadrado no cambia.
+- Lo que se gana o se pierde invirtiendo se ve en Inversiones y en el patrimonio, no en los ingresos del mes. Sacar el dinero es una transferencia.
+- **CDT.** Interés compuesto con la tasa efectiva anual. Con año de 360 días, los meses completos cuentan 30. Vale el capital más el interés neto que falta por recibir, y deja de crecer al vencer.
+- Los intereses y el vencimiento se confirman con lo que dice el banco, una sola vez cada uno. Renovar usa ese dinero y deja en efectivo lo que sobre.
+- Si el banco ya trajo ese dinero en un extracto, Keel lo avisa en vez de contarlo dos veces.
+- **Fondos y acciones.** Costo promedio, con comisiones. Ninguna venta puede superar lo que había ese día.
+- El precio es el más reciente entre el publicado, el escrito a mano y el de la última operación. Uno escrito a mano nunca se reemplaza.
+- En otra moneda, la ganancia en pesos se separa entre lo que hizo la inversión y lo que hizo la moneda. Si falta una tasa, no se inventa.
+
+## Objetivos, presupuestos y préstamos: decisiones
+
+- **Objetivos.** Asignar no mueve dinero: dice qué parte de una cuenta es para qué. Puede ser un monto o un porcentaje, en varias cuentas de la misma moneda. Las tarjetas y los préstamos no guardan ahorro.
+- Una cuenta nunca reparte más de lo que vale. Asignar de más se rechaza. Si después el saldo baja, primero se cubre el fondo de emergencia, luego lo que tiene la fecha más cercana y al final lo que no tiene fecha. Al que le falte, Keel se lo dice.
+- El fondo de emergencia se mide en meses de gastos, con el promedio de hasta 6 meses completos. Hay uno por moneda.
+- Terminar un objetivo registra la compra, enlaza una que ya estaba o no compra nada, y suelta su dinero. Al volver a abrirlo no recupera lo que ya tomó otro.
+- **Presupuestos.** Un tope mensual por categoría que sigue vigente hasta cambiarlo. Cambiarlo no toca los meses anteriores y lo que sobra no pasa al siguiente.
+- El tope de una subcategoría es parte del de su categoría principal, y entre todas no pueden superarlo.
+- **Préstamos.** Cada uno es una cuenta cuyo saldo es lo que falta, así entra solo en el patrimonio. Prestar, recibir y abonar son transferencias. Solo los intereses son gasto o ingreso.
+- Un movimiento que ya trajo el banco se convierte en el desembolso o en el abono, sin registrarlo otra vez. Al quitarlo vuelve a ser lo que era, con su categoría. Si se escribe uno igual a mano, Keel avisa.
+- La tasa es opcional y solo sugiere el interés del abono. Manda lo que cobró quien prestó.
+- Una cuota programada hacia el préstamo cuenta en «por pagar». Si no hay ninguna, sale la fecha en que termina.
+
+## Panel: decisiones
+
+- El orden es fijo: cuánto tengo, qué debo pagar pronto, cómo voy. Junto a lo que se debe pagar sale cuánto queda en las cuentas después.
+- El periodo es un mes, un año o unas fechas, y se compara con el anterior de igual duración o con el mismo de un año antes. Si está en curso, los dos llegan hasta el mismo día.
+- El periodo va en la dirección de la página: volver atrás regresa al mismo.
+- Los gráficos se leen moviéndose sobre ellos, tocándolos o con las flechas. Lo elegido se escribe debajo, con el enlace a sus movimientos, y cada uno tiene su tabla.
+- El patrimonio de cada mes se calcula con los movimientos, precios, ventas y cierres conocidos hasta ese día. Cada moneda va por separado.
+
+## Sin conexión: decisiones
+
+- Cada gasto nace con su identificador en el dispositivo y el servidor guarda cada identificador una sola vez. Por eso reenviarlo, incluso desde dos pestañas, no lo repite.
+- Solo se registra sin conexión. Editar o eliminar lo que ya está en Keel necesita conexión; lo que está por enviar sí se corrige y se descarta.
+- Los saldos ya incluyen lo que está por enviar. Los gastos del mes, los presupuestos y los objetivos lo suman al enviarse, y el panel lo dice.
+- Si lo corregido aquí ya había llegado y nadie lo tocó allá, gana la corrección. Si se cambió en los dos lados, Keel muestra ambos y se elige.
+- Lo que el servidor rechaza queda en «Por enviar» con el motivo, para corregirlo o descartarlo.
+- El dispositivo guarda lo último visto y los 400 movimientos más recientes, sin cifrado propio: los protege el bloqueo del celular. Cerrar sesión, o que venza, borra todo menos lo que está por enviar.
+- Se envía con Keel abierto: al volver la red, al abrirlo y cada 15 segundos mientras falte algo.
+
+## Fuentes de precios
+
+| Dato | Fuente |
+|---|---|
+| TRM | datos.gov.co, automática |
+| Fondos | datos.gov.co, automática, eligiendo la participación |
+| Acciones y euro | Manual. No hay fuente gratuita con condiciones claras |
+
+Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el último valor con su fecha. Se consultan al arrancar y cada 6 horas. Solo se envía el código público del fondo: la búsqueda por nombre se hace dentro de Keel. Con `KEEL_PRICES=off` no se consulta nada.
+
+## Etapas
+
+1. **Base.** Terminada. Inicio de sesión, cuentas, movimientos, transferencias, 4x1000 e imagen para la Raspberry. Listo al registrar un gasto desde el celular contra la Raspberry.
+2. **Importación y cuadre.** Terminada. Listo cuando los saldos coinciden y repetir la importación no duplica. Incluye la copia diaria básica, porque desde aquí hay datos reales.
+3. **Tarjetas.** Terminada. Listo cuando el ejemplo de referencia da exacto y se comparó un extracto real por tarjeta.
+4. **Programados.** Terminada. Suscripciones, calendario y avisos. Listo cuando cada fecha se registra una sola vez, aunque Keel pase días apagado.
+5. **CDT e inversiones.** Terminada. Dólares, fondos, acciones y precios. Listo cuando lo que vale cada inversión entra en el patrimonio y ningún precio se pierde si falla una fuente.
+6. **Objetivos, presupuestos y préstamos.** Terminada. Listo cuando ningún peso queda asignado dos veces.
+7. **Panel completo, gráficos y sin conexión.** Terminada; falta probarla en un Android real con HTTPS. Listo cuando un gasto sin conexión aparece una sola vez.
+8. **Cierre.** Exportación, restauración en instalación limpia y 10.000 movimientos medidos en la Raspberry: panel en menos de 2 s y contenedor en reposo bajo 250 MB.

@@ -1,0 +1,15 @@
+target/
+node_modules/
+dist/
+data/
+.env
+*.db
+*.db-*
+*.sqlite
+*.tar
+test-results/
+playwright-report/
+screenshots/
+# Real data or earlier material: never in the repository
+fase-0/
+*.privado.*

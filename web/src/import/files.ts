@@ -1,0 +1,77 @@
+import type { StatementText } from "../api/types/StatementText";
+
+export interface Pdf {
+  name: string;
+  data: Uint8Array;
+}
+
+export interface LoadedFiles {
+  actual: File | null;
+  csv: { name: string; text: string }[];
+  texts: StatementText[];
+  /** They ask for a password. */
+  locked: Pdf[];
+  /** Not a PDF, a CSV or an Actual copy, or they are damaged. */
+  unrecognized: string[];
+}
+
+const MAX_PDF_SIZE = 25_000_000;
+const hasExtension = (name: string, extension: string) => name.toLowerCase().endsWith(extension);
+
+/** Banks export in UTF-8 or in the old Windows encoding. */
+export function decode(data: ArrayBuffer | Uint8Array): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(data);
+  } catch {
+    return new TextDecoder("windows-1252").decode(data);
+  }
+}
+
+/** Recognizes each file by its content and extracts the text of the PDFs on this device. */
+export async function readFiles(files: File[], onProgress: (done: number, total: number) => void): Promise<LoadedFiles> {
+  const loaded: LoadedFiles = { actual: null, csv: [], texts: [], locked: [], unrecognized: [] };
+  const pdfs: Pdf[] = [];
+  for (const a of files) {
+    if (hasExtension(a.name, ".zip")) {
+      const { unzipSync } = await import("fflate");
+      try {
+        const names: string[] = [];
+        const data = new Uint8Array(await a.arrayBuffer());
+        unzipSync(data, { filter: (f) => (names.push(f.name), false) });
+        if (names.includes("db.sqlite")) {
+          loaded.actual = a;
+          continue;
+        }
+        const inner = unzipSync(data, { filter: (f) => hasExtension(f.name, ".pdf") && f.originalSize <= MAX_PDF_SIZE });
+        for (const [name, content] of Object.entries(inner)) pdfs.push({ name, data: content });
+        if (!Object.keys(inner).length) loaded.unrecognized.push(a.name);
+      } catch {
+        loaded.unrecognized.push(a.name);
+      }
+    } else if (hasExtension(a.name, ".pdf")) pdfs.push({ name: a.name, data: new Uint8Array(await a.arrayBuffer()) });
+    else if (hasExtension(a.name, ".csv") || hasExtension(a.name, ".txt")) loaded.csv.push({ name: a.name, text: decode(await a.arrayBuffer()) });
+    else loaded.unrecognized.push(a.name);
+  }
+  await readPdfs(pdfs, loaded, undefined, onProgress);
+  return loaded;
+}
+
+/** Adds the text of the PDFs to `loaded`. Those asking for another password stay in `locked`. */
+export async function readPdfs(pdfs: Pdf[], loaded: LoadedFiles, password: string | undefined, onProgress: (done: number, total: number) => void) {
+  if (!pdfs.length) return;
+  const { LockedPdf, createReader } = await import("./pdf.ts");
+  const reader = createReader();
+  try {
+    for (const [i, p] of pdfs.entries()) {
+      onProgress(i, pdfs.length);
+      try {
+        loaded.texts.push({ file: p.name, lines: await reader.read(p.data, password) });
+      } catch (e) {
+        if (e instanceof LockedPdf) loaded.locked.push(p);
+        else loaded.unrecognized.push(p.name);
+      }
+    }
+  } finally {
+    reader.close();
+  }
+}

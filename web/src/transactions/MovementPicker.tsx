@@ -1,0 +1,67 @@
+import { useState } from "react";
+import { useAccounts, useCategories, useTransactions } from "../api/queries.ts";
+import type { Currency } from "../api/types/Currency";
+import type { Transaction } from "../api/types/Transaction";
+import { shortDate } from "../shared/dates.ts";
+import { useDebounced } from "../shared/debounce.ts";
+import { Amount, Failure, Field, Loading } from "../shared/ui.tsx";
+import { describe } from "./model.ts";
+
+/** Chooses an expense or income that is already recorded. */
+export function MovementPicker(p: {
+  kind: "expense" | "income";
+  currency: Currency;
+  value: string;
+  onChange: (m: Transaction) => void;
+  error?: string | undefined;
+  /** Whether what was bought with a card also counts. */
+  cards?: boolean;
+}) {
+  const [text, setText] = useState("");
+  const search = useDebounced(text.trim(), 300);
+  const q = useTransactions({ kind: p.kind, ...(search && { text: search }) });
+  const { data: accounts = [] } = useAccounts();
+  const { data: categories = [] } = useCategories();
+  const usable = new Set(accounts.filter((a) => a.currency === p.currency && a.kind !== "loan" && (p.cards || a.kind !== "card")).map((a) => a.id));
+  const list = (q.data?.pages ?? []).flatMap((x) => x.transactions).filter((m) => {
+    const main = m.entries.filter((e) => e.role === "main");
+    const sign = p.kind === "expense" ? -1 : 1;
+    return usable.has(main[0]?.account_id ?? "") && (p.cards || main.length === 1) && sign * main.reduce((s, e) => s + e.amount, 0) > 0;
+  });
+  return (
+    <>
+      <Field label="Buscar el movimiento" error={p.error}>
+        {(a) => <input {...a} type="search" value={text} autoComplete="off" onChange={(e) => setText(e.target.value)} />}
+      </Field>
+      {q.isPending ? (
+        <Loading />
+      ) : q.isError ? (
+        <Failure error={q.error} onRetry={() => void q.refetch()} />
+      ) : (
+        <fieldset className="picker">
+          <legend className="sr-only">Movimientos</legend>
+          {list.map((m) => {
+            const v = describe(m, accounts, categories);
+            return (
+              <label key={m.id} className="agenda-row">
+                <span>
+                  <input type="radio" name="movement" checked={p.value === m.id} onChange={() => p.onChange(m)} /> {v.title}
+                  <span className="muted">
+                    {shortDate(m.date)}, {v.account}
+                  </span>
+                </span>
+                <Amount value={v.amount} currency={v.currency} />
+              </label>
+            );
+          })}
+          {!list.length && <p className="muted">No hay movimientos que coincidan.</p>}
+          {q.hasNextPage && (
+            <button type="button" className="button quiet" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
+              Ver más
+            </button>
+          )}
+        </fieldset>
+      )}
+    </>
+  );
+}
