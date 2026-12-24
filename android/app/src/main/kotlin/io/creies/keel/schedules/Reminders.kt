@@ -53,6 +53,8 @@ private const val WORK = "reminders"
 /** To tell them apart from those of the bank. */
 private const val KIND = 2
 private const val MORNING = 8
+/** The one that gathers several. */
+private const val TOGETHER = "dues"
 
 private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
 
@@ -91,18 +93,23 @@ fun reminderTitle(r: Reminder): String {
 fun tellDues(context: Context, list: List<Reminder>, hidden: Boolean) {
     if (!canRemind(context)) return
     manager(context).createNotificationChannel(NotificationChannel(CHANNEL, "Pagos que vencen", NotificationManager.IMPORTANCE_DEFAULT))
+    fun builder(tag: String, open: Intent) = Notification.Builder(context, CHANNEL)
+        .setSmallIcon(R.drawable.notice)
+        .setVisibility(Notification.VISIBILITY_PRIVATE)
+        .setContentIntent(PendingIntent.getActivity(context, tag.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+        .setGroup(TOGETHER)
+        .setAutoCancel(true)
+    if (list.size > 1) {
+        // Without one of ours, Android gathers them under one that only opens the first screen.
+        val all = builder(TOGETHER, Intent(DUE, null, context, MainActivity::class.java)).setContentTitle("${list.size} pagos por vencer").setGroupSummary(true)
+        manager(context).notify(TOGETHER, KIND, all.build())
+    }
     for (r in list) {
         val i = r.item
         val tag = tagOf(i)
         val open = Intent(DUE, null, context, MainActivity::class.java).putExtra(SOURCE, i.source.name).putExtra(ID, i.id)
         val amount = "${if (i.source == CalendarSource.Card) "Mínimo: " else ""}${format(i.amount, i.currency)}"
-        val what = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.notice)
-            .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setContentTitle(reminderTitle(r))
-            .setContentText(if (hidden) "Tócalo para verlo" else amount)
-            .setContentIntent(PendingIntent.getActivity(context, tag.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            .setAutoCancel(true)
+        val what = builder(tag, open).setContentTitle(reminderTitle(r)).setContentText(if (hidden) "Tócalo para verlo" else amount)
         manager(context).notify(tag, KIND, what.build())
     }
 }
@@ -110,13 +117,16 @@ fun tellDues(context: Context, list: List<Reminder>, hidden: Boolean) {
 /** Already paid, here or elsewhere: its reminder is no longer needed. */
 fun untellPaid(context: Context, open: List<Reminder>) {
     val tags = open.mapTo(HashSet()) { tagOf(it.item) }
+    // Removing the one that gathers them would take the others with it.
+    if (tags.isNotEmpty()) tags += TOGETHER
     manager(context).activeNotifications.filter { it.id == KIND && it.tag !in tags }.forEach { manager(context).cancel(it.tag, KIND) }
 }
 
-/** The screen a reminder opens. */
-fun placeOf(intent: Intent): Place? {
-    val id = intent.getStringExtra(ID) ?: return null
-    return placeOf(CalendarSource.entries.find { it.name == intent.getStringExtra(SOURCE) } ?: return null, id) ?: Place.Calendar
+/** The screen a reminder opens: its own or, for several, the calendar. */
+fun placeOf(intent: Intent): Place {
+    val id = intent.getStringExtra(ID)
+    val source = CalendarSource.entries.find { it.name == intent.getStringExtra(SOURCE) }
+    return (if (id != null && source != null) placeOf(source, id) else null) ?: Place.Calendar
 }
 
 /** Those that still have no screen of their own do not open. */

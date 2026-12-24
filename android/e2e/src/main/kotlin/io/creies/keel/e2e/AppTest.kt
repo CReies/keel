@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -326,10 +327,8 @@ class AppTest {
     private fun settingsDownTo(name: String): UiObject2 {
         tab("Cuentas")
         text("Ajustes").click()
-        text("Pedir PIN al abrir")
-        // The first screen also scrolls, and it is still leaving.
-        Thread.sleep(600)
-        return find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(By.res(name)))
+        find(By.desc("Volver"))
+        return downTo(By.res(name))
     }
 
     @Test
@@ -407,8 +406,18 @@ class AppTest {
         assertEquals(2, device.findObjects(By.text("Game mods")).size)
     }
 
-    /** The first screen, down to something. */
-    private fun accountsDownTo(what: BySelector): UiObject2 = find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(what)) ?: throw AssertionError("Not on the screen: $what")
+    /** Down to something in the screen there is, once the one before has finished leaving: it may also scroll. */
+    private fun downTo(what: BySelector): UiObject2 {
+        for (i in 1..3) {
+            Thread.sleep(600)
+            // The list may change while it moves, when what Keel answers arrives.
+            try {
+                find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(what))?.let { return it }
+            } catch (_: StaleObjectException) {
+            }
+        }
+        throw AssertionError("Not on the screen: $what")
+    }
     private fun down(list: String, what: BySelector): UiObject2 = tag(list).scrollUntil(Direction.DOWN, Until.findObject(what)) ?: throw AssertionError("Not in $list: $what")
 
     @Test
@@ -416,10 +425,10 @@ class AppTest {
         shell("settings put global animator_duration_scale 1")
         open()
         text("Wallet")
-        accountsDownTo(By.res("calendar"))
+        downTo(By.res("calendar"))
         text("Debo pagar pronto")
         shot("27-pagar-pronto")
-        accountsDownTo(By.res("cards-link")).click()
+        downTo(By.res("cards-link")).click()
         tag("card")
         shot("28-tarjetas")
         tag("card").click()
@@ -442,12 +451,11 @@ class AppTest {
         shell("settings put global animator_duration_scale 0")
     }
 
-    @Test
-    fun d7_itRemindsTheDayBefore() {
-        shell("pm grant $APP android.permission.POST_NOTIFICATIONS")
+    /** Opens the app, which leaves the work for the morning, and does not wait for it. */
+    private fun remindNow() {
         open()
         text("Wallet")
-        // The work is left for the morning a moment after opening. Here it is not waited for.
+        // A moment after opening.
         Thread.sleep(6_000)
         device.pressHome()
         val left = shell("dumpsys jobscheduler $APP").lines().filter { "JOB " in it && APP in it }
@@ -456,9 +464,22 @@ class AppTest {
         jobs.forEach { Log.i("KeelE2E", "Job $it: " + shell("cmd jobscheduler run -f -n androidx.work.systemjobscheduler $APP $it")) }
         device.openNotification()
         text("Hoy vence Internet", 30_000)
-        val due = text("Mañana vence el pago de Rainbow Card")
+    }
+
+    @Test
+    fun d7_itRemindsTheDayBefore() {
+        shell("pm grant $APP android.permission.POST_NOTIFICATIONS")
+        InstrumentationRegistry.getInstrumentation().context.getSystemService(NotificationManager::class.java).cancelAll()
+        remindNow()
+        text("Mañana vence el pago de Rainbow Card")
         shot("34-aviso-vence")
-        due.click()
+        // Several together open the calendar. Each one, its own screen.
+        text("Hoy vence Internet").click()
+        tag("calendar-page")
+        remindNow()
+        val due = By.res("android:id/title").text("Mañana vence el pago de Rainbow Card")
+        if (!device.hasObject(due)) find(By.res("android:id/expand_button")).click()
+        find(due).click()
         tag("pay")
     }
 
@@ -467,7 +488,7 @@ class AppTest {
         open()
         text("Wallet")
         shell("cmd connectivity airplane-mode enable")
-        accountsDownTo(By.res("schedules")).click()
+        downTo(By.res("schedules")).click()
         tag("pending")
         shot("35-programados")
         tag("confirm").click()
@@ -477,7 +498,7 @@ class AppTest {
         containing("1 movimiento por enviar")
         gone(By.res("pending"))
         back()
-        accountsDownTo(By.res("cards-link")).click()
+        downTo(By.res("cards-link")).click()
         tag("card").click()
         tag("pay-card").click()
         tag("save").click()
@@ -510,11 +531,11 @@ class AppTest {
     fun d9_aScheduleIsCreatedChangedAndDeleted() {
         open()
         text("Wallet")
-        accountsDownTo(By.res("schedules")).click()
+        downTo(By.res("schedules")).click()
         tag("add-schedule").click()
         tag("name").text = "Books"
         tag("amount").text = "45000"
-        find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(By.res("subscription"))).click()
+        downTo(By.res("subscription")).click()
         shot("38-programar")
         tag("save").click()
         tag("change-price")
@@ -644,9 +665,8 @@ class AppTest {
         open()
         text("Wallet")
         text("Ajustes").click()
-        val screen = find(By.scrollable(true))
-        screen.scrollUntil(Direction.DOWN, Until.findObject(By.text("Cerrar sesión")))
-        text("Cerrar sesión").click()
+        find(By.desc("Volver"))
+        downTo(By.text("Cerrar sesión")).click()
         tag("address")
         start()
         tag("address")
