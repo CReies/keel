@@ -7,6 +7,7 @@ import io.creies.keel.api.ChosenCategory
 import io.creies.keel.api.CsvOptions
 import io.creies.keel.api.DateFormat
 import io.creies.keel.api.DecimalMark
+import io.creies.keel.api.Filter
 import io.creies.keel.api.FoundCategory
 import io.creies.keel.api.FoundChild
 import io.creies.keel.api.KeyState
@@ -19,6 +20,7 @@ import io.creies.keel.api.Statement
 import io.creies.keel.api.StatementRow
 import io.creies.keel.api.Target
 import io.creies.keel.api.AssistantInput
+import io.creies.keel.api.exportPath
 import io.creies.keel.api.json
 import io.creies.keel.banker.SetupReading
 import io.creies.keel.banker.formOf
@@ -104,6 +106,12 @@ class ImportTest {
     }
 
     @Test
+    fun `what is exported is what the filters show`() {
+        assertEquals("/transactions/export", exportPath(Filter()))
+        assertEquals("/transactions/export?text=caf%C3%A9%20%26%20t%C3%A9&account_id=a", exportPath(Filter(text = " café & té ", account = "a")))
+    }
+
+    @Test
     fun `the subcategories that are missing begin chosen and the main ones do not`() {
         val found = listOf(
             FoundCategory("Home", CategoryKind.Expense, true, children = listOf(FoundChild("Light", false), FoundChild("Water", true), FoundChild("Gas", false))),
@@ -111,7 +119,7 @@ class ImportTest {
         )
         assertEquals(listOf(ChosenCategory("Home", CategoryKind.Expense, listOf("Light", "Gas"))), choose(found, emptySet()))
         val gas = "Expense\u0000Home\u0000Gas"
-        assertEquals(listOf("Light"), choose(found, setOf(gas, "Expense\u0000Home\u0000Light")).flatMap { it.children } + "Light")
+        assertEquals(emptyList<ChosenCategory>(), choose(found, setOf(gas, "Expense\u0000Home\u0000Light")))
         assertEquals(listOf("Home", "Travel"), choose(found, setOf(gas, "Expense\u0000Travel\u0000")).map { it.name })
     }
 

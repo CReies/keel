@@ -43,6 +43,7 @@ import io.creies.keel.Keel
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
+import io.creies.keel.now
 import io.creies.keel.api.ApiError
 import io.creies.keel.api.AssistantStatus
 import io.creies.keel.api.Attached

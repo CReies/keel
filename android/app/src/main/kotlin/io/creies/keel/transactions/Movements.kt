@@ -27,14 +27,19 @@ import io.creies.keel.Place
 import io.creies.keel.api.Category
 import io.creies.keel.api.Filter
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.api.exportPath
+import io.creies.keel.settings.rememberDownload
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.DateEntry
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Header
+import io.creies.keel.shared.IconAction
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Option
 import io.creies.keel.shared.Pick
+import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.TextEntry
+import io.creies.keel.shared.today
 
 /** Those of a list, with the subcategories under their main one. */
 fun categoryOptions(categories: List<Category>): List<Option<String?>> = categories.map { Option(it.id, it.name, indent = it.parentId != null) }
@@ -43,10 +48,13 @@ fun categoryOptions(categories: List<Category>): List<Option<String?>> = categor
 fun MovementsScreen(filter: Filter) {
     val navigator = LocalNavigator.current
     var choosing by rememberSaveable { mutableStateOf(false) }
+    val connection by LocalKeel.current.connection.collectAsState()
+    val export = rememberDownload("text/csv", "Movimientos exportados")
     val change = { f: Filter -> navigator.replace(Place.Movements(f)) }
     if (choosing) return Filters(filter, change) { choosing = false }
     // From the panel or an account there is a way back; from the bar there is not.
     Header("Movimientos", onBack = if (navigator.places.size > 2) navigator::back else null) {
+        if (connection.online) IconAction(Pictures.Export, "Exportar los que se ven", Modifier.testTag("export-these")) { export("keel-${today()}.csv", exportPath(filter)) }
         Action(if (filter.active > 0) "Filtros (${filter.active})" else "Filtros", Modifier.testTag("filters"), Look.Quiet) { choosing = true }
     }
     Row(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(6.dp), Alignment.Bottom) {

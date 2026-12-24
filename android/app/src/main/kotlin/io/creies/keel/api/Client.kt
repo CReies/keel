@@ -190,8 +190,7 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
     }
 
     suspend fun transactions(filter: Filter, before: String? = null, limit: Int = 50): TransactionPage {
-        val url = "http://keel/".toHttpUrl().newBuilder()
-        filter.query().forEach { (k, v) -> url.addQueryParameter(k, v) }
+        val url = urlOf(filter)
         before?.let { url.addQueryParameter("before", it) }
         url.addQueryParameter("limit", limit.toString())
         return get(TransactionPage.serializer(), "/transactions?${url.build().encodedQuery}")
@@ -625,3 +624,8 @@ fun readAddress(text: String): Address {
     }
     return Address.Valid(url.newBuilder().encodedPath("/").query(null).fragment(null).username("").password("").build().toString().trimEnd('/'))
 }
+
+private fun urlOf(filter: Filter) = "http://keel/".toHttpUrl().newBuilder().apply { filter.query().forEach { (k, v) -> addQueryParameter(k, v) } }
+
+/** The CSV with what matches a filter. */
+fun exportPath(filter: Filter): String = "/transactions/export" + urlOf(filter).build().encodedQuery?.let { "?$it" }.orEmpty()

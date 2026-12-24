@@ -577,6 +577,206 @@ class AppTest {
         shot("42-mes-siguiente")
     }
 
+    /** From an open list of choices. */
+    private fun pick(field: String, option: String) {
+        downTo(By.res(field)).click()
+        text(option).click()
+        gone(By.text(option).clickable(true))
+    }
+
+    @Test
+    fun da_aGoalKeepsMoneyAside() {
+        open()
+        text("Wallet")
+        downTo(By.res("goals"))
+        shot("43-planes")
+        tag("goals").click()
+        tag("add-goal").click()
+        tag("name").text = "Bicycle"
+        tag("amount").text = "1200000"
+        shot("44-objetivo-nuevo")
+        tag("save").click()
+        tag("goal-page")
+        down("goal-page", By.res("share-goal")).click()
+        tag("share-0").text = "300000"
+        shot("45-reparto")
+        tag("save").click()
+        gone(By.res("save"))
+        containing("300.000")
+        shot("46-objetivo")
+        back()
+        tag("goal")
+        shot("47-objetivos")
+    }
+
+    @Test
+    fun db_aBudgetSaysWhatIsLeft() {
+        open()
+        text("Wallet")
+        downTo(By.res("budgets")).click()
+        tag("add-budget").click()
+        pick("category", "Mercado")
+        tag("amount").text = "600000"
+        shot("48-presupuesto-nuevo")
+        tag("save").click()
+        tag("budget")
+        containing("Es lo que te queda")
+        shot("49-presupuestos")
+    }
+
+    @Test
+    fun dc_aLoanGoesDownWithEachPayment() {
+        open()
+        text("Wallet")
+        downTo(By.res("loans")).click()
+        tag("add-loan").click()
+        tag("name").text = "Somebody"
+        downTo(By.res("amount")).text = "500000"
+        shot("50-prestamo-nuevo")
+        tag("save").click()
+        tag("pay-loan")
+        shot("51-prestamo")
+        tag("pay-loan").click()
+        downTo(By.res("amount")).text = "100000"
+        tag("save").click()
+        gone(By.res("save"))
+        containing("400.000")
+        shot("52-prestamo-abonado")
+    }
+
+    @Test
+    fun dd_aCdtSaysWhatItEarns() {
+        open()
+        text("Wallet")
+        downTo(By.res("investments")).click()
+        tag("add-cdt").click()
+        tag("name").text = "CDT 90"
+        tag("holder-name").text = "Made Up Bank"
+        tag("amount").text = "2000000"
+        downTo(By.res("rate")).text = "9,5"
+        downTo(By.res("days-90")).click()
+        shot("53-cdt-nuevo")
+        tag("save").click()
+        tag("cdt-page")
+        down("cdt-page", By.text("Recibes al vencer"))
+        shot("54-cdt")
+        back()
+        tag("portfolio")
+        containing("Made Up Bank")
+        shot("55-inversiones")
+    }
+
+    @Test
+    fun de_anAccountIsCreatedAndReconciled() {
+        open()
+        text("Wallet")
+        downTo(By.res("add-account")).click()
+        tag("name").text = "Piggy"
+        downTo(By.res("amount")).text = "80000"
+        shot("56-cuenta-nueva")
+        tag("save").click()
+        gone(By.res("save"))
+        find(By.scrollable(true)).scroll(Direction.UP, 5f)
+        downTo(By.text("Piggy")).click()
+        tag("reconcile-link").click()
+        tag("bank-balance").text = "75000"
+        tag("difference")
+        shot("57-cuadrar-diferencia")
+        down("reconcile", By.res("adjust")).click()
+        find(By.scrollable(true)).scroll(Direction.UP, 5f)
+        tag("matches")
+        tag("close").click()
+        containing("Ya está cuadrada")
+        shot("58-cuadrada")
+    }
+
+    @Test
+    fun df_theCardStatementIsTyped() {
+        open()
+        text("Wallet")
+        downTo(By.res("cards-link")).click()
+        tag("card").click()
+        down("card-page", By.res("cutoff"))
+        down("card-page", By.res("type-statement")).click()
+        tag("minimum").text = "150000"
+        tag("total").text = "900000"
+        shot("59-extracto")
+        tag("save").click()
+        gone(By.res("save"))
+        down("card-page", By.res("type-statement")).click()
+        downTo(By.res("remove-statement")).click()
+        gone(By.res("save"))
+    }
+
+    @Test
+    fun dg_categoriesAndBackups() {
+        open()
+        text("Wallet")
+        settingsDownTo("categories")
+        shot("60-ajustes-datos")
+        tag("categories").click()
+        tag("add-category").click()
+        tag("name").text = "Aquarium"
+        shot("61-categoria-nueva")
+        tag("save").click()
+        gone(By.res("save"))
+        down("category-list", By.text("Aquarium"))
+        shot("62-categorias")
+        back()
+        downTo(By.res("backups")).click()
+        tag("copy-now").click()
+        text("Copia guardada")
+        find(By.text("Descargar"))
+        shot("63-copias")
+        back()
+        downTo(By.res("banker-settings")).click()
+        tag("provider")
+        shot("64-banker-ajustes")
+        back()
+        downTo(By.res("discord")).click()
+        find(By.desc("Volver"))
+        shot("65-discord")
+    }
+
+    /** In the screen of Android that chooses files. */
+    private fun chooseFile(name: String) {
+        val file = By.text(name)
+        if (device.wait(Until.findObject(file), 8_000) == null) {
+            find(By.desc("Show roots")).click()
+            find(By.text("Downloads")).click()
+        }
+        find(file).click()
+    }
+
+    @Test
+    fun dh_aStatementWithAPasswordIsReadInThePhone() {
+        open()
+        text("Wallet")
+        settingsDownTo("import").click()
+        tag("choose-files")
+        shot("66-importar")
+        tag("choose-files").click()
+        chooseFile("statement.pdf")
+        find(By.res("pdf-password"), 60_000).text = "000"
+        tag("open-pdf").click()
+        text("No abre con esa contraseña.")
+        shot("67-contrasena")
+        tag("pdf-password").text = "123456"
+        tag("open-pdf").click()
+        tag("create-Nequi").click()
+        text("Importar 3 movimientos")
+        shot("68-revisar")
+        tag("import-now").click()
+        text("Entraron 3 movimientos")
+        containing("coincide con el banco")
+        shot("69-importado")
+        tag("finish-import").click()
+        tag("undo-import").click()
+        tag("undo-import-yes").click()
+        containing("Deshecha.")
+        shot("70-deshecha")
+    }
+
     @Test
     fun e1_asksForThePin() {
         start()

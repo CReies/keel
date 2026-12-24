@@ -88,9 +88,13 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: built
+      - name: Make up what is imported
+        run: |
+          (cd web && corepack enable && pnpm install --frozen-lockfile --prod)
+          node android/e2e/files.ts out/files
       - name: Start Keel
         run: |
-          mkdir out && chmod +x built/server/keel
+          mkdir -p out && chmod +x built/server/keel
           nohup node android/e2e/server.ts built/server/keel > out/server.txt 2>&1 &
           timeout 60 sh -c 'until grep -q SEEDED out/server.txt; do sleep 1; done' || { cat out/server.txt; exit 1; }
       - name: Let the emulator use the processor directly

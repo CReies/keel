@@ -3,6 +3,7 @@
 set -uo pipefail
 app=$1 tests=$2 out=$3
 adb install "$app" && adb install "$tests" || exit 1
+adb push "$out/files/." /sdcard/Download/ || exit 1
 adb logcat -c
 adb shell am instrument -w io.creies.keel.e2e/androidx.test.runner.AndroidJUnitRunner | tee "$out/result.txt"
 adb logcat -d -s KeelE2E AndroidRuntime:E > "$out/log.txt"

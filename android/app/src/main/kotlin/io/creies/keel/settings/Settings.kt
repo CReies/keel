@@ -25,6 +25,8 @@ import io.creies.keel.BuildConfig
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
+import io.creies.keel.api.Filter
+import io.creies.keel.api.exportPath
 import io.creies.keel.bank.BankSettings
 import io.creies.keel.lastColdStart
 import io.creies.keel.login.ChangePin
@@ -102,7 +104,7 @@ fun SettingsScreen() {
             Way("Categorías", "Agrega, ordena y archiva", Pictures.Tag, "categories") { navigator.open(Place.Categories) }
             Way("Importar", "Extractos en PDF, el CSV de un banco u otra app", Pictures.Import, "import") { navigator.open(Place.Import) }
             val export = rememberDownload("text/csv", "Movimientos exportados")
-            Way("Exportar movimientos", "Todos, en un CSV para Excel. Para una parte, usa los filtros de Movimientos", Pictures.Export, "export") { export("keel-${today()}.csv", "/transactions/export") }
+            Way("Exportar movimientos", "Todos, en un CSV para Excel. Para una parte, usa los filtros de Movimientos", Pictures.Export, "export") { export("keel-${today()}.csv", exportPath(Filter())) }
             Way("Copias de seguridad", "Cada día y antes de importar", Pictures.Shield, "backups") { navigator.open(Place.Backups) }
         }
         Column {
