@@ -590,6 +590,39 @@ pub async fn list(
     e.db.read(move |c| Ok(Json(show(c, &f)?))).await
 }
 
+/// What a filter asks of the transaction `m`. The list and the export share it.
+pub const MATCHES: &str = "m.deleted_at IS NULL
+   AND (:from IS NULL OR m.date >= :from)
+   AND (:to IS NULL OR m.date <= :to)
+   AND (:kind IS NULL OR m.kind = :kind)
+   AND (:pattern IS NULL OR m.search_text LIKE :pattern ESCAPE '\\')
+   AND (:account IS NULL OR EXISTS (
+         SELECT 1 FROM entries p WHERE p.transaction_id = m.id AND p.account_id = :account))
+   AND (:category IS NULL
+        OR (:category = 'none' AND m.kind IN ('expense','income') AND EXISTS (
+              SELECT 1 FROM entries p WHERE p.transaction_id = m.id
+                AND p.role = 'main' AND p.category_id IS NULL))
+        OR EXISTS (
+              SELECT 1 FROM entries p JOIN categories k ON k.id = p.category_id
+              WHERE p.transaction_id = m.id AND (k.id = :category OR k.parent_id = :category)))
+   AND (:tag IS NULL OR EXISTS (
+         SELECT 1 FROM transaction_tags me JOIN tags e ON e.id = me.tag_id
+         WHERE me.transaction_id = m.id AND e.name = :tag))
+   AND (:verified IS NULL OR :verified = EXISTS (
+         SELECT 1 FROM verified v WHERE v.transaction_id = m.id AND v.account_id = :account
+           AND v.amount = (SELECT sum(amount) FROM entries p
+                          WHERE p.transaction_id = m.id AND p.account_id = :account)))";
+
+impl TransactionFilter {
+    /// The searched text, as a pattern for `LIKE`.
+    pub fn pattern(&self) -> Option<String> {
+        self.text.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(|t| {
+            let t = normalize(t).replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+            format!("%{t}%")
+        })
+    }
+}
+
 fn show(c: &Connection, f: &TransactionFilter) -> ApiResult<TransactionPage> {
     let limit = f.limit.unwrap_or(50).clamp(1, 200);
     let (date_limit, id_limit) = match f.before.as_deref().map(|a| a.split_once('|')) {
@@ -597,36 +630,11 @@ fn show(c: &Connection, f: &TransactionFilter) -> ApiResult<TransactionPage> {
         Some(Some((date, id))) => (Some(date), Some(id)),
         Some(None) => return Err(ApiError::Invalid(ErrorCode::InvalidPage)),
     };
-    let pattern = f.text.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(|t| {
-        let t = normalize(t).replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
-        format!("%{t}%")
-    });
-    let mut s = c.prepare_cached(
+    let mut s = c.prepare_cached(&format!(
         "SELECT m.id, m.date FROM transactions m
-         WHERE m.deleted_at IS NULL
-           AND (:date_limit IS NULL OR (m.date, m.id) < (:date_limit, :id_limit))
-           AND (:from IS NULL OR m.date >= :from)
-           AND (:to IS NULL OR m.date <= :to)
-           AND (:kind IS NULL OR m.kind = :kind)
-           AND (:pattern IS NULL OR m.search_text LIKE :pattern ESCAPE '\\')
-           AND (:account IS NULL OR EXISTS (
-                 SELECT 1 FROM entries p WHERE p.transaction_id = m.id AND p.account_id = :account))
-           AND (:category IS NULL
-                OR (:category = 'none' AND m.kind IN ('expense','income') AND EXISTS (
-                      SELECT 1 FROM entries p WHERE p.transaction_id = m.id
-                        AND p.role = 'main' AND p.category_id IS NULL))
-                OR EXISTS (
-                      SELECT 1 FROM entries p JOIN categories k ON k.id = p.category_id
-                      WHERE p.transaction_id = m.id AND (k.id = :category OR k.parent_id = :category)))
-           AND (:tag IS NULL OR EXISTS (
-                 SELECT 1 FROM transaction_tags me JOIN tags e ON e.id = me.tag_id
-                 WHERE me.transaction_id = m.id AND e.name = :tag))
-           AND (:verified IS NULL OR :verified = EXISTS (
-                 SELECT 1 FROM verified v WHERE v.transaction_id = m.id AND v.account_id = :account
-                   AND v.amount = (SELECT sum(amount) FROM entries p
-                                  WHERE p.transaction_id = m.id AND p.account_id = :account)))
-         ORDER BY m.date DESC, m.id DESC LIMIT :limit",
-    )?;
+         WHERE {MATCHES} AND (:date_limit IS NULL OR (m.date, m.id) < (:date_limit, :id_limit))
+         ORDER BY m.date DESC, m.id DESC LIMIT :limit"
+    ))?;
     let mut rows: Vec<(String, String)> = s
         .query_map(
             named_params! {
@@ -635,7 +643,7 @@ fn show(c: &Connection, f: &TransactionFilter) -> ApiResult<TransactionPage> {
                 ":from": f.from.map(|d| d.to_string()),
                 ":to": f.to.map(|d| d.to_string()),
                 ":kind": f.kind.map(TransactionKind::code),
-                ":pattern": pattern,
+                ":pattern": f.pattern(),
                 ":account": f.account_id,
                 ":category": f.category_id,
                 ":tag": f.tag,

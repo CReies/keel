@@ -29,7 +29,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - **Dólares.** Son una cuenta en USD. Al convertir, la aplicación sugiere la TRM y el usuario decide la tasa o los pesos recibidos.
 - **Oro.** Es un fondo de inversión basado en oro y se maneja como los demás fondos.
 - **Tarjetas.** Cada una muestra su cupo disponible con una barra que se acorta. Una vista suma los cupos de todas. Ver `maquetas/tarjetas.html`.
-- **Acceso.** Red local o VPN, sin abrir puertos del router. Falta decidir el certificado HTTPS.
+- **Acceso.** Red local o VPN, sin abrir puertos del router. HTTPS lo pone el proxy y el nombre solo existe en el DNS interno.
 
 ## Importación y cuadre: decisiones
 
@@ -118,6 +118,22 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - El dispositivo guarda lo último visto y los 400 movimientos más recientes, sin cifrado propio: los protege el bloqueo del celular. Cerrar sesión, o que venza, borra todo menos lo que está por enviar.
 - Se envía con Keel abierto: al volver la red, al abrirlo y cada 15 segundos mientras falte algo.
 
+## Exportar y copiar: decisiones
+
+- El CSV lleva una fila por partida, así que las filas de una cuenta suman su saldo. Con un filtro por cuenta salen solo las suyas.
+- Usa punto y coma, coma decimal y UTF-8 con marca, para abrir bien en Excel en español. Keel también lo puede leer.
+- Un texto que empieza como fórmula lleva un apóstrofo delante: las descripciones vienen de fuera y una hoja de cálculo las ejecutaría.
+- La copia completa es la base de datos entera. Se restaura con un comando y no desde la web, para que nadie reemplace todo con un toque.
+
+## Medición con 10.000 movimientos
+
+En la Raspberry Pi 5, con la imagen final, tres años de movimientos inventados, tarjetas, programados e inversiones, y el navegador en la misma máquina (`web/e2e/volume.ts`):
+
+| Qué | Meta | Medido |
+|---|---|---|
+| Panel completo sin nada guardado | 2 s | 0,9 s; el peor de 10, 1,5 s |
+| Memoria en reposo | 250 MB | 25 MB |
+
 ## Fuentes de precios
 
 | Dato | Fuente |
@@ -137,4 +153,4 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
 5. **CDT e inversiones.** Terminada. Dólares, fondos, acciones y precios. Listo cuando lo que vale cada inversión entra en el patrimonio y ningún precio se pierde si falla una fuente.
 6. **Objetivos, presupuestos y préstamos.** Terminada. Listo cuando ningún peso queda asignado dos veces.
 7. **Panel completo, gráficos y sin conexión.** Terminada; falta probarla en un Android real con HTTPS. Listo cuando un gasto sin conexión aparece una sola vez.
-8. **Cierre.** Exportación, restauración en instalación limpia y 10.000 movimientos medidos en la Raspberry: panel en menos de 2 s y contenedor en reposo bajo 250 MB.
+8. **Cierre.** Terminada la exportación, la restauración en instalación limpia y la medición con 10.000 movimientos: panel en menos de 2 s y contenedor en reposo bajo 250 MB. HTTPS activo en la red local. Falta probar en un Android real.

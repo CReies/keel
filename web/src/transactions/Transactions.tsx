@@ -11,7 +11,7 @@ import { navigate, useSearch } from "../shared/route.tsx";
 import { useConnection } from "../offline/connection.ts";
 import { RECENT } from "../offline/saved.ts";
 import { Waiting } from "../offline/ui.tsx";
-import { KIND_NAME, describe, readFilter, transactionsPath, type FilterKey, type View } from "./model.ts";
+import { KIND_NAME, describe, exportPath, readFilter, transactionsPath, type FilterKey, type View } from "./model.ts";
 import { useRecord } from "./RecordSheet.tsx";
 
 interface Row {
@@ -51,6 +51,13 @@ export function Transactions() {
     setSelecting(false);
   };
 
+  // It is asked to Keel and not to this device, which only keeps the most recent ones.
+  const exportLink = online && rows.length > 0 && (
+    <a className="button quiet" href={exportPath(filter)} download>
+      Exportar a CSV
+    </a>
+  );
+
   const list = wide ? (
     <Table
       rows={rows}
@@ -88,6 +95,7 @@ export function Transactions() {
             Quitar filtros
           </button>
         )}
+        {wide && exportLink}
       </div>
 
       {(selectedTxs.length > 0 || selecting) && <BatchBar selectedTxs={selectedTxs} onDone={finish} />}
@@ -129,6 +137,7 @@ export function Transactions() {
           <button type="button" className="button strong" onClick={() => setFiltering(false)}>
             Ver movimientos
           </button>
+          {exportLink}
         </div>
       </Sheet>
     </>

@@ -3,6 +3,8 @@ node_modules/
 dist/
 data/
 .env
+# What is specific to one installation: domain, network and folders
+compose.override.yaml
 *.db
 *.db-*
 *.sqlite

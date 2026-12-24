@@ -12,6 +12,7 @@ import { Sheet } from "../shared/Sheet.tsx";
 import { newId } from "../shared/id.ts";
 import { Field, Loading, Failure } from "../shared/ui.tsx";
 import { Link } from "../shared/route.tsx";
+import { exportPath } from "../transactions/model.ts";
 import { useOutbox } from "../offline/outbox.ts";
 import { OfflineStatus } from "../offline/ui.tsx";
 
@@ -57,6 +58,15 @@ export function Settings() {
             Importar movimientos
           </Link>
         </section>
+        <section>
+          <h2>Exportar</h2>
+          <p className="muted">
+            Todos tus movimientos en un CSV para Excel u otra hoja de cálculo. Para exportar solo una parte, usa los filtros de Movimientos.
+          </p>
+          <a className="button" href={exportPath({})} download>
+            Exportar movimientos
+          </a>
+        </section>
         <Backups />
         </div>
         <Categories />
@@ -66,6 +76,8 @@ export function Settings() {
 }
 
 const inMegabytes = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
+
+const backupPath = (r: BackupFile) => `/api/backups/${encodeURIComponent(r.name)}`;
 
 function Backups() {
   const q = useBackups();
@@ -81,7 +93,7 @@ function Backups() {
       ) : (
         <>
           <p className="muted">
-            Keel guarda una cada día y otra antes de cada importación. {q.data[0] ? `Última: ${when(q.data[0])}` : "Aún no hay ninguna."}
+            Cada copia tiene todo lo que hay en Keel y sirve para restaurarlo en otra instalación. Se guarda una cada día y otra antes de cada importación. {q.data[0] ? `Última: ${when(q.data[0])}` : "Aún no hay ninguna."}
           </p>
           <button
             type="button"
@@ -91,6 +103,11 @@ function Backups() {
           >
             {copy.isPending ? "Copiando…" : "Copiar ahora"}
           </button>
+          {q.data[0] && (
+            <a className="button quiet" href={backupPath(q.data[0])} download>
+              Descargar la última
+            </a>
+          )}
           {q.data.length > 0 && (
             <details className="backups">
               <summary>Ver copias ({q.data.length})</summary>
@@ -104,7 +121,7 @@ function Backups() {
                         {inMegabytes.format(r.bytes / 1e6)} MB
                       </span>
                     </span>
-                    <a className="button quiet" href={`/api/backups/${encodeURIComponent(r.name)}`} download aria-label={`Descargar la copia del ${when(r)}`}>
+                    <a className="button quiet" href={backupPath(r)} download aria-label={`Descargar la copia del ${when(r)}`}>
                       Descargar
                     </a>
                   </li>

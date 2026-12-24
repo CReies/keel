@@ -67,6 +67,12 @@ export function readFilter(search: string): TransactionFilter {
   return Object.fromEntries(FILTER_KEYS.flatMap((k) => (q.get(k) ? [[k, q.get(k)]] : []))) as TransactionFilter;
 }
 
+/** What the filter shows, for a spreadsheet. */
+export const exportPath = (filter: TransactionFilter) => {
+  const q = new URLSearchParams(filter as Record<string, string>);
+  return `/api/transactions/export${q.size ? `?${q}` : ""}`;
+};
+
 export function transactionsPath(filter: Partial<Record<FilterKey, string>>): string {
   const q = new URLSearchParams(Object.entries(filter).filter(([, v]) => v));
   return `/movimientos${q.size ? `?${q}` : ""}`;

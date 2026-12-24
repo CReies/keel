@@ -15,9 +15,39 @@ Abre `http://RASPBERRY:8080` y crea tu contraseña con el código que aparece en
 
 Si otro servicio ya usa el puerto 8080, crea un archivo `.env` junto a `compose.yaml` con el que prefieras, por ejemplo `KEEL_LOCAL_PORT=8095`.
 
-No abras ese puerto en el router. Sin HTTPS, la contraseña viaja sin cifrar dentro de tu red. Cuando haya certificado, pon `KEEL_HTTPS: "1"` en `compose.yaml`.
+No abras ese puerto en el router. Sin HTTPS, la contraseña viaja sin cifrar dentro de tu red.
 
 Para construir en otro computador, usa `docker buildx build --platform linux/arm64 -t keel --output type=docker,dest=keel.tar .`, copia `keel.tar` y `compose.yaml`, y en la Raspberry ejecuta `docker load -i keel.tar` y `docker compose up -d`.
+
+## HTTPS
+
+Hace falta para instalar Keel en el celular y abrirlo sin red. No necesitas abrir puertos ni publicar el nombre.
+
+1. Ten en tu proxy un certificado para ese nombre. Puede ser de una autoridad propia, y entonces instalas su certificado raíz en cada dispositivo. O uno público pedido por DNS-01, que no pide instalar nada, pero deja el nombre en los registros públicos de certificados.
+2. En tu DNS interno, apunta `keel.example.com` a la IP local de la Raspberry.
+3. Junto a `compose.yaml`, crea `compose.override.yaml`. Git lo ignora. Con Traefik, en una red de Docker llamada `proxy`:
+
+```yaml
+services:
+  keel:
+    ports: !reset []
+    environment:
+      KEEL_HTTPS: "1"
+    networks: [proxy]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.keel.rule=Host(`keel.example.com`)"
+      - "traefik.http.routers.keel.entrypoints=websecure"
+      - "traefik.http.routers.keel.tls=true"
+      - "traefik.http.services.keel.loadbalancer.server.port=8080"
+
+networks:
+  proxy:
+    external: true
+```
+
+Con `KEEL_HTTPS` en 1 solo se puede entrar por HTTPS.
 
 ## Actualizar
 
@@ -55,28 +85,43 @@ En Préstamos anotas lo que debes y lo que te deben. Los abonos no son gastos: s
 
 ## Usar sin conexión
 
-Con HTTPS, abre Keel una vez en Chrome y elige «Instalar aplicación» en el menú. Desde ahí abre aunque no haya red: ves los últimos datos y registras. Lo que registres se envía solo, una vez, cuando Keel esté abierto y vuelva la conexión.
+Para instalar Keel en Android, con [HTTPS](#https):
+
+1. Si usas una autoridad propia, instala su certificado raíz en los ajustes de seguridad de Android, como certificado de CA.
+2. Conecta el celular a tu red o a tu VPN y abre la dirección de Keel en Chrome.
+3. Inicia sesión y espera a que Ajustes diga «Listo para abrir sin conexión».
+4. En el menú de Chrome, elige «Agregar a la pantalla principal» y luego «Instalar».
+
+Si la dirección no abre, revisa que «DNS privado», en los ajustes de red de Android, esté en automático o desactivado: con un proveedor fijo no se usa el DNS de tu casa.
+
+Desde ahí abre aunque no haya red: ves los últimos datos y registras. Lo que registres se envía solo, una vez, cuando Keel esté abierto y vuelva la conexión.
 
 Sin HTTPS no se puede instalar ni abrir sin red. Si la red se cae con Keel ya abierto, también puedes seguir registrando.
 
 Cada dispositivo guarda una copia de lo último que viste. Usa bloqueo de pantalla y cierra sesión en los que no sean tuyos: eso la borra.
 
+## Exportar
+
+En Ajustes, «Exportar movimientos» descarga todos en un CSV para Excel u otra hoja de cálculo. Para sacar solo una parte, filtra en Movimientos y elige «Exportar a CSV»; en el celular está dentro de Filtros.
+
+Hay una fila por cada cuenta que toca un movimiento, así que una transferencia ocupa dos. Si sumas las filas de una cuenta, obtienes su saldo, sin lo que se gana o se pierde invirtiendo. El CSV no sirve para restaurar: para eso están las copias.
+
 ## Copiar y restaurar
 
-Keel guarda una copia cada día y otra antes de importar o deshacer. Conserva las 7 más recientes, la última de cada una de 4 semanas y de cada uno de 12 meses. En Ajustes puedes hacer una en el momento y descargarlas.
+Una copia tiene todo lo que hay en Keel, incluida la contraseña. Keel guarda una cada día y otra antes de importar o deshacer. Conserva las 7 más recientes, la última de cada una de 4 semanas y de cada uno de 12 meses. En Ajustes puedes hacer una en el momento y descargarla.
 
 Las copias quedan en `/data/backups`, en el mismo disco que la base. Para que sobrevivan a un daño del disco, monta una carpeta de otro y apunta `KEEL_BACKUPS` a ella. `compose.yaml` trae el ejemplo. La carpeta debe pertenecer al usuario 10001.
 
-Para restaurar una copia, también en una instalación nueva:
+Para restaurar una copia, también en una instalación nueva, déjala junto a `compose.yaml` y ejecuta:
 
 ```sh
-docker compose up --no-start
+chmod 644 keel-2027-03-01.db
 docker compose stop
-docker run --rm -v keel_data:/data -v "$PWD/keel-2027-03-01.db:/copy.db:ro" keel restore /copy.db
-docker compose start
+docker compose run --rm -v ./keel-2027-03-01.db:/copy.db:ro keel restore /copy.db
+docker compose up -d
 ```
 
-El archivo debe poder leerlo el usuario 10001 (`chmod 644`). Si ya había datos, Keel guarda antes una copia de ellos. `keel_data` es el volumen cuando la carpeta se llama `keel`; confírmalo con `docker volume ls`.
+Entras con la contraseña que tenías al hacer la copia. Si ya había datos, Keel guarda antes una copia de ellos.
 
 ## Olvidé la contraseña
 
@@ -106,5 +151,7 @@ cd web && pnpm test && pnpm build && pnpm e2e
 ```
 
 `cargo test` también genera los tipos de TypeScript de la API en `web/src/api/types`.
+
+Para medir con muchos movimientos inventados, arranca un Keel vacío y ejecuta `node e2e/volume.ts http://127.0.0.1:8080 CÓDIGO` en `web`. No lo uses en tu instalación: la llena.
 
 Las pruebas y maquetas usan solo datos inventados. Ningún dato real va al repositorio.
