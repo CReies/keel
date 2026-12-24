@@ -203,13 +203,15 @@ fun Sheet(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content:
 
 /** Something to fill in, with its button always in sight. What cannot wait for a connection says so. */
 @Composable
-fun FormPage(title: String, save: String, onBack: () -> Unit, onSave: () -> Unit, saving: Boolean, error: String?, isOffline: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun FormPage(title: String, save: String, onBack: () -> Unit, onSave: () -> Unit, saving: Boolean, error: String?, isIncomplete: Boolean = false, isOffline: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Header(title, onBack = onBack, close = true)
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 6.dp), Arrangement.spacedBy(16.dp), content = content)
         Rule()
         Column(Modifier.padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(4.dp)) {
             if (error != null) Problem(error, Modifier.testTag("error"))
+            // What is missing may be out of sight.
+            else if (isIncomplete) Problem("Falta algo por completar. Está en rojo, en su campo.", Modifier.testTag("incomplete"))
             if (isOffline) Muted("Para guardar esto necesitas conexión con Keel.")
             Action(if (saving) "Guardando…" else save, Modifier.fillMaxWidth().testTag("save"), Look.Strong, !saving && !isOffline, onSave)
         }

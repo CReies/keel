@@ -134,7 +134,7 @@ fun ConfirmScreen(place: Place.Confirm) {
                 }
             }
         },
-        saving.busy, saving.error,
+        saving.busy, saving.error, isIncomplete = saving.submitted && value == null,
     ) {
         Muted("Del ${shortDate(place.due)}")
         if (candidate != null) Similar(candidate, s, enabled = !saving.busy && connection.online) {
@@ -179,7 +179,7 @@ fun NewPriceScreen(place: Place.NewPrice) {
                 keel.notify("Monto cambiado")
             }
         },
-        saving.busy, saving.error, isOffline = !connection.online,
+        saving.busy, saving.error, isIncomplete = saving.submitted && value == null, isOffline = !connection.online,
     ) {
         AmountEntry("Nuevo monto en ${s.currency.label.lowercase()}", amount, { amount = it }, "amount", large = true, error = saving.said("Escribe el monto.".takeIf { value == null }))
         DateEntry("Desde", from, { from = it }, "from", help = "Lo que ya está registrado no cambia.")
@@ -211,33 +211,34 @@ fun EditScheduleScreen(place: Place.EditSchedule) {
                 keel.notify(if (s == null) "${data.name} programado" else "Programado guardado")
             }
         },
-        saving.busy, saving.error, isOffline = !connection.online,
+        saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !connection.online,
     ) {
         if (all != null && read.account == null) Muted("Para programar un pago necesitas una cuenta. Por ahora se agregan en la web de Keel.")
-        else ScheduleFields(form, { form = it }, s, read, saving::said)
+        else ScheduleFields(form, { form = it(form) }, s, read, saving::said)
     }
 }
 
+/** Each change starts from what there is then: two fields filled at once do not undo each other. */
 @Composable
-private fun ColumnScope.ScheduleFields(form: ScheduleForm, onChange: (ScheduleForm) -> Unit, s: Schedule?, read: ScheduleReading, said: (String?) -> String?) {
+private fun ColumnScope.ScheduleFields(form: ScheduleForm, onChange: ((ScheduleForm) -> ScheduleForm) -> Unit, s: Schedule?, read: ScheduleReading, said: (String?) -> String?) {
     val dates = form.dates
-    fun change(d: DatesForm) = onChange(form.copy(dates = d))
-    if (s == null) Segment(KINDS, form.kind, { onChange(form.copy(kind = it, category = null)) })
+    fun change(f: (DatesForm) -> DatesForm) = onChange { it.copy(dates = f(it.dates)) }
+    if (s == null) Segment(KINDS, form.kind, { v -> onChange { it.copy(kind = v, category = null) } })
     TextEntry(
-        "Nombre", form.name, { onChange(form.copy(name = it)) }, "name", help = "Como aparece en el banco, para reconocerlo.", error = said(read.nameError),
+        "Nombre", form.name, { v -> onChange { it.copy(name = v) } }, "name", help = "Como aparece en el banco, para reconocerlo.", error = said(read.nameError),
         limit = 60, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences),
     )
-    if (s == null) AmountEntry("Monto en ${read.currency.label.lowercase()}", form.amount, { onChange(form.copy(amount = it)) }, "amount", large = true, error = said(read.amountError))
-    Pick(if (read.isTransfer) "Desde" else "Cuenta", read.accounts.map { Option<String?>(it.id, it.name) }, read.account?.id, { onChange(form.copy(account = it)) }, "account")
+    if (s == null) AmountEntry("Monto en ${read.currency.label.lowercase()}", form.amount, { v -> onChange { it.copy(amount = v) } }, "amount", large = true, error = said(read.amountError))
+    Pick(if (read.isTransfer) "Desde" else "Cuenta", read.accounts.map { Option<String?>(it.id, it.name) }, read.account?.id, { v -> onChange { it.copy(account = v) } }, "account")
     if (read.isTransfer) {
-        Pick("Hacia", read.targets.map { Option<String?>(it.id, it.name) }, read.target?.id, { onChange(form.copy(target = it)) }, "target", error = read.targetError, enabled = read.target != null)
+        Pick("Hacia", read.targets.map { Option<String?>(it.id, it.name) }, read.target?.id, { v -> onChange { it.copy(target = v) } }, "target", error = read.targetError, enabled = read.target != null)
     } else {
-        Pick("Categoría", listOf(Option<String?>(null, "Sin categoría")) + categoryOptions(read.categories), form.category, { onChange(form.copy(category = it)) }, "category")
+        Pick("Categoría", listOf(Option<String?>(null, "Sin categoría")) + categoryOptions(read.categories), form.category, { v -> onChange { it.copy(category = v) } }, "category")
     }
-    Pick("Se repite", FrequencyUnit.entries.map { Option(it, it.label) }, dates.unit, { change(dates.copy(unit = it, every = if (it == FrequencyUnit.Day) "30" else "1")) }, "unit")
+    Pick("Se repite", FrequencyUnit.entries.map { Option(it, it.label) }, dates.unit, { v -> change { it.copy(unit = v, every = if (v == FrequencyUnit.Day) "30" else "1") } }, "unit")
     read.everyLabel?.let {
         TextEntry(
-            it, dates.every, { v -> change(dates.copy(every = v.filter(Char::isDigit))) }, "every",
+            it, dates.every, { v -> change { it.copy(every = v.filter(Char::isDigit)) } }, "every",
             error = said(read.everyError), limit = 3, keyboard = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
     }
@@ -246,15 +247,15 @@ private fun ColumnScope.ScheduleFields(form: ScheduleForm, onChange: (ScheduleFo
         TransactionKind.Transfer -> "Próxima transferencia"
         else -> "Próximo pago"
     }
-    DateEntry(next, dates.start, { change(dates.copy(start = it)) }, "start")
-    read.question?.let { Check(it, dates.monthEnd) { on -> change(dates.copy(monthEnd = on)) } }
+    DateEntry(next, dates.start, { v -> change { it.copy(start = v) } }, "start")
+    read.question?.let { Check(it, dates.monthEnd) { on -> change { d -> d.copy(monthEnd = on) } } }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Muted("Cuando llegue la fecha")
-        Segment(listOf(false to "Preguntarme", true to "Registrarlo solo"), form.automatic, { onChange(form.copy(automatic = it)) })
+        Segment(listOf(false to "Preguntarme", true to "Registrarlo solo"), form.automatic, { v -> onChange { it.copy(automatic = v) } })
     }
-    if (form.kind == TransactionKind.Expense) Check("Es una suscripción", form.subscription, Modifier.testTag("subscription")) { onChange(form.copy(subscription = it)) }
-    if (read.paysGmf) Check("Sumar el 4x1000", read.gmf) { onChange(form.copy(gmf = it)) }
+    if (form.kind == TransactionKind.Expense) Check("Es una suscripción", form.subscription, Modifier.testTag("subscription")) { v -> onChange { it.copy(subscription = v) } }
+    if (read.paysGmf) Check("Sumar el 4x1000", read.gmf) { v -> onChange { it.copy(gmf = v) } }
     if (dates.unit != FrequencyUnit.Once) {
-        DateEntry("Último día", dates.until, { change(dates.copy(until = it)) }, "until", help = said(read.untilError) ?: "Déjalo sin elegir si no termina.", onClear = { change(dates.copy(until = null)) })
+        DateEntry("Último día", dates.until, { v -> change { it.copy(until = v) } }, "until", help = said(read.untilError) ?: "Déjalo sin elegir si no termina.", onClear = { change { it.copy(until = null) } })
     }
 }

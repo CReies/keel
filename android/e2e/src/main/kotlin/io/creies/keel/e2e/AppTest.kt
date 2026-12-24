@@ -544,6 +544,13 @@ class AppTest {
         tag("amount").text = "45000"
         downTo(By.res("subscription")).click()
         shot("38-programar")
+        // What is missing is told next to the button, even with its field out of sight.
+        find(By.scrollable(true)).scroll(Direction.UP, 3f)
+        tag("name").text = ""
+        tag("save").click()
+        tag("incomplete")
+        tag("name").text = "Books"
+        gone(By.res("incomplete"))
         tag("save").click()
         tag("change-price")
         containing("45.000")

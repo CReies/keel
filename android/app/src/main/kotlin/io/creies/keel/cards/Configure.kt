@@ -71,7 +71,7 @@ fun ConfigureScreen(place: Place.Configure) {
             keel.notify("Tarjeta guardada")
         }
     }
-    FormPage("Configurar tarjeta", "Guardar tarjeta", navigator::back, ::save, saving, error, isOffline = !connection.online) {
+    FormPage("Configurar tarjeta", "Guardar tarjeta", navigator::back, ::save, saving, error, isIncomplete = submitted && !read.isReady, isOffline = !connection.online) {
         AmountEntry("Cupo en ${view.summary.currency.label.lowercase()}", form.limit, { form = form.copy(limit = it) }, "limit", error = said(read.limitError))
         TextEntry("Últimos 4 dígitos", form.last4, { form = form.copy(last4 = it.filter(Char::isDigit)) }, "last4", error = said(read.last4Error), limit = 4, keyboard = NUMBER)
         TextEntry("Día de corte", form.cutoff, { form = form.copy(cutoff = it.filter(Char::isDigit)) }, "cutoff-day", error = said(read.cutoffError), limit = 2, keyboard = NUMBER)
