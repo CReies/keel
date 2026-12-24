@@ -13,6 +13,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/006_plans.sql"),
     include_str!("../migrations/007_assistant.sql"),
     include_str!("../migrations/008_corrections.sql"),
+    include_str!("../migrations/009_devices.sql"),
 ];
 
 #[derive(Debug, Error)]
@@ -202,10 +203,10 @@ mod tests {
     fn does_not_open_a_newer_database() {
         let dir = tempfile::tempdir().unwrap();
         let mut c = Connection::open_in_memory().unwrap();
-        c.pragma_update(None, "user_version", 9).unwrap();
+        c.pragma_update(None, "user_version", 999).unwrap();
         assert!(matches!(
             migrate(&mut c, dir.path(), 1, MIGRATIONS),
-            Err(DbError::FutureVersion { found: 9, .. })
+            Err(DbError::FutureVersion { found: 999, .. })
         ));
     }
 }

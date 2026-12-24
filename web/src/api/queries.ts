@@ -19,6 +19,7 @@ import type { BatchChange } from "./types/BatchChange";
 import type { Reconciliation } from "./types/Reconciliation";
 import type { ImportRecord } from "./types/ImportRecord";
 import type { BackupFile } from "./types/BackupFile";
+import type { Device } from "./types/Device";
 import type { BudgetMonth } from "./types/BudgetMonth";
 import type { GoalList } from "./types/GoalList";
 import type { Loan } from "./types/Loan";
@@ -202,6 +203,10 @@ export const useImports = () =>
 
 export const useBackups = () =>
   useQuery({ queryKey: ["backups"], queryFn: () => request<BackupFile[]>("GET", "/backups") });
+
+/** The phones with the app. */
+export const useDevices = () =>
+  useQuery({ queryKey: ["devices"], queryFn: () => request<Device[]>("GET", "/devices") });
 
 /** What is worth keeping even if it was not seen, besides the accounts. */
 export const usualQueries = () => {

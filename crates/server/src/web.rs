@@ -52,6 +52,8 @@ pub fn create_app(state: AppState) -> Router {
     let private_routes = Router::new()
         .route("/assistant", get(assistant::show).put(assistant::save))
         .route("/assistant/unlock", post(assistant::unlock))
+        .route("/devices", get(session::devices))
+        .route("/devices/{id}", delete(session::revoke))
         .route("/discord", get(discord::show).put(discord::save).delete(discord::remove))
         .route("/discord/code", post(discord::new_code))
         .route("/conversations", get(assistant::list))

@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { messageOf, request } from "../api/client.ts";
-import { useCategories, useWrite, useBackups } from "../api/queries.ts";
+import { useCategories, useWrite, useBackups, useDevices } from "../api/queries.ts";
 import type { Category } from "../api/types/Category";
 import type { SessionStatus } from "../api/types/SessionStatus";
 import type { BackupFile } from "../api/types/BackupFile";
+import type { Device } from "../api/types/Device";
 import type { CategoryKind } from "../api/types/CategoryKind";
 import { THEMES, setAmountVisibility, setTheme, useAmountVisibility, useTheme } from "../shared/store.ts";
 import { notify, notifyError } from "../shared/toasts.tsx";
@@ -51,6 +52,7 @@ export function Settings() {
             Cerrar sesión
           </button>
         </section>
+        <Devices />
         <section>
           <h2>Banker</h2>
           <p className="muted">El asistente que registra lo que le cuentas y responde sobre tus finanzas: proveedor, clave, tope mensual y conversaciones.</p>
@@ -79,6 +81,38 @@ export function Settings() {
         <Categories />
       </div>
     </>
+  );
+}
+
+/** Only if there is one: without the app there is nothing to say. */
+function Devices() {
+  const { data } = useDevices();
+  const revoke = useWrite((d: Device) => request<Device[]>("DELETE", `/devices/${d.id}`));
+  if (!data?.length) return null;
+  return (
+    <section>
+      <h2>Celulares con la app</h2>
+      <p className="muted">Si pierdes uno, cierra aquí su sesión: la próxima vez que se conecte, borra lo que tenía guardado y pide la contraseña.</p>
+      <ul>
+        {data.map((d) => (
+          <li key={d.id} className="line">
+            <span>
+              {d.name}
+              <span className="status muted">Último uso: {shortDate(dayOf(d.seen_at))}</span>
+            </span>
+            <button
+              type="button"
+              className="button quiet"
+              disabled={revoke.isPending}
+              aria-label={`Cerrar la sesión de ${d.name}`}
+              onClick={() => revoke.mutate(d, { onSuccess: () => notify("Sesión cerrada"), onError: notifyError })}
+            >
+              Cerrar sesión
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

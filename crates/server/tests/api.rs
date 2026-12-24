@@ -20,7 +20,8 @@ async fn without_a_session_there_is_no_data() {
         assert_eq!(v["code"], "no_session");
     }
     let v = p.ok("GET", "/api/session", Value::Null).await;
-    assert_eq!(v, json!({ "configured": false, "active": false }));
+    let version = env!("CARGO_PKG_VERSION");
+    assert_eq!(v, json!({ "configured": false, "active": false, "version": version }));
 }
 
 #[tokio::test]
@@ -58,6 +59,44 @@ async fn the_session_ends_on_logout_and_on_expiry() {
     p.open("/api/session", json!({ "password": PASSWORD })).await;
     p.ok("GET", "/api/accounts", Value::Null).await;
     p.clock.fetch_add(30 * 24 * 3600, Ordering::Relaxed);
+    assert_eq!(p.request("GET", "/api/accounts", Value::Null).await.0, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn the_session_of_a_phone_is_renewed_and_can_be_closed_from_elsewhere() {
+    const DAY: i64 = 24 * 3600;
+    let mut p = TestApp::logged_in().await;
+    let browser = p.cookie.clone();
+    p.open("/api/session", json!({ "password": PASSWORD, "device": "  Test phone  " })).await;
+    let list = p.ok("GET", "/api/devices", Value::Null).await;
+    assert_eq!(list.as_array().unwrap().len(), 1);
+    assert_eq!(list[0]["name"], "Test phone");
+    assert_eq!(list[0]["seen_at"], NOW);
+    // Used every two months, it lasts more than any fixed term.
+    for n in 1..=4 {
+        p.clock.fetch_add(60 * DAY, Ordering::Relaxed);
+        p.ok("GET", "/api/accounts", Value::Null).await;
+        let list = p.ok("GET", "/api/devices", Value::Null).await;
+        assert_eq!(list[0]["seen_at"], NOW + n * 60 * DAY);
+    }
+    // A browser is not renewed.
+    let phone = std::mem::replace(&mut p.cookie, browser);
+    assert_eq!(p.request("GET", "/api/accounts", Value::Null).await.0, StatusCode::UNAUTHORIZED);
+    p.open("/api/session", json!({ "password": PASSWORD, "device": " " })).await;
+    let list = p.ok("GET", "/api/devices", Value::Null).await;
+    assert_eq!(list.as_array().unwrap().len(), 1);
+    let id = list[0]["id"].as_str().unwrap();
+    assert_eq!(p.ok("DELETE", &format!("/api/devices/{id}"), Value::Null).await, json!([]));
+    p.ok("GET", "/api/accounts", Value::Null).await;
+    p.cookie = phone;
+    assert_eq!(p.request("GET", "/api/accounts", Value::Null).await.0, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn a_forgotten_phone_expires() {
+    let mut p = TestApp::logged_in().await;
+    p.open("/api/session", json!({ "password": PASSWORD, "device": "Test phone" })).await;
+    p.clock.fetch_add(90 * 24 * 3600, Ordering::Relaxed);
     assert_eq!(p.request("GET", "/api/accounts", Value::Null).await.0, StatusCode::UNAUTHORIZED);
 }
 

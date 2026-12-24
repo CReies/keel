@@ -8,7 +8,7 @@ use argon2::{
 };
 use axum::{
     Json,
-    extract::{Request, State},
+    extract::{Path, Request, State},
     http::{HeaderMap, HeaderValue, header},
     middleware::Next,
     response::{IntoResponse, Response},
@@ -20,7 +20,12 @@ use std::sync::{Mutex, PoisonError};
 use ts_rs::TS;
 
 const COOKIE: &str = "keel_session";
-const DURATION: i64 = 30 * 24 * 3600;
+const DAY: i64 = 24 * 3600;
+const DURATION: i64 = 30 * DAY;
+/// Of the app, from the last day it was used.
+const DEVICE_DURATION: i64 = 90 * DAY;
+/// How much of a fingerprint names a device.
+const DEVICE_ID: i64 = 16;
 const FREE_ATTEMPTS: u32 = 5;
 const MIN_LENGTH: usize = 10;
 
@@ -60,12 +65,35 @@ impl LoginGuard {
 pub struct SessionStatus {
     pub configured: bool,
     pub active: bool,
+    /// Of the server, for the app to know whether they match.
+    pub version: &'static str,
+}
+
+impl SessionStatus {
+    const fn new(configured: bool, active: bool) -> Self {
+        Self { configured, active, version: env!("CARGO_PKG_VERSION") }
+    }
 }
 
 #[derive(Deserialize, TS)]
 #[ts(export)]
 pub struct LoginInput {
     password: String,
+    /// The name of the phone, only from the app. Its session is renewed while it is used.
+    #[serde(default)]
+    #[ts(optional)]
+    device: Option<String>,
+}
+
+/// A phone that is logged in.
+#[derive(Serialize, TS)]
+#[ts(export)]
+pub struct Device {
+    pub id: String,
+    pub name: String,
+    pub created_at: i64,
+    /// To the day.
+    pub seen_at: i64,
 }
 
 #[derive(Deserialize, TS)]
@@ -80,10 +108,10 @@ pub async fn show(State(e): State<AppState>, h: HeaderMap) -> ApiResult<Json<Ses
     let token = token_of(&h);
     e.db.read(move |c| {
         let active = match token {
-            Some(f) => is_valid(c, &f, now)?,
+            Some(f) => find(c, &f, now)?.is_some(),
             None => false,
         };
-        Ok(Json(SessionStatus { configured: value(c, "password")?.is_some(), active }))
+        Ok(Json(SessionStatus::new(value(c, "password")?.is_some(), active)))
     })
     .await
 }
@@ -117,7 +145,7 @@ pub async fn setup(State(e): State<AppState>, Json(d): Json<SetupInput>) -> ApiR
     })
     .await?;
     e.login_guard.succeed();
-    open(&e, now).await
+    open(&e, now, None).await
 }
 
 pub async fn login(State(e): State<AppState>, Json(d): Json<LoginInput>) -> ApiResult<Response> {
@@ -138,7 +166,8 @@ pub async fn login(State(e): State<AppState>, Json(d): Json<LoginInput>) -> ApiR
         return Err(ApiError::Invalid(ErrorCode::WrongPassword));
     }
     e.login_guard.succeed();
-    open(&e, now).await
+    let device = d.device.map(|n| n.trim().chars().take(60).collect::<String>());
+    open(&e, now, device.filter(|n| !n.is_empty())).await
 }
 
 pub async fn logout(State(e): State<AppState>, h: HeaderMap) -> ApiResult<Response> {
@@ -158,11 +187,66 @@ pub async fn require(State(e): State<AppState>, req: Request, next: Next) -> Res
     let Some(token) = token_of(req.headers()) else {
         return ApiError::NoSession.into_response();
     };
-    match e.db.read(move |c| Ok(is_valid(c, &token, now)?)).await {
-        Ok(true) => next.run(req).await,
-        Ok(false) => ApiError::NoSession.into_response(),
+    let key = token.clone();
+    match e.db.read(move |c| Ok(find(c, &key, now)?)).await {
+        Ok(Some(session)) => {
+            if session.renews
+                && let Err(x) = renew(&e, token, now).await
+            {
+                // It is still valid: tomorrow or in the next request it is tried again.
+                tracing::warn!(%x, "the session of a device could not be renewed");
+            }
+            next.run(req).await
+        }
+        Ok(None) => ApiError::NoSession.into_response(),
         Err(x) => x.into_response(),
     }
+}
+
+async fn renew(e: &AppState, token: String, now: i64) -> ApiResult<()> {
+    e.db.write(move |c| {
+        c.execute(
+            "UPDATE sessions SET seen_at = ?2, expires_at = ?3 WHERE fingerprint = ?1",
+            params![fingerprint(&token), now, now + DEVICE_DURATION],
+        )?;
+        Ok(())
+    })
+    .await
+}
+
+/// The phones that can still get in.
+pub async fn devices(State(e): State<AppState>) -> ApiResult<Json<Vec<Device>>> {
+    let now = e.clock.seconds();
+    e.db.read(move |c| Ok(Json(list_devices(c, now)?))).await
+}
+
+/// Closes the session of a phone, for example a lost one.
+pub async fn revoke(
+    State(e): State<AppState>,
+    Path(id): Path<String>,
+) -> ApiResult<Json<Vec<Device>>> {
+    let now = e.clock.seconds();
+    e.db.write(move |c| {
+        c.execute(
+            "DELETE FROM sessions WHERE device IS NOT NULL AND substr(fingerprint, 1, ?2) = ?1",
+            params![id, DEVICE_ID],
+        )?;
+        Ok(Json(list_devices(c, now)?))
+    })
+    .await
+}
+
+fn list_devices(c: &Connection, now: i64) -> rusqlite::Result<Vec<Device>> {
+    c.prepare_cached(
+        "SELECT substr(s.fingerprint, 1, ?2), s.device, s.created_at, s.seen_at
+         FROM sessions s JOIN settings g ON g.key = 'generation' AND g.value = s.generation
+         WHERE s.device IS NOT NULL AND s.expires_at > ?1
+         ORDER BY s.seen_at DESC, s.created_at DESC",
+    )?
+    .query_map(params![now, DEVICE_ID], |f| {
+        Ok(Device { id: f.get(0)?, name: f.get(1)?, created_at: f.get(2)?, seen_at: f.get(3)? })
+    })?
+    .collect()
 }
 
 /// Rejects writes a browser sends from another site.
@@ -203,19 +287,21 @@ pub fn reset(c: &Connection) -> ApiResult<()> {
     Ok(())
 }
 
-async fn open(e: &AppState, now: i64) -> ApiResult<Response> {
+async fn open(e: &AppState, now: i64, device: Option<String>) -> ApiResult<Response> {
     let token = random::<32>()?;
     let h = fingerprint(&token);
+    let duration = if device.is_some() { DEVICE_DURATION } else { DURATION };
     e.db.write(move |c| {
         c.execute("DELETE FROM sessions WHERE expires_at <= ?1", [now])?;
         c.execute(
-            "INSERT INTO sessions SELECT ?1, value, ?2, ?3 FROM settings WHERE key = 'generation'",
-            params![h, now, now + DURATION],
+            "INSERT INTO sessions (fingerprint, generation, created_at, expires_at, device, seen_at)
+             SELECT ?1, value, ?2, ?3, ?4, ?2 FROM settings WHERE key = 'generation'",
+            params![h, now, now + duration, device],
         )?;
         Ok(())
     })
     .await?;
-    with_cookie(e, &token, DURATION)
+    with_cookie(e, &token, duration)
 }
 
 fn with_cookie(e: &AppState, token: &str, max_age: i64) -> ApiResult<Response> {
@@ -223,7 +309,7 @@ fn with_cookie(e: &AppState, token: &str, max_age: i64) -> ApiResult<Response> {
     let cookie =
         format!("{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}{secure}");
     let cookie = HeaderValue::from_str(&cookie).map_err(|x| ApiError::Internal(x.to_string()))?;
-    let body = Json(SessionStatus { configured: true, active: max_age > 0 });
+    let body = Json(SessionStatus::new(true, max_age > 0));
     Ok(([(header::SET_COOKIE, cookie)], body).into_response())
 }
 
@@ -237,12 +323,19 @@ fn token_of(h: &HeaderMap) -> Option<String> {
         .map(|(_, v)| v.to_owned())
 }
 
-fn is_valid(c: &Connection, token: &str, now: i64) -> rusqlite::Result<bool> {
+struct Session {
+    /// It is the app and it has not been seen today.
+    renews: bool,
+}
+
+fn find(c: &Connection, token: &str, now: i64) -> rusqlite::Result<Option<Session>> {
     c.prepare_cached(
-        "SELECT 1 FROM sessions s JOIN settings g ON g.key = 'generation' AND g.value = s.generation
+        "SELECT s.device IS NOT NULL AND s.seen_at <= ?2 - ?3
+         FROM sessions s JOIN settings g ON g.key = 'generation' AND g.value = s.generation
          WHERE s.fingerprint = ?1 AND s.expires_at > ?2",
     )?
-    .exists(params![fingerprint(token), now])
+    .query_row(params![fingerprint(token), now, DAY], |f| Ok(Session { renews: f.get(0)? }))
+    .optional()
 }
 
 fn value(c: &Connection, key: &str) -> ApiResult<Option<String>> {
