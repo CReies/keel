@@ -198,12 +198,17 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, onSend: suspend (i
     }
 }
 
+/** Enough for a small square on any screen, in pixels. */
+private const val PREVIEW = 256
+
 @Composable
 private fun Preview(path: String, name: String) {
     val image by produceState<ImageBitmap?>(null, path) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                ImageDecoder.decodeBitmap(ImageDecoder.createSource(File(path))) { decoder, _, _ -> decoder.setTargetSampleSize(8) }.asImageBitmap()
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(File(path))) { decoder, info, _ ->
+                    decoder.setTargetSampleSize(maxOf(1, minOf(info.size.width, info.size.height) / PREVIEW))
+                }.asImageBitmap()
             }.getOrNull()
         }
     }

@@ -122,7 +122,7 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
 @Composable
 private fun Fact(name: String, value: String) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-        Muted(name, Modifier.width(96.dp))
-        Text(value, Modifier.weight(1f))
+        Muted(name, Modifier.width(96.dp).alignByBaseline())
+        Text(value, Modifier.weight(1f).alignByBaseline())
     }
 }

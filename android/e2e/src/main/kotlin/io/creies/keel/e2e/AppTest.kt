@@ -35,6 +35,8 @@ class AppTest {
     private fun shell(command: String): String = device.executeShellCommand(command).trim()
     private fun shot(name: String) {
         device.waitForIdle(2_000)
+        // The splash screen and the movements fade away.
+        Thread.sleep(700)
         shell("mkdir -p $SHOTS")
         shell("screencap -p $SHOTS/$name.png")
     }
@@ -133,6 +135,8 @@ class AppTest {
         tag("record").click()
         find(By.res("amount").focused(true))
         type("10000")
+        // The rest of the form is under the keyboard.
+        device.pressBack()
         tag("description").text = "Offline lunch"
         tag("save").click()
         containing("1 movimiento por enviar")

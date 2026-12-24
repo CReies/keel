@@ -17,6 +17,8 @@ ARG TARGETPLATFORM
 # SQLite is written in C: it needs the library of the target processor.
 RUN xx-apk add --no-cache musl-dev gcc
 ENV RUSTUP_TOOLCHAIN=1.100.1
+# With little memory: --build-arg CARGO_BUILD_JOBS=1
+ARG CARGO_BUILD_JOBS
 WORKDIR /keel
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
