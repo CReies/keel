@@ -760,8 +760,12 @@ class AppTest {
         val file = By.text(name)
         if (device.wait(Until.findObject(file), 8_000) == null) {
             find(By.desc("Show roots")).click()
+            // The drawer and the list have to stop moving.
+            Thread.sleep(1_500)
             find(By.text("Downloads")).click()
         }
+        find(file)
+        Thread.sleep(1_500)
         find(file).click()
     }
 
@@ -811,8 +815,11 @@ class AppTest {
         }
         onHome("Transferir")
         shot("71-widget")
-        // Also with the app closed. Stopping it by force would take the widget away.
+        // With the app closed. Stopping it by force would take the widget away, and while it listens to the notifications Android keeps it alive.
+        shell("cmd notification disallow_listener $APP/io.creies.keel.bank.Listener")
+        Thread.sleep(2_000)
         shell("am kill $APP")
+        assertEquals("", shell("pidof $APP"))
         onHome("Ingreso").click()
         typePin()
         find(By.res("amount").focused(true))
