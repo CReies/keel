@@ -56,11 +56,9 @@ import io.creies.keel.api.ConversationSummary
 import io.creies.keel.api.MessageStatus
 import io.creies.keel.api.errorText
 import io.creies.keel.bank.Memory
-import io.creies.keel.bank.Outcome
 import io.creies.keel.bank.ToExplain
 import io.creies.keel.bank.about
 import io.creies.keel.bank.accountOf
-import io.creies.keel.bank.outcomeOf
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
@@ -171,15 +169,7 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
     val accounts by keel.accounts.collectAsState(null)
     val notice = desk?.notices?.find { it.id == asked } ?: desk?.notices?.find { it.conversation == id }
     LaunchedEffect(chat, notice) {
-        val n = notice?.takeIf { it.conversation == id } ?: return@LaunchedEffect
-        when (val o = outcomeOf(n, chat?.messages.orEmpty().flatMap { it.proposals })) {
-            is Outcome.Recorded -> {
-                withContext(Dispatchers.IO) { keel.settle(n.id, o.input) }?.let { keel.notify(it) }
-                keel.sync()
-            }
-            Outcome.Reopened -> withContext(Dispatchers.IO) { keel.inbox.reopen(n.id) }
-            null -> {}
-        }
+        if (notice?.conversation == id) keel.follow(notice.id, chat?.messages.orEmpty().flatMap { it.proposals })
     }
 
     suspend fun say(message: String, text: String, files: Attached) {
@@ -230,7 +220,7 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
                     settings == null -> Setup("El Banker registra gastos por ti a partir de un mensaje, una foto o una nota de voz, y responde preguntas sobre tus finanzas. Se configura en la web, con tu propia clave de un proveedor.")
                     !status.ready -> Setup("Falta la clave del proveedor, o se guardó en otra instalación y hay que escribirla de nuevo en la web.")
                     status.stopped -> Limit(status.spent, settings.monthlyLimit, onStatus)
-                    else -> Composer(now?.isAnswering == true, settings.readsImages, status.listens, ::say)
+                    else -> Composer(now?.isAnswering == true, settings.readsImages, status.listens, explains = notice?.done == false, ::say)
                 }
             }
         }

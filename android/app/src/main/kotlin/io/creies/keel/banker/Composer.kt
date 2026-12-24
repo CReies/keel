@@ -56,7 +56,7 @@ import kotlinx.coroutines.withContext
 
 /** What is said to the assistant: text, photos or a recording. It is kept while the camera is open, even if the phone closes the app. */
 @Composable
-fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, onSend: suspend (id: String, text: String, files: Attached) -> Unit) {
+fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean, onSend: suspend (id: String, text: String, files: Attached) -> Unit) {
     val context = LocalContext.current
     val gate = LocalGate.current
     val scope = rememberCoroutineScope()
@@ -167,7 +167,7 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, onSend: suspend (i
                 }
             }
             TextEntry(
-                "Mensaje", text, { text = it }, "message", placeholder = if (sending) "Enviando…" else rememberExample(text.isEmpty(), reads, listens),
+                "Mensaje", text, { text = it }, "message", placeholder = if (sending) "Enviando…" else rememberExample(text.isEmpty(), reads, listens, explains),
                 lines = 2, grows = 6, showsLabel = false, limit = 4000, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences),
             )
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {

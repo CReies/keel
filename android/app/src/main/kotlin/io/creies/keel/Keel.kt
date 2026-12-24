@@ -17,6 +17,7 @@ import io.creies.keel.api.ApiError
 import io.creies.keel.api.Category
 import io.creies.keel.api.Client
 import io.creies.keel.api.Filter
+import io.creies.keel.api.Proposal
 import io.creies.keel.api.SessionStatus
 import io.creies.keel.api.Suggestions
 import io.creies.keel.api.Transaction
@@ -27,8 +28,10 @@ import io.creies.keel.bank.Inbox
 import io.creies.keel.bank.Listener
 import io.creies.keel.bank.Movement
 import io.creies.keel.bank.Notice
+import io.creies.keel.bank.Outcome
 import io.creies.keel.bank.automaticOf
 import io.creies.keel.bank.canTell
+import io.creies.keel.bank.outcomeOf
 import io.creies.keel.bank.tell
 import io.creies.keel.bank.tellSaved
 import io.creies.keel.bank.tidyPlace
@@ -313,6 +316,20 @@ class Keel(private val app: Application) {
         inbox.settle(n.id, input)
         sync()
         return input
+    }
+
+    /** Learns from what was confirmed, corrected or undone while explaining it. Outlives the screen, which changes with it. */
+    fun follow(notice: String, proposals: List<Proposal>) {
+        scope.launch {
+            arriving.withLock {
+                when (val o = outcomeOf(inbox.find(notice) ?: return@withLock, proposals)) {
+                    is Outcome.Recorded -> settle(notice, o.input)?.let { notify(it) }
+                    Outcome.Reopened -> inbox.reopen(notice)
+                    null -> return@withLock
+                }
+                sync()
+            }
+        }
     }
 
     /** It is asked again, as if the place were new. */
