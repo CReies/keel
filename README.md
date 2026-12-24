@@ -141,7 +141,7 @@ Mantén pulsado el icono para llegar directo a «Registrar»; arrástralo a la p
 
 Si olvidas el PIN, la app te deja entrar con tu contraseña y crear otro. Para actualizarla, instala el APK nuevo encima.
 
-En Ajustes, «Avisos del banco» le permite leer las notificaciones de Nu y Rappi y proponerte cada gasto. Como el APK no viene de una tienda, Android pide antes «Permitir ajustes restringidos», en los tres puntos de la información de la app.
+En Ajustes, «Avisos del banco» le permite leer las notificaciones de Nu y Rappi. La primera vez de cada comercio te pregunta qué fue; los siguientes los guarda solo y te avisa. Como el APK no viene de una tienda, Android pide antes «Permitir ajustes restringidos», en los tres puntos de la información de la app.
 
 Si pierdes el celular, ciérrale la sesión en Ajustes de la web, en «Celulares con la app».
 

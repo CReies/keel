@@ -55,6 +55,7 @@ import io.creies.keel.offline.asTransaction
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Badge
+import io.creies.keel.shared.Check
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
 import io.creies.keel.shared.Header
@@ -67,6 +68,7 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.dayName
 import io.creies.keel.shared.dayOf
+import io.creies.keel.shared.format
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.shortDate
@@ -101,7 +103,7 @@ fun NoticesLine(modifier: Modifier = Modifier) {
     }
 }
 
-/** What the banks notified. Nothing is recorded until the user confirms it. */
+/** What the banks notified and Keel does not know yet, or has doubts about. */
 @Composable
 fun NoticesScreen() {
     val keel = LocalKeel.current
@@ -109,7 +111,9 @@ fun NoticesScreen() {
     val context = LocalContext.current
     val desk by keel.inbox.desk.collectAsState()
     val accounts by keel.accounts.collectAsState(null)
-    Header("Por revisar", onBack = navigator::back)
+    Header("Por revisar", onBack = navigator::back) {
+        if (desk?.memory?.concepts.orEmpty().isNotEmpty()) Action("Lo aprendido", look = Look.Quiet) { navigator.open(Place.Learned) }
+    }
     val all = accounts
     val now = desk
     if (all == null || now == null) return Loading()
@@ -121,13 +125,13 @@ fun NoticesScreen() {
         if (open.isEmpty()) {
             item("empty") {
                 if (Listener.isAllowed(context)) Muted("No hay nada por revisar. Cuando ${BANKS} te avise de una compra, aparecerá aquí.")
-                else Empty("Keel puede leer los avisos de $BANKS para proponerte cada gasto.", action = "Activar en Ajustes") { navigator.open(Place.Settings) }
+                else Empty("Keel puede leer los avisos de $BANKS para registrar tus pagos.", action = "Activar en Ajustes") { navigator.open(Place.Settings) }
             }
         }
-        items(clear, { it.first.id }) { (n, told) -> Clear(n, (told as Told.Moved).movement, all, now, Modifier.animateItem()) }
+        items(clear, { it.first.id }) { (n, told) -> Clear(n, (told as Told.Moved).movement, all, now.memory, Modifier.animateItem()) }
         if (unclear.isNotEmpty()) {
             item("unclear") { Title("Sin entender", Modifier.padding(top = 16.dp)) }
-            items(unclear, { it.first.id }) { (n, _) -> Unclear(n, all, now, Modifier.animateItem()) }
+            items(unclear, { it.first.id }) { (n, _) -> Unclear(n, all, now.memory, Modifier.animateItem()) }
         }
     }
 }
@@ -135,11 +139,11 @@ fun NoticesScreen() {
 private val BANKS = BankApp.entries.joinToString(" o ") { it.label }
 
 @Composable
-private fun Card(modifier: Modifier, content: @Composable () -> Unit) =
-    Column(modifier.fillMaxWidth().background(palette.sheet, Corner).border(1.dp, palette.border, Corner).padding(14.dp).testTag("notice"), Arrangement.spacedBy(6.dp)) { content() }
+private fun Card(modifier: Modifier, tag: String = "notice", content: @Composable () -> Unit) =
+    Column(modifier.fillMaxWidth().background(palette.sheet, Corner).border(1.dp, palette.border, Corner).padding(14.dp).testTag(tag), Arrangement.spacedBy(6.dp)) { content() }
 
 @Composable
-private fun Clear(n: Notice, m: Movement, accounts: List<Account>, desk: Desk, modifier: Modifier) {
+private fun Clear(n: Notice, m: Movement, accounts: List<Account>, memory: Memory, modifier: Modifier) {
     val keel = LocalKeel.current
     val navigator = LocalNavigator.current
     val haptic = LocalHapticFeedback.current
@@ -148,7 +152,7 @@ private fun Clear(n: Notice, m: Movement, accounts: List<Account>, desk: Desk, m
     val recent by keel.recent.collectAsState()
     val queued by keel.outbox.list.collectAsState()
     var busy by remember { mutableStateOf(false) }
-    val form = remember(n, accounts, desk, suggestions) { formOf(n, accounts, desk, suggestions) }
+    val form = remember(n, accounts, memory, suggestions) { formOf(n, accounts, memory, suggestions) }
     val read = remember(form, categories) { Reading(form, accounts, categories.orEmpty(), suggestions) }
     val account = accounts.find { it.id == form.account }
     val category = categories?.find { it.id == form.category }
@@ -157,7 +161,7 @@ private fun Clear(n: Notice, m: Movement, accounts: List<Account>, desk: Desk, m
     }
     Card(modifier) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text(if (m.refund) "Devolución" else m.kind.label, fontWeight = Strong)
+            Text(m.said, fontWeight = Strong)
             Amount(m.amount, m.currency, style = MaterialTheme.typography.titleLarge)
         }
         if (form.description.isNotEmpty()) Fact("Descripción", form.description)
@@ -170,9 +174,11 @@ private fun Clear(n: Notice, m: Movement, accounts: List<Account>, desk: Desk, m
             same.take(3).forEach { Muted("${it.description.ifEmpty { "Sin descripción" }}, ${shortDate(it.date)}") }
         }
         Buttons {
+            val known = memory.of(m) != null
             val sure = account != null && read.isReady
+            if (!known) Action("Explicar al Banker", Modifier.testTag("explain"), Look.Strong, !busy) { navigator.open(Place.Banker(n.conversation, n.id)) }
             if (sure) {
-                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), Look.Strong, !busy) {
+                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), if (known) Look.Strong else Look.Plain, !busy) {
                     busy = true
                     keel.act(done = { why ->
                         busy = false
@@ -180,7 +186,7 @@ private fun Clear(n: Notice, m: Movement, accounts: List<Account>, desk: Desk, m
                     }) { record(keel, read.input(), n.id) }
                 }
             }
-            Action("Revisar", Modifier.testTag("review"), if (sure) Look.Plain else Look.Strong, !busy) { navigator.open(Place.Record(form, SystemClock.elapsedRealtime())) }
+            Action("Revisar", Modifier.testTag("review"), if (sure || !known) Look.Plain else Look.Strong, !busy) { navigator.open(Place.Record(form, SystemClock.elapsedRealtime())) }
             Dismiss(n, !busy)
         }
     }
@@ -188,7 +194,7 @@ private fun Clear(n: Notice, m: Movement, accounts: List<Account>, desk: Desk, m
 
 /** With the words of the bank, so nothing is lost. */
 @Composable
-private fun Unclear(n: Notice, accounts: List<Account>, desk: Desk, modifier: Modifier) {
+private fun Unclear(n: Notice, accounts: List<Account>, memory: Memory, modifier: Modifier) {
     val navigator = LocalNavigator.current
     val hidden = LocalHidden.current
     Card(modifier) {
@@ -196,7 +202,8 @@ private fun Unclear(n: Notice, accounts: List<Account>, desk: Desk, modifier: Mo
         if (hidden) Muted("Texto oculto, como los montos") else Text(n.text)
         Muted("${n.app.label}, ${dayName(dayOf(n.at / 1000)).replaceFirstChar(Char::lowercase)} a las ${timeOf(n.at / 1000)}")
         Buttons {
-            Action("Registrar") { navigator.open(Place.Record(formOf(n, accounts, desk, null), SystemClock.elapsedRealtime())) }
+            Action("Explicar al Banker") { navigator.open(Place.Banker(n.conversation, n.id)) }
+            Action("Registrar") { navigator.open(Place.Record(formOf(n, accounts, memory, null), SystemClock.elapsedRealtime())) }
             Dismiss(n, true)
         }
     }
@@ -209,6 +216,59 @@ private fun Dismiss(n: Notice, enabled: Boolean) {
         keel.act {
             keel.inbox.dismiss(n.id)
             keel.notify("Aviso descartado") { keel.inbox.reopen(n.id) }
+        }
+    }
+}
+
+/** Over the box of the Banker: what is being explained. */
+@Composable
+fun ToExplain(n: Notice) {
+    val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
+    val hidden = LocalHidden.current
+    val accounts by keel.accounts.collectAsState(null)
+    val desk by keel.inbox.desk.collectAsState()
+    val m = n.movement
+    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("to-explain"), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("¿Qué fue ${m?.asked ?: "esto"}?", fontWeight = Strong)
+            if (m == null) Muted("${n.app.label}${if (hidden) "" else ": ${n.text}"}")
+            else Muted(listOfNotNull(tidyPlace(m.place).ifEmpty { null }, if (hidden) null else format(m.amount, m.currency), m.source).joinToString(", "))
+        }
+        val all = accounts
+        if (all != null) Action("Llenar a mano", look = Look.Quiet) { navigator.open(Place.Record(formOf(n, all, desk?.memory ?: Memory(), keel.suggestions.value), SystemClock.elapsedRealtime())) }
+    }
+}
+
+/** What was explained once. From here it is corrected by explaining it again, or stops being automatic. */
+@Composable
+fun LearnedScreen() {
+    val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
+    val desk by keel.inbox.desk.collectAsState()
+    val categories by keel.categories.collectAsState()
+    Header("Lo aprendido", onBack = navigator::back)
+    val list = desk?.memory?.concepts.orEmpty().sortedBy { it.place }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Edge, end = Edge, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item("why") {
+            Muted(
+                if (list.isEmpty()) "Todavía nada. Cuando expliques un pago, Keel recordará qué es ese comercio."
+                else "Los que digan «Guardar solo» se registran al llegar el aviso, y Keel te cuenta. Si olvidas uno, vuelve a preguntarte.",
+            )
+        }
+        items(list, { "${it.kind} ${it.place}" }) { c ->
+            Card(Modifier.animateItem(), "concept") {
+                Text(tidyPlace(c.place), fontWeight = Strong)
+                Fact("Es", c.description.ifEmpty { "Sin descripción" })
+                Fact("Categoría", categories?.find { it.id == c.category }?.name ?: "Sin categoría")
+                Check("Guardar solo", c.automatic) { on -> keel.act { keel.inbox.setAutomatic(c, on) } }
+                Action("Olvidar", look = Look.Quiet) {
+                    keel.act {
+                        keel.inbox.forget(c)
+                        keel.notify("Olvidado. La próxima vez te pregunta")
+                    }
+                }
+            }
         }
     }
 }
@@ -255,16 +315,18 @@ fun BankSettings() {
     }
     if (allowed) {
         Text("Activado: Keel lee los avisos de ${BankApp.entries.joinToString(" y ") { it.label }}.")
-        Muted("Te propone cada movimiento y tú decides. Los avisos no salen de este celular.")
-        if (!told) Action("Avisarme cuando haya uno por revisar") {
+        Muted("La primera vez de cada comercio te pregunta qué fue. Los que ya conoce los guarda solo y te cuenta.")
+        if (!told) Text("Para guardar solo necesita poder avisarte. Mientras tanto, te pregunta siempre.", fontWeight = Strong)
+        if (!told) Action("Permitir que me avise", look = Look.Strong) {
             gate.isOutOnPurpose = true
             ask.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         Action("Ver por revisar") { navigator.open(Place.Notices) }
+        Action("Lo aprendido", Modifier.testTag("learned")) { navigator.open(Place.Learned) }
         Action("Desactivar", look = Look.Quiet) { leave(Listener.settings(context)) }
     } else {
-        Text("Keel puede leer los avisos de ${BankApp.entries.joinToString(" y ") { it.label }} y proponerte cada gasto. Nada se guarda sin que lo confirmes.")
-        Muted("Android solo sabe dar permiso para ver todas las notificaciones. Keel descarta las de otras apps sin leerlas, y ninguna sale de este celular.")
+        Text("Keel puede leer los avisos de ${BankApp.entries.joinToString(" y ") { it.label }} y registrar tus pagos. La primera vez de cada comercio te pregunta qué fue; después los guarda solo y te cuenta.")
+        Muted("Android solo sabe dar permiso para ver todas las notificaciones. Keel descarta las de otras apps sin leerlas. Al Banker solo le llega el comercio, el monto y la fecha del pago que tú le expliques.")
         Action("Activar", Modifier.testTag("allow-notices"), Look.Strong) { leave(Listener.settings(context)) }
         Muted("Si Android dice que es un ajuste restringido, abre la información de la app, toca los tres puntos de arriba, elige «Permitir ajustes restringidos» y vuelve a intentarlo.")
         Action("Información de la app") { leave(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())) }

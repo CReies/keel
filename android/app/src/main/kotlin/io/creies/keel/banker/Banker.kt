@@ -55,6 +55,12 @@ import io.creies.keel.api.Conversation
 import io.creies.keel.api.ConversationSummary
 import io.creies.keel.api.MessageStatus
 import io.creies.keel.api.errorText
+import io.creies.keel.bank.Memory
+import io.creies.keel.bank.Outcome
+import io.creies.keel.bank.ToExplain
+import io.creies.keel.bank.about
+import io.creies.keel.bank.accountOf
+import io.creies.keel.bank.outcomeOf
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
@@ -92,7 +98,7 @@ fun usd(micros: Long) =
     if (micros in 1..9_999) "menos de 0,01 USD" else "${String.format(Locale.forLanguageTag("es-CO"), "%,.2f", micros / 1e6)} USD"
 
 @Composable
-fun BankerScreen(conversation: String?) {
+fun BankerScreen(conversation: String?, notice: String? = null) {
     val keel = LocalKeel.current
     val context = LocalContext.current
     val connection by keel.connection.collectAsState()
@@ -116,6 +122,9 @@ fun BankerScreen(conversation: String?) {
     if (s == null) {
         Header("Banker")
         val why = error
+        // Without the Banker it can still be recorded by hand.
+        val desk by keel.inbox.desk.collectAsState()
+        if (!connection.online || why != null) desk?.notices?.find { it.id == notice && !it.done }?.let { Column(Modifier.padding(horizontal = Edge)) { ToExplain(it) } }
         when {
             !connection.online -> Empty("El Banker necesita conexión. Mientras tanto puedes usar Registrar.")
             why != null -> Empty(why.message.orEmpty(), action = "Reintentar") { tries++ }
@@ -124,11 +133,11 @@ fun BankerScreen(conversation: String?) {
         return
     }
     val id = conversation ?: fresh
-    key(id) { Chat(id, conversation != null, s, connection.online, onStatus = { tries++ }) }
+    key(id) { Chat(id, conversation != null, notice, s, connection.online, onStatus = { tries++ }) }
 }
 
 @Composable
-private fun Chat(id: String, exists: Boolean, status: AssistantStatus, online: Boolean, onStatus: () -> Unit) {
+private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantStatus, online: Boolean, onStatus: () -> Unit) {
     val keel = LocalKeel.current
     val navigator = LocalNavigator.current
     val owner = LocalLifecycleOwner.current
@@ -158,11 +167,30 @@ private fun Chat(id: String, exists: Boolean, status: AssistantStatus, online: B
         }
     }
 
+    val desk by keel.inbox.desk.collectAsState()
+    val accounts by keel.accounts.collectAsState(null)
+    val notice = desk?.notices?.find { it.id == asked } ?: desk?.notices?.find { it.conversation == id }
+    LaunchedEffect(chat, notice) {
+        val n = notice?.takeIf { it.conversation == id } ?: return@LaunchedEffect
+        when (val o = outcomeOf(n, chat?.messages.orEmpty().flatMap { it.proposals })) {
+            is Outcome.Recorded -> {
+                withContext(Dispatchers.IO) { keel.settle(n.id, o.input) }?.let { keel.notify(it) }
+                keel.sync()
+            }
+            Outcome.Reopened -> withContext(Dispatchers.IO) { keel.inbox.reopen(n.id) }
+            null -> {}
+        }
+    }
+
     suspend fun say(message: String, text: String, files: Attached) {
         if (!files.isEmpty) sentFiles[message] = files
-        chat = keel.client.say(id, message, text, files)
+        // Only the first message has to say what it is about.
+        val about = notice?.takeIf { !it.done && it.conversation != id }
+        val account = about?.movement?.let { accountOf(it.source, accounts.orEmpty(), desk?.memory ?: Memory()) }
+        chat = keel.client.say(id, message, if (about == null) text else about(about, account, text), files)
+        if (about != null) withContext(Dispatchers.IO) { keel.inbox.link(about.id, id) }
         // Asks right away, without waiting for its turn.
-        if (exists) round++ else navigator.replace(Place.Banker(id))
+        if (exists) round++ else navigator.replace(Place.Banker(id, asked))
     }
 
     fun again(m: ChatMessage) {
@@ -185,7 +213,7 @@ private fun Chat(id: String, exists: Boolean, status: AssistantStatus, online: B
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
-                missing -> Empty("Esa conversación ya no existe.", action = "Nueva conversación") { navigator.replace(Place.Banker()) }
+                missing -> Empty("Esa conversación ya no existe.", action = "Nueva conversación") { navigator.replace(Place.Banker(null, asked ?: notice?.id)) }
                 !exists -> if (status.settings != null) Welcome(online)
                 now != null -> Messages(now, onChanged = { round++ }, onRetry = ::again)
                 why != null -> Empty(why.message.orEmpty(), action = "Reintentar") { round++ }
@@ -196,6 +224,7 @@ private fun Chat(id: String, exists: Boolean, status: AssistantStatus, online: B
             Rule()
             Column(Modifier.padding(horizontal = Edge, vertical = 10.dp)) {
                 val settings = status.settings
+                notice?.takeIf { !it.done }?.let { ToExplain(it) }
                 when {
                     !online -> Muted("El Banker necesita conexión. Mientras tanto puedes usar Registrar.")
                     settings == null -> Setup("El Banker registra gastos por ti a partir de un mensaje, una foto o una nota de voz, y responde preguntas sobre tus finanzas. Se configura en la web, con tu propia clave de un proveedor.")

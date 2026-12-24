@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.creies.keel.accounts.AccountScreen
 import io.creies.keel.accounts.AccountsScreen
+import io.creies.keel.bank.LearnedScreen
 import io.creies.keel.bank.NoticesScreen
 import io.creies.keel.bank.formOf
 import io.creies.keel.banker.BankerScreen
@@ -157,10 +158,15 @@ private fun Shell() {
         if (asked == null) return@LaunchedEffect
         val desk = withContext(Dispatchers.IO) { keel.inbox.load() }
         val accounts = keel.accounts.filterNotNull().first()
-        navigator.tab(Place.Accounts)
-        navigator.open(Place.Notices)
-        desk.notices.find { it.id == asked && !it.done }?.let {
-            navigator.open(Place.Record(formOf(it, accounts, desk, keel.suggestions.value), SystemClock.elapsedRealtime()))
+        val n = desk.notices.find { it.id == asked }
+        when {
+            n == null || (n.done && n.saved == null) -> navigator.tab(Place.Notices)
+            n.done -> navigator.tab(Place.Movements())
+            n.movement?.let(desk.memory::of) == null -> navigator.tab(Place.Banker(n.conversation, n.id))
+            else -> {
+                navigator.tab(Place.Notices)
+                navigator.open(Place.Record(formOf(n, accounts, desk.memory, keel.suggestions.value), SystemClock.elapsedRealtime()))
+            }
         }
         gate.wantsToReview = null
     }
@@ -195,9 +201,10 @@ private fun Screen(place: Place) {
             is Place.Movements -> MovementsScreen(place.filter)
             is Place.Panel -> PanelScreen(place.period)
             is Place.CategoryPage -> CategoryScreen(place)
-            is Place.Banker -> BankerScreen(place.conversation)
+            is Place.Banker -> BankerScreen(place.conversation, place.notice)
             Place.Settings -> SettingsScreen()
             Place.Notices -> NoticesScreen()
+            Place.Learned -> LearnedScreen()
             is Place.Record -> RecordScreen(place.form, place.openedAt)
         }
     }
@@ -222,7 +229,7 @@ private fun BottomBar(navigator: Navigator) {
     Column(Modifier.navigationBarsPadding()) {
         Rule()
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Tab("Cuentas", Pictures.Wallet, root is Place.Accounts || root is Place.AccountPage || root is Place.Settings || root is Place.Notices) { navigator.tab(Place.Accounts) }
+            Tab("Cuentas", Pictures.Wallet, root is Place.Accounts || root is Place.AccountPage || root is Place.Settings || root is Place.Notices || root is Place.Learned) { navigator.tab(Place.Accounts) }
             Tab("Movimientos", Pictures.Entries, root is Place.Movements) { navigator.tab(Place.Movements()) }
             Box(Modifier.weight(1f), Alignment.Center) {
                 IconAction(Pictures.Plus, "Registrar", Modifier.size(56.dp, 48.dp).testTag("record"), strong = true) {

@@ -33,7 +33,7 @@ sealed interface Place {
     data class CategoryPage(val period: Period, val currency: Currency, val id: String) : Place
 
     @Serializable
-    data class Banker(val conversation: String? = null) : Place
+    data class Banker(val conversation: String? = null, /** The one of the bank to be explained. */ val notice: String? = null) : Place
 
     @Serializable
     data object Settings : Place
@@ -41,6 +41,10 @@ sealed interface Place {
     /** What the banks notified, still to be reviewed. */
     @Serializable
     data object Notices : Place
+
+    /** What Keel learned about them. */
+    @Serializable
+    data object Learned : Place
 
     /** `openedAt` is on the clock that starts with the phone, to measure how long it takes. */
     @Serializable

@@ -8,6 +8,7 @@ pub mod calendar;
 pub mod cards;
 pub mod categories;
 pub mod clock;
+pub mod concepts;
 pub mod config;
 pub mod db;
 pub mod discord;

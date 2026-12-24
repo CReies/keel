@@ -21,39 +21,37 @@ data class Notice(
     val at: Long,
     /** Recorded or dismissed. It is remembered for a while, or it would come back while the bank keeps it on the screen. */
     val done: Boolean = false,
+    /** What was recorded. Empty if it was dismissed. */
+    val saved: TransactionInput? = null,
+    /** Where it is being explained to the Banker. */
+    val conversation: String? = null,
 ) {
     fun read(): Told = readNotice(app, title, text)
+    val movement get() = (read() as? Told.Moved)?.movement
 }
 
-/** What the user chose for a place the last time. */
 @Serializable
-data class Known(val description: String, val category: String? = null)
-
-@Serializable
-data class Desk(
-    val notices: List<Notice> = emptyList(),
-    /** By how the bank writes the place. */
-    val places: Map<String, Known> = emptyMap(),
-    /** The account of each product. */
-    val accounts: Map<String, String> = emptyMap(),
-)
+data class Desk(val notices: List<Notice> = emptyList(), val memory: Memory = Memory(), val unsent: MemoryChange = MemoryChange())
 
 /** The bank changes the text of the same notification, or posts it again, right after. */
 private const val AGAIN = 60_000L
 private const val KEPT = 30 * 86_400_000L
 private const val MOST = 200
 
-fun placeKey(place: String) = place.trim().lowercase()
-
-/** What the notifications of the banks say, until the user confirms or dismisses it. It never leaves the phone. */
+/** What the notifications of the banks say, until the user confirms, explains or dismisses it, and what was learned from that. */
 class Inbox(private val read: () -> Desk?, private val write: (Desk) -> Unit) {
     private val state = MutableStateFlow<Desk?>(null)
+
+    // Logging out forgets everything: an answer on its way must not come back.
+    private var generation = 0
 
     /** `null` until it is loaded. */
     val desk: StateFlow<Desk?> = state
 
     @Synchronized
     fun load(): Desk = state.value ?: (read() ?: Desk()).also { state.value = it }
+
+    fun find(id: String): Notice? = load().notices.find { it.id == id }
 
     @Synchronized
     private fun change(f: (Desk) -> Desk) {
@@ -63,6 +61,10 @@ class Inbox(private val read: () -> Desk?, private val write: (Desk) -> Unit) {
         write(after)
         state.value = after
     }
+
+    private fun changeOne(id: String, f: (Notice) -> Notice) = change { d -> d.copy(notices = d.notices.map { if (it.id == id) f(it) else it }) }
+
+    private fun learn(c: MemoryChange) = change { d -> d.copy(memory = c.on(d.memory), unsent = d.unsent.then(c)) }
 
     /** Answers only if it is new and it matters. */
     @Synchronized
@@ -76,26 +78,56 @@ class Inbox(private val read: () -> Desk?, private val write: (Desk) -> Unit) {
         return new
     }
 
-    fun dismiss(id: String) = change { d -> d.copy(notices = d.notices.map { if (it.id == id) it.copy(done = true) else it }) }
+    fun dismiss(id: String) = changeOne(id) { it.copy(done = true, saved = null) }
 
-    /** It comes back as another transaction: Keel does not save again an identifier that was deleted. */
-    fun reopen(id: String) = change { d -> d.copy(notices = d.notices.map { if (it.id == id) it.copy(done = false, transaction = newId()) else it }) }
+    fun link(id: String, conversation: String) = changeOne(id) { it.copy(conversation = conversation) }
 
-    /** Recorded: next time, the same place and product bring what was chosen now. */
-    fun settle(id: String, saved: TransactionInput) {
-        dismiss(id)
-        val moved = load().notices.find { it.id == id }?.read() as? Told.Moved ?: return
-        val m = moved.movement
-        change { d ->
-            d.copy(
-                places = if (m.place.isEmpty() || saved.splits.isNotEmpty()) d.places else d.places + (placeKey(m.place) to Known(saved.description, saved.categoryId)),
-                accounts = if (saved.kind == m.kind) d.accounts + (m.source to saved.accountId) else d.accounts,
-            )
+    /**
+     * It is to be reviewed again. If it had been recorded, what was learned from it is forgotten: it was wrong.
+     * It comes back as another transaction, since Keel does not save again an identifier that was deleted.
+     */
+    @Synchronized
+    fun reopen(id: String) {
+        val n = find(id) ?: return
+        val m = n.movement
+        if (n.saved != null && m != null) load().memory.of(m)?.let { forget(it) }
+        changeOne(id) { it.copy(done = false, saved = null, transaction = newId()) }
+    }
+
+    /** Recorded. Answers what was learned for the next ones, if anything. */
+    @Synchronized
+    fun settle(id: String, saved: TransactionInput): Concept? {
+        changeOne(id) { it.copy(done = true, saved = saved) }
+        val m = find(id)?.movement ?: return null
+        // A payment that turned out to be a transfer says nothing about the next one.
+        if (saved.kind != m.kind) return null
+        val place = placeKey(m.place)
+        val concept = if (place.isEmpty() || m.refund || saved.amount < 0 || saved.splits.isNotEmpty()) null
+        else Concept(place, m.kind, saved.description, saved.categoryId, load().memory.of(m)?.automatic ?: true)
+        learn(MemoryChange(listOfNotNull(concept), products = listOf(Product(m.source, saved.accountId))))
+        return concept
+    }
+
+    fun setAutomatic(c: Concept, automatic: Boolean) = learn(MemoryChange(listOf(c.copy(automatic = automatic))))
+
+    fun forget(c: Concept) = learn(MemoryChange(forgotten = listOf(c.key)))
+
+    /** Tells Keel what was learned here and takes what it knows, also from another phone. */
+    suspend fun sync(send: suspend (MemoryChange) -> Memory) {
+        val (born, sent) = synchronized(this) { generation to load().unsent }
+        val answer = send(sent)
+        synchronized(this) {
+            if (born != generation) return
+            change { d ->
+                val rest = d.unsent.without(sent)
+                d.copy(memory = rest.on(answer), unsent = rest)
+            }
         }
     }
 
     @Synchronized
-    fun forget() {
+    fun forgetAll() {
+        generation++
         state.value = Desk()
     }
 }

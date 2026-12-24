@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -12,13 +13,13 @@ import android.service.notification.StatusBarNotification
 import io.creies.keel.KeelApp
 import io.creies.keel.MainActivity
 import io.creies.keel.R
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.shared.format
 import kotlinx.coroutines.launch
 
 const val REVIEW = "io.creies.keel.REVIEW"
 const val NOTICE = "notice"
-private const val CHANNEL = "review"
+private const val REVIEWS = "review"
+private const val SAVED = "saved"
 
 private fun component(context: Context) = ComponentName(context, Listener::class.java)
 private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
@@ -40,12 +41,7 @@ class Listener : NotificationListenerService() {
         val extras = n.notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
-        keel.scope.launch {
-            val new = keel.inbox.add(n.key, app, title, text, n.postTime) ?: return@launch
-            val told = new.read()
-            // With the app on the screen it is already in sight. What is not understood does not interrupt.
-            if (told is Told.Moved && !keel.isOnScreen) tell(this@Listener, new, told.movement, keel.device.hidden.value)
-        }
+        keel.scope.launch { keel.arrived(n.key, app, title, text, n.postTime) }
     }
 
     companion object {
@@ -62,25 +58,59 @@ class Listener : NotificationListenerService() {
     }
 }
 
-/** Silent: the bank already made its sound. Tapping it opens the form, filled in. */
-private fun tell(context: Context, n: Notice, m: Movement, hidden: Boolean) {
+/** «Deshacer», on the notification of what was recorded without asking. */
+class Undo : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getStringExtra(NOTICE) ?: return
+        val keel = (context.applicationContext as KeelApp).keel
+        val going = goAsync()
+        keel.scope.launch {
+            try {
+                keel.undoNotice(id)
+            } finally {
+                going.finish()
+            }
+        }
+    }
+}
+
+/** Without permission to notify, nothing is recorded without asking: the user would not find out. */
+fun canTell(context: Context): Boolean {
     val manager = manager(context)
-    if (!manager.areNotificationsEnabled()) return
-    manager.createNotificationChannel(NotificationChannel(CHANNEL, "Por revisar", NotificationManager.IMPORTANCE_LOW))
+    return manager.areNotificationsEnabled() && manager.getNotificationChannel(SAVED)?.importance != NotificationManager.IMPORTANCE_NONE
+}
+
+private fun builder(context: Context, n: Notice, channel: String, name: String): Notification.Builder {
+    // Silent: the bank already made its sound.
+    manager(context).createNotificationChannel(NotificationChannel(channel, name, NotificationManager.IMPORTANCE_LOW))
     val open = Intent(REVIEW, null, context, MainActivity::class.java).putExtra(NOTICE, n.id)
+    return Notification.Builder(context, channel)
+        .setSmallIcon(R.drawable.notice)
+        .setVisibility(Notification.VISIBILITY_PRIVATE)
+        .setContentIntent(PendingIntent.getActivity(context, n.id.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+        .setAutoCancel(true)
+        .setWhen(n.at)
+}
+
+/** Tapping it opens the Banker, to explain it, or the form if the place is already known. */
+fun tell(context: Context, n: Notice, m: Movement, isKnown: Boolean, hidden: Boolean) {
+    if (!manager(context).areNotificationsEnabled()) return
     val place = tidyPlace(m.place).ifEmpty { m.source }
-    manager.notify(
-        n.id, 1,
-        Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.notice)
-            .setContentTitle(if (m.kind == TransactionKind.Income) "Ingreso por revisar" else if (m.refund) "Devolución por revisar" else "Gasto por revisar")
-            .setContentText(if (hidden) place else "$place, ${format(m.amount, m.currency)}")
-            .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setContentIntent(PendingIntent.getActivity(context, n.id.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            .setAutoCancel(true)
-            .setWhen(n.at)
-            .build(),
-    )
+    val what = builder(context, n, REVIEWS, "Por revisar")
+        .setContentTitle(if (isKnown) "${m.said} por revisar" else "¿Qué fue ${m.asked}?")
+        .setContentText(if (hidden) place else "$place, ${format(m.amount, m.currency)}")
+    manager(context).notify(n.id, 1, what.build())
+}
+
+/** Always, also with the app open: nobody confirmed it. */
+fun tellSaved(context: Context, n: Notice, m: Movement, description: String, hidden: Boolean) {
+    val name = description.ifEmpty { tidyPlace(m.place) }
+    val undo = PendingIntent.getBroadcast(context, n.id.hashCode(), Intent(context, Undo::class.java).putExtra(NOTICE, n.id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    val what = builder(context, n, SAVED, "Guardados solos")
+        .setContentTitle("${m.said} guardado: $name")
+        .setContentText(if (hidden) tidyPlace(m.place) else "${format(m.amount, m.currency)} en ${tidyPlace(m.place)}")
+        .addAction(Notification.Action.Builder(null, "Deshacer", undo).setAuthenticationRequired(true).build())
+    manager(context).notify(n.id, 1, what.build())
 }
 
 fun untell(context: Context, id: String) = manager(context).cancel(id, 1)

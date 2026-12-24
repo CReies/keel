@@ -1,5 +1,7 @@
 package io.creies.keel.api
 
+import io.creies.keel.bank.Memory
+import io.creies.keel.bank.MemoryChange
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -14,11 +16,11 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import kotlinx.serialization.json.addJsonObject
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
@@ -193,6 +195,11 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
     suspend fun summary(from: String, to: String) = get(Summary.serializer(), "/summary?from=$from&to=$to&compare=previous")
 
     suspend fun trends() = get(ListSerializer(CurrencyTrend.serializer()), "/trends")
+
+    /** What was explained about the banks, with what was learned on the phone. */
+    suspend fun memory(change: MemoryChange) =
+        if (change.isEmpty) get(Memory.serializer(), "/concepts")
+        else write(Memory.serializer(), "PUT", "/concepts", json.encodeToJsonElement(MemoryChange.serializer(), change))
 
     // The assistant.
 

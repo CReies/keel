@@ -21,15 +21,23 @@ import io.creies.keel.api.SessionStatus
 import io.creies.keel.api.Suggestions
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
+import io.creies.keel.bank.BankApp
 import io.creies.keel.bank.Desk
 import io.creies.keel.bank.Inbox
 import io.creies.keel.bank.Listener
+import io.creies.keel.bank.Movement
+import io.creies.keel.bank.automaticOf
+import io.creies.keel.bank.canTell
+import io.creies.keel.bank.tell
+import io.creies.keel.bank.tellSaved
+import io.creies.keel.bank.tidyPlace
 import io.creies.keel.bank.untell
 import io.creies.keel.bank.untellAll
 import io.creies.keel.offline.Kept
 import io.creies.keel.offline.Outbox
 import io.creies.keel.offline.RECENT
 import io.creies.keel.offline.Store
+import io.creies.keel.offline.asTransaction
 import io.creies.keel.offline.withQueued
 import io.creies.keel.panel.Board
 import io.creies.keel.panel.Period
@@ -49,9 +57,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.ListSerializer
 
 class KeelApp : Application(), Configuration.Provider {
@@ -185,9 +196,19 @@ class Keel(private val app: Application) {
             keptCategories.refresh()
             board.refresh(Period.monthOf())
             keptRecent.refresh()
+            learn()
             checkVersion()
         } catch (e: ApiError) {
             if (e.code == "no_session") closeHere() else trouble.value = e
+        }
+    }
+
+    /** A server that does not know it yet, or a failure here, does not stop the rest. */
+    private suspend fun learn() {
+        try {
+            inbox.sync(client::memory)
+        } catch (e: ApiError) {
+            if (e.code == "no_session") throw e
         }
     }
 
@@ -247,10 +268,66 @@ class Keel(private val app: Application) {
         WorkManager.getInstance(app).enqueueUniqueWork("outbox", ExistingWorkPolicy.REPLACE, work)
     }
 
-    /** Recorded: it is no longer to be reviewed, and its place and account are remembered. */
-    fun settle(notice: String, input: TransactionInput) {
-        inbox.settle(notice, input)
+    // The notifications of the banks.
+
+    /** Recorded: it is no longer to be reviewed. Answers what will happen with the next ones, if it was learned. */
+    fun settle(notice: String, input: TransactionInput): String? {
+        val concept = inbox.settle(notice, input)
         untell(app, notice)
+        return concept?.takeIf { it.automatic && canTell(app) }?.let { "Los próximos de ${tidyPlace(it.place)} se guardan solos" }
+    }
+
+    private val arriving = Mutex()
+
+    /** What was already explained is recorded and told. The rest waits for the user. */
+    suspend fun arrived(key: String, from: BankApp, title: String, text: String, at: Long) = arriving.withLock {
+        val n = inbox.add(key, from, title, text, at) ?: return@withLock
+        // What is not understood does not interrupt.
+        val m = n.movement ?: return@withLock
+        val saved = recordKnown(n, m)
+        when {
+            saved != null -> tellSaved(app, n, m, saved.description, device.hidden.value)
+            // With the app on the screen it is already in sight.
+            !isOnScreen -> tell(app, n, m, inbox.load().memory.of(m) != null, device.hidden.value)
+        }
+    }
+
+    private suspend fun recordKnown(n: Notice, m: Movement): TransactionInput? {
+        if (inbox.load().memory.of(m)?.automatic != true || !canTell(app)) return null
+        // It may have been recorded by hand a moment ago, here or in the web.
+        try {
+            keptRecent.refresh()
+        } catch (_: ApiError) {
+        }
+        outbox.load()
+        // Android may have just started the app for this.
+        val (list, kinds) = withTimeoutOrNull(5_000) { accounts.filterNotNull().first() to categories.filterNotNull().first() } ?: return null
+        val known = recent.value.orEmpty() + outbox.list.value.filter { !it.discarded }.map { asTransaction(it.input) }
+        val input = automaticOf(n, list, kinds, inbox.load().memory, known) ?: return null
+        try {
+            outbox.record(input)
+        } catch (_: ApiError) {
+            return null
+        }
+        inbox.settle(n.id, input)
+        sync()
+        return input
+    }
+
+    /** It is asked again, as if the place were new. */
+    suspend fun undoNotice(id: String) {
+        val n = inbox.find(id) ?: return
+        val input = n.saved ?: return
+        try {
+            val saved = client.find(input.id)
+            client.delete(saved.id, saved.version)
+        } catch (e: ApiError) {
+            // Without a connection, or still here: it is taken back when it can be.
+            if (e.code != "transaction_not_found" || outbox.list.value.any { it.id == input.id }) outbox.takeBack(input)
+        }
+        inbox.reopen(id)
+        n.movement?.let { tell(app, n, it, isKnown = false, device.hidden.value) }
+        sync()
     }
 
     // Session.
@@ -287,7 +364,7 @@ class Keel(private val app: Application) {
         kept.forEach { it.forget() }
         board.forget()
         store.forgetSaved()
-        inbox.forget()
+        inbox.forgetAll()
         untellAll(app)
         trouble.value = null
         link.value = Connection()

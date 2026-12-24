@@ -195,8 +195,8 @@ private suspend fun send(keel: Keel, form: Form, input: TransactionInput) {
 /** A new one, that can be undone. If it comes from a notification of the bank, undoing it leaves it to be reviewed again. */
 suspend fun record(keel: Keel, input: TransactionInput, notice: String? = null) {
     val saved = keel.outbox.record(input)
-    if (notice != null) keel.settle(notice, input)
-    keel.notify(if (saved != null) SAVED.getValue(input.kind) else HERE) {
+    val next = notice?.let { keel.settle(it, input) }
+    keel.notify(listOfNotNull(if (saved != null) SAVED.getValue(input.kind) else HERE, next).joinToString(". ")) {
         if (saved != null) keel.client.delete(saved.id, saved.version) else keel.outbox.takeBack(input)
         if (notice != null) keel.inbox.reopen(notice)
         keel.notify("${input.kind.label} sin guardar")

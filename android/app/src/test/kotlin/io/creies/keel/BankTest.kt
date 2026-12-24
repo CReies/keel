@@ -2,23 +2,43 @@ package io.creies.keel
 
 import io.creies.keel.api.Account
 import io.creies.keel.api.AccountKind
+import io.creies.keel.api.ApiError
+import io.creies.keel.api.Category
+import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.Currency
+import io.creies.keel.api.ErrorDetail
+import io.creies.keel.api.Proposal
+import io.creies.keel.api.ProposalStatus
+import io.creies.keel.api.Split
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.bank.BankApp
+import io.creies.keel.bank.Concept
 import io.creies.keel.bank.Desk
 import io.creies.keel.bank.Inbox
+import io.creies.keel.bank.Memory
+import io.creies.keel.bank.MemoryChange
 import io.creies.keel.bank.Movement
+import io.creies.keel.bank.Notice
+import io.creies.keel.bank.Outcome
+import io.creies.keel.bank.Product
 import io.creies.keel.bank.Told
+import io.creies.keel.bank.about
 import io.creies.keel.bank.accountOf
+import io.creies.keel.bank.automaticOf
 import io.creies.keel.bank.centsOf
 import io.creies.keel.bank.formOf
+import io.creies.keel.bank.outcomeOf
 import io.creies.keel.bank.readNotice
 import io.creies.keel.bank.tidyPlace
+import io.creies.keel.offline.asTransaction
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -97,24 +117,118 @@ class BankTest {
 
     @Test
     fun `finds the account by its name and never invents one`() {
-        assertEquals("d", accountOf("RappiCard", accounts, Desk())?.id)
-        assertEquals("c", accountOf("Nu crédito", accounts, Desk())?.id)
-        assertEquals("b", accountOf("Nu cuenta", accounts, Desk())?.id)
-        assertNull("There are two", accountOf("Nu", accounts, Desk()))
-        assertNull(accountOf("RappiPay", accounts, Desk()))
-        assertEquals("a", accountOf("RappiPay", accounts, Desk(accounts = mapOf("RappiPay" to "a")))?.id)
+        assertEquals("d", accountOf("RappiCard", accounts, Memory())?.id)
+        assertEquals("c", accountOf("Nu crédito", accounts, Memory())?.id)
+        assertEquals("b", accountOf("Nu cuenta", accounts, Memory())?.id)
+        assertNull("There are two", accountOf("Nu", accounts, Memory()))
+        assertNull(accountOf("RappiPay", accounts, Memory()))
+        assertEquals("a", accountOf("RappiPay", accounts, Memory(products = listOf(Product("RappiPay", "a"))))?.id)
+    }
+
+    private val games = Category("games", "Games", CategoryKind.Expense, null, false, false)
+    private fun bought(id: String, amount: Long = 12_345_67, account: String = "a", date: String = "2027-03-01") =
+        TransactionInput(id = id, date = date, kind = TransactionKind.Expense, accountId = account, amount = amount, categoryId = "games", description = "Game mods")
+
+    /** 2027-03-15 at 10:00 in Bogotá. */
+    private val noon = 1_805_122_800_000
+
+    @Test
+    fun `asks the first time and records the next ones alone`() {
+        val inbox = inbox()
+        val first = inbox.add("key", BankApp.Rappi, "RappiCard", paid, noon)!!
+        fun auto(n: Notice, list: List<Account> = accounts, categories: List<Category> = listOf(games), recorded: List<TransactionInput> = emptyList()) =
+            automaticOf(n, list, categories, inbox.load().memory, recorded.map(::asTransaction))
+        assertNull("Nobody explained it", auto(first))
+        val form = formOf(first, accounts, Memory(), null)
+        assertEquals(listOf("12.345,67", "d", "Made Up Store", null), listOf(form.amount, form.account, form.description, form.category))
+
+        assertEquals(Concept("MADE UP STORE", TransactionKind.Expense, "Game mods", "games"), inbox.settle(first.id, bought(first.transaction)))
+        val second = inbox.add("key", BankApp.Rappi, "RappiCard", paid.replace("12.345,67", "9.000").replace("MADE UP STORE", "Made Up Store"), noon + 900_000)!!
+        val saved = auto(second)!!
+        assertEquals(listOf(second.transaction, "a", 9_000_00L, "Game mods", "games", "2027-03-15"), listOf(saved.id, saved.accountId, saved.amount, saved.description, saved.categoryId, saved.date))
+
+        assertNull("Already recorded today", auto(second, recorded = listOf(bought("other", 9_000_00, date = "2027-03-15"))))
+        assertNotNull("The same price another day", auto(second, recorded = listOf(bought("other", 9_000_00, date = "2027-03-14"))))
+        assertNull("The category was archived", auto(second, categories = listOf(games.copy(archived = true))))
+        assertNull("The account was archived", auto(second, list = accounts.map { it.copy(archived = true) }))
+        assertNull("The day was already reconciled", auto(second, list = accounts.map { it.copy(closedUntil = "2027-03-15") }))
+        val back = inbox.add("back", BankApp.Rappi, "RappiCard", "Recibiste una devolución de $ 9.000 en MADE UP STORE", noon)!!
+        assertNull("A refund", auto(back))
+        val dollars = inbox.add("usd", BankApp.Rappi, "RappiCard", "Tu compra en MADE UP STORE por US$ 5,99 fue exitosa", noon)!!
+        assertNull("Another currency", auto(dollars))
+        inbox.setAutomatic(inbox.load().memory.concepts.single(), false)
+        assertNull("The user prefers to be asked", auto(second))
+        assertEquals("Still by hand, but filled in", "Game mods", formOf(second, accounts, inbox.load().memory, null).description)
+        inbox.settle(second.id, bought(second.transaction, 9_000_00))
+        assertFalse("Confirming it by hand does not turn it on again", inbox.load().memory.concepts.single().automatic)
     }
 
     @Test
-    fun `remembers what was chosen for a place`() {
+    fun `undoing it asks again`() {
         val inbox = inbox()
-        val first = inbox.add("key", BankApp.Rappi, "RappiCard", paid, 1_000)!!
-        val form = formOf(first, accounts, inbox.load(), null)
-        assertEquals(listOf("12.345,67", "d", "Made Up Store", null), listOf(form.amount, form.account, form.description, form.category))
-        inbox.settle(first.id, TransactionInput(id = first.transaction, date = "2027-03-01", kind = TransactionKind.Expense, accountId = "a", amount = 12_345_67, categoryId = "games", description = "Games"))
-        val second = inbox.add("key", BankApp.Rappi, "RappiCard", paid.replace("12.345,67", "9.000"), 900_000)!!
-        val next = formOf(second, accounts, inbox.load(), null)
-        assertEquals(listOf("9.000", "a", "Games", "games"), listOf(next.amount, next.account, next.description, next.category))
-        assertEquals(1, inbox.open().size)
+        val n = inbox.add("key", BankApp.Rappi, "RappiCard", paid, noon)!!
+        inbox.settle(n.id, bought(n.transaction))
+        inbox.reopen(n.id)
+        val again = inbox.open().single()
+        assertNull(again.saved)
+        assertNotEquals(n.transaction, again.transaction)
+        assertEquals(emptyList<Concept>(), inbox.load().memory.concepts)
+        assertEquals(listOf("MADE UP STORE"), inbox.load().unsent.forgotten.map { it.place })
+    }
+
+    @Test
+    fun `a transfer or a divided expense teach nothing about the place`() {
+        val inbox = inbox()
+        val n = inbox.add("key", BankApp.Rappi, "RappiCard", paid, noon)!!
+        assertNull(inbox.settle(n.id, bought(n.transaction).copy(kind = TransactionKind.Transfer, toAccountId = "b", categoryId = null)))
+        assertEquals(Memory(), inbox.load().memory)
+        assertNull(inbox.settle(n.id, bought(n.transaction).copy(splits = listOf(Split("games", 12_345_67)))))
+        assertEquals(Memory(products = listOf(Product("RappiCard", "a"))), inbox.load().memory)
+    }
+
+    @Test
+    fun `tells Keel what it learned and keeps what changes meanwhile`() = runBlocking {
+        val inbox = inbox()
+        val n = inbox.add("key", BankApp.Rappi, "RappiCard", paid, noon)!!
+        inbox.settle(n.id, bought(n.transaction))
+        val mine = inbox.load().memory.concepts.single()
+        val theirs = Concept("CAFE LUNA", TransactionKind.Expense, "Coffee")
+        assertThrows(ApiError::class.java) { runBlocking { inbox.sync { throw ApiError(ErrorDetail("internal")) } } }
+        assertEquals("It is sent later", listOf(mine), inbox.load().unsent.concepts)
+        inbox.sync { sent ->
+            assertEquals(listOf(mine), sent.concepts)
+            inbox.setAutomatic(mine, false)
+            Memory(sent.concepts + theirs, sent.products)
+        }
+        assertEquals(setOf(theirs, mine.copy(automatic = false)), inbox.load().memory.concepts.toSet())
+        assertEquals(MemoryChange(listOf(mine.copy(automatic = false))), inbox.load().unsent)
+        inbox.sync { inbox.forgetAll(); Memory(listOf(theirs)) }
+        assertEquals("It came back after logging out", Memory(), inbox.load().memory)
+    }
+
+    @Test
+    fun `learns from the conversation with the Banker`() {
+        val inbox = inbox()
+        val id = inbox.add("key", BankApp.Rappi, "RappiCard", paid, noon)!!.id
+        inbox.link(id, "chat")
+        fun now() = inbox.find(id)!!
+        fun proposal(id: String, status: ProposalStatus, d: TransactionInput = bought(id), changes: Boolean = false) = Proposal(id, status, d, changes)
+        assertNull(outcomeOf(now(), listOf(proposal("p1", ProposalStatus.Open))))
+        val confirmed = listOf(proposal("p0", ProposalStatus.Confirmed, bought("p0", 500_00)), proposal("p1", ProposalStatus.Confirmed))
+        assertEquals("The one with its amount", Outcome.Recorded(bought("p1")), outcomeOf(now(), confirmed))
+        inbox.settle(id, bought("p1"))
+        assertNull("Only once", outcomeOf(now(), confirmed))
+        val better = bought("p2").copy(description = "Mods")
+        assertEquals(Outcome.Recorded(better), outcomeOf(now(), listOf(proposal("p1", ProposalStatus.Replaced), proposal("p2", ProposalStatus.Confirmed, better, true))))
+        assertEquals(Outcome.Reopened, outcomeOf(now(), listOf(proposal("p1", ProposalStatus.Undone))))
+        inbox.dismiss(id)
+        assertNull("Dismissed", outcomeOf(now(), confirmed))
+    }
+
+    @Test
+    fun `tells the Banker only what it needs`() {
+        val inbox = inbox()
+        val n = inbox.add("key", BankApp.Rappi, "RappiCard", paid, noon)!!
+        assertEquals("Aviso de RappiCard: MADE UP STORE\nGasto de 12.345,67 COP, el 2027-03-15. Cuenta: My Rappi.\nEsto fue: Game mods", about(n, accounts.last(), "Game mods"))
     }
 }

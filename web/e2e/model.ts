@@ -12,7 +12,7 @@ const read = async (req: IncomingMessage) => {
 
 /**
  * Answers like a provider, without understanding anything: the tests never go out to the internet.
- * «Lunch 25000 from Wallet» proposes an expense, «no, 22000» corrects the last one, and «fail» fails once.
+ * «Lunch 25000 from Wallet» proposes an expense, as does explaining a notification of the bank; «no, 22000» corrects the last one, and «fail» fails once.
  */
 export async function startModel() {
   let heard = "";
@@ -46,6 +46,8 @@ export async function startModel() {
     if (fixed && open) return say("", { kind: "expense", amount: fixed[1], account: open[2], description: open[3], corrects: Number(open[1]) });
     const said = /^(.+) (\d+) from (.+)$/.exec(text);
     if (said) return say("", { kind: "expense", amount: said[2], account: said[3], description: said[1], category: "Comida" });
+    const notice = /\nGasto de ([\d.,]+) .*\nEsto fue: (.+)$/.exec(text);
+    if (notice) return say("", { kind: "expense", amount: notice[1]!.replaceAll(".", "").replace(",", "."), account: "Wallet", description: notice[2], category: "Juegos" });
     return say(`Dijiste: ${text}`);
   });
   await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));

@@ -2,19 +2,25 @@ package io.creies.keel.bank
 
 import io.creies.keel.api.Account
 import io.creies.keel.api.AccountKind
+import io.creies.keel.api.Category
 import io.creies.keel.api.EntryRole
+import io.creies.keel.api.Proposal
+import io.creies.keel.api.ProposalStatus
 import io.creies.keel.api.Suggestions
 import io.creies.keel.api.Transaction
+import io.creies.keel.api.TransactionInput
+import io.creies.keel.api.TransactionKind
 import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.daysBetween
 import io.creies.keel.shared.toInput
 import io.creies.keel.transactions.Form
+import io.creies.keel.transactions.Reading
 import kotlin.math.abs
 
 /** The account of a product: the one chosen the last time or, before that, the one its name suggests. */
-fun accountOf(source: String, accounts: List<Account>, desk: Desk): Account? {
+fun accountOf(source: String, accounts: List<Account>, memory: Memory): Account? {
     val open = accounts.filter { !it.archived && it.kind != AccountKind.Loan && it.kind != AccountKind.Investment }
-    open.find { it.id == desk.accounts[source] }?.let { return it }
+    open.find { it.id == memory.account(source) }?.let { return it }
     val brand = if (source.startsWith("Rappi")) Regex("rappi", RegexOption.IGNORE_CASE) else Regex("""\bnu(?:bank)?\b""", RegexOption.IGNORE_CASE)
     val named = open.filter { brand.containsMatchIn(it.name) }
     return when (source) {
@@ -25,15 +31,15 @@ fun accountOf(source: String, accounts: List<Account>, desk: Desk): Account? {
 }
 
 /** The form with everything that is known. The user confirms it, corrected or not. */
-fun formOf(n: Notice, accounts: List<Account>, desk: Desk, suggestions: Suggestions?): Form {
+fun formOf(n: Notice, accounts: List<Account>, memory: Memory, suggestions: Suggestions?): Form {
     val base = Form(id = n.transaction, date = dayOf(n.at / 1000), notice = n.id)
     val m = when (val told = n.read()) {
         is Told.Moved -> told.movement
         is Told.Unclear -> return base.copy(amount = told.amount?.let(::toInput).orEmpty())
         Told.Nothing -> return base
     }
-    val account = accountOf(m.source, accounts, desk)
-    val known = desk.places[placeKey(m.place)]
+    val account = accountOf(m.source, accounts, memory)
+    val known = memory.of(m)
     val used = suggestions?.descriptions?.firstOrNull { it.kind == m.kind && it.description.equals(m.place, ignoreCase = true) }
     return base.copy(
         kind = m.kind,
@@ -46,8 +52,56 @@ fun formOf(n: Notice, accounts: List<Account>, desk: Desk, suggestions: Suggesti
     )
 }
 
-/** Those with the same amount and account, three days away at most: it may be already recorded. */
-fun similarTo(id: String, account: String, cents: Long, date: String, list: List<Transaction>): List<Transaction> = list.filter { t ->
-    t.id != id && abs(daysBetween(t.date, date)) <= 3 &&
+/** Those with the same amount and account, a few days away at most: it may be already recorded. */
+fun similarTo(id: String, account: String, cents: Long, date: String, list: List<Transaction>, days: Int = 3): List<Transaction> = list.filter { t ->
+    t.id != id && abs(daysBetween(t.date, date)) <= days &&
         t.entries.filter { it.role == EntryRole.Main && it.accountId == account }.let { own -> own.isNotEmpty() && abs(own.sumOf { it.amount }) == cents }
 }
+
+/** What can be recorded without asking: only what the user already explained, and leaves no doubt. */
+fun automaticOf(n: Notice, accounts: List<Account>, categories: List<Category>, memory: Memory, recorded: List<Transaction>): TransactionInput? {
+    val m = n.movement?.takeIf { !it.refund } ?: return null
+    val concept = memory.of(m)?.takeIf { it.automatic } ?: return null
+    // Guessing it by its name is enough to propose, not to record.
+    val account = accountOf(m.source, accounts, memory)?.takeIf { it.id == memory.account(m.source) && it.currency == m.currency } ?: return null
+    if (concept.category != null && categories.none { it.id == concept.category && !it.archived }) return null
+    val form = formOf(n, accounts, memory, null)
+    if (similarTo(n.transaction, account.id, m.amount, form.date, recorded, days = 0).isNotEmpty()) return null
+    val read = Reading(form, accounts, categories, null)
+    return read.input().takeIf { read.isReady && read.closed.isEmpty() && it.accountId == account.id && it.amount == m.amount }
+}
+
+/** What to tell the Banker about it, besides what the user explains. */
+fun about(n: Notice, account: Account?, explanation: String): String {
+    val m = n.movement ?: return "Aviso de ${n.app.label}\n«${n.text}»\nEsto fue: $explanation"
+    val kind = if (m.refund) "Devolución" else m.kind.label
+    val where = account?.let { " Cuenta: ${it.name}." }.orEmpty()
+    return "Aviso de ${m.source}: ${m.place.ifEmpty { "sin comercio" }}\n$kind de ${toInput(m.amount)} ${m.currency.name}, el ${dayOf(n.at / 1000)}.$where\nEsto fue: $explanation"
+}
+
+sealed interface Outcome {
+    data class Recorded(val input: TransactionInput) : Outcome
+    data object Reopened : Outcome
+}
+
+/** What came out of explaining it: the proposals may also be confirmed, corrected or undone from the web. */
+fun outcomeOf(n: Notice, proposals: List<Proposal>): Outcome? {
+    val confirmed = proposals.filter { it.status == ProposalStatus.Confirmed }
+    val saved = n.saved
+    val now = when {
+        !n.done -> confirmed.find { abs(it.data.amount) == n.movement?.amount } ?: confirmed.singleOrNull()
+        saved == null -> null
+        else -> when (proposals.find { it.id == saved.id }?.status) {
+            ProposalStatus.Undone -> return Outcome.Reopened
+            // Another one corrected it, or that correction was undone.
+            ProposalStatus.Replaced, ProposalStatus.Cancelled -> confirmed.lastOrNull()
+            else -> null
+        }
+    }
+    return now?.takeIf { it.data != saved }?.let { Outcome.Recorded(it.data) }
+}
+
+/** «¿Qué fue este pago?» */
+val Movement.asked get() = if (kind == TransactionKind.Income) "este ingreso" else if (refund) "esta devolución" else "este pago"
+
+val Movement.said get() = if (kind == TransactionKind.Income) "Ingreso" else if (refund) "Devolución" else "Gasto"

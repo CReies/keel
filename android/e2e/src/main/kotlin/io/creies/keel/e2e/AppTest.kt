@@ -318,48 +318,81 @@ class AppTest {
         manager.notify(id, Notification.Builder(context, "bank").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title).setContentText(text).build())
     }
 
+    private fun settingsDownTo(name: String): UiObject2 {
+        tab("Cuentas")
+        text("Ajustes").click()
+        return find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(By.res(name)))
+    }
+
     @Test
-    fun d5_theBankNotifiesAndTheUserConfirms() {
+    fun d5_theBankerLearnsWhatThePaymentsOfTheBankAre() {
         open()
         text("Wallet")
-        text("Ajustes").click()
-        find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(By.res("allow-notices")))
+        settingsDownTo("allow-notices")
         shot("19-activar-avisos")
         shell("cmd notification allow_listener $APP/io.creies.keel.bank.Listener")
         shell("pm grant $APP android.permission.POST_NOTIFICATIONS")
         shell("pm grant io.creies.keel.e2e android.permission.POST_NOTIFICATIONS")
         device.pressHome()
         Thread.sleep(2_000)
+        val paid = "Tu compra en MADE UP STORE por $ 12.345,67 fue exitosa. Consulta los detalles de tu compra en tus transacciones."
         bankSays(1, "Oferta", "Pide hoy y ahorra $ 9.000 en tu compra")
-        bankSays(2, "RappiCard | Compra exitosa", "Tu compra en MADE UP STORE por $ 12.345,67 fue exitosa. Consulta los detalles de tu compra en tus transacciones.")
-        Thread.sleep(2_000)
-        device.openNotification()
-        val mine = containing("Made Up Store")
-        shot("20-aviso")
-        mine.click()
-        // Nothing asks for the PIN again after a moment, and the form is already filled in.
-        text("Revisar aviso")
-        assertEquals("12.345,67", tag("amount").text)
-        shot("21-revisar-aviso")
-        tag("save").click()
-        text("Gasto guardado")
-        text("No hay nada por revisar. Cuando Nu o Rappi te avise de una compra, aparecerá aquí.")
+        bankSays(2, "RappiCard | Compra exitosa", paid)
 
-        // The second time it already knows the account, and that it may be repeated.
-        bankSays(3, "RappiCard | Compra exitosa", "Tu compra en MADE UP STORE por $ 12.345,67 fue exitosa. Consulta los detalles de tu compra en tus transacciones.")
-        containing("Puede estar repetido")
-        bankSays(4, "RappiCard", "Tu estado de cuenta por $ 80.000 está listo")
-        text("Sin entender")
-        shot("22-por-revisar")
+        // The first time it asks, and the Banker takes the explanation.
+        device.openNotification()
+        val ask = text("¿Qué fue este pago?")
+        shot("20-aviso")
+        ask.click()
+        tag("to-explain")
+        shot("21-explicar")
+        tag("message").text = "Game mods"
+        tag("send").click()
+        tag("proposal")
+        containing("12.345,67")
+        shot("22-propuesta")
         tag("confirm").click()
-        text("Gasto guardado")
-        gone(By.res("confirm"))
+        containing("se guardan solos")
+        gone(By.res("to-explain"))
+        settingsDownTo("learned").click()
+        text("Made Up Store")
+        shot("23-aprendido")
+
+        // The second time it records it and tells.
+        device.pressHome()
+        Thread.sleep(2_000)
+        bankSays(3, "RappiCard | Compra exitosa", paid.replace("12.345,67", "8.000,00"))
+        device.openNotification()
+        val told = text("Gasto guardado: Game mods")
+        shot("24-guardado-solo")
+        told.click()
+        tag("search").text = "Game"
+        gone(By.text("Taxi"))
+        assertEquals(2, device.findObjects(By.text("Game mods")).size)
+
+        // Undone from the notification, it asks again. The same one is not repeated.
+        device.pressHome()
+        bankSays(4, "RappiCard | Compra exitosa", paid.replace("12.345,67", "7.000,00"))
+        device.openNotification()
+        text("Gasto guardado: Game mods")
+        if (device.wait(Until.hasObject(By.text("Deshacer")), 3_000) != true) device.findObjects(By.res("android:id/expand_button")).forEach { runCatching { it.click() } }
+        text("Deshacer").click()
+        text("¿Qué fue este pago?")
+        device.pressBack()
+        bankSays(5, "RappiCard", "Tu estado de cuenta por $ 80.000 está listo")
+        open()
+        tag("notices").click()
+        text("Sin entender")
+        assertEquals(1, device.findObjects(By.res("explain")).size)
+        shot("25-por-revisar")
+        tag("dismiss").click()
+        gone(By.res("explain"))
         tag("dismiss").click()
         containing("No hay nada por revisar")
         tab("Movimientos")
-        tag("search").text = "Made Up"
+        tag("search").text = "Game"
         gone(By.text("Taxi"))
-        assertEquals(2, device.findObjects(By.text("Made Up Store")).size)
+        assertEquals(2, device.findObjects(By.text("Game mods")).size)
     }
 
     @Test
