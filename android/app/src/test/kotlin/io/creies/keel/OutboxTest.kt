@@ -260,7 +260,7 @@ class OutboxTest {
         assertEquals(setOf("t"), keel.deleted)
     }
 
-    private fun payment(amount: Long = 100_00) = input("s 2027-01-05", amount)
+    private fun payment(amount: Long = 100_00) = input("s 2027-01-05", amount = amount)
     private val january = Occurrence("s", "2027-01-05")
 
     @Test
