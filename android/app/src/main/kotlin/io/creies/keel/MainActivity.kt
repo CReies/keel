@@ -16,6 +16,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.creies.keel.shared.ThemeChoice
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -42,6 +43,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Before there is a window: later, the first screen keeps the icons of the splash screen.
+        val theme = keel.device.theme.value
+        useBars(if (theme == ThemeChoice.System) resources.configuration.isNightModeActive else theme == ThemeChoice.Dark)
         // The list of recent apps does not show the amounts.
         setRecentsScreenshotEnabled(false)
         if (savedInstanceState == null) read(intent, Process.getStartElapsedRealtime())
