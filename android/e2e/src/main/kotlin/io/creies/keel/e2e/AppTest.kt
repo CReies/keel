@@ -183,7 +183,13 @@ class AppTest {
         text("Wallet")
         tab("Banker")
         tag("voice").click()
-        device.wait(Until.findObject(By.res(Pattern.compile(".*:id/permission_allow_foreground_only_button"))), 5_000)?.click()
+        // While it appears, the question ignores the first taps.
+        val allow = By.res(Pattern.compile(".*:id/permission_allow_foreground_only_button"))
+        find(allow)
+        for (i in 1..5) {
+            device.findObject(allow)?.click()
+            if (device.wait(Until.gone(allow), 2_000)) break
+        }
         tag("recording")
         Thread.sleep(2_000)
         shot("09-voz")
@@ -269,6 +275,30 @@ class AppTest {
         // The emulator is slower than a phone: it only warns of a big step back.
         Log.i("KeelE2E", "Cold start: median ${times[3]} ms of $times")
         assertTrue("Cold start of $times", times[3] < 3_000)
+    }
+
+    @Test
+    fun f3_sendsWithTheAppClosed() {
+        open()
+        text("Wallet")
+        shell("cmd connectivity airplane-mode enable")
+        tag("record").click()
+        find(By.res("amount").focused(true))
+        type("1000")
+        tag("save").click()
+        containing("1 movimiento por enviar")
+        device.pressHome()
+        Thread.sleep(2_000)
+        shell("am kill $APP")
+        assertEquals("", shell("pidof $APP"))
+        shell("cmd connectivity airplane-mode disable")
+        Thread.sleep(75_000)
+        // Without a network again, what is no longer waiting can only have left in between.
+        shell("cmd connectivity airplane-mode enable")
+        Thread.sleep(3_000)
+        open()
+        tag("offline")
+        assertNull("It did not leave with the app closed", device.wait(Until.findObject(By.textContains("por enviar")), 5_000))
     }
 
     @Test

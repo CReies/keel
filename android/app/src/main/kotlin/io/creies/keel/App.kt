@@ -205,7 +205,7 @@ private fun ConnectionNotice(place: Place) {
             if (!connection.online) {
                 Text("Sin conexión con Keel.", fontWeight = Strong, modifier = Modifier.testTag("offline"))
                 val seen = connection.seenAt / 1000
-                val at = if (seen == 0L) "" else "Ves los datos de las ${timeOf(seen)}${dayOf(seen).let { if (it == today()) "" else " del ${shortDate(it)}" }}. "
+                val at = if (seen == 0L) "" else "Ves los datos de las ${timeOf(seen)}${dayOf(seen).let { if (it == today()) "" else " del ${shortDate(it)}" }}".removeSuffix(".") + ". "
                 Muted("${at}Lo que registres se envía cuando vuelva.")
             }
             if (pending > 0) {
