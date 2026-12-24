@@ -71,6 +71,8 @@ class AppTest {
 
     private fun start(vararg extra: String) {
         shell("am force-stop $APP")
+        // A test that failed may have left the notifications open.
+        shell("cmd statusbar collapse")
         shell("am start -W ${extra.joinToString(" ")} -n $ACTIVITY")
     }
 
@@ -375,7 +377,7 @@ class AppTest {
 
         // Undone from the notification, it asks again. The same one is not repeated.
         device.pressHome()
-        bankSays(4, "RappiCard | Compra exitosa", paid.replace("12.345,67", "7.000,00"))
+        bankSays(4, "RappiCard | Compra exitosa", paid.replace("12.345,67", "7.310,00"))
         device.openNotification()
         text("Gasto guardado: Game mods")
         if (device.wait(Until.hasObject(By.text("Deshacer")), 3_000) != true) device.findObjects(By.res("android:id/expand_button")).forEach { runCatching { it.click() } }
