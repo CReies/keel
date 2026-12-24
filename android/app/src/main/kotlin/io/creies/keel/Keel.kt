@@ -20,6 +20,12 @@ import io.creies.keel.api.Filter
 import io.creies.keel.api.SessionStatus
 import io.creies.keel.api.Suggestions
 import io.creies.keel.api.Transaction
+import io.creies.keel.api.TransactionInput
+import io.creies.keel.bank.Desk
+import io.creies.keel.bank.Inbox
+import io.creies.keel.bank.Listener
+import io.creies.keel.bank.untell
+import io.creies.keel.bank.untellAll
 import io.creies.keel.offline.Kept
 import io.creies.keel.offline.Outbox
 import io.creies.keel.offline.RECENT
@@ -88,6 +94,7 @@ class Keel(private val app: Application) {
     private val kept = listOf(keptAccounts, keptCategories, keptSuggestions, keptRecent)
 
     val board = Board(store, client)
+    val inbox = Inbox(read = { store.read("desk", Desk.serializer())?.first }, write = { store.write("desk", Desk.serializer(), it, System.currentTimeMillis()) })
 
     /** With what is still to be sent already in their balances. `null` while there is nothing to show. */
     val accounts: Flow<List<Account>?> = combine(keptAccounts.value, outbox.list) { list, queued -> list?.let { withQueued(it, queued, today()) } }
@@ -118,6 +125,7 @@ class Keel(private val app: Application) {
             seen(keptAccounts.restore())
             outbox.load()
             board.restore()
+            inbox.load()
             keptSuggestions.restore()
             keptCategories.restore()
             keptRecent.restore()
@@ -192,10 +200,13 @@ class Keel(private val app: Application) {
         override fun onAvailable(network: Network) = check()
     }
 
+    val isOnScreen get() = watch != null
+
     /** While the app is on screen. */
     fun start() {
         if (watch != null) return
         sync()
+        scope.launch { runCatching { Listener.wake(app) } }
         app.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
         watch = scope.launch {
             while (true) {
@@ -236,6 +247,12 @@ class Keel(private val app: Application) {
         WorkManager.getInstance(app).enqueueUniqueWork("outbox", ExistingWorkPolicy.REPLACE, work)
     }
 
+    /** Recorded: it is no longer to be reviewed, and its place and account are remembered. */
+    fun settle(notice: String, input: TransactionInput) {
+        inbox.settle(notice, input)
+        untell(app, notice)
+    }
+
     // Session.
 
     suspend fun logIn(address: String, password: String, name: String) {
@@ -270,6 +287,8 @@ class Keel(private val app: Application) {
         kept.forEach { it.forget() }
         board.forget()
         store.forgetSaved()
+        inbox.forget()
+        untellAll(app)
         trouble.value = null
         link.value = Connection()
     }

@@ -167,8 +167,8 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, onSend: suspend (i
                 }
             }
             TextEntry(
-                "Mensaje", text, { text = it }, "message", placeholder = if (sending) "Enviando…" else "Almuerzo, 25.000 en efectivo",
-                grows = 6, showsLabel = false, limit = 4000, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences),
+                "Mensaje", text, { text = it }, "message", placeholder = if (sending) "Enviando…" else rememberExample(text.isEmpty(), reads, listens),
+                lines = 2, grows = 6, showsLabel = false, limit = 4000, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences),
             )
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 val room = photos.size < MAX_PHOTOS

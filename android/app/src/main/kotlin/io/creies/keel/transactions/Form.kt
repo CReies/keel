@@ -77,6 +77,8 @@ data class Form(
     val original: Transaction? = null,
     /** It comes from the assistant: saving it confirms it. */
     val proposal: Boolean = false,
+    /** It comes from a notification of the bank: saving it takes it out of those to be reviewed. */
+    val notice: String? = null,
 ) {
     /** Still on this phone only. */
     val isWaiting get() = original?.version == 0L && !proposal

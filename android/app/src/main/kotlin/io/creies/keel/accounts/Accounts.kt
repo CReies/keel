@@ -26,6 +26,7 @@ import io.creies.keel.api.AccountKind
 import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
 import io.creies.keel.api.LoanDirection
+import io.creies.keel.bank.NoticesLine
 import io.creies.keel.mismatch
 import io.creies.keel.panel.MonthCard
 import io.creies.keel.shared.Action
@@ -105,6 +106,7 @@ fun AccountsScreen() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         mismatch(BuildConfig.KEEL_VERSION, server)?.let { item("version") { Muted(it, Modifier.padding(horizontal = Edge, vertical = 8.dp)) } }
         item("month") { MonthCard(Modifier.padding(top = 4.dp, bottom = 24.dp)) }
+        item("notices") { NoticesLine(Modifier.padding(bottom = 24.dp)) }
         if (groups.isEmpty()) item { Empty("Aún no hay cuentas. Por ahora se agregan en la web de Keel.") }
         groups.forEachIndexed { i, g ->
             item(g.title) { Title(g.title, Modifier.padding(start = Edge, end = Edge, top = if (i == 0) 4.dp else 28.dp, bottom = 10.dp)) }

@@ -1,5 +1,8 @@
 package io.creies.keel.e2e
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -305,6 +308,58 @@ class AppTest {
         text("Wallet")
         video.join()
         shell("settings put global animator_duration_scale 0")
+    }
+
+    /** Made up, with the shape of the ones of the bank. */
+    private fun bankSays(id: Int, title: String, text: String) {
+        val context = InstrumentationRegistry.getInstrumentation().context
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel("bank", "Bank", NotificationManager.IMPORTANCE_LOW))
+        manager.notify(id, Notification.Builder(context, "bank").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title).setContentText(text).build())
+    }
+
+    @Test
+    fun d5_theBankNotifiesAndTheUserConfirms() {
+        open()
+        text("Wallet")
+        text("Ajustes").click()
+        find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(By.res("allow-notices")))
+        shot("19-activar-avisos")
+        shell("cmd notification allow_listener $APP/io.creies.keel.bank.Listener")
+        shell("pm grant $APP android.permission.POST_NOTIFICATIONS")
+        shell("pm grant io.creies.keel.e2e android.permission.POST_NOTIFICATIONS")
+        device.pressHome()
+        Thread.sleep(2_000)
+        bankSays(1, "Oferta", "Pide hoy y ahorra $ 9.000 en tu compra")
+        bankSays(2, "RappiCard | Compra exitosa", "Tu compra en MADE UP STORE por $ 12.345,67 fue exitosa. Consulta los detalles de tu compra en tus transacciones.")
+        Thread.sleep(2_000)
+        device.openNotification()
+        val mine = containing("Made Up Store")
+        shot("20-aviso")
+        mine.click()
+        // Nothing asks for the PIN again after a moment, and the form is already filled in.
+        text("Revisar aviso")
+        assertEquals("12.345,67", tag("amount").text)
+        shot("21-revisar-aviso")
+        tag("save").click()
+        text("Gasto guardado")
+        text("No hay nada por revisar. Cuando Nu o Rappi te avise de una compra, aparecerá aquí.")
+
+        // The second time it already knows the account, and that it may be repeated.
+        bankSays(3, "RappiCard | Compra exitosa", "Tu compra en MADE UP STORE por $ 12.345,67 fue exitosa. Consulta los detalles de tu compra en tus transacciones.")
+        containing("Puede estar repetido")
+        bankSays(4, "RappiCard", "Tu estado de cuenta por $ 80.000 está listo")
+        text("Sin entender")
+        shot("22-por-revisar")
+        tag("confirm").click()
+        text("Gasto guardado")
+        gone(By.res("confirm"))
+        tag("dismiss").click()
+        containing("No hay nada por revisar")
+        tab("Movimientos")
+        tag("search").text = "Made Up"
+        gone(By.text("Taxi"))
+        assertEquals(2, device.findObjects(By.text("Made Up Store")).size)
     }
 
     @Test

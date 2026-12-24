@@ -22,6 +22,7 @@ import androidx.core.net.toUri
 import io.creies.keel.BuildConfig
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
+import io.creies.keel.bank.BankSettings
 import io.creies.keel.lastColdStart
 import io.creies.keel.login.ChangePin
 import io.creies.keel.login.askFingerprint
@@ -85,6 +86,7 @@ fun SettingsScreen() {
                 Action("Cambiar PIN") { proving = Proof.Change }
             }
         }
+        Part("Avisos del banco") { BankSettings() }
         Part("Tu Keel") {
             Text(keel.device.address.orEmpty())
             Muted("El Banker, las categorías, la importación y las copias se configuran en la web.")

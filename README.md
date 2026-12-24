@@ -139,7 +139,11 @@ Si usas una autoridad de certificados propia, instala antes su certificado raíz
 
 Mantén pulsado el icono para llegar directo a «Registrar»; arrástralo a la pantalla de inicio si lo quieres siempre a mano. Lo que registres sin conexión se envía solo cuando vuelva, aunque la app esté cerrada.
 
-Si olvidas el PIN, la app te deja entrar con tu contraseña y crear otro. Para actualizarla, instala el APK nuevo encima. Si pierdes el celular, ciérrale la sesión en Ajustes de la web, en «Celulares con la app».
+Si olvidas el PIN, la app te deja entrar con tu contraseña y crear otro. Para actualizarla, instala el APK nuevo encima.
+
+En Ajustes, «Avisos del banco» le permite leer las notificaciones de Nu y Rappi y proponerte cada gasto. Como el APK no viene de una tienda, Android pide antes «Permitir ajustes restringidos», en los tres puntos de la información de la app.
+
+Si pierdes el celular, ciérrale la sesión en Ajustes de la web, en «Celulares con la app».
 
 Cada cambio en `android/` se compila y se prueba en GitHub Actions. De ahí sale «Keel prueba», que se instala aparte de la app real. Para publicar una versión, sube una etiqueta `vX.Y.Z` igual a la versión de `Cargo.toml`. Se firma con dos secretos del repositorio: `KEEL_KEYSTORE_BASE64`, el almacén de la clave con el alias `keel`, y `KEEL_KEYSTORE_PASSWORD`.
 

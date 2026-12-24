@@ -49,6 +49,7 @@ import io.creies.keel.api.Suggestions
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.bank.NoticeText
 import io.creies.keel.jsonSaver
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.AmountEntry
@@ -83,6 +84,8 @@ private val SAVED = mapOf(
     TransactionKind.Opening to "Saldo inicial guardado",
 )
 
+private const val HERE = "Guardado en este celular. Se envía cuando haya conexión"
+
 /** Records a new transaction, edits one or, if it comes from the assistant, confirms it. */
 @Composable
 fun RecordScreen(first: Form, openedAt: Long) {
@@ -100,17 +103,18 @@ fun RecordScreen(first: Form, openedAt: Long) {
     val haptic = LocalHapticFeedback.current
 
     Header(
-        if (form.proposal) "Revisar propuesta" else if (form.isNew) "Registrar" else "Editar ${form.kind.label.lowercase()}",
+        if (form.proposal) "Revisar propuesta" else if (form.notice != null) "Revisar aviso" else if (form.isNew) "Registrar" else "Editar ${form.kind.label.lowercase()}",
         onBack = navigator::back, close = true,
     ) {
-        if (form.isNew) Action("Al Banker", look = Look.Quiet) { navigator.tab(Place.Banker()) }
+        if (form.isNew && form.notice == null) Action("Al Banker", look = Look.Quiet) { navigator.tab(Place.Banker()) }
     }
     val all = accounts ?: return Loading()
     val read = remember(form, all, categories, suggestions) { Reading(form, all, categories.orEmpty(), suggestions) }
     if (read.account == null) return Empty("Para registrar un movimiento necesitas una cuenta. Por ahora se agregan en la web de Keel.")
 
     LaunchedEffect(Unit) {
-        if (!form.isNew) return@LaunchedEffect
+        // From a notification the amount is already there.
+        if (!form.isNew || form.amount.isNotEmpty()) return@LaunchedEffect
         // Once it is on the screen: before that there is nothing to focus.
         withFrameNanos {}
         amount.requestFocus()
@@ -127,7 +131,7 @@ fun RecordScreen(first: Form, openedAt: Long) {
         if (read.amountError != null) amount.requestFocus()
         if (!read.isReady || saving) return
         val input = read.input()
-        if (form.isNew && form.kind == TransactionKind.Expense) keel.device.setRecordedIn(SystemClock.elapsedRealtime() - openedAt)
+        if (form.isNew && form.notice == null && form.kind == TransactionKind.Expense) keel.device.setRecordedIn(SystemClock.elapsedRealtime() - openedAt)
         saving = true
         error = null
         keel.act(done = { why ->
@@ -143,6 +147,7 @@ fun RecordScreen(first: Form, openedAt: Long) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 6.dp), Arrangement.spacedBy(16.dp)) {
             if (form.original?.assistant == true) Muted("Lo propuso el Banker y tú lo confirmaste.")
+            first.notice?.let { NoticeText(it, isAccountKnown = first.account != null) }
             Fields(form, { form = it }, read, suggestions, submitted, amount)
         }
         Rule()
@@ -169,7 +174,6 @@ fun RecordScreen(first: Form, openedAt: Long) {
 
 private suspend fun send(keel: Keel, form: Form, input: TransactionInput) {
     val said = SAVED.getValue(input.kind)
-    val here = "Guardado en este celular. Se envía cuando haya conexión"
     val original = form.original
     when {
         form.proposal -> {
@@ -178,19 +182,24 @@ private suspend fun send(keel: Keel, form: Form, input: TransactionInput) {
         }
         form.isWaiting -> {
             keel.outbox.rewrite(input)
-            keel.notify(here)
+            keel.notify(HERE)
         }
         original != null -> {
             keel.client.replace(input, original.version)
             keel.notify(said)
         }
-        else -> {
-            val saved = keel.outbox.record(input)
-            keel.notify(if (saved != null) said else here) {
-                if (saved != null) keel.client.delete(saved.id, saved.version) else keel.outbox.takeBack(input)
-                keel.notify("${input.kind.label} sin guardar")
-            }
-        }
+        else -> record(keel, input, form.notice)
+    }
+}
+
+/** A new one, that can be undone. If it comes from a notification of the bank, undoing it leaves it to be reviewed again. */
+suspend fun record(keel: Keel, input: TransactionInput, notice: String? = null) {
+    val saved = keel.outbox.record(input)
+    if (notice != null) keel.settle(notice, input)
+    keel.notify(if (saved != null) SAVED.getValue(input.kind) else HERE) {
+        if (saved != null) keel.client.delete(saved.id, saved.version) else keel.outbox.takeBack(input)
+        if (notice != null) keel.inbox.reopen(notice)
+        keel.notify("${input.kind.label} sin guardar")
     }
 }
 

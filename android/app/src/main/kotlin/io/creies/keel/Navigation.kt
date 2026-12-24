@@ -38,6 +38,10 @@ sealed interface Place {
     @Serializable
     data object Settings : Place
 
+    /** What the banks notified, still to be reviewed. */
+    @Serializable
+    data object Notices : Place
+
     /** `openedAt` is on the clock that starts with the phone, to measure how long it takes. */
     @Serializable
     data class Record(val form: Form, val openedAt: Long) : Place

@@ -2,6 +2,8 @@
 
 package io.creies.keel.shared
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -250,7 +252,7 @@ fun TextEntry(
             visualTransformation = look,
             interactionSource = source,
             cursorBrush = SolidColor(palette.accent),
-            decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (value.isEmpty()) Text(placeholder, color = palette.muted); inner() } },
+            decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (value.isEmpty()) Crossfade(placeholder, animationSpec = tween(400), label = "placeholder") { Text(it, color = palette.muted) }; inner() } },
         )
     }
 }

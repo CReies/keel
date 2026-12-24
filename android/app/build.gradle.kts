@@ -24,6 +24,7 @@ android {
         versionCode = keelVersion.split(".").fold(0) { all, n -> all * 1000 + n.toInt() }
         versionName = keelVersion
         buildConfigField("String", "KEEL_VERSION", "\"$keelVersion\"")
+        buildConfigField("String", "TEST_NOTICES", "\"\"")
     }
 
     signingConfigs {
@@ -54,6 +55,8 @@ android {
             initWith(getByName("release"))
             matchingFallbacks += "release"
             applicationIdSuffix = ".prueba"
+            // The tests play the bank from their own app.
+            buildConfigField("String", "TEST_NOTICES", "\"io.creies.keel.e2e\"")
             versionNameSuffix = "-prueba" + (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.let { ".$it" } ?: "")
             signingConfig = signingConfigs.getByName("test")
         }

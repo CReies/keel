@@ -138,6 +138,8 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - Al abrir pide un PIN propio de cuatro números, y otra vez tras un minuto fuera. La huella o el rostro son opcionales y se activan en los ajustes; el PIN también se puede quitar. Se guarda cifrado con el chip seguro. Tras 10 errores seguidos, o si se olvida, se cierra la sesión en ese celular y se entra con la contraseña; lo que está por enviar se conserva. Es una puerta de la app: los datos los protege el bloqueo del celular.
 - El panel de la app muestra las mismas cifras y gráficos que el de la web, por mes o por año contra el anterior. Las fechas sueltas y la comparación con un año antes siguen en la web.
 - Las animaciones dicen de dónde viene cada cosa o qué cambió, y duran menos de un segundo. Si el celular tiene quitadas las animaciones, no hay.
+- Los avisos del banco se leen en el celular, con reglas y sin IA, y no salen de él. Android entrega todas las notificaciones: las que no son de Nu o Rappi se descartan sin leerlas. Cada una propone un movimiento que la persona confirma, y confirmarlo dos veces lo guarda una sola vez.
+- Lo que no ocurrió (rechazos, códigos, ofertas) no se propone. Lo que habla de dinero y no se entiende se muestra con sus palabras, para decidir. Recuerda la cuenta de cada producto, y la descripción y categoría de cada comercio.
 - Nada entra en las copias de Google ni en la vista de apps recientes.
 - Confía en los certificados que instaló el usuario. Sin cifrar, solo acepta direcciones de red local.
 - El APK se compila y se firma en GitHub Actions. La clave es del dueño: si se pierde, no se puede actualizar la app instalada, solo desinstalarla y poner otra.
@@ -199,4 +201,4 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
 10. **Banker.** Terminado y probado con un proveedor y un Discord reales. Listo cuando una foto, una nota de voz y un mensaje terminan cada uno en un único movimiento correcto, desde la web y desde Discord; una corrección cambia la propuesta; repetirlos avisa en vez de duplicar, y cambiar de proveedor no cambia el flujo.
 11. **App de Android.** En curso, por partes.
     - a: entrar, huella, saldos, movimientos, registrar, sin conexión, Banker con cámara y voz, y acceso directo. Listo cuando abre en frío en menos de 1 s y registrar un gasto toma menos de 10 s en el celular, y lo registrado sin red aparece una sola vez, también si se actualiza la app antes de enviarlo.
-    - b: gastos a partir de las notificaciones del banco.
+    - b: gastos a partir de las notificaciones del banco. Listo cuando un aviso real de cada banco propone el gasto correcto y repetido no se duplica.

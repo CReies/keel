@@ -1,0 +1,272 @@
+package io.creies.keel.bank
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.SystemClock
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import io.creies.keel.LocalGate
+import io.creies.keel.LocalKeel
+import io.creies.keel.LocalNavigator
+import io.creies.keel.Place
+import io.creies.keel.api.Account
+import io.creies.keel.banker.Fact
+import io.creies.keel.offline.asTransaction
+import io.creies.keel.shared.Action
+import io.creies.keel.shared.Amount
+import io.creies.keel.shared.Badge
+import io.creies.keel.shared.Edge
+import io.creies.keel.shared.Empty
+import io.creies.keel.shared.Header
+import io.creies.keel.shared.Loading
+import io.creies.keel.shared.LocalHidden
+import io.creies.keel.shared.Look
+import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Pictures
+import io.creies.keel.shared.Strong
+import io.creies.keel.shared.Title
+import io.creies.keel.shared.dayName
+import io.creies.keel.shared.dayOf
+import io.creies.keel.shared.palette
+import io.creies.keel.shared.pluralize
+import io.creies.keel.shared.shortDate
+import io.creies.keel.shared.timeOf
+import io.creies.keel.transactions.Buttons
+import io.creies.keel.transactions.Reading
+import io.creies.keel.transactions.record
+
+private val Corner = RoundedCornerShape(12.dp)
+
+private fun Desk?.open() = this?.notices.orEmpty().filter { !it.done }.sortedByDescending { it.at }.map { it to it.read() }
+
+/** On the first screen, only when there is something. */
+@Composable
+fun NoticesLine(modifier: Modifier = Modifier) {
+    val navigator = LocalNavigator.current
+    val desk by LocalKeel.current.inbox.desk.collectAsState()
+    val open = remember(desk) { desk.open() }
+    if (open.isEmpty()) return
+    val clear = open.count { it.second is Told.Moved }
+    Row(
+        modifier.padding(horizontal = Edge).fillMaxWidth().clip(Corner).background(palette.sheet)
+            .clickable(role = Role.Button) { navigator.open(Place.Notices) }.padding(14.dp).testTag("notices"),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        Badge(Pictures.Receipt, palette.spend)
+        Column(Modifier.weight(1f)) {
+            Text(if (clear > 0) "$clear por revisar" else "${pluralize(open.size, "aviso")} sin entender", fontWeight = Strong)
+            Muted("De los avisos de tus bancos")
+        }
+        Icon(Pictures.Next, null, Modifier.size(20.dp), palette.muted)
+    }
+}
+
+/** What the banks notified. Nothing is recorded until the user confirms it. */
+@Composable
+fun NoticesScreen() {
+    val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
+    val context = LocalContext.current
+    val desk by keel.inbox.desk.collectAsState()
+    val accounts by keel.accounts.collectAsState(null)
+    Header("Por revisar", onBack = navigator::back)
+    val all = accounts
+    val now = desk
+    if (all == null || now == null) return Loading()
+    val open = remember(now) { now.open() }
+    // Seen here, their notifications are no longer needed.
+    LaunchedEffect(open) { open.forEach { untell(context, it.first.id) } }
+    val (clear, unclear) = open.partition { it.second is Told.Moved }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Edge, end = Edge, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (open.isEmpty()) {
+            item("empty") {
+                if (Listener.isAllowed(context)) Muted("No hay nada por revisar. Cuando ${BANKS} te avise de una compra, aparecerá aquí.")
+                else Empty("Keel puede leer los avisos de $BANKS para proponerte cada gasto.", action = "Activar en Ajustes") { navigator.open(Place.Settings) }
+            }
+        }
+        items(clear, { it.first.id }) { (n, told) -> Clear(n, (told as Told.Moved).movement, all, now, Modifier.animateItem()) }
+        if (unclear.isNotEmpty()) {
+            item("unclear") { Title("Sin entender", Modifier.padding(top = 16.dp)) }
+            items(unclear, { it.first.id }) { (n, _) -> Unclear(n, all, now, Modifier.animateItem()) }
+        }
+    }
+}
+
+private val BANKS = BankApp.entries.joinToString(" o ") { it.label }
+
+@Composable
+private fun Card(modifier: Modifier, content: @Composable () -> Unit) =
+    Column(modifier.fillMaxWidth().background(palette.sheet, Corner).border(1.dp, palette.border, Corner).padding(14.dp).testTag("notice"), Arrangement.spacedBy(6.dp)) { content() }
+
+@Composable
+private fun Clear(n: Notice, m: Movement, accounts: List<Account>, desk: Desk, modifier: Modifier) {
+    val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
+    val haptic = LocalHapticFeedback.current
+    val categories by keel.categories.collectAsState()
+    val suggestions by keel.suggestions.collectAsState()
+    val recent by keel.recent.collectAsState()
+    val queued by keel.outbox.list.collectAsState()
+    var busy by remember { mutableStateOf(false) }
+    val form = remember(n, accounts, desk, suggestions) { formOf(n, accounts, desk, suggestions) }
+    val read = remember(form, categories) { Reading(form, accounts, categories.orEmpty(), suggestions) }
+    val account = accounts.find { it.id == form.account }
+    val category = categories?.find { it.id == form.category }
+    val same = remember(account, recent, queued, m) {
+        if (account == null) emptyList() else similarTo(n.transaction, account.id, m.amount, form.date, recent.orEmpty() + queued.filter { !it.discarded }.map { asTransaction(it.input) })
+    }
+    Card(modifier) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text(if (m.refund) "Devolución" else m.kind.label, fontWeight = Strong)
+            Amount(m.amount, m.currency, style = MaterialTheme.typography.titleLarge)
+        }
+        if (form.description.isNotEmpty()) Fact("Descripción", form.description)
+        Fact("Cuenta", account?.name ?: "Elígela en «Revisar»")
+        Fact("Categoría", category?.name ?: "Sin categoría")
+        Fact("Aviso", "${m.source}, ${dayName(form.date).replaceFirstChar(Char::lowercase)} a las ${timeOf(n.at / 1000)}")
+        if (account != null && account.currency != m.currency) Muted("El aviso está en ${m.currency.label.lowercase()} y la cuenta en ${account.currency.label.lowercase()}. Escribe lo que te cobraron.")
+        if (same.isNotEmpty()) {
+            Text("Puede estar repetido. Mismo monto y misma cuenta:", Modifier.padding(top = 6.dp), fontWeight = Strong)
+            same.take(3).forEach { Muted("${it.description.ifEmpty { "Sin descripción" }}, ${shortDate(it.date)}") }
+        }
+        Buttons {
+            val sure = account != null && read.isReady
+            if (sure) {
+                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), Look.Strong, !busy) {
+                    busy = true
+                    keel.act(done = { why ->
+                        busy = false
+                        if (why == null) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    }) { record(keel, read.input(), n.id) }
+                }
+            }
+            Action("Revisar", Modifier.testTag("review"), if (sure) Look.Plain else Look.Strong, !busy) { navigator.open(Place.Record(form, SystemClock.elapsedRealtime())) }
+            Dismiss(n, !busy)
+        }
+    }
+}
+
+/** With the words of the bank, so nothing is lost. */
+@Composable
+private fun Unclear(n: Notice, accounts: List<Account>, desk: Desk, modifier: Modifier) {
+    val navigator = LocalNavigator.current
+    val hidden = LocalHidden.current
+    Card(modifier) {
+        Text(n.title.ifEmpty { n.app.label }, fontWeight = Strong)
+        if (hidden) Muted("Texto oculto, como los montos") else Text(n.text)
+        Muted("${n.app.label}, ${dayName(dayOf(n.at / 1000)).replaceFirstChar(Char::lowercase)} a las ${timeOf(n.at / 1000)}")
+        Buttons {
+            Action("Registrar") { navigator.open(Place.Record(formOf(n, accounts, desk, null), SystemClock.elapsedRealtime())) }
+            Dismiss(n, true)
+        }
+    }
+}
+
+@Composable
+private fun Dismiss(n: Notice, enabled: Boolean) {
+    val keel = LocalKeel.current
+    Action("Descartar", Modifier.testTag("dismiss"), Look.Quiet, enabled) {
+        keel.act {
+            keel.inbox.dismiss(n.id)
+            keel.notify("Aviso descartado") { keel.inbox.reopen(n.id) }
+        }
+    }
+}
+
+/** On top of the form: what the bank said, to compare. */
+@Composable
+fun NoticeText(id: String, isAccountKnown: Boolean) {
+    val desk by LocalKeel.current.inbox.desk.collectAsState()
+    val n = desk?.notices?.find { it.id == id } ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (!LocalHidden.current) Muted("${n.app.label}: ${n.text}")
+        if (!isAccountKnown) Text("Revisa la cuenta. Keel la recordará para los próximos avisos como este.", fontWeight = Strong)
+    }
+}
+
+private fun Context.open(intent: Intent) = try {
+    startActivity(intent)
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+}
+
+/** The permission belongs to Android: here it is explained and opened. */
+@Composable
+fun BankSettings() {
+    val keel = LocalKeel.current
+    val gate = LocalGate.current
+    val context = LocalContext.current
+    val navigator = LocalNavigator.current
+    fun tells() = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    var allowed by remember { mutableStateOf(Listener.isAllowed(context)) }
+    var told by remember { mutableStateOf(tells()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        allowed = Listener.isAllowed(context)
+        told = tells()
+    }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
+        told = yes
+        if (!yes) keel.notify("Android no lo permitió. Actívalo en los ajustes de la app.")
+    }
+    fun leave(intent: Intent) {
+        gate.isOutOnPurpose = true
+        if (!context.open(intent)) keel.notify("Este celular no tiene esa pantalla. Busca «Acceso a notificaciones» en sus ajustes.")
+    }
+    if (allowed) {
+        Text("Activado: Keel lee los avisos de ${BankApp.entries.joinToString(" y ") { it.label }}.")
+        Muted("Te propone cada movimiento y tú decides. Los avisos no salen de este celular.")
+        if (!told) Action("Avisarme cuando haya uno por revisar") {
+            gate.isOutOnPurpose = true
+            ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        Action("Ver por revisar") { navigator.open(Place.Notices) }
+        Action("Desactivar", look = Look.Quiet) { leave(Listener.settings(context)) }
+    } else {
+        Text("Keel puede leer los avisos de ${BankApp.entries.joinToString(" y ") { it.label }} y proponerte cada gasto. Nada se guarda sin que lo confirmes.")
+        Muted("Android solo sabe dar permiso para ver todas las notificaciones. Keel descarta las de otras apps sin leerlas, y ninguna sale de este celular.")
+        Action("Activar", Modifier.testTag("allow-notices"), Look.Strong) { leave(Listener.settings(context)) }
+        Muted("Si Android dice que es un ajuste restringido, abre la información de la app, toca los tres puntos de arriba, elige «Permitir ajustes restringidos» y vuelve a intentarlo.")
+        Action("Información de la app") { leave(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())) }
+    }
+}

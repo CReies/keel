@@ -16,6 +16,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.creies.keel.bank.NOTICE
+import io.creies.keel.bank.REVIEW
 import io.creies.keel.shared.ThemeChoice
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -31,6 +33,9 @@ class Gate {
 
     /** When the user asked for the form from the icon, on the clock that starts with the phone. */
     var wantsToRecord by mutableStateOf<Long?>(null)
+
+    /** The notification of the bank that was tapped. */
+    var wantsToReview by mutableStateOf<String?>(null)
 
     /** The camera or the gallery were opened from here: coming back is not coming from outside. */
     var isOutOnPurpose = false
@@ -69,7 +74,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun read(intent: Intent, since: Long) {
-        if (intent.action == RECORD) gate.wantsToRecord = since
+        when (intent.action) {
+            RECORD -> gate.wantsToRecord = since
+            REVIEW -> gate.wantsToReview = intent.getStringExtra(NOTICE)
+        }
     }
 
     override fun onStart() {

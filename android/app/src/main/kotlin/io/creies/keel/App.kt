@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.creies.keel.accounts.AccountScreen
 import io.creies.keel.accounts.AccountsScreen
+import io.creies.keel.bank.NoticesScreen
+import io.creies.keel.bank.formOf
 import io.creies.keel.banker.BankerScreen
 import io.creies.keel.login.LoginScreen
 import io.creies.keel.login.NewPin
@@ -91,6 +93,10 @@ import io.creies.keel.shared.transitionOf
 import io.creies.keel.transactions.Form
 import io.creies.keel.transactions.MovementsScreen
 import io.creies.keel.transactions.RecordScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 val LocalKeel = staticCompositionLocalOf<Keel> { error("without Keel") }
 val LocalGate = staticCompositionLocalOf<Gate> { error("without the activity") }
@@ -146,6 +152,18 @@ private fun Shell() {
         navigator.open(Place.Record(Form(), since))
         gate.wantsToRecord = null
     }
+    val asked = gate.wantsToReview
+    LaunchedEffect(asked) {
+        if (asked == null) return@LaunchedEffect
+        val desk = withContext(Dispatchers.IO) { keel.inbox.load() }
+        val accounts = keel.accounts.filterNotNull().first()
+        navigator.tab(Place.Accounts)
+        navigator.open(Place.Notices)
+        desk.notices.find { it.id == asked && !it.done }?.let {
+            navigator.open(Place.Record(formOf(it, accounts, desk, keel.suggestions.value), SystemClock.elapsedRealtime()))
+        }
+        gate.wantsToReview = null
+    }
     BackHandler(navigator.canGoBack) { navigator.back() }
     val screens = rememberSaveableStateHolder()
     CompositionLocalProvider(LocalNavigator provides navigator) {
@@ -179,6 +197,7 @@ private fun Screen(place: Place) {
             is Place.CategoryPage -> CategoryScreen(place)
             is Place.Banker -> BankerScreen(place.conversation)
             Place.Settings -> SettingsScreen()
+            Place.Notices -> NoticesScreen()
             is Place.Record -> RecordScreen(place.form, place.openedAt)
         }
     }
@@ -203,7 +222,7 @@ private fun BottomBar(navigator: Navigator) {
     Column(Modifier.navigationBarsPadding()) {
         Rule()
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Tab("Cuentas", Pictures.Wallet, root is Place.Accounts || root is Place.AccountPage || root is Place.Settings) { navigator.tab(Place.Accounts) }
+            Tab("Cuentas", Pictures.Wallet, root is Place.Accounts || root is Place.AccountPage || root is Place.Settings || root is Place.Notices) { navigator.tab(Place.Accounts) }
             Tab("Movimientos", Pictures.Entries, root is Place.Movements) { navigator.tab(Place.Movements()) }
             Box(Modifier.weight(1f), Alignment.Center) {
                 IconAction(Pictures.Plus, "Registrar", Modifier.size(56.dp, 48.dp).testTag("record"), strong = true) {
