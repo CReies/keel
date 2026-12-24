@@ -1,0 +1,42 @@
+package io.creies.keel.api
+
+import kotlinx.serialization.Serializable
+
+/** What the list of transactions shows. Empty is everything. */
+@Serializable
+data class Filter(
+    val text: String = "",
+    val account: String? = null,
+    /** Includes its subcategories. [NO_CATEGORY] finds those without one. */
+    val category: String? = null,
+    val kind: TransactionKind? = null,
+    val from: String? = null,
+    val to: String? = null,
+    val tag: String? = null,
+) {
+    /** Those chosen in the filters, without the text. */
+    val active get() = listOfNotNull(account, category, kind, from, to, tag).size
+    val isEmpty get() = active == 0 && text.isBlank()
+
+    fun query(): List<Pair<String, String>> = listOf(
+        "text" to text.trim().ifEmpty { null },
+        "account_id" to account,
+        "category_id" to category,
+        "kind" to kind?.code,
+        "from" to from,
+        "to" to to,
+        "tag" to tag,
+    ).mapNotNull { (k, v) -> v?.let { k to it } }
+
+    companion object {
+        const val NO_CATEGORY = "none"
+    }
+}
+
+/** The part of Keel the outbox needs. */
+interface TransactionsApi {
+    suspend fun create(d: TransactionInput): Transaction
+    suspend fun find(id: String): Transaction
+    suspend fun replace(d: TransactionInput, version: Long): Transaction
+    suspend fun delete(id: String, version: Long)
+}

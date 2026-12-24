@@ -1,0 +1,249 @@
+package io.creies.keel.api
+
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+import kotlinx.serialization.json.addJsonObject
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+
+@OptIn(ExperimentalSerializationApi::class)
+val json = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+    explicitNulls = true
+}
+
+private val JSON_TYPE = "application/json".toMediaType()
+private const val COOKIE = "keel_session"
+
+/** What can be said to the assistant besides text. */
+data class Attached(val photos: List<File> = emptyList(), val voice: File? = null, val seconds: Int? = null) {
+    val isEmpty get() = photos.isEmpty() && voice == null
+}
+
+/** Where Keel is and the key to get in. */
+interface Credentials {
+    val address: String?
+    val token: String?
+}
+
+/** Beyond this it is taken as out of reach. */
+private const val PATIENCE = 8L
+/** A photo over a slow network. */
+private const val UPLOAD = 90L
+
+/** Everything the app asks Keel. Failures are always an [ApiError]. */
+class Client(private val credentials: Credentials, private val onAnswer: (reached: Boolean) -> Unit = {}) : TransactionsApi {
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .callTimeout(PATIENCE, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .build()
+    private val patient by lazy {
+        http.newBuilder().callTimeout(UPLOAD, TimeUnit.SECONDS).writeTimeout(UPLOAD, TimeUnit.SECONDS).build()
+    }
+
+    private class Reply(val body: String, val token: String?)
+
+    private suspend fun send(method: String, path: String, body: RequestBody? = null, address: String? = credentials.address, client: OkHttpClient = http): Reply {
+        val base = address ?: throw ApiError(ErrorDetail("no_session"))
+        val request = Request.Builder().url("$base/api$path").method(method, body ?: EMPTY.takeIf { method != "GET" && method != "DELETE" })
+        credentials.token?.let { request.header("Cookie", "$COOKIE=$it") }
+        val call = client.newCall(request.build())
+        return suspendCancellableCoroutine { waiting ->
+            waiting.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (waiting.isCancelled) return
+                    onAnswer(false)
+                    waiting.resumeWithException(outOfReach(e))
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    val result = runCatching { response.use(::read) }
+                    if (waiting.isCancelled) return
+                    onAnswer((result.exceptionOrNull() as? ApiError)?.code !in listOf(OFFLINE, CERTIFICATE))
+                    waiting.resumeWith(result)
+                }
+            })
+        }
+    }
+
+    private fun read(r: Response): Reply {
+        val isJson = r.header("Content-Type")?.contains("json") == true
+        // Something else answered: a proxy with Keel stopped, or the login page of a public network.
+        if (!isJson && (r.code < 400 || r.code >= 502)) throw outOfReach()
+        val body = try {
+            r.body.string()
+        } catch (e: IOException) {
+            throw outOfReach(e)
+        }
+        if (!r.isSuccessful) {
+            throw ApiError(runCatching { json.decodeFromString<ErrorDetail>(body) }.getOrElse { ErrorDetail("internal") })
+        }
+        val cookie = r.headers("Set-Cookie").firstOrNull { it.startsWith("$COOKIE=") }
+        return Reply(body, cookie?.substringAfter('=')?.substringBefore(';'))
+    }
+
+    private fun outOfReach(e: IOException? = null) =
+        if (e is SSLException) ApiError(CERTIFICATE, "La conexión no es segura: el celular no confía en el certificado de esa dirección. Si es de una autoridad tuya, instala su certificado raíz.")
+        else ApiError(OFFLINE, "No hay conexión con Keel. Revisa tu red e intenta de nuevo.")
+
+    private fun <T> decode(type: KSerializer<T>, body: String): T = try {
+        json.decodeFromString(type, body)
+    } catch (_: SerializationException) {
+        throw ApiError("mismatch", "Keel respondió algo que esta versión de la app no entiende. Actualiza la app o el servidor.")
+    }
+
+    suspend fun <T> get(type: KSerializer<T>, path: String): T = decode(type, send("GET", path).body)
+
+    private suspend fun <T> write(type: KSerializer<T>, method: String, path: String, body: JsonElement? = null): T =
+        decode(type, send(method, path, body?.toString()?.toRequestBody(JSON_TYPE)).body)
+
+    // Session.
+
+    suspend fun session(address: String? = credentials.address): SessionStatus =
+        decode(SessionStatus.serializer(), send("GET", "/session", address = address).body)
+
+    /** Answers the key of this phone. */
+    suspend fun login(address: String, password: String, device: String): String {
+        val body = buildJsonObject {
+            put("password", password)
+            put("device", device)
+        }
+        return send("POST", "/session", body.toString().toRequestBody(JSON_TYPE), address).token
+            ?: throw ApiError(ErrorDetail("internal"))
+    }
+
+    suspend fun logout() {
+        send("DELETE", "/session")
+    }
+
+    // Transactions.
+
+    override suspend fun create(d: TransactionInput) =
+        write(Transaction.serializer(), "POST", "/transactions", json.encodeToJsonElement(TransactionInput.serializer(), d))
+
+    override suspend fun find(id: String) = get(Transaction.serializer(), "/transactions/$id")
+
+    override suspend fun replace(d: TransactionInput, version: Long): Transaction {
+        val data = json.encodeToJsonElement(TransactionInput.serializer(), d) as JsonObject
+        return write(Transaction.serializer(), "PUT", "/transactions/${d.id}", JsonObject(data + ("version" to JsonPrimitive(version))))
+    }
+
+    override suspend fun delete(id: String, version: Long) {
+        val body = buildJsonObject {
+            putJsonArray("transactions") {
+                addJsonObject {
+                    put("id", id)
+                    put("version", version)
+                }
+            }
+            putJsonObject("change") { put("action", "delete") }
+        }
+        write(BatchResult.serializer(), "POST", "/transactions/batch", body)
+    }
+
+    suspend fun restore(id: String) {
+        val body = buildJsonObject { putJsonArray("ids") { add(JsonPrimitive(id)) } }
+        write(BatchResult.serializer(), "POST", "/transactions/restore", body)
+    }
+
+    suspend fun transactions(filter: Filter, before: String? = null, limit: Int = 50): TransactionPage {
+        val url = "http://keel/".toHttpUrl().newBuilder()
+        filter.query().forEach { (k, v) -> url.addQueryParameter(k, v) }
+        before?.let { url.addQueryParameter("before", it) }
+        url.addQueryParameter("limit", limit.toString())
+        return get(TransactionPage.serializer(), "/transactions?${url.build().encodedQuery}")
+    }
+
+    suspend fun rates(date: String) = get(ListSerializer(ExchangeRate.serializer()), "/rates?date=$date")
+
+    suspend fun purchases(card: String) = get(CardView.serializer(), "/cards/$card").detail?.purchases.orEmpty()
+
+    // The assistant.
+
+    suspend fun assistant() = get(AssistantStatus.serializer(), "/assistant")
+
+    suspend fun unlockAssistant() = write(AssistantStatus.serializer(), "POST", "/assistant/unlock")
+
+    suspend fun conversations() = get(ListSerializer(ConversationSummary.serializer()), "/conversations")
+
+    suspend fun conversation(id: String) = get(Conversation.serializer(), "/conversations/$id")
+
+    suspend fun deleteConversation(id: String) {
+        send("DELETE", "/conversations/$id")
+    }
+
+    /** Sends a message, or the same one again. Keel answers at once and the reply is read afterwards. */
+    suspend fun say(conversation: String, id: String, text: String, files: Attached): Conversation {
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("id", id)
+            .addFormDataPart("text", text)
+        files.photos.forEach { form.addFormDataPart("photo", "photo.jpg", it.asRequestBody("image/jpeg".toMediaType())) }
+        files.voice?.let { form.addFormDataPart("voice", "voice.ogg", it.asRequestBody("audio/ogg".toMediaType())) }
+        files.seconds?.let { form.addFormDataPart("seconds", it.toString()) }
+        return decode(Conversation.serializer(), send("POST", "/conversations/$conversation/messages", form.build(), client = patient).body)
+    }
+
+    /** With `edited`, what the user corrected before confirming. */
+    suspend fun confirm(proposal: String, edited: TransactionInput? = null) =
+        write(Transaction.serializer(), "POST", "/proposals/$proposal/confirm", edited?.let { json.encodeToJsonElement(TransactionInput.serializer(), it) })
+
+    suspend fun cancel(proposal: String) {
+        send("POST", "/proposals/$proposal/cancel")
+    }
+
+    suspend fun undo(proposal: String) {
+        send("POST", "/proposals/$proposal/undo")
+    }
+
+    private companion object {
+        val EMPTY = ByteArray(0).toRequestBody()
+    }
+}
+
+private val PRIVATE_HOST = Regex("""localhost|127\..+|10\..+|192\.168\..+|172\.(1[6-9]|2\d|3[01])\..+|.+\.local""")
+
+sealed interface Address {
+    data class Valid(val url: String) : Address
+    data class Wrong(val why: String) : Address
+}
+
+/** The address typed on the first use. Without encryption, only inside a private network. */
+fun readAddress(text: String): Address {
+    val typed = text.trim().trimEnd('/')
+    val url: HttpUrl = (if ("://" in typed) typed else "https://$typed").toHttpUrlOrNull()
+        ?: return Address.Wrong("Escribe la dirección con la que abres Keel, como keel.example.com.")
+    if (!url.isHttps && !PRIVATE_HOST.matches(url.host)) {
+        return Address.Wrong("Sin https, la contraseña viajaría sin cifrar. Solo se permite dentro de tu red local.")
+    }
+    return Address.Valid(url.newBuilder().encodedPath("/").query(null).fragment(null).username("").password("").build().toString().trimEnd('/'))
+}

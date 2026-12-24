@@ -1,0 +1,413 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package io.creies.keel.shared
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.creies.keel.api.Currency
+import java.time.LocalDate
+
+val LocalHidden = staticCompositionLocalOf { false }
+
+/** The margin of every screen. */
+val Edge = 20.dp
+private val Corner = RoundedCornerShape(6.dp)
+
+@Composable
+fun Amount(cents: Long, currency: Currency, modifier: Modifier = Modifier, signed: Boolean = false, style: TextStyle = MaterialTheme.typography.bodyLarge, color: Color = palette.ink) {
+    if (LocalHidden.current) {
+        Text("•••••", modifier.semantics { contentDescription = "Monto oculto" }, color, style = style, maxLines = 1)
+    } else {
+        Text(format(cents, currency, signed), modifier, color, style = style, maxLines = 1, softWrap = false)
+    }
+}
+
+/** Leading figure. It shrinks to fit whole: an amount is never clipped. */
+@Composable
+fun BigFigure(cents: Long, currency: Currency, modifier: Modifier = Modifier) {
+    val hidden = LocalHidden.current
+    BasicText(
+        text = if (hidden) "•••••" else format(cents, currency),
+        modifier = modifier.fillMaxWidth().semantics { if (hidden) contentDescription = "Monto oculto" },
+        style = MaterialTheme.typography.displayLarge.copy(color = palette.ink),
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 44.sp, stepSize = 1.sp),
+    )
+}
+
+enum class Look { Strong, Plain, Quiet, Danger }
+
+@Composable
+fun Action(text: String, modifier: Modifier = Modifier, look: Look = Look.Plain, enabled: Boolean = true, onClick: () -> Unit) {
+    val p = palette
+    val quiet = look == Look.Quiet || look == Look.Danger
+    Surface(
+        onClick = onClick,
+        modifier = modifier.defaultMinSize(minHeight = 48.dp).semantics { role = Role.Button },
+        enabled = enabled,
+        shape = Corner,
+        color = if (look == Look.Strong) p.accent.copy(alpha = if (enabled) 1f else 0.6f) else Color.Transparent,
+        contentColor = when (look) {
+            Look.Strong -> p.onAccent
+            Look.Plain -> p.ink
+            Look.Quiet -> p.muted
+            Look.Danger -> p.alert
+        }.let { if (enabled || look == Look.Strong) it else p.muted.copy(alpha = 0.6f) },
+        border = if (quiet || look == Look.Strong) null else BorderStroke(1.dp, if (enabled) p.border else p.rule),
+    ) {
+        Box(Modifier.padding(horizontal = if (quiet) 10.dp else 16.dp, vertical = 8.dp), Alignment.Center) {
+            Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, strong: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+    val p = palette
+    IconButton(onClick, modifier.size(48.dp).then(if (strong) Modifier.clip(Corner).background(p.accent) else Modifier), enabled) {
+        Icon(icon, label, tint = (if (strong) p.onAccent else p.ink).copy(alpha = if (enabled) 1f else 0.5f))
+    }
+}
+
+/** The title of a screen, with a way back if it hangs from another. */
+@Composable
+fun Header(title: String, onBack: (() -> Unit)? = null, close: Boolean = false, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = if (onBack == null) Edge else 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) IconAction(if (close) Icons.Close else Icons.Back, if (close) "Cerrar" else "Volver", onClick = onBack)
+        Text(title, Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 2)
+        actions()
+    }
+}
+
+@Composable
+fun Title(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+
+@Composable
+fun Muted(text: String, modifier: Modifier = Modifier) = Text(text, modifier, palette.muted, style = MaterialTheme.typography.bodyMedium)
+
+@Composable
+fun Problem(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, palette.alert, style = MaterialTheme.typography.bodyMedium, fontWeight = Medium)
+
+@Composable
+fun Rule(color: Color = palette.rule, thickness: Dp = 1.dp) = HorizontalDivider(thickness = thickness, color = color)
+
+/** Something on the left and an amount on the right. */
+@Composable
+fun LineRow(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, end: @Composable () -> Unit, start: @Composable ColumnScope.() -> Unit) {
+    Row(
+        modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 56.dp).padding(horizontal = Edge, vertical = 9.dp),
+        Arrangement.spacedBy(16.dp),
+        Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), content = start)
+        end()
+    }
+}
+
+@Composable
+fun Loading(modifier: Modifier = Modifier) = Muted("Cargando…", modifier.padding(Edge))
+
+@Composable
+fun Empty(text: String, modifier: Modifier = Modifier, action: String? = null, look: Look = Look.Plain, onClick: () -> Unit = {}) {
+    Column(modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 28.dp), Arrangement.spacedBy(16.dp)) {
+        Text(text)
+        if (action != null) Action(action, look = look, onClick = onClick)
+    }
+}
+
+/** A label, what it names and, under it, its error or its help. */
+@Composable
+fun Labelled(label: String?, modifier: Modifier = Modifier, help: String? = null, error: String? = null, content: @Composable () -> Unit) {
+    Column(modifier, Arrangement.spacedBy(5.dp)) {
+        if (label != null) Muted(label)
+        content()
+        if (error != null) Problem(error) else if (help != null) Muted(help)
+    }
+}
+
+@Composable
+private fun Modifier.boxed(focused: Boolean, error: Boolean, minHeight: Dp = 50.dp): Modifier {
+    val p = palette
+    val strong = focused || error
+    return fillMaxWidth().heightIn(min = minHeight).clip(Corner).background(p.sheet)
+        .border(if (strong) 2.dp else 1.dp, if (error) p.alert else if (focused) p.accent else p.border, Corner)
+        .padding(horizontal = 12.dp, vertical = 10.dp)
+}
+
+@Composable
+fun TextEntry(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier,
+    help: String? = null,
+    error: String? = null,
+    placeholder: String = "",
+    lines: Int = 1,
+    grows: Int = if (lines == 1) 1 else 10,
+    showsLabel: Boolean = true,
+    limit: Int = 200,
+    keyboard: KeyboardOptions = KeyboardOptions.Default,
+    actions: KeyboardActions = KeyboardActions.Default,
+    look: VisualTransformation = VisualTransformation.None,
+    fill: ContentType? = null,
+) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    Labelled(label.takeIf { showsLabel }, modifier, help, error) {
+        BasicTextField(
+            value = value,
+            onValueChange = { onChange(it.take(limit)) },
+            modifier = Modifier.boxed(focused, error != null).testTag(tag).semantics {
+                contentDescription = label
+                if (error != null) error(error)
+                if (fill != null) contentType = fill
+            },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.ink),
+            keyboardOptions = keyboard,
+            keyboardActions = actions,
+            singleLine = grows == 1,
+            minLines = lines,
+            maxLines = grows,
+            visualTransformation = look,
+            interactionSource = source,
+            cursorBrush = SolidColor(palette.accent),
+            decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (value.isEmpty()) Text(placeholder, color = palette.muted); inner() } },
+        )
+    }
+}
+
+/** An amount that groups its thousands while it is typed. The cursor is kept by counting from the end. */
+@Composable
+fun AmountEntry(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier,
+    field: Modifier = Modifier,
+    help: String? = null,
+    error: String? = null,
+    signed: Boolean = false,
+    large: Boolean = false,
+    actions: KeyboardActions = KeyboardActions.Default,
+) {
+    var state by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    if (state.text != value) state = TextFieldValue(value, TextRange(value.length))
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val base = if (large) MaterialTheme.typography.displayLarge.copy(fontSize = 38.sp) else MaterialTheme.typography.bodyLarge
+    Labelled(label, modifier, help, error) {
+        BasicTextField(
+            value = state,
+            onValueChange = { next ->
+                val typed = next.text
+                val cursor = next.selection.end
+                val text = when {
+                    typed == state.text -> typed
+                    // Some keyboards only offer the point as decimal separator.
+                    typed.length == state.text.length + 1 && cursor > 0 && typed[cursor - 1] == '.' -> typed.replaceRange(cursor - 1, cursor, ",")
+                    typed.length > state.text.length + 1 -> parsePasted(typed)
+                    else -> typed
+                }
+                val tidy = formatInput(text, signed)
+                val place = if (tidy == typed) next.selection else TextRange((tidy.length - (typed.length - cursor)).coerceIn(0, tidy.length))
+                state = TextFieldValue(tidy, place)
+                if (tidy != value) onChange(tidy)
+            },
+            modifier = field.boxed(focused, error != null, if (large) 68.dp else 50.dp).testTag(tag).semantics {
+                contentDescription = label
+                if (error != null) error(error)
+            },
+            textStyle = base.copy(color = palette.ink),
+            keyboardOptions = KeyboardOptions(keyboardType = if (signed) KeyboardType.Text else KeyboardType.Decimal),
+            keyboardActions = actions,
+            singleLine = true,
+            interactionSource = source,
+            cursorBrush = SolidColor(palette.accent),
+            decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (value.isEmpty()) Text("0", style = base, color = palette.muted); inner() } },
+        )
+    }
+}
+
+/** An option of a list. The indented ones belong to the one above. */
+data class Option<out T>(val value: T, val name: String, val indent: Boolean = false)
+
+@Composable
+fun <T> Pick(label: String, options: List<Option<T>>, chosen: T, onPick: (T) -> Unit, tag: String, modifier: Modifier = Modifier, help: String? = null, error: String? = null, enabled: Boolean = true) {
+    var open by remember { mutableStateOf(false) }
+    val name = options.firstOrNull { it.value == chosen }?.name.orEmpty()
+    Labelled(label, modifier, help, error) {
+        Box {
+            Row(
+                Modifier.clip(Corner).clickable(enabled, onClickLabel = "Elegir", role = Role.DropdownList) { open = true }
+                    .boxed(open, error != null).testTag(tag).semantics { contentDescription = "$label: $name" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(name, Modifier.weight(1f), color = if (enabled) palette.ink else palette.muted, maxLines = 2)
+                Icon(Icons.Down, null, tint = palette.muted)
+            }
+            DropdownMenu(open, { open = false }, Modifier.heightIn(max = 420.dp), containerColor = palette.sheet) {
+                options.forEach { o ->
+                    DropdownMenuItem(
+                        text = { Text(o.name, fontWeight = if (o.value == chosen) Strong else FontWeight.Normal, style = MaterialTheme.typography.bodyLarge) },
+                        onClick = {
+                            open = false
+                            onPick(o.value)
+                        },
+                        trailingIcon = if (o.value == chosen) ({ Icon(Icons.Check, "Elegida") }) else null,
+                        contentPadding = PaddingValues(start = if (o.indent) 32.dp else 14.dp, end = 14.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun <T> Segment(options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit, modifier: Modifier = Modifier) {
+    val p = palette
+    Row(modifier.fillMaxWidth().clip(Corner).border(1.dp, p.border, Corner).selectableGroup()) {
+        options.forEach { (value, name) ->
+            val on = value == chosen
+            Box(
+                Modifier.weight(if (name.length > 10) 1.4f else 1f).background(if (on) p.ink else Color.Transparent)
+                    .selectable(on, role = Role.RadioButton) { onChoose(value) }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
+                Alignment.Center,
+            ) { Text(name, color = if (on) p.paper else p.ink, fontWeight = if (on) Strong else FontWeight.Normal, maxLines = 1) }
+        }
+    }
+}
+
+@Composable
+fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val p = palette
+    val round = RoundedCornerShape(24.dp)
+    Box(
+        modifier.clip(round).background(if (on) p.ink else Color.Transparent).border(1.dp, if (on) p.ink else p.border, round)
+            .toggleable(on, role = Role.Checkbox) { onClick() }.heightIn(min = 48.dp).padding(horizontal = 15.dp),
+        Alignment.Center,
+    ) { Text(text, color = if (on) p.paper else p.ink) }
+}
+
+@Composable
+fun Check(text: String, on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    Row(modifier.fillMaxWidth().clip(Corner).toggleable(on, role = Role.Checkbox, onValueChange = onChange).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(on, null)
+        Spacer(Modifier.width(12.dp))
+        Text(text, Modifier.weight(1f))
+    }
+}
+
+private const val DAY_MILLIS = 86_400_000L
+
+/** With `onClear` the date can be left empty. */
+@Composable
+fun DateEntry(label: String, value: String?, onChange: (String) -> Unit, tag: String, modifier: Modifier = Modifier, help: String? = null, onClear: (() -> Unit)? = null) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val name = value?.let { if (it == today()) "Hoy, ${shortDate(it)}" else shortDate(it) } ?: "Sin elegir"
+    Labelled(label, modifier, help) {
+        Box(
+            Modifier.clip(Corner).clickable(onClickLabel = "Elegir", role = Role.Button) { open = true }.boxed(open, false).testTag(tag)
+                .semantics { contentDescription = "$label: $name" },
+            Alignment.CenterStart,
+        ) { Text(name, color = if (value == null) palette.muted else palette.ink, maxLines = 1) }
+    }
+    if (!open) return
+    val state = rememberDatePickerState(LocalDate.parse(value ?: today()).toEpochDay() * DAY_MILLIS, yearRange = 1990..2100)
+    DatePickerDialog(
+        onDismissRequest = { open = false },
+        confirmButton = {
+            Action("Elegir", look = Look.Strong) {
+                state.selectedDateMillis?.let { onChange(LocalDate.ofEpochDay(it / DAY_MILLIS).toString()) }
+                open = false
+            }
+        },
+        dismissButton = {
+            if (onClear != null && value != null) {
+                Action("Quitar", look = Look.Quiet) {
+                    onClear()
+                    open = false
+                }
+            }
+            Action("Cancelar", look = Look.Quiet) { open = false }
+        },
+    ) { DatePicker(state, title = null, showModeToggle = false) }
+}

@@ -1,0 +1,158 @@
+package io.creies.keel.accounts
+
+import androidx.activity.compose.ReportDrawnWhen
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import io.creies.keel.BuildConfig
+import io.creies.keel.LocalKeel
+import io.creies.keel.LocalNavigator
+import io.creies.keel.Place
+import io.creies.keel.api.Account
+import io.creies.keel.api.AccountKind
+import io.creies.keel.api.Currency
+import io.creies.keel.api.Filter
+import io.creies.keel.api.LoanDirection
+import io.creies.keel.mismatch
+import io.creies.keel.shared.Action
+import io.creies.keel.shared.Amount
+import io.creies.keel.shared.BigFigure
+import io.creies.keel.shared.Edge
+import io.creies.keel.shared.Empty
+import io.creies.keel.shared.Header
+import io.creies.keel.shared.IconAction
+import io.creies.keel.shared.Icons
+import io.creies.keel.shared.LineRow
+import io.creies.keel.shared.Loading
+import io.creies.keel.shared.LocalHidden
+import io.creies.keel.shared.Look
+import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Problem
+import io.creies.keel.shared.Rule
+import io.creies.keel.shared.Strong
+import io.creies.keel.shared.Title
+import io.creies.keel.shared.palette
+import io.creies.keel.shared.shortDate
+import io.creies.keel.transactions.TransactionList
+
+enum class Section(val title: String) {
+    Accounts(""), Investments("Inversiones"), Lent("Me deben"), Cards("Tarjetas"), Borrowed("Debo en préstamos")
+}
+
+fun sectionOf(a: Account): Section = when {
+    a.loan == LoanDirection.Lent -> Section.Lent
+    a.loan == LoanDirection.Borrowed -> Section.Borrowed
+    a.kind == AccountKind.Card -> Section.Cards
+    a.kind == AccountKind.Investment -> Section.Investments
+    else -> Section.Accounts
+}
+
+data class Group(val title: String, val currency: Currency, val accounts: List<Account>) {
+    val total get() = accounts.sumOf { it.value }
+}
+
+/** Pesos first and, within each currency, what is available, invested, lent and owed. */
+fun groupsOf(accounts: List<Account>): List<Group> = Currency.entries.flatMap { currency ->
+    Section.entries.mapNotNull { section ->
+        val list = accounts.filter { it.currency == currency && sectionOf(it) == section }
+        val title = when {
+            section == Section.Accounts -> currency.label
+            currency == Currency.COP -> section.title
+            else -> "${section.title} en ${currency.label.lowercase()}"
+        }
+        if (list.isEmpty()) null else Group(title, currency, list)
+    }
+}
+
+@Composable
+fun AccountsScreen() {
+    val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
+    val all by keel.accounts.collectAsState(null)
+    val failure by keel.failure.collectAsState()
+    val server by keel.server.collectAsState()
+    val hidden = LocalHidden.current
+    ReportDrawnWhen { all != null || failure != null }
+    Header("Cuentas") {
+        IconAction(if (hidden) Icons.EyeOff else Icons.Eye, if (hidden) "Mostrar montos" else "Ocultar montos") { keel.device.hide(!hidden) }
+        Action("Ajustes", look = Look.Quiet) { navigator.open(Place.Settings) }
+    }
+    val list = all
+    if (list == null) {
+        failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { keel.sync() } } ?: Loading()
+        return
+    }
+    val groups = remember(list) { groupsOf(list.filter { !it.archived }) }
+    val archived = remember(list) { list.filter { it.archived } }
+    var showsArchived by rememberSaveable { mutableStateOf(false) }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        mismatch(BuildConfig.KEEL_VERSION, server)?.let { item("version") { Muted(it, Modifier.padding(horizontal = Edge, vertical = 8.dp)) } }
+        if (groups.isEmpty()) item { Empty("Aún no hay cuentas. Por ahora se agregan en la web de Keel.") }
+        groups.forEachIndexed { i, g ->
+            item(g.title) { Title(g.title, Modifier.padding(start = Edge, end = Edge, top = if (i == 0) 4.dp else 28.dp, bottom = 10.dp)) }
+            items(g.accounts, { it.id }) { AccountRow(it) { navigator.open(Place.AccountPage(it.id)) } }
+            if (g.accounts.size > 1) {
+                item("total ${g.title}") {
+                    Column(Modifier.padding(horizontal = Edge)) { Rule(palette.ink, 2.dp) }
+                    LineRow(end = { Amount(g.total, g.currency, style = androidx.compose.material3.MaterialTheme.typography.titleMedium) }) { Text("Total", fontWeight = Strong) }
+                }
+            }
+        }
+        if (archived.isNotEmpty()) {
+            item("archived") {
+                Action("${if (showsArchived) "Ocultar" else "Ver"} las archivadas (${archived.size})", Modifier.padding(start = 10.dp, top = 20.dp), Look.Quiet) { showsArchived = !showsArchived }
+            }
+            if (showsArchived) items(archived, { it.id }) { AccountRow(it) { navigator.open(Place.AccountPage(it.id)) } }
+        }
+    }
+}
+
+@Composable
+private fun AccountRow(a: Account, onClick: () -> Unit) {
+    Column {
+        Column(Modifier.padding(horizontal = Edge)) { Rule() }
+        LineRow(onClick = onClick, end = { Amount(a.value, a.currency) }) {
+            Text(a.name)
+            Reconciled(a)
+        }
+    }
+}
+
+@Composable
+private fun Reconciled(a: Account) {
+    if (a.kind == AccountKind.Investment || a.kind == AccountKind.Loan) return
+    when {
+        a.closedUntil == null -> Muted("Sin cuadrar")
+        a.closedChange == 0L -> Muted("Cuadrada al ${shortDate(a.closedUntil)}")
+        else -> Problem("Cambió después de cuadrarla al ${shortDate(a.closedUntil)}")
+    }
+}
+
+@Composable
+fun AccountScreen(id: String) {
+    val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
+    val accounts by keel.accounts.collectAsState(null)
+    val account = accounts?.find { it.id == id }
+    Header(account?.name.orEmpty(), onBack = navigator::back)
+    if (account == null) return if (accounts == null) Loading() else Empty("Esa cuenta no existe.")
+    TransactionList(Filter(account = id)) {
+        Column(Modifier.padding(horizontal = Edge)) {
+            BigFigure(account.value, account.currency)
+            Reconciled(account)
+        }
+    }
+}

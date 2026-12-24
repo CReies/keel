@@ -1,6 +1,6 @@
 # Keel
 
-Aplicación privada de finanzas personales. Un servidor en Rust con SQLite y una web para celular y computador. El [plan](docs/plan.md) explica las decisiones y las etapas.
+Aplicación privada de finanzas personales. Un servidor en Rust con SQLite, una web para celular y computador, y una app para Android. El [plan](docs/plan.md) explica las decisiones y las etapas.
 
 ## Instalar en la Raspberry
 
@@ -126,6 +126,21 @@ Desde ahí abre aunque no haya red: ves los últimos datos y registras. Lo que r
 Sin HTTPS no se puede instalar ni abrir sin red. Si la red se cae con Keel ya abierto, también puedes seguir registrando.
 
 Cada dispositivo guarda una copia de lo último que viste. Usa bloqueo de pantalla y cierra sesión en los que no sean tuyos: eso la borra.
+
+## App de Android
+
+Necesita Android 15 o posterior y la misma versión que el servidor.
+
+1. Descarga el APK de la [última versión](https://github.com/CReies/keel/releases/latest), ábrelo y permite instalarlo.
+2. Escribe la dirección con la que abres Keel y tu contraseña.
+
+Si usas una autoridad de certificados propia, instala antes su certificado raíz en Android. Fuera de casa, conecta tu VPN.
+
+Mantén pulsado el icono para llegar directo a «Registrar»; arrástralo a la pantalla de inicio si lo quieres siempre a mano. Lo que registres sin conexión se envía solo cuando vuelva, aunque la app esté cerrada.
+
+Para actualizarla, instala el APK nuevo encima. Si pierdes el celular, ciérrale la sesión en Ajustes de la web, en «Celulares con la app».
+
+Cada cambio en `android/` se compila y se prueba en GitHub Actions. De ahí sale «Keel prueba», que se instala aparte de la app real. Para publicar una versión, sube una etiqueta `vX.Y.Z` igual a la versión de `Cargo.toml`. Se firma con dos secretos del repositorio: `KEEL_KEYSTORE_BASE64`, el almacén de la clave con el alias `keel`, y `KEEL_KEYSTORE_PASSWORD`.
 
 ## Exportar
 

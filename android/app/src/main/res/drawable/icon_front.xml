@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The hull of web/public/icon.svg, inside the area every launcher shows. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="768" android:viewportHeight="768">
+    <group android:translateX="128" android:translateY="128">
+        <path android:pathData="M96,176h320M96,176c0,112 64,176 160,192c96,-16 160,-80 160,-192M256,176v256" android:strokeWidth="32" android:strokeColor="#edf2ec" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>

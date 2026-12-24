@@ -10,6 +10,7 @@ Aplicación privada de finanzas personales para un solo usuario. Corre en una Ra
 | Servidor | Crate `keel-server`: Axum, Tokio y SQLite (WAL) en un binario | Un proceso, poca memoria |
 | Web | React, Vite, TypeScript y TanStack Query | Los tipos de la API se generan desde Rust |
 | Sin conexión | PWA con Workbox y Dexie. El dispositivo guarda la orden y el servidor aplica las reglas al recibirla | Las reglas se escriben una vez, sin llevar WebAssembly al celular |
+| Android | Kotlin y Jetpack Compose, en `android/`. Habla con la misma API | Abre en frío en menos de un segundo, usa la cámara, el micrófono y la huella, y envía lo pendiente aunque esté cerrada |
 
 Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, inversiones, objetivos.
 
@@ -127,6 +128,19 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - El dispositivo guarda lo último visto y los 400 movimientos más recientes, sin cifrado propio: los protege el bloqueo del celular. Cerrar sesión, o que venza, borra todo menos lo que está por enviar.
 - Se envía con Keel abierto: al volver la red, al abrirlo y cada 15 segundos mientras falte algo.
 
+## App de Android: decisiones
+
+- Se instala con un APK, sin tienda. La app y el servidor comparten versión, escrita solo en `Cargo.toml`; si no coinciden, la app lo dice.
+- Sigue las reglas de «Sin conexión», pero además envía con la app cerrada, en cuanto hay red. Si Keel tarda más de 2,5 s en guardar, el formulario no espera: queda por enviar.
+- Actualizar la app nunca toca lo que está por enviar.
+- Lo guardado va en el SQLite del sistema, con dos tablas, sin biblioteca de base de datos: arranca antes y hay menos que mantener.
+- La llave de la sesión se cifra con el chip seguro del celular. La sesión vence a los 90 días sin uso y se cierra desde los ajustes de la web. La contraseña no se guarda.
+- Al abrir pide huella, rostro o el código del celular, y otra vez tras un minuto fuera. Es una puerta de la app: los datos los protege el bloqueo del celular.
+- Nada entra en las copias de Google ni en la vista de apps recientes.
+- Confía en los certificados que instaló el usuario. Sin cifrar, solo acepta direcciones de red local.
+- El APK se compila y se firma en GitHub Actions. La clave es del dueño: si se pierde, no se puede actualizar la app instalada, solo desinstalarla y poner otra.
+- Cuentas nuevas, cuadre, edición en grupo, importación y ajustes del Banker siguen en la web.
+
 ## Banker: decisiones
 
 - El modelo solo entiende y propone. Los cálculos los hace Keel, y nada se guarda sin que la persona lo confirme con un botón.
@@ -181,3 +195,6 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
 8. **Cierre.** Terminada la exportación, la restauración en instalación limpia y la medición con 10.000 movimientos: panel en menos de 2 s y contenedor en reposo bajo 250 MB. HTTPS activo en la red local. Falta probar en un Android real.
 9. **Categorías y torta.** Terminada. Listo cuando los porcentajes cuadran con el total, mover una categoría no cambia ningún movimiento ni saldo, y las barras y la torta dicen lo mismo.
 10. **Banker.** Terminado y probado con un proveedor y un Discord reales. Listo cuando una foto, una nota de voz y un mensaje terminan cada uno en un único movimiento correcto, desde la web y desde Discord; una corrección cambia la propuesta; repetirlos avisa en vez de duplicar, y cambiar de proveedor no cambia el flujo.
+11. **App de Android.** En curso, por partes.
+    - a: entrar, huella, saldos, movimientos, registrar, sin conexión, Banker con cámara y voz, y acceso directo. Listo cuando abre en frío en menos de 1 s y registrar un gasto toma menos de 10 s en el celular, y lo registrado sin red aparece una sola vez, también si se actualiza la app antes de enviarlo.
+    - b: gastos a partir de las notificaciones del banco.

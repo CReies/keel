@@ -1,0 +1,308 @@
+package io.creies.keel.banker
+
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import io.creies.keel.Keel
+import io.creies.keel.LocalKeel
+import io.creies.keel.LocalNavigator
+import io.creies.keel.Place
+import io.creies.keel.api.ApiError
+import io.creies.keel.api.AssistantStatus
+import io.creies.keel.api.Attached
+import io.creies.keel.api.Attachment
+import io.creies.keel.api.ChatMessage
+import io.creies.keel.api.ChatRole
+import io.creies.keel.api.Conversation
+import io.creies.keel.api.ConversationSummary
+import io.creies.keel.api.MessageStatus
+import io.creies.keel.api.errorText
+import io.creies.keel.shared.Action
+import io.creies.keel.shared.Edge
+import io.creies.keel.shared.Empty
+import io.creies.keel.shared.Header
+import io.creies.keel.shared.LineRow
+import io.creies.keel.shared.Loading
+import io.creies.keel.shared.Look
+import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Problem
+import io.creies.keel.shared.Rule
+import io.creies.keel.shared.Strong
+import io.creies.keel.shared.Title
+import io.creies.keel.shared.dayOf
+import io.creies.keel.shared.newId
+import io.creies.keel.shared.palette
+import io.creies.keel.shared.shortDate
+import io.creies.keel.shared.timeOf
+import io.creies.keel.shared.today
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** While it is being answered, and otherwise: only to see what was sent from another device. */
+private const val SOON = 1_000L
+private const val LATER = 8_000L
+
+/** The recording and photos sent from here, to try again without choosing them again. */
+private val sentFiles = HashMap<String, Attached>()
+
+/** Millionths of a dollar, as the user reads them. */
+fun usd(micros: Long) =
+    if (micros in 1..9_999) "menos de 0,01 USD" else "${String.format(Locale.forLanguageTag("es-CO"), "%,.2f", micros / 1e6)} USD"
+
+@Composable
+fun BankerScreen(conversation: String?) {
+    val keel = LocalKeel.current
+    val context = LocalContext.current
+    val connection by keel.connection.collectAsState()
+    // Another one as soon as this one is used.
+    val fresh = rememberSaveable(conversation == null) { newId() }
+    var status by remember { mutableStateOf<AssistantStatus?>(null) }
+    var error by remember { mutableStateOf<ApiError?>(null) }
+    var tries by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tries, connection.online) {
+        if (!connection.online) return@LaunchedEffect
+        try {
+            status = keel.client.assistant()
+            error = null
+        } catch (e: ApiError) {
+            keel.forgetIfClosed(e)
+            error = e
+        }
+    }
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { clearOldFiles(context) } }
+    val s = status
+    if (s == null) {
+        Header("Banker")
+        val why = error
+        when {
+            !connection.online -> Empty("El Banker necesita conexión. Mientras tanto puedes usar Registrar.")
+            why != null -> Empty(why.message.orEmpty(), action = "Reintentar") { tries++ }
+            else -> Loading()
+        }
+        return
+    }
+    val id = conversation ?: fresh
+    key(id) { Chat(id, conversation != null, s, connection.online, onStatus = { tries++ }) }
+}
+
+@Composable
+private fun Chat(id: String, exists: Boolean, status: AssistantStatus, online: Boolean, onStatus: () -> Unit) {
+    val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
+    val owner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    var chat by remember { mutableStateOf<Conversation?>(null) }
+    var error by remember { mutableStateOf<ApiError?>(null) }
+    var round by remember { mutableIntStateOf(0) }
+    var removing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(exists, online, round) {
+        if (!exists || !online) return@LaunchedEffect
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                try {
+                    val before = chat
+                    val now = keel.client.conversation(id)
+                    chat = now
+                    error = null
+                    // What it cost may have reached the limit.
+                    if (before?.isAnswering == true && !now.isAnswering) onStatus()
+                } catch (e: ApiError) {
+                    keel.forgetIfClosed(e)
+                    error = e
+                }
+                delay(if (chat?.isAnswering == true) SOON else LATER)
+            }
+        }
+    }
+
+    suspend fun say(message: String, text: String, files: Attached) {
+        if (!files.isEmpty) sentFiles[message] = files
+        chat = keel.client.say(id, message, text, files)
+        // Asks right away, without waiting for its turn.
+        if (exists) round++ else navigator.replace(Place.Banker(id))
+    }
+
+    fun again(m: ChatMessage) {
+        scope.launch {
+            try {
+                say(m.id, "", sentFiles[m.id] ?: Attached())
+            } catch (e: ApiError) {
+                keel.notify(e.message.orEmpty())
+            }
+        }
+    }
+
+    val now = chat
+    val why = error
+    val missing = why?.code == "conversation_not_found"
+    Header(if (exists) now?.title ?: "Banker" else "Banker") {
+        if (exists) Action("Otras", Modifier.testTag("conversations"), Look.Quiet) { navigator.replace(Place.Banker()) }
+        if (exists && now != null) Action("Eliminar", look = Look.Quiet) { removing = true }
+    }
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                missing -> Empty("Esa conversación ya no existe.", action = "Nueva conversación") { navigator.replace(Place.Banker()) }
+                !exists -> if (status.settings != null) Welcome(online)
+                now != null -> Messages(now, onChanged = { round++ }, onRetry = ::again)
+                why != null -> Empty(why.message.orEmpty(), action = "Reintentar") { round++ }
+                else -> Loading()
+            }
+        }
+        if (!missing) {
+            Rule()
+            Column(Modifier.padding(horizontal = Edge, vertical = 10.dp)) {
+                val settings = status.settings
+                when {
+                    !online -> Muted("El Banker necesita conexión. Mientras tanto puedes usar Registrar.")
+                    settings == null -> Setup("El Banker registra gastos por ti a partir de un mensaje, una foto o una nota de voz, y responde preguntas sobre tus finanzas. Se configura en la web, con tu propia clave de un proveedor.")
+                    !status.ready -> Setup("Falta la clave del proveedor, o se guardó en otra instalación y hay que escribirla de nuevo en la web.")
+                    status.stopped -> Limit(status.spent, settings.monthlyLimit, onStatus)
+                    else -> Composer(now?.isAnswering == true, settings.readsImages, status.listens, ::say)
+                }
+            }
+        }
+    }
+    if (removing) Remove(keel, id, onClose = { removing = false }) { navigator.replace(Place.Banker()) }
+}
+
+@Composable
+private fun Welcome(online: Boolean) {
+    val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
+    var list by remember { mutableStateOf<List<ConversationSummary>>(emptyList()) }
+    LaunchedEffect(online) {
+        if (!online) return@LaunchedEffect
+        try {
+            list = keel.client.conversations()
+        } catch (e: ApiError) {
+            keel.forgetIfClosed(e)
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+        item { Muted("Cuéntale qué compraste, mándale la foto del recibo o pregúntale por tus finanzas. Nada se guarda hasta que lo confirmes.", Modifier.padding(horizontal = Edge)) }
+        if (list.isNotEmpty()) item { Title("Conversaciones", Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 8.dp)) }
+        items(list, { it.id }) { c ->
+            Column(Modifier.padding(horizontal = Edge)) { Rule() }
+            val day = dayOf(c.updatedAt)
+            LineRow(onClick = { navigator.replace(Place.Banker(c.id)) }, end = { Muted(if (day == today()) timeOf(c.updatedAt) else shortDate(day)) }) { Text(c.title, maxLines = 2) }
+        }
+    }
+}
+
+/** From the bottom up: the newest is always in sight, also with the keyboard open. */
+@Composable
+private fun Messages(chat: Conversation, onChanged: () -> Unit, onRetry: (ChatMessage) -> Unit) {
+    val state = rememberLazyListState()
+    val last = chat.messages.lastOrNull()
+    LaunchedEffect(last?.id, last?.status) { state.animateScrollToItem(0) }
+    LazyColumn(
+        Modifier.fillMaxSize(), state, PaddingValues(horizontal = Edge, vertical = 12.dp),
+        reverseLayout = true, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
+    ) {
+        if (chat.isAnswering) item("thinking") { Muted("Pensando…", Modifier.testTag("thinking").semantics { liveRegion = LiveRegionMode.Polite }) }
+        items(chat.messages.asReversed(), { it.id }) { m -> Message(m, onChanged) { onRetry(m) } }
+    }
+}
+
+@Composable
+private fun Message(m: ChatMessage, onChanged: () -> Unit, onRetry: () -> Unit) {
+    val mine = m.role == ChatRole.User
+    // The photo is not kept: without it here, there is nothing to send again.
+    val canRetry = m.attachment == null || m.id in sentFiles || (m.attachment == Attachment.Voice && m.text.isNotEmpty())
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), if (mine) Alignment.End else Alignment.Start) {
+        if (m.text.isNotEmpty() || m.attachment != null) {
+            val bubble = Modifier.widthIn(max = 300.dp).background(palette.track, RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 10.dp)
+            Column((if (mine) bubble else Modifier).semantics { contentDescription = if (mine) "Tú" else "Banker" }) {
+                m.attachment?.let { Muted(it.label) }
+                if (m.text.isNotEmpty()) SelectionContainer { Text(m.text) }
+            }
+        }
+        if (m.status == MessageStatus.Failed) {
+            Problem(m.error?.let(::errorText) ?: "No se pudo responder.")
+            if (canRetry) Action("Reintentar", onClick = onRetry) else Muted("Vuelve a enviarla para intentarlo de nuevo.")
+        }
+        m.proposals.forEach { p -> key(p.id) { ProposalCard(p, onChanged) } }
+    }
+}
+
+@Composable
+private fun Setup(why: String) {
+    val keel = LocalKeel.current
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(why)
+        Action("Configurar en la web", look = Look.Strong) { context.startActivity(Intent(Intent.ACTION_VIEW, "${keel.device.address}/asistente".toUri())) }
+    }
+}
+
+@Composable
+private fun Limit(spent: Long, limit: Long, onStatus: () -> Unit) {
+    val keel = LocalKeel.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Llegaste al tope del mes", fontWeight = Strong)
+        Muted("Llevas ${usd(spent)} de ${usd(limit)}. El resto de Keel sigue igual. El tope se cambia en la web.")
+        Action("Seguir usándolo este mes", look = Look.Strong) { keel.act(done = { onStatus() }) { keel.client.unlockAssistant() } }
+    }
+}
+
+@Composable
+private fun Remove(keel: Keel, id: String, onClose: () -> Unit, onRemoved: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Eliminar conversación") },
+        text = { Text("Se borran los mensajes y las propuestas sin confirmar. Los movimientos que confirmaste se quedan. No se puede deshacer.") },
+        confirmButton = {
+            Action("Eliminar conversación", look = Look.Danger) {
+                onClose()
+                keel.act(done = { if (it == null) onRemoved() }) {
+                    keel.client.deleteConversation(id)
+                    keel.notify("Conversación eliminada")
+                }
+            }
+        },
+        dismissButton = { Action("Volver", look = Look.Quiet, onClick = onClose) },
+    )
+}

@@ -1,0 +1,3 @@
+# The app itself, compiled ahead instead of on its first uses. Compose brings its own.
+HSPLio/creies/keel/**->**(**)**
+Lio/creies/keel/**;

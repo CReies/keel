@@ -1,0 +1,103 @@
+package io.creies.keel.settings
+
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import io.creies.keel.BuildConfig
+import io.creies.keel.LocalKeel
+import io.creies.keel.LocalNavigator
+import io.creies.keel.lastColdStart
+import io.creies.keel.login.canLock
+import io.creies.keel.mismatch
+import io.creies.keel.shared.Action
+import io.creies.keel.shared.Check
+import io.creies.keel.shared.Edge
+import io.creies.keel.shared.Header
+import io.creies.keel.shared.LineRow
+import io.creies.keel.shared.LocalHidden
+import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Problem
+import io.creies.keel.shared.Segment
+import io.creies.keel.shared.ThemeChoice
+import io.creies.keel.shared.Title
+
+const val RELEASES = "https://github.com/CReies/keel/releases/latest"
+
+/** `6,2 s` */
+private fun seconds(millis: Long) = "${(millis + 50) / 1000},${(millis + 50) % 1000 / 100} s"
+
+@Composable
+fun SettingsScreen() {
+    val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
+    val context = LocalContext.current
+    val theme by keel.device.theme.collectAsState()
+    val asks by keel.device.asksToOpen.collectAsState()
+    val recordedIn by keel.device.recordedIn.collectAsState()
+    val server by keel.server.collectAsState()
+    val queued by keel.outbox.list.collectAsState()
+    val start = remember { lastColdStart(context) }
+    val lockable = remember { canLock(context) }
+    var leaving by remember { mutableStateOf(false) }
+    fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+
+    Header("Ajustes", onBack = navigator::back)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp), Arrangement.spacedBy(28.dp)) {
+        Part("Este celular") {
+            Segment(ThemeChoice.entries.map { it to it.label }, theme, keel.device::setTheme)
+            Check("Ocultar los montos", LocalHidden.current, onChange = keel.device::hide)
+            Check("Pedir huella o código al abrir", asks && lockable) { if (lockable) keel.device.setAsksToOpen(it) }
+            if (!lockable) Muted("Este celular no tiene bloqueo de pantalla. Actívalo en los ajustes de Android para proteger Keel.")
+        }
+        Part("Tu Keel") {
+            Text(keel.device.address.orEmpty())
+            Muted("El Banker, las categorías, la importación y las copias se configuran en la web.")
+            Action("Abrir la web") { open(keel.device.address.orEmpty()) }
+            // Those discarded also count: they are still to be deleted there.
+            if (queued.isNotEmpty()) Problem("Antes de cerrar sesión, envía o descarta lo que está por enviar en Movimientos.")
+            Action(if (leaving) "Cerrando…" else "Cerrar sesión", enabled = queued.isEmpty() && !leaving) {
+                leaving = true
+                keel.act(done = { leaving = false }) { keel.logOut() }
+            }
+        }
+        Column {
+            Part("Tiempos en este celular") {}
+            LineRow(end = { Text(start?.let(::seconds) ?: "Sin medir") }) {
+                Text("Abrir la app desde cero")
+                Muted("La última vez. Meta: menos de 1 s")
+            }
+            LineRow(end = { Text(if (recordedIn > 0) seconds(recordedIn) else "Sin medir") }) {
+                Text("Registrar un gasto")
+                Muted("El último, hasta tocar Guardar. Meta: menos de 10 s")
+            }
+        }
+        Part("Versión") {
+            Muted("App ${BuildConfig.VERSION_NAME}${server?.let { ", servidor $it" }.orEmpty()}")
+            mismatch(BuildConfig.KEEL_VERSION, server)?.let { Text(it) }
+            Action("Ver versiones publicadas") { open(RELEASES) }
+        }
+    }
+}
+
+@Composable
+private fun Part(title: String, content: @Composable () -> Unit) {
+    Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(10.dp)) {
+        Title(title)
+        content()
+    }
+}

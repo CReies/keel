@@ -1,0 +1,291 @@
+package io.creies.keel
+
+import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Network
+import androidx.work.BackoffPolicy
+import androidx.work.Configuration
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import io.creies.keel.api.Account
+import io.creies.keel.api.ApiError
+import io.creies.keel.api.Category
+import io.creies.keel.api.Client
+import io.creies.keel.api.Filter
+import io.creies.keel.api.SessionStatus
+import io.creies.keel.api.Suggestions
+import io.creies.keel.api.Transaction
+import io.creies.keel.offline.Kept
+import io.creies.keel.offline.Outbox
+import io.creies.keel.offline.RECENT
+import io.creies.keel.offline.Store
+import io.creies.keel.offline.withQueued
+import io.creies.keel.shared.Device
+import io.creies.keel.shared.pluralize
+import io.creies.keel.shared.today
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.builtins.ListSerializer
+
+class KeelApp : Application(), Configuration.Provider {
+    val keel by lazy { Keel(this) }
+
+    /** Started only when something has to wait, not every time the app opens. */
+    override val workManagerConfiguration get() = Configuration.Builder().build()
+
+    override fun onCreate() {
+        super.onCreate()
+        // Read ahead: when the first screen asks for them they are already there.
+        keel.restore()
+    }
+}
+
+/** A line at the bottom of the screen, with a way back if there is one. */
+class Notice(val text: String, val undo: (suspend () -> Unit)? = null)
+
+/** Whether Keel answers. The phone may have a network and still not reach it. */
+data class Connection(val online: Boolean = true, /** When what is seen was asked, in milliseconds. */ val seenAt: Long = 0)
+
+private const val EVERY = 15_000L
+
+/** The pieces of the app, and what keeps it up to date. */
+class Keel(private val app: Application) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val device = Device(app)
+
+    private val link = MutableStateFlow(Connection())
+    val connection: StateFlow<Connection> = link
+
+    val client = Client(device, onAnswer = ::answered)
+    private val store = Store(app)
+    val outbox = Outbox(client, store, isOnline = { link.value.online }, onQueued = ::sendLater)
+
+    private val keptAccounts = Kept(store, "accounts", ListSerializer(Account.serializer())) { client.get(ListSerializer(Account.serializer()), "/accounts") }
+    private val keptCategories = Kept(store, "categories", ListSerializer(Category.serializer())) { client.get(ListSerializer(Category.serializer()), "/categories") }
+    private val keptSuggestions = Kept(store, "suggestions", Suggestions.serializer()) { client.get(Suggestions.serializer(), "/suggestions") }
+    private val keptRecent = Kept(store, "recent", ListSerializer(Transaction.serializer()), ::askRecent)
+    private val kept = listOf(keptAccounts, keptCategories, keptSuggestions, keptRecent)
+
+    /** With what is still to be sent already in their balances. `null` while there is nothing to show. */
+    val accounts: Flow<List<Account>?> = combine(keptAccounts.value, outbox.list) { list, queued -> list?.let { withQueued(it, queued, today()) } }
+    val categories: StateFlow<List<Category>?> = keptCategories.value
+    val suggestions: StateFlow<Suggestions?> = keptSuggestions.value
+    val recent: StateFlow<List<Transaction>?> = keptRecent.value
+
+    /** Goes up when something may have changed: the screens that ask on their own ask again. */
+    private val round = MutableStateFlow(0)
+    val changes: StateFlow<Int> = round
+
+    /** Why the accounts could not be read, if they never could. */
+    private val trouble = MutableStateFlow<ApiError?>(null)
+    val failure: StateFlow<ApiError?> = trouble
+
+    private val serverVersion = MutableStateFlow<String?>(null)
+    val server: StateFlow<String?> = serverVersion
+
+    private val said = MutableSharedFlow<Notice>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val notices: SharedFlow<Notice> = said
+    fun notify(text: String, undo: (suspend () -> Unit)? = null) = said.tryEmit(Notice(text, undo))
+
+    fun restore() {
+        if (!device.isLoggedIn.value) return
+        scope.launch {
+            // In the order they are needed.
+            launch { device.token }
+            seen(keptAccounts.restore())
+            outbox.load()
+            keptSuggestions.restore()
+            keptCategories.restore()
+            keptRecent.restore()
+        }
+    }
+
+    private suspend fun askRecent(): List<Transaction> {
+        val first = client.transactions(Filter(), limit = RECENT / 2)
+        val next = first.next ?: return first.transactions
+        return first.transactions + client.transactions(Filter(), before = next, limit = RECENT / 2).transactions
+    }
+
+    private fun seen(at: Long) {
+        while (true) {
+            val before = link.value
+            if (at <= before.seenAt || link.compareAndSet(before, before.copy(seenAt = at))) return
+        }
+    }
+
+    private fun answered(reached: Boolean) {
+        while (true) {
+            val before = link.value
+            if (before.online == reached) return
+            if (link.compareAndSet(before, before.copy(online = reached))) {
+                if (reached) sync()
+                return
+            }
+        }
+    }
+
+    // Synchronization.
+
+    private val refreshing = Mutex()
+    private var running: Job? = null
+
+    /** Sends what is waiting and then asks again: never the other way around, or it would count twice. */
+    @Synchronized
+    fun sync() {
+        if (!device.isLoggedIn.value) return
+        val before = running
+        // What was already refreshing may not include the last change: it goes on after it.
+        running = scope.launch {
+            before?.join()
+            round()
+        }
+    }
+
+    private suspend fun round() = refreshing.withLock {
+        try {
+            val sent = outbox.flush()
+            if (sent > 0) notify(if (sent == 1) "1 movimiento enviado" else "${pluralize(sent, "movimiento")} enviados")
+            seen(keptAccounts.refresh())
+            trouble.value = null
+            round.value++
+            // One at a time: the Raspberry has other things to do.
+            keptSuggestions.refresh()
+            keptCategories.refresh()
+            keptRecent.refresh()
+            checkVersion()
+        } catch (e: ApiError) {
+            if (e.code == "no_session") closeHere() else trouble.value = e
+        }
+    }
+
+    private suspend fun checkVersion() {
+        serverVersion.value = client.session().version ?: "0.10"
+    }
+
+    private var watch: Job? = null
+    private val network = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = check()
+    }
+
+    /** While the app is on screen. */
+    fun start() {
+        if (watch != null) return
+        sync()
+        app.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
+        watch = scope.launch {
+            while (true) {
+                delay(EVERY)
+                check()
+            }
+        }
+    }
+
+    fun stop() {
+        watch?.cancel() ?: return
+        watch = null
+        app.getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network)
+    }
+
+    private fun check() {
+        if (!device.isLoggedIn.value) return
+        if (!link.value.online) scope.launch { runCatching { client.session() } }
+        else if (outbox.list.value.any { it.isSendable }) sync()
+    }
+
+    /** Also with the app closed, as soon as there is a network. */
+    private fun sendLater() {
+        sync()
+        val work = OneTimeWorkRequestBuilder<SendWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
+            .setInitialDelay(30, TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(app).enqueueUniqueWork("outbox", ExistingWorkPolicy.REPLACE, work)
+    }
+
+    // Session.
+
+    suspend fun logIn(address: String, password: String, name: String) {
+        device.logIn(address, client.login(address, password, name))
+        link.value = Connection()
+        sync()
+    }
+
+    suspend fun logOut() {
+        try {
+            client.logout()
+        } catch (e: ApiError) {
+            if (e.code != "no_session") throw e
+        }
+        closeHere()
+    }
+
+    /** Closed here, expired or revoked: nothing stays on the phone except what is waiting to be sent. */
+    private fun closeHere() {
+        device.logOut()
+        kept.forEach { it.forget() }
+        store.forgetSaved()
+        trouble.value = null
+        link.value = Connection()
+    }
+
+    fun forgetIfClosed(e: ApiError) {
+        if (e.code == "no_session" && device.isLoggedIn.value) scope.launch { closeHere() }
+    }
+
+    /** Runs something that writes, shows why if it fails and refreshes everything. Outlives the screen that asked for it. */
+    fun act(done: (String?) -> Unit = {}, f: suspend () -> Unit) {
+        scope.launch {
+            val error = try {
+                f()
+                null
+            } catch (e: ApiError) {
+                forgetIfClosed(e)
+                e.message
+            }
+            if (error != null) notify(error)
+            launch(Dispatchers.Main) { done(error) }
+            sync()
+        }
+    }
+}
+
+class SendWorker(context: android.content.Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): Result {
+        val keel = (applicationContext as KeelApp).keel
+        // Without a session it waits until the user gets in again.
+        if (!keel.device.isLoggedIn.value) return Result.success()
+        keel.outbox.flush()
+        return if (keel.outbox.list.value.any { it.isSendable }) Result.retry() else Result.success()
+    }
+}
+
+/** What to tell when the app and the server are not from the same release. */
+fun mismatch(app: String, server: String?): String? {
+    fun release(v: String) = v.split(".").let { (it.getOrNull(0)?.toIntOrNull() ?: 0) * 1000 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+    val (here, there) = release(app) to release(server ?: return null)
+    return when {
+        here > there -> "El servidor tiene una versión anterior a la app ($server). Actualízalo para que todo funcione."
+        here < there -> "Hay una versión nueva de la app ($server)."
+        else -> null
+    }
+}
