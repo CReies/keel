@@ -412,7 +412,13 @@ class AppTest {
             Thread.sleep(600)
             // The list may change while it moves, when what Keel answers arrives.
             try {
-                find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(what))?.let { return it }
+                val screen = find(By.scrollable(true))
+                val found = screen.scrollUntil(Direction.DOWN, Until.findObject(what)) ?: continue
+                // Half hidden at the bottom, the tap would land on the bar.
+                if (found.visibleBounds.bottom < screen.visibleBounds.bottom - 150) return found
+                screen.scroll(Direction.DOWN, 0.3f)
+                Thread.sleep(300)
+                device.findObject(what)?.let { return it }
             } catch (_: StaleObjectException) {
             }
         }
@@ -425,8 +431,8 @@ class AppTest {
         shell("settings put global animator_duration_scale 1")
         open()
         text("Wallet")
+        downTo(By.text("Debo pagar pronto"))
         downTo(By.res("calendar"))
-        text("Debo pagar pronto")
         shot("27-pagar-pronto")
         downTo(By.res("cards-link")).click()
         tag("card")
