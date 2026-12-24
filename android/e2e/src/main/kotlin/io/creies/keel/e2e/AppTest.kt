@@ -520,7 +520,8 @@ class AppTest {
         gone(By.textContains("por enviar"))
         // The page of the card has a button with the same name as the tab.
         tab("Cuentas")
-        text("Wallet")
+        // It comes back to where it was left.
+        text("Ajustes")
         Thread.sleep(600)
         tab("Movimientos")
         for (name in listOf("Internet", "Pago Rainbow Card")) {
