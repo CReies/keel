@@ -95,6 +95,8 @@ pub struct Transaction {
     pub note: String,
     pub tags: Vec<String>,
     pub version: i64,
+    /// The assistant proposed it.
+    pub assistant: bool,
     pub entries: Vec<EntryView>,
     pub card: Option<CardDetail>,
 }
@@ -293,12 +295,13 @@ fn save_tags(c: &Connection, id: &str, tags: &[String]) -> ApiResult<()> {
 }
 
 pub fn find(c: &Connection, id: &str) -> ApiResult<Transaction> {
-    let (date, kind, description, note, version): (String, String, String, String, i64) = c
+    type Main = (String, String, String, String, i64, bool);
+    let (date, kind, description, note, version, assistant): Main = c
         .prepare_cached(
-            "SELECT date, kind, description, note, version FROM transactions
+            "SELECT date, kind, description, note, version, assistant FROM transactions
              WHERE id = ?1 AND deleted_at IS NULL",
         )?
-        .query_row([id], |f| Ok((f.get(0)?, f.get(1)?, f.get(2)?, f.get(3)?, f.get(4)?)))
+        .query_row([id], |f| Ok((f.get(0)?, f.get(1)?, f.get(2)?, f.get(3)?, f.get(4)?, f.get(5)?)))
         .optional()?
         .ok_or(ApiError::NotFound(ErrorCode::TransactionNotFound))?;
     let entries = c
@@ -342,6 +345,7 @@ pub fn find(c: &Connection, id: &str) -> ApiResult<Transaction> {
         note,
         tags,
         version,
+        assistant,
         entries,
         card,
     })
@@ -496,7 +500,7 @@ pub async fn restore(
 }
 
 /// All or nothing: if a transaction changed elsewhere, none is modified.
-fn apply_batch(c: &Connection, d: &Batch, now: i64) -> ApiResult<BatchResult> {
+pub(crate) fn apply_batch(c: &Connection, d: &Batch, now: i64) -> ApiResult<BatchResult> {
     let mut r = BatchResult { applied: 0, skipped: 0 };
     // All are checked first: deleting a payment takes its interest along, which may be in the list.
     let mut list = vec![];
@@ -626,7 +630,7 @@ impl TransactionFilter {
     }
 }
 
-fn show(c: &Connection, f: &TransactionFilter) -> ApiResult<TransactionPage> {
+pub(crate) fn show(c: &Connection, f: &TransactionFilter) -> ApiResult<TransactionPage> {
     let limit = f.limit.unwrap_or(50).clamp(1, 200);
     let (date_limit, id_limit) = match f.before.as_deref().map(|a| a.split_once('|')) {
         None => (None, None),

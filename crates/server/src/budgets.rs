@@ -113,7 +113,7 @@ pub async fn show(
     e.db.read(move |c| Ok(Json(build(c, q.month.unwrap_or(today), today)?))).await
 }
 
-fn build(c: &Connection, month: Date, today: Date) -> ApiResult<BudgetMonth> {
+pub(crate) fn build(c: &Connection, month: Date, today: Date) -> ApiResult<BudgetMonth> {
     check_date(month)?;
     let (period, previous) =
         summary::periods(month, today).map_err(|_| ApiError::Invalid(ErrorCode::InvalidDate))?;

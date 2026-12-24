@@ -153,6 +153,9 @@ test("the dashboard and the calendar join schedules and cards", async ({ page, i
   await expect(section.getByRole("listitem").filter({ hasText: `Water ${m}` })).toContainText("Por confirmar");
   await section.getByRole("button", { name: new RegExp(`Confirmar Water ${m}`) }).click();
   await dialog(page).getByRole("button", { name: "Registrar", exact: true }).click();
+  // While the sheet is open, the dashboard behind it already counts as hidden.
+  await expect(page.getByText(`Water ${m} registrado`).first()).toBeVisible();
+  await expect(section).toBeVisible();
   await expect(section.getByText(`Water ${m}`)).toBeHidden();
   expect(await balance(page, `Box ${m}`)).toBe(30_000);
 

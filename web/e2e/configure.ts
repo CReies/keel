@@ -20,7 +20,10 @@ export function configure(name: string, port: number, device: Partial<Playwright
     fullyParallel: true,
     shard: { current: shard, total: shards },
     metadata: { port, session },
-    use: { ...device, baseURL: `http://127.0.0.1:${port}`, locale: "es-CO", timezoneId: "America/Bogota", serviceWorkers: "block", trace: "retain-on-failure" },
+    use: { ...device, baseURL: `http://127.0.0.1:${port}`, locale: "es-CO", timezoneId: "America/Bogota", serviceWorkers: "block",
+      // A microphone that beeps.
+      permissions: ["microphone"], launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
+      trace: "retain-on-failure" },
     projects: [
       { name: "login", testMatch: /login\.setup\.ts/ },
       { name, dependencies: ["login"], testMatch: /.*\.spec\.ts/, use: { storageState: session } },

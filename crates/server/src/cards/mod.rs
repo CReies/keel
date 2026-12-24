@@ -259,19 +259,20 @@ pub async fn edit(
 
 pub async fn list(State(e): State<AppState>) -> ApiResult<Json<Vec<CardSummary>>> {
     let today = e.clock.today();
-    e.db.read(move |c| {
-        let list = accounts::all(c, today)?;
-        let cards = list.into_iter().filter(|a| a.kind == AccountKind::Card && !a.archived);
-        let summaries = cards
-            .map(|a| {
-                let Some(s) = settings(c, &a.id)? else { return Ok(summary(&a, None)) };
-                let run = Ledger::load(c, &a.id, &s)?.run(today);
-                Ok(summary(&a, Some((&s, &run))))
-            })
-            .collect::<ApiResult<_>>()?;
-        Ok(Json(summaries))
-    })
-    .await
+    e.db.read(move |c| Ok(Json(all(c, today)?))).await
+}
+
+/// Those in use, with what is owed today.
+pub fn all(c: &Connection, today: Date) -> ApiResult<Vec<CardSummary>> {
+    let list = accounts::all(c, today)?;
+    let cards = list.into_iter().filter(|a| a.kind == AccountKind::Card && !a.archived);
+    cards
+        .map(|a| {
+            let Some(s) = settings(c, &a.id)? else { return Ok(summary(&a, None)) };
+            let run = Ledger::load(c, &a.id, &s)?.run(today);
+            Ok(summary(&a, Some((&s, &run))))
+        })
+        .collect()
 }
 
 fn summary(a: &accounts::Account, card: Option<(&CardSettings, &ledger::Run)>) -> CardSummary {

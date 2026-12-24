@@ -101,7 +101,7 @@ pub async fn show(State(e): State<AppState>, Query(r): Query<Range>) -> ApiResul
     e.db.read(move |c| Ok(Json(build(c, r.from, r.to, today)?))).await
 }
 
-fn build(c: &Connection, from: Date, to: Date, today: Date) -> ApiResult<Calendar> {
+pub(crate) fn build(c: &Connection, from: Date, to: Date, today: Date) -> ApiResult<Calendar> {
     let mut all = vec![];
     // The loans something scheduled pays: their last day would count the same money again.
     let mut scheduled = HashSet::new();

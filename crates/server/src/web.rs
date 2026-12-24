@@ -1,7 +1,8 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::{
-    AppState, accounts, backups, budgets, calendar, cards, categories, export, goals, import,
-    investments, loans, prices, reconciliation, schedules, session, summary, transactions, trends,
+    AppState, accounts, assistant, backups, budgets, calendar, cards, categories, export, goals,
+    import, investments, loans, prices, reconciliation, schedules, session, summary, transactions,
+    trends,
 };
 use axum::{
     Json, Router,
@@ -45,7 +46,17 @@ pub fn create_app(state: AppState) -> Router {
         .route("/imports/actual/preview", post(import::actual::preview))
         .route("/csv-templates/{name}", put(import::columns::save_template))
         .layer(DefaultBodyLimit::max(import::MAX_SIZE));
+    let messages = Router::new()
+        .route("/conversations/{id}/messages", post(assistant::send))
+        .layer(DefaultBodyLimit::max(assistant::MAX_SIZE));
     let private_routes = Router::new()
+        .route("/assistant", get(assistant::show).put(assistant::save))
+        .route("/assistant/unlock", post(assistant::unlock))
+        .route("/conversations", get(assistant::list))
+        .route("/conversations/{id}", get(assistant::show_conversation).delete(assistant::delete))
+        .route("/proposals/{id}/confirm", post(assistant::confirm))
+        .route("/proposals/{id}/cancel", post(assistant::cancel))
+        .route("/proposals/{id}/undo", post(assistant::undo))
         .route("/accounts", get(accounts::list).post(accounts::create))
         .route("/accounts/{id}", put(accounts::edit))
         .route("/accounts/{id}/reconciliation", get(reconciliation::show))
@@ -123,6 +134,7 @@ pub fn create_app(state: AppState) -> Router {
         .route("/summary", get(summary::show))
         .route("/trends", get(trends::show))
         .merge(imports)
+        .merge(messages)
         .route_layer(from_fn_with_state(state.clone(), session::require));
     let api = Router::new()
         .route("/health", get(|| async { "ok" }))

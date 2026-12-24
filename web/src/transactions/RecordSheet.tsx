@@ -29,17 +29,20 @@ export interface Draft {
   category_id?: string | null;
 }
 
-const RecordContext = createContext<(m?: Transaction, draft?: Draft) => void>(() => {});
-/** Opens the form. With a transaction it edits it; without one it records a new one, with or without a draft. */
+const RecordContext = createContext<(m?: Transaction, draft?: Draft, proposal?: boolean) => void>(() => {});
+/**
+ * Opens the form. With a transaction it edits it; without one it records a new one, with or without a draft.
+ * If it is a proposal of the assistant, saving it confirms it.
+ */
 export const useRecord = () => useContext(RecordContext);
 
 export function RecordProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const [current, setCurrent] = useState<{ key: string; tx?: Transaction; draft?: Draft }>({ key: "" });
+  const [current, setCurrent] = useState<{ key: string; tx?: Transaction; draft?: Draft; proposal?: boolean }>({ key: "" });
   const amount = useRef<HTMLInputElement>(null);
   const openSheet = useMemo(
-    () => (tx?: Transaction, draft?: Draft) => {
-      setCurrent({ key: newId(), ...(tx && { tx }), ...(draft && { draft }) });
+    () => (tx?: Transaction, draft?: Draft, proposal = false) => {
+      setCurrent({ key: newId(), proposal, ...(tx && { tx }), ...(draft && { draft }) });
       setOpen(true);
     },
     [],
@@ -48,12 +51,17 @@ export function RecordProvider({ children }: { children: ReactNode }) {
     <RecordContext value={openSheet}>
       {children}
       <Sheet
-        title={current.tx ? `Editar ${KIND_NAME[current.tx.kind].toLowerCase()}` : "Registrar"}
+        title={current.proposal ? "Revisar propuesta" : current.tx ? `Editar ${KIND_NAME[current.tx.kind].toLowerCase()}` : "Registrar"}
         open={open}
         onClose={() => setOpen(false)}
         focusRef={amount}
       >
-        <EditForm key={current.key} draftId={current.key} tx={current.tx} draft={current.draft} amountRef={amount} onDone={() => setOpen(false)} />
+        {!current.tx && !current.draft && (
+          <Link className="to-banker" href="/banker" onClick={() => setOpen(false)}>
+            Contárselo al Banker con voz, foto o texto
+          </Link>
+        )}
+        <EditForm key={current.key} draftId={current.key} proposal={current.proposal ?? false} tx={current.tx} draft={current.draft} amountRef={amount} onDone={() => setOpen(false)} />
       </Sheet>
     </RecordContext>
   );
@@ -72,12 +80,14 @@ function EditForm({
   tx,
   draft,
   draftId,
+  proposal,
   amountRef,
   onDone,
 }: {
   tx: Transaction | undefined;
   draft: Draft | undefined;
   draftId: string;
+  proposal: boolean;
   amountRef: React.RefObject<HTMLInputElement | null>;
   onDone: () => void;
 }) {
@@ -114,9 +124,9 @@ function EditForm({
   const [submitted, setSubmitted] = useState(false);
 
   // Version zero: it is still waiting on this device.
-  const waiting = tx?.version === 0;
+  const waiting = tx?.version === 0 && !proposal;
   const save = useWrite((d: TransactionInput): Promise<Transaction | "queued"> =>
-    waiting ? rewrite(d) : tx ? request<Transaction>("PUT", `/transactions/${tx.id}`, { ...d, version: tx.version }) : record(d),
+    proposal ? request<Transaction>("POST", `/proposals/${d.id}/confirm`, d) : waiting ? rewrite(d) : tx ? request<Transaction>("PUT", `/transactions/${tx.id}`, { ...d, version: tx.version }) : record(d),
   );
   const deletion = useWrite((m: Transaction) => applyBatch([m], { action: "delete" }));
   const undo = useWrite(restore);
@@ -217,7 +227,7 @@ function EditForm({
         onDone();
         const undone = () => notify(`${KIND_NAME[kind]} sin guardar`);
         if (m === "queued") notify("Guardado en este dispositivo", tx ? undefined : () => takeBack(input).then(undone));
-        else notify(SAVED[kind], tx ? undefined : () => deletion.mutateAsync(m).then(undone));
+        else notify(SAVED[kind], tx && !proposal ? undefined : () => deletion.mutateAsync(m).then(undone));
       },
     });
   }
@@ -241,6 +251,7 @@ function EditForm({
 
   return (
     <form className="form" onSubmit={submit} noValidate>
+      {tx?.assistant && <p className="muted">Lo propuso el Banker y tú lo confirmaste.</p>}
       {!signed && (
         <fieldset className="segment">
           <legend className="sr-only">Tipo de movimiento</legend>
@@ -395,9 +406,9 @@ function EditForm({
           </p>
         )}
         <button className="button strong" disabled={save.isPending}>
-          {save.isPending ? "Guardando…" : `Guardar ${KIND_NAME[kind].toLowerCase()}`}
+          {save.isPending ? "Guardando…" : `${proposal ? "Confirmar" : "Guardar"} ${KIND_NAME[kind].toLowerCase()}`}
         </button>
-        {tx && tx.kind !== "opening" && (
+        {tx && !proposal && tx.kind !== "opening" && (
           <button type="button" className="button danger" disabled={deletion.isPending} onClick={remove}>
             {waiting ? "Descartar" : "Eliminar"}
           </button>

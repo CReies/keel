@@ -25,7 +25,7 @@ export function entriesOf(d: TransactionInput): EntryView[] {
 
 /** As a transaction of Keel, to list and edit it. Version zero says it is only here. */
 export const asTransaction = (d: TransactionInput): Transaction => ({
-  id: d.id, date: d.date, kind: d.kind, description: d.description, note: d.note, tags: d.tags, version: 0, entries: entriesOf(d), card: d.card ?? null,
+  id: d.id, date: d.date, kind: d.kind, description: d.description, note: d.note, tags: d.tags, version: 0, assistant: false, entries: entriesOf(d), card: d.card ?? null,
 });
 
 /** Those Keel does not have yet. */

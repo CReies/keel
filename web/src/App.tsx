@@ -24,6 +24,8 @@ import { Import } from "./import/Import.tsx";
 import { Transactions } from "./transactions/Transactions.tsx";
 import { RecordProvider, useRecord } from "./transactions/RecordSheet.tsx";
 import { ConnectionNotice } from "./offline/ui.tsx";
+import { Banker } from "./banker/Banker.tsx";
+import { BankerSettings } from "./banker/BankerSettings.tsx";
 import { Dashboard } from "./dashboard/Dashboard.tsx";
 
 const VIEWS = [
@@ -39,12 +41,15 @@ const CARDS = { path: "/tarjetas", name: "Tarjetas", View: Cards, parent: "/cuen
 const INVESTMENTS = { path: "/inversiones", name: "Inversiones", View: Investments, parent: "/cuentas" };
 const LOANS = { path: "/prestamos", name: "Préstamos", View: Loans, parent: "/cuentas" };
 const GOALS = { path: "/objetivos", name: "Objetivos", View: Goals, parent: "/" };
+const BANKER = { path: "/banker", name: "Banker", View: Banker, parent: "/" };
 const BUDGETS = { path: "/presupuestos", name: "Presupuestos", View: Budgets, parent: "/" };
 
 /** Screens that hang from one in the menu. */
 const INNER_VIEWS = [
   { path: "/cuenta", name: "Cuenta", View: AccountDetail, parent: "/cuentas" },
   { path: "/importar", name: "Importar", View: Import, parent: "/ajustes" },
+  { path: "/asistente", name: "Banker", View: BankerSettings, parent: "/ajustes" },
+  BANKER,
   CARDS,
   INVESTMENTS,
   { path: "/cdt", name: "CDT", View: CdtPage, parent: "/inversiones" },
@@ -77,7 +82,7 @@ function Shell() {
   const view = INNER_VIEWS.find((v) => v.path === path) ?? VIEWS.find((v) => v.path === path) ?? VIEWS[0]!;
   const hidden = useAmountVisibility() === "hidden";
   const wide = useWide();
-  const menu = wide ? VIEWS.toSpliced(3, 0, CARDS, INVESTMENTS, LOANS, GOALS, BUDGETS, SCHEDULES) : VIEWS;
+  const menu = wide ? VIEWS.toSpliced(3, 0, CARDS, INVESTMENTS, LOANS, GOALS, BUDGETS, SCHEDULES).toSpliced(1, 0, BANKER) : VIEWS;
   let inMenu = view.path;
   while (!menu.some((v) => v.path === inMenu)) inMenu = INNER_VIEWS.find((v) => v.path === inMenu)?.parent ?? "/";
   const record = useRecord();
@@ -146,7 +151,14 @@ function Shell() {
       )}
       <main id="content" tabIndex={-1}>
         <ConnectionNotice />
-        {!wide && view.path === "/" && eye}
+        {!wide && view.path === "/" && (
+          <div className="top-actions">
+            {eye}
+            <Link className="button" href="/banker">
+              Banker
+            </Link>
+          </div>
+        )}
         <view.View />
       </main>
     </div>

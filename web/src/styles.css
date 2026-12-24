@@ -257,6 +257,7 @@ textarea {
   border-width: 2px !important;
 }
 input[type="checkbox"] {
+  flex: none;
   width: 20px;
   height: 20px;
   margin: 0;
@@ -404,16 +405,11 @@ input[type="checkbox"] {
 .bottom-bar + main {
   position: relative;
 }
-.bottom-bar + main > .eye {
-  position: absolute;
-  top: calc(0.4rem + env(safe-area-inset-top));
-  right: 0.65rem;
-}
-/* With a notice on top, it goes down to the title. */
-.bottom-bar + main:has(> .connection) > .eye {
-  position: static;
-  float: right;
-  margin-right: -0.6rem;
+.top-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  margin: -0.4rem 0 0.5rem;
 }
 .head {
   display: flex;
@@ -1915,6 +1911,216 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   color: var(--muted);
 }
 
+/* Assistant */
+.to-banker {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 0.5rem;
+}
+.banker-settings {
+  max-width: 36rem;
+  margin-top: 1rem;
+}
+.prices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: calc(100dvh - 7.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.chat h1 {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 1rem;
+}
+/* What arrives is left above the box where one writes. */
+.chat-end {
+  scroll-margin-bottom: 9rem;
+}
+.message {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.message.user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px 14px 3px 14px;
+  background: var(--track);
+}
+.said {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.attached {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.failed {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+.thinking {
+  color: var(--muted);
+  animation: appear 400ms 200ms backwards;
+}
+.proposal {
+  width: min(100%, 27rem);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--sheet);
+}
+.proposal header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.8rem 1rem 0.5rem;
+}
+.proposal-amount {
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.proposal dl {
+  margin: 0;
+  padding: 0 1rem 0.75rem;
+}
+.proposal dl > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  padding: 0.2rem 0;
+}
+.proposal dt {
+  color: var(--muted);
+}
+.proposal dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.chat .notice {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--alert);
+  background: var(--track);
+  overflow-wrap: anywhere;
+}
+.proposal .notice {
+  margin: 0 1rem 0.75rem;
+}
+.proposal footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--rule);
+}
+.proposal.open footer .strong {
+  flex: 1 1 8rem;
+}
+.proposal:is(.cancelled, .replaced, .expired, .undone) :is(header, dl) {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.composer-place {
+  position: sticky;
+  bottom: calc(3.75rem + env(safe-area-inset-bottom));
+  z-index: 1;
+  margin: 0 -0.5rem -2.5rem;
+  padding: 0.5rem;
+  background: var(--paper);
+}
+.composer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.composer > .error {
+  flex: 1 0 100%;
+}
+.composer textarea {
+  flex: 1 1 0;
+  max-height: 9rem;
+  resize: none;
+}
+.composer.recording {
+  align-items: center;
+}
+.composer.recording p {
+  flex: 1;
+  font-weight: 600;
+}
+.button.icon {
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  flex: none;
+}
+.previews {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.previews li {
+  display: grid;
+  gap: 0.25rem;
+}
+.previews img {
+  width: 5.5rem;
+  height: 5.5rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+.conversations a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 48px;
+  border-top: 1px solid var(--rule);
+  text-decoration: none;
+}
+.conversations span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conversations span:last-child {
+  flex: none;
+  font-size: 0.9375rem;
+}
+
+/* A notice does not cover the box where one writes. */
+@media (max-width: 1023px) {
+  :root:has(.composer-place) .toasts {
+    margin-bottom: 4rem;
+  }
+}
+
 /* Computer: side menu, dense table and two columns */
 @media (min-width: 1024px) {
   html {
@@ -1965,6 +2171,37 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   .sidebar .eye {
     margin: auto 0 0;
     justify-content: flex-start;
+  }
+  .banker:has(> aside) {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 46rem);
+    gap: 3rem;
+  }
+  .banker > aside {
+    align-self: start;
+    position: sticky;
+    top: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-height: calc(100dvh - 4rem);
+  }
+  .conversations {
+    overflow-y: auto;
+  }
+  .conversations a {
+    padding-inline: 0.6rem;
+  }
+  .conversations a[aria-current] {
+    background: var(--track);
+    font-weight: 600;
+  }
+  .chat {
+    min-height: calc(100dvh - 4rem);
+  }
+  .composer-place {
+    bottom: 0;
+    padding-bottom: 1.5rem;
   }
   .dashboard {
     display: grid;

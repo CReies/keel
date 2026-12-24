@@ -11,6 +11,8 @@ pub struct Config {
     pub https: bool,
     /// Where the public prices come from. Empty if they are only typed by hand.
     pub prices: Option<String>,
+    /// Other addresses to which the assistant may send its requests.
+    pub providers: Vec<String>,
 }
 
 impl Config {
@@ -26,6 +28,10 @@ impl Config {
             port: port.parse().map_err(|_| format!("KEEL_PORT is not a valid port: {port}"))?,
             prices: Some(read("KEEL_PRICES", "https://www.datos.gov.co/resource"))
                 .filter(|url| url.starts_with("http")),
+            providers: read("KEEL_PROVIDERS", "")
+                .split_whitespace()
+                .map(|url| url.trim_end_matches('/').to_owned())
+                .collect(),
             https: matches!(read("KEEL_HTTPS", "0").as_str(), "1" | "true" | "yes"),
         })
     }

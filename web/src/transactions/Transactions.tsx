@@ -331,6 +331,7 @@ function Table({ rows, selected, toggle, toggleAll, onOpen }: ListProps & { togg
               <button type="button" onClick={() => onOpen(m)} title={v.title}>
                 {v.title}
               </button>
+              {m.assistant && <span className="tag">Banker</span>}
               {m.tags.map((t) => (
                 <span key={t} className="tag">
                   {t}
@@ -366,7 +367,9 @@ function ByDay({ rows, selected, selecting, toggle, onOpen }: ListProps & { sele
             >
               <span className="row-text">
                 <span className="row-title">{v.title}</span>
-                <span className="muted">{v.title === v.category ? v.account : `${v.category}, ${v.account}`}</span>
+                <span className="muted">{v.title === v.category ? v.account : `${v.category}, ${v.account}`}
+                  {m.assistant && ", por el Banker"}
+                </span>
               </span>
               <span className={v.signed && v.amount > 0 ? "inflow" : ""}>
                 <Amount value={v.amount} currency={v.currency} signed={v.signed} />

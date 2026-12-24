@@ -3,6 +3,7 @@
 
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::outgoing;
 use crate::transactions::check_date;
 use crate::web::JsonBody;
 use axum::{
@@ -289,12 +290,8 @@ async fn in_thread<T: Send + 'static>(
 }
 
 static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
-    // Lighter to compile than the default one, which froze the Raspberry. These prices are public.
-    #[allow(deprecated)]
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
-    let tls = ureq::tls::TlsConfig::builder().unversioned_rustls_crypto_provider(provider).build();
     ureq::Agent::config_builder()
-        .tls_config(tls)
+        .tls_config(outgoing::tls())
         .timeout_global(Some(Duration::from_secs(25)))
         .user_agent("finance-client")
         .build()

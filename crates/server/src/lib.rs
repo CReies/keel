@@ -1,6 +1,7 @@
 //! Keel server: API, web and tasks in a single process.
 
 pub mod accounts;
+pub mod assistant;
 pub mod backups;
 pub mod budgets;
 pub mod calendar;
@@ -15,9 +16,11 @@ pub mod goals;
 pub mod import;
 pub mod investments;
 pub mod loans;
+mod outgoing;
 pub mod prices;
 pub mod reconciliation;
 pub mod schedules;
+pub mod secrets;
 pub mod session;
 pub mod summary;
 pub mod transactions;
@@ -35,6 +38,7 @@ pub struct AppState {
     /// Asks for the prices without waiting for the next round.
     pub price_wanted: Arc<tokio::sync::Notify>,
     pub funds: Arc<prices::FundList>,
+    pub secrets: secrets::Secrets,
 }
 
 impl AppState {
@@ -42,6 +46,7 @@ impl AppState {
         Self {
             db,
             clock,
+            secrets: secrets::Secrets::new(&config.data),
             login_guard: Arc::default(),
             config: Arc::new(config),
             price_wanted: Arc::default(),

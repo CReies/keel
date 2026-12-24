@@ -3,4 +3,8 @@ import type { CardDetail } from "./CardDetail";
 import type { EntryView } from "./EntryView";
 import type { TransactionKind } from "./TransactionKind";
 
-export type Transaction = { id: string, date: string, kind: TransactionKind, description: string, note: string, tags: Array<string>, version: number, entries: Array<EntryView>, card: CardDetail | null, };
+export type Transaction = { id: string, date: string, kind: TransactionKind, description: string, note: string, tags: Array<string>, version: number, 
+/**
+ * The assistant proposed it.
+ */
+assistant: boolean, entries: Array<EntryView>, card: CardDetail | null, };

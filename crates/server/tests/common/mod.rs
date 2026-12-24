@@ -70,6 +70,17 @@ impl TestApp {
         self.app = web::create_app(self.state.clone());
     }
 
+    /// Lets the assistant send its requests to somewhere else.
+    pub fn provider_at(&mut self, url: &str) {
+        let config = Config { providers: vec![url.into()], ..config(self.dir.path()) };
+        self.state = AppState::new(config, self.db.clone(), self.state.clock.clone());
+        self.app = web::create_app(self.state.clone());
+    }
+
+    pub fn folder(&self) -> &std::path::Path {
+        self.dir.path()
+    }
+
     pub async fn logged_in() -> Self {
         let mut p = Self::new().await;
         let code = p.code.clone();
@@ -121,6 +132,7 @@ fn config(dir: &std::path::Path) -> Config {
         port: 0,
         https: false,
         prices: None,
+        providers: vec![],
     }
 }
 

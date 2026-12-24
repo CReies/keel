@@ -1,0 +1,46 @@
+import type { AssistantStatus } from "../api/types/AssistantStatus";
+import type { ProposalStatus } from "../api/types/ProposalStatus";
+
+export const chatPath = (id?: string) => (id ? `/banker?c=${id}` : "/banker");
+
+const USD = new Intl.NumberFormat("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Millionths of a dollar, as the user reads them. */
+export const usd = (micros: number) => (micros > 0 && micros < 10_000 ? "menos de 0,01 USD" : `${USD.format(micros / 1e6)} USD`);
+
+/** What is typed, in millionths of a dollar. `null` if it is not an amount. */
+export function parseUsd(text: string): number | null {
+  const m = /^(\d{1,6})(?:[.,](\d{0,6}))?$/.exec(text.trim());
+  return m ? Number(m[1]! + (m[2] ?? "").padEnd(6, "0")) : null;
+}
+export const usdInput = (micros: number) => {
+  const cents = String(micros % 1e6).padStart(6, "0").replace(/0+$/, "");
+  return `${Math.trunc(micros / 1e6)}${cents && `,${cents.padEnd(2, "0")}`}`;
+};
+
+export const STATUS_NAME: Record<Exclude<ProposalStatus, "open">, string> = {
+  confirmed: "Guardado",
+  cancelled: "Cancelado",
+  replaced: "Corregido más abajo",
+  expired: "Venció sin confirmar",
+  undone: "Eliminado",
+};
+
+/** `0:07` */
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+/** Why it cannot be used now, if it cannot. */
+export const blockOf = (s: AssistantStatus) => (!s.settings ? "off" : !s.ready ? "key" : s.stopped ? "limit" : null);
+
+/** The recording and photos sent from here, to try again without choosing them again. */
+export const sentFiles = new Map<string, Attached>();
+export type Attached = { photos: Blob[]; voice?: Blob; seconds?: number };
+
+export function formOf(id: string, text: string, files: Attached): FormData {
+  const f = new FormData();
+  f.set("id", id);
+  f.set("text", text);
+  files.photos.forEach((p) => f.append("photo", p, "photo.jpg"));
+  if (files.voice) f.set("voice", files.voice, "voice");
+  if (files.seconds) f.set("seconds", String(files.seconds));
+  return f;
+}

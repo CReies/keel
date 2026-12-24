@@ -387,6 +387,7 @@ async fn a_backup_restores_into_a_clean_installation() {
         port: 0,
         https: false,
         prices: None,
+        providers: vec![],
     };
     let clock = Clock::system().unwrap();
     backups::restore(&config, &file, &clock).unwrap();

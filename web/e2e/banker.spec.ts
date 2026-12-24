@@ -1,0 +1,199 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { today } from "../src/shared/dates.ts";
+import { newId } from "../src/shared/id.ts";
+import { balance, createAccount, createExpense, put, unique } from "./data.ts";
+
+const MODEL = () => process.env.KEEL_MODEL!;
+const setUp = (page: Page, extra: object = {}) =>
+  put(page.request, "/assistant", {
+    provider: "compatible", url: MODEL(), model: "made-up", key: "made-up-key", reads_images: true,
+    price: { input: 100_000, cached: 10_000, output: 500_000 },
+    voice: { url: MODEL(), model: "listener", price: 4_500 }, monthly_limit: 5_000_000, keep_days: null, accepted: true, ...extra,
+  });
+const say = async (page: Page, text: string) => {
+  await page.getByLabel("Mensaje", { exact: true }).fill(text);
+  await page.getByRole("button", { name: "Enviar" }).click();
+};
+const cards = (page: Page) => page.locator(".proposal");
+const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+async function review(page: Page, name: string) {
+  expect(await noOverflow(page)).toBe(0);
+  // Halfway through its entrance, a notice has less contrast.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({ path: `screenshots/${test.info().project.name}-${name}.png` });
+}
+/** A drawn receipt: nothing in it is real. */
+const receipt = (page: Page) =>
+  page.evaluate(() => {
+    const c = document.createElement("canvas");
+    [c.width, c.height] = [600, 900];
+    const x = c.getContext("2d")!;
+    x.fillStyle = "#fff";
+    x.fillRect(0, 0, 600, 900);
+    x.fillStyle = "#222";
+    x.font = "40px monospace";
+    ["CORNER SHOP", "", "Bread     8.000", "Milk      6.500", "", "TOTAL    14.500"].forEach((t, i) => x.fillText(t, 60, 120 + i * 70));
+    return c.toDataURL("image/png").split(",")[1]!;
+  });
+
+test("sets the assistant up from the settings", async ({ page }) => {
+  await page.route("**/api/assistant", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const r = await route.fetch();
+    await route.fulfill({ response: r, json: { ...(await r.json()), settings: null, ready: false, listens: false } });
+  });
+  await page.goto("/banker");
+  await expect(page.getByText("Usa un modelo de un proveedor que eliges tú")).toBeVisible();
+  await review(page, "banker-off");
+  await page.getByRole("link", { name: "Configurar el Banker" }).click();
+  await expect(page.getByLabel("Modelo", { exact: true })).toHaveValue("gpt-6-luna");
+  await expect(page.getByLabel("Tope al mes, en dólares")).toHaveValue("5");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("Pega la clave.")).toBeVisible();
+  await expect(page.getByText("Hace falta tu permiso para usarlo.")).toBeVisible();
+  await review(page, "banker-settings");
+
+  await page.getByLabel("Proveedor").selectOption("Anthropic");
+  await expect(page.getByLabel("Modelo", { exact: true })).toHaveValue("claude-opus-5-6");
+  await expect(page.getByLabel("Clave para la voz, de api.openai.com")).toBeVisible();
+  await page.getByLabel("Proveedor").selectOption("Otro compatible con OpenAI");
+  await page.getByLabel("Dirección del servicio").fill("http://192.168.1.1");
+  await page.getByLabel("Modelo", { exact: true }).fill("made-up");
+  await page.getByLabel("Clave", { exact: true }).fill("made-up-key");
+  await page.getByLabel("Usar notas de voz").uncheck();
+  await page.getByLabel(/^Acepto que lo que le escriba/).check();
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("Esa dirección no está entre los proveedores permitidos.")).toBeVisible();
+  await page.getByLabel("Dirección del servicio").fill(MODEL());
+  await page.unroute("**/api/assistant");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByLabel("Mensaje", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Grabar una nota de voz" })).toHaveCount(0);
+});
+
+test("a message becomes a transaction only when confirmed, and can be corrected", async ({ page }) => {
+  const m = unique();
+  await setUp(page);
+  await createAccount(page.request, `Wallet ${m}`, 100_000);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Banker" }).click();
+  await say(page, `Lunch ${m} 25000 from Wallet ${m}`);
+  await expect(page.getByText("Revisa y confirma.")).toBeVisible();
+  await expect(cards(page)).toContainText(/Gasto.*25\.000.*Lunch.*Wallet.*Comida.*Hoy/s);
+  expect(await balance(page, `Wallet ${m}`)).toBe(100_000);
+  await expect(page).toHaveURL(/\/banker\?c=/);
+
+  await say(page, "no, 22000");
+  await expect(cards(page)).toHaveCount(2);
+  await expect(cards(page).first()).toContainText("Corregido más abajo");
+  await expect(cards(page).last()).toContainText("22.000");
+  await review(page, "banker-correction");
+  await cards(page).last().getByRole("button", { name: "Confirmar" }).click();
+  await expect(cards(page).last()).toContainText("Guardado");
+  expect(await balance(page, `Wallet ${m}`)).toBe(78_000);
+
+  // The same again: it warns, and it can be edited before confirming.
+  await say(page, `Lunch ${m} 22000 from Wallet ${m}`);
+  await expect(cards(page)).toHaveCount(3);
+  await expect(cards(page).last()).toContainText(/Puede estar repetido.*Lunch/s);
+  await page.getByText("Ojo, se parece a uno que ya existe.").scrollIntoViewIfNeeded();
+  await review(page, "banker-repeated");
+  await cards(page).last().getByRole("button", { name: "Editar" }).click();
+  const sheet = page.getByRole("dialog", { name: "Revisar propuesta" });
+  await sheet.getByLabel("Monto en pesos").fill("3000");
+  await sheet.getByLabel("Descripción").fill(`Coffee ${m}`);
+  await sheet.getByRole("button", { name: "Confirmar gasto" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(cards(page).last()).toContainText(/3\.000.*Coffee.*Guardado/s);
+  expect(await balance(page, `Wallet ${m}`)).toBe(75_000);
+  await cards(page).last().getByRole("button", { name: "Deshacer" }).click();
+  await expect(cards(page).last()).toContainText("Eliminado");
+  expect(await balance(page, `Wallet ${m}`)).toBe(78_000);
+
+  await page.goto(`/movimientos?text=${m}`);
+  await expect(page.getByText(`Lunch ${m}`)).toHaveCount(1);
+  await expect(page.locator("main")).toContainText("Banker");
+});
+
+test("a photo and a recording end in a proposal", async ({ page }) => {
+  const m = unique();
+  await setUp(page);
+  await createAccount(page.request, `Wallet ${m}`, 100_000);
+  await page.goto("/banker");
+  await page.getByLabel("Fotos").setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: Buffer.from(await receipt(page), "base64") });
+  await expect(page.getByRole("img", { name: "Foto 1" })).toBeVisible();
+  await page.getByLabel("Mensaje", { exact: true }).fill(`Corner shop 14500 from Wallet ${m}`);
+  await review(page, "banker-photo");
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(cards(page)).toContainText("14.500");
+  await expect(page.getByText("Foto", { exact: true })).toBeVisible();
+  await cards(page).getByRole("button", { name: "Cancelar" }).click();
+  await expect(cards(page)).toContainText("Cancelado");
+
+  await page.request.post(`${MODEL()}/heard`, { data: { text: `Bread 8000 from Wallet ${m}` } });
+  await page.getByRole("button", { name: "Grabar una nota de voz" }).click();
+  await expect(page.getByText(/Grabando 0:0[1-9]/)).toBeVisible();
+  await review(page, "banker-recording");
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(cards(page)).toHaveCount(2);
+  await expect(page.getByText(`Bread 8000 from Wallet ${m}`)).toBeVisible();
+  await cards(page).last().getByRole("button", { name: "Confirmar" }).click();
+  await expect(cards(page).last()).toContainText("Guardado");
+  expect(await balance(page, `Wallet ${m}`)).toBe(92_000);
+
+  await page.getByRole("button", { name: "Grabar una nota de voz" }).click();
+  await page.getByRole("button", { name: "Descartar" }).click();
+  await expect(cards(page)).toHaveCount(2);
+});
+
+test("several conversations, seen from any device", async ({ page }) => {
+  const m = unique();
+  await setUp(page);
+  const send = (conversation: string, text: string) =>
+    page.request.post(`/api/conversations/${conversation}/messages`, { multipart: { id: newId(), text } });
+  const [one, two] = [newId(), newId()];
+  await send(one, `First ${m}`);
+  await send(two, `Second ${m}`);
+  await page.goto("/banker");
+  await page.getByRole("link", { name: new RegExp(`First ${m}`) }).click();
+  await expect(page.getByText(`Dijiste: First ${m}`)).toBeVisible();
+  await expect(page.getByText(`Dijiste: Second ${m}`)).toHaveCount(0);
+
+  // Something said from the phone shows up here by itself.
+  await send(one, `From the phone ${m}`);
+  await expect(page.getByText(`Dijiste: From the phone ${m}`)).toBeVisible({ timeout: 12_000 });
+  await review(page, "banker-conversation");
+
+  await say(page, `fail ${m}`);
+  await expect(page.getByText("El proveedor del Banker no respondió.")).toBeVisible();
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await expect(page.getByText(`Dijiste: fail ${m}`)).toBeVisible();
+
+  await page.getByRole("button", { name: "Eliminar" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Eliminar conversación" }).click();
+  await expect(page).toHaveURL(/\/banker$/);
+  await expect(page.getByRole("link", { name: new RegExp(`Second ${m}`) })).toBeVisible();
+  await expect(page.getByRole("link", { name: new RegExp(`First ${m}`) })).toHaveCount(0);
+  await review(page, "banker-new");
+});
+
+test("stops at the limit until the user goes on, and the rest does not depend on it", async ({ page }) => {
+  const m = unique();
+  await setUp(page, { monthly_limit: 0 });
+  await page.goto("/banker");
+  await expect(page.getByText("Llegaste al tope del mes:")).toBeVisible();
+  await review(page, "banker-limit");
+  await page.getByRole("button", { name: "Seguir usándolo este mes" }).click();
+  await say(page, `Hello ${m}`);
+  await expect(page.getByText(`Dijiste: Hello ${m}`)).toBeVisible();
+  await setUp(page);
+
+  await page.route("**/api/assistant", (r) => r.fulfill({ status: 500, json: { code: "internal" } }));
+  await page.goto("/");
+  const account = await createAccount(page.request, `Alone ${m}`, 10_000);
+  await createExpense(page.request, account, 1_000, `Alone ${m}`, { date: today() });
+  await page.goto(`/movimientos?text=${m}`);
+  await expect(page.locator("main").getByRole("button", { name: new RegExp(`Alone ${m}`) })).toBeVisible();
+});

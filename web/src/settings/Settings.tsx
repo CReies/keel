@@ -52,6 +52,13 @@ export function Settings() {
           </button>
         </section>
         <section>
+          <h2>Banker</h2>
+          <p className="muted">El asistente que registra lo que le cuentas y responde sobre tus finanzas: proveedor, clave, tope mensual y conversaciones.</p>
+          <Link className="button" href="/asistente">
+            Configurar el Banker
+          </Link>
+        </section>
+        <section>
           <h2>Importar</h2>
           <p className="muted">Extractos en PDF, tu historial de Actual o el CSV de un banco.</p>
           <Link className="button" href="/importar">
