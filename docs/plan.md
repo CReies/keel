@@ -148,7 +148,9 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - Un programado confirmado sin red se guarda por su fecha, que Keel registra una sola vez. Mientras espera, ya no cuenta como pendiente, y un pago a una tarjeta se descuenta de lo que se le debe. Al enviarlo, si llegó un movimiento parecido, por ejemplo de un aviso del banco, se pregunta si es el mismo.
 - Recuerda en la mañana lo que se paga a mano: el día antes y el mismo día, y de las tarjetas también el día después. Lo decide el celular con lo último que supo, sin servicios externos. Lo que se registra solo o se carga a una tarjeta no avisa.
 - Las reglas finas de cada banco (método de interés, abonos extra, redondeo) se configuran en la web. La app las conserva al guardar.
-- Cuentas nuevas, cuadre, edición en grupo, importación y ajustes del Banker siguen en la web.
+- Objetivos, presupuestos, préstamos e inversiones se ven sin conexión. Guardar cambios en ellos, crear y cuadrar cuentas, importar, exportar y los ajustes la necesitan.
+- Los PDF se abren en el celular con el mismo lector de la web, dentro de una página sin red: solo puede leer sus propios archivos y el PDF que se eligió. A Keel llega el texto. La contraseña se usa una vez y no se guarda.
+- La edición en grupo de movimientos sigue en la web.
 
 ## Banker: decisiones
 
@@ -208,3 +210,4 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
     - a: entrar, huella, saldos, movimientos, registrar, sin conexión, Banker con cámara y voz, y acceso directo. Listo cuando abre en frío en menos de 1 s y registrar un gasto toma menos de 10 s en el celular, y lo registrado sin red aparece una sola vez, también si se actualiza la app antes de enviarlo.
     - b: gastos a partir de las notificaciones del banco. Listo cuando un aviso real de cada banco queda con el monto y el comercio correctos, el segundo del mismo comercio se guarda solo y repetido no se duplica.
     - c: panel, tarjetas, pagos programados y calendario, con recordatorios. Listo cuando dicen lo mismo que la web, un pago registrado sin red llega una sola vez y mientras tanto no aparece como pendiente, y el recordatorio sale con la app cerrada.
+    - d: objetivos, presupuestos, préstamos, inversiones, cuentas y cuadre, importar, exportar y ajustes. Listo cuando dicen lo mismo que la web y un extracto con contraseña se lee y se importa sin que el archivo salga del celular.

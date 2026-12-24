@@ -68,6 +68,8 @@ class PdfReader(context: Context) {
         settings.allowFileAccess = false
         settings.allowContentAccess = false
         settings.setGeolocationEnabled(false)
+        // It would ask Google about the address.
+        settings.safeBrowsingEnabled = false
         webViewClient = Inside()
         addJavascriptInterface(Bridge(), "Keel")
         loadUrl("$HOME/index.html")

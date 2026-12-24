@@ -96,7 +96,7 @@ class AppTest {
     /** Once the last screen has finished leaving: its button is also there until then. */
     private fun back() {
         Thread.sleep(600)
-        find(By.desc("Volver")).click()
+        find(By.desc(Pattern.compile("Volver|Cerrar"))).click()
     }
 
     @Test
@@ -410,6 +410,8 @@ class AppTest {
     private fun downTo(what: BySelector): UiObject2 {
         for (i in 1..3) {
             Thread.sleep(600)
+            // A short form does not scroll.
+            device.findObject(what)?.takeIf { it.visibleBounds.bottom < device.displayHeight - 350 }?.let { return it }
             // The list may change while it moves, when what Keel answers arrives.
             try {
                 val screen = find(By.scrollable(true))
@@ -424,7 +426,21 @@ class AppTest {
         }
         throw AssertionError("Not on the screen: $what")
     }
-    private fun down(list: String, what: BySelector): UiObject2 = tag(list).scrollUntil(Direction.DOWN, Until.findObject(what)) ?: throw AssertionError("Not in $list: $what")
+/** Little by little: a long part may go by between two looks. */
+    private fun down(list: String, what: BySelector): UiObject2 {
+        repeat(40) {
+            device.findObject(what)?.let { return it }
+            try {
+                tag(list).scroll(Direction.DOWN, 0.35f)
+            } catch (_: StaleObjectException) {
+            }
+        }
+        throw AssertionError("Not in $list: $what")
+    }
+    private fun toTheTop() {
+        device.findObject(By.scrollable(true))?.scroll(Direction.UP, 5f)
+        Thread.sleep(600)
+    }
 
     @Test
     fun d6_theCardsSayWhatIsLeftAndWhatIsDue() {
@@ -580,6 +596,7 @@ class AppTest {
     /** From an open list of choices. */
     private fun pick(field: String, option: String) {
         downTo(By.res(field)).click()
+        if (device.wait(Until.findObject(By.text(option)), 2_000) == null) device.findObjects(By.scrollable(true)).last().scrollUntil(Direction.DOWN, Until.findObject(By.text(option)))
         text(option).click()
         gone(By.text(option).clickable(true))
     }
@@ -598,11 +615,11 @@ class AppTest {
         tag("save").click()
         tag("goal-page")
         down("goal-page", By.res("share-goal")).click()
-        tag("share-0").text = "300000"
+        tag("share-0").text = "100000"
         shot("45-reparto")
         tag("save").click()
         gone(By.res("save"))
-        containing("300.000")
+        containing("100.000")
         shot("46-objetivo")
         back()
         tag("goal")
@@ -676,14 +693,14 @@ class AppTest {
         shot("56-cuenta-nueva")
         tag("save").click()
         gone(By.res("save"))
-        find(By.scrollable(true)).scroll(Direction.UP, 5f)
+        toTheTop()
         downTo(By.text("Piggy")).click()
         tag("reconcile-link").click()
         tag("bank-balance").text = "75000"
         tag("difference")
         shot("57-cuadrar-diferencia")
         down("reconcile", By.res("adjust")).click()
-        find(By.scrollable(true)).scroll(Direction.UP, 5f)
+        toTheTop()
         tag("matches")
         tag("close").click()
         containing("Ya está cuadrada")
@@ -880,7 +897,7 @@ class AppTest {
         text("Wallet")
         text("Ajustes").click()
         find(By.desc("Volver"))
-        downTo(By.text("Cerrar sesión")).click()
+        downTo(By.res("log-out")).click()
         tag("address")
         start()
         tag("address")

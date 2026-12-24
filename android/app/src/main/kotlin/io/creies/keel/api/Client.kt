@@ -5,6 +5,7 @@ import io.creies.keel.bank.MemoryChange
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 import kotlin.coroutines.resumeWithException
@@ -154,6 +155,10 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
         return send("POST", "/session", body.toString().toRequestBody(JSON_TYPE), address).token
             ?: throw ApiError(ErrorDetail("internal"))
     }
+
+    /** The one of this phone among the devices: how Keel names a session, from its key. */
+    val ownDevice: String?
+        get() = credentials.token?.let(::deviceOf)
 
     suspend fun logout() {
         send("DELETE", "/session")
@@ -624,6 +629,8 @@ fun readAddress(text: String): Address {
     }
     return Address.Valid(url.newBuilder().encodedPath("/").query(null).fragment(null).username("").password("").build().toString().trimEnd('/'))
 }
+
+fun deviceOf(token: String): String = MessageDigest.getInstance("SHA-256").digest(token.toByteArray()).toHexString().take(16)
 
 private fun urlOf(filter: Filter) = "http://keel/".toHttpUrl().newBuilder().apply { filter.query().forEach { (k, v) -> addQueryParameter(k, v) } }
 

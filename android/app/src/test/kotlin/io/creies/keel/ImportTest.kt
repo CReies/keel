@@ -1,6 +1,13 @@
 package io.creies.keel
 
 import io.creies.keel.api.AmountColumns
+import io.creies.keel.settings.inTree
+import io.creies.keel.offline.asTransaction
+import io.creies.keel.api.TransactionKind
+import io.creies.keel.api.TransactionInput
+import io.creies.keel.api.Category
+import io.creies.keel.accounts.balanceOf
+import io.creies.keel.accounts.amountIn
 import io.creies.keel.api.AssistantStatus
 import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.ChosenCategory
@@ -20,6 +27,7 @@ import io.creies.keel.api.Statement
 import io.creies.keel.api.StatementRow
 import io.creies.keel.api.Target
 import io.creies.keel.api.AssistantInput
+import io.creies.keel.api.deviceOf
 import io.creies.keel.api.exportPath
 import io.creies.keel.api.json
 import io.creies.keel.banker.SetupReading
@@ -121,6 +129,26 @@ class ImportTest {
         val gas = "Expense\u0000Home\u0000Gas"
         assertEquals(emptyList<ChosenCategory>(), choose(found, setOf(gas, "Expense\u0000Home\u0000Light")))
         assertEquals(listOf("Home", "Travel"), choose(found, setOf(gas, "Expense\u0000Travel\u0000")).map { it.name })
+    }
+
+    @Test
+    fun `a debt is typed as positive and each account sees its side`() {
+        assertEquals(listOf(-150_000L, 150_000L, -5_000L), listOf(balanceOf("1.500", owes = true), balanceOf("1.500", owes = false), balanceOf("-50", owes = false)))
+        assertNull(balanceOf("", owes = true))
+        val m = asTransaction(TransactionInput(id = "t", date = "2026-11-05", kind = TransactionKind.Transfer, accountId = "a", toAccountId = "b", amount = 9_000))
+        assertEquals(listOf(-9_000L, 9_000L, 0L), listOf("a", "b", "c").map { amountIn(m, it) })
+    }
+
+    @Test
+    fun `this phone is found among the devices`() {
+        // The one of "abc", as anyone can check.
+        assertEquals("ba7816bf8f01cfea", deviceOf("abc"))
+    }
+
+    @Test
+    fun `each main category is followed by the ones inside`() {
+        fun c(id: String, parent: String? = null) = Category(id, id, CategoryKind.Expense, parent, archived = false, system = false)
+        assertEquals(listOf("home", "light", "gas", "trips"), inTree(listOf(c("light", "home"), c("home"), c("trips"), c("gas", "home"))).map { it.id })
     }
 
     @Test

@@ -145,7 +145,9 @@ En Ajustes, «Avisos del banco» le permite leer las notificaciones de Nu y Rapp
 
 La app también puede avisarte el día antes de que venza un pago. Se activa en «Debo pagar pronto», en la primera pantalla, o en Ajustes.
 
-Si pierdes el celular, ciérrale la sesión en Ajustes de la web, en «Celulares con la app».
+Desde Ajustes también puedes importar extractos y archivos CSV, exportar, descargar copias y configurar el Banker. Los PDF se abren en el celular: el archivo y su contraseña no salen de él.
+
+Si pierdes el celular, ciérrale la sesión en Ajustes de la web, o en los de la app de otro celular, en «Celulares con la app».
 
 Cada cambio en `android/` se compila y se prueba en GitHub Actions. De ahí sale «Keel prueba», que se instala aparte de la app real. Para publicar una versión, sube una etiqueta `vX.Y.Z` igual a la versión de `Cargo.toml`. Se firma con dos secretos del repositorio: `KEEL_KEYSTORE_BASE64`, el almacén de la clave con el alias `keel`, y `KEEL_KEYSTORE_PASSWORD`.
 

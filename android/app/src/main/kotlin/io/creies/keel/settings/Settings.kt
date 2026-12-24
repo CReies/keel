@@ -118,7 +118,7 @@ fun SettingsScreen() {
             Action("Abrir la web") { open(keel.device.address.orEmpty()) }
             // Those discarded also count: they are still to be deleted there.
             if (queued.isNotEmpty()) Problem("Antes de cerrar sesión, envía o descarta lo que está por enviar en Movimientos.")
-            Action(if (leaving) "Cerrando…" else "Cerrar sesión", enabled = queued.isEmpty() && !leaving) {
+            Action(if (leaving) "Cerrando…" else "Cerrar sesión", Modifier.testTag("log-out"), enabled = queued.isEmpty() && !leaving) {
                 leaving = true
                 keel.act(done = { leaving = false }) { keel.logOut() }
             }

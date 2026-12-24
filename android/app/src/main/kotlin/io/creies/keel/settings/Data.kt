@@ -132,13 +132,15 @@ fun Devices() {
     rememberAsked { list = keel.client.devices() }
     if (list.isEmpty()) return
     Muted("Si pierdes uno, cierra aquí su sesión: la próxima vez que se conecte, borra lo que tenía guardado y pide la contraseña.")
+    val own = remember(list) { keel.client.ownDevice }
     list.forEach { d ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(d.name)
-                Muted("Último uso: ${shortDate(dayOf(d.seenAt))}")
+                Muted(if (d.id == own) "Este celular. Su sesión se cierra abajo." else "Último uso: ${shortDate(dayOf(d.seenAt))}")
             }
-            Action("Cerrar sesión", look = Look.Quiet, enabled = !doing.busy && connection.online) {
+            // From here it would keep the PIN and forget what is still to be sent.
+            if (d.id != own) Action("Cerrar sesión", look = Look.Quiet, enabled = !doing.busy && connection.online) {
                 doing.run {
                     list = keel.client.revoke(d.id)
                     keel.notify("Sesión cerrada")

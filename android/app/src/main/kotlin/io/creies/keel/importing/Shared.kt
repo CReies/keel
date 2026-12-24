@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -79,7 +78,7 @@ fun ReviewPage(footer: @Composable (() -> Unit)?, content: LazyListScope.() -> U
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("review"), contentPadding = PaddingValues(bottom = 24.dp), content = content)
         if (footer != null) {
             Rule()
-            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(6.dp)) { footer() }
+            Column(Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(6.dp)) { footer() }
         }
     }
 }
