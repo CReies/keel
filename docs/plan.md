@@ -144,6 +144,10 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - Nada entra en las copias de Google ni en la vista de apps recientes.
 - Confía en los certificados que instaló el usuario. Sin cifrar, solo acepta direcciones de red local.
 - El APK se compila y se firma en GitHub Actions. La clave es del dueño: si se pierde, no se puede actualizar la app instalada, solo desinstalarla y poner otra.
+- Las tarjetas, los programados y el calendario de este mes y el siguiente se ven sin conexión. Sin red se puede registrar un pago o confirmar una fecha; lo demás (omitir, editar, pausar, crear, simular, configurar) la necesita.
+- Un programado confirmado sin red se guarda por su fecha, que Keel registra una sola vez. Mientras espera, ya no cuenta como pendiente, y un pago a una tarjeta se descuenta de lo que se le debe. Al enviarlo, si llegó un movimiento parecido, por ejemplo de un aviso del banco, se pregunta si es el mismo.
+- Recuerda en la mañana lo que se paga a mano: el día antes y el mismo día, y de las tarjetas también el día después. Lo decide el celular con lo último que supo, sin servicios externos. Lo que se registra solo o se carga a una tarjeta no avisa.
+- Las reglas finas de cada banco (método de interés, abonos extra, redondeo) se configuran en la web. La app las conserva al guardar.
 - Cuentas nuevas, cuadre, edición en grupo, importación y ajustes del Banker siguen en la web.
 
 ## Banker: decisiones
@@ -203,3 +207,4 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
 11. **App de Android.** En curso, por partes.
     - a: entrar, huella, saldos, movimientos, registrar, sin conexión, Banker con cámara y voz, y acceso directo. Listo cuando abre en frío en menos de 1 s y registrar un gasto toma menos de 10 s en el celular, y lo registrado sin red aparece una sola vez, también si se actualiza la app antes de enviarlo.
     - b: gastos a partir de las notificaciones del banco. Listo cuando un aviso real de cada banco queda con el monto y el comercio correctos, el segundo del mismo comercio se guarda solo y repetido no se duplica.
+    - c: panel, tarjetas, pagos programados y calendario, con recordatorios. Listo cuando dicen lo mismo que la web, un pago registrado sin red llega una sola vez y mientras tanto no aparece como pendiente, y el recordatorio sale con la app cerrada.

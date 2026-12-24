@@ -143,6 +143,8 @@ Si olvidas el PIN, la app te deja entrar con tu contraseña y crear otro. Para a
 
 En Ajustes, «Avisos del banco» le permite leer las notificaciones de Nu y Rappi. La primera vez de cada comercio te pregunta qué fue; los siguientes los guarda solo y te avisa. Como el APK no viene de una tienda, Android pide antes «Permitir ajustes restringidos», en los tres puntos de la información de la app.
 
+La app también puede avisarte el día antes de que venza un pago. Se activa en «Debo pagar pronto», en la primera pantalla, o en Ajustes.
+
 Si pierdes el celular, ciérrale la sesión en Ajustes de la web, en «Celulares con la app».
 
 Cada cambio en `android/` se compila y se prueba en GitHub Actions. De ahí sale «Keel prueba», que se instala aparte de la app real. Para publicar una versión, sube una etiqueta `vX.Y.Z` igual a la versión de `Cargo.toml`. Se firma con dos secretos del repositorio: `KEEL_KEYSTORE_BASE64`, el almacén de la clave con el alias `keel`, y `KEEL_KEYSTORE_PASSWORD`.

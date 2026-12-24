@@ -23,6 +23,7 @@ import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
 import io.creies.keel.accounts.Section
 import io.creies.keel.accounts.sectionOf
+import io.creies.keel.api.CalendarFlow
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarStatus
 import io.creies.keel.shared.Action
@@ -33,7 +34,6 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.addDays
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.rolling
 import io.creies.keel.shared.said
@@ -61,7 +61,7 @@ fun SoonBlock(modifier: Modifier = Modifier) {
             Title("Debo pagar pronto")
             totals.forEach { Amount(rolling(it.toPay), it.currency, style = MaterialTheme.typography.headlineSmall) }
             Muted(if (totals.isEmpty()) "Nada por pagar en los próximos $SOON_DAYS días." else "En los próximos $SOON_DAYS días.")
-            if (totals.isNotEmpty()) DaysAhead(items, Modifier.padding(vertical = 4.dp))
+            if (totals.isNotEmpty()) DaysAhead(items.filter { it.flow == CalendarFlow.Pay && !it.onCard }, Modifier.padding(vertical = 4.dp))
             totals.forEach { t ->
                 val own = accounts.orEmpty().filter { !it.archived && it.currency == t.currency && sectionOf(it) == Section.Accounts }
                 if (own.isEmpty()) return@forEach
@@ -72,7 +72,7 @@ fun SoonBlock(modifier: Modifier = Modifier) {
         PriceNotices(schedules)
         Column { items.take(SHOWN).forEach { i -> AgendaRow(i, schedules.find { it.id == i.id }, showsDate = true) } }
         Column(Modifier.padding(horizontal = Edge)) {
-            if (items.size > SHOWN) Muted("Y ${pluralize(items.size - SHOWN, "pago")} más en el calendario.")
+            if (items.size > SHOWN) Muted("Y ${items.size - SHOWN} más en el calendario.")
             Buttons {
                 Action("Programados", Modifier.testTag("schedules")) { navigator.open(Place.Schedules) }
                 Action("Calendario", Modifier.testTag("calendar")) { navigator.open(Place.Calendar) }
@@ -82,7 +82,7 @@ fun SoonBlock(modifier: Modifier = Modifier) {
     }
 }
 
-/** A mark for each day from today: taller where more has to be paid. The rows below say it in words. */
+/** A mark for each day from today, with what the total adds up: taller where more has to be paid. The rows below say it in words. */
 @Composable
 private fun DaysAhead(items: List<CalendarItem>, modifier: Modifier) {
     val p = palette

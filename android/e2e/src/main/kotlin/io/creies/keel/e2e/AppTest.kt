@@ -326,6 +326,9 @@ class AppTest {
     private fun settingsDownTo(name: String): UiObject2 {
         tab("Cuentas")
         text("Ajustes").click()
+        text("Pedir PIN al abrir")
+        // The first screen also scrolls, and it is still leaving.
+        Thread.sleep(600)
         return find(By.scrollable(true)).scrollUntil(Direction.DOWN, Until.findObject(By.res(name)))
     }
 
@@ -441,13 +444,15 @@ class AppTest {
 
     @Test
     fun d7_itRemindsTheDayBefore() {
+        shell("pm grant $APP android.permission.POST_NOTIFICATIONS")
         open()
         text("Wallet")
         // The work is left for the morning a moment after opening. Here it is not waited for.
         Thread.sleep(6_000)
         device.pressHome()
-        val jobs = Regex("""JOB #\w+/(\d+): \w+ .*$APP/""").findAll(shell("dumpsys jobscheduler $APP")).map { it.groupValues[1] }.toSet()
-        assertTrue("Nothing is left for the morning", jobs.isNotEmpty())
+        val left = shell("dumpsys jobscheduler $APP").lines().filter { "JOB " in it && APP in it }
+        val jobs = left.mapNotNull { Regex("""u\d+a\d+/(\d+):""").find(it)?.groupValues?.get(1) }.toSet()
+        assertTrue("Nothing is left for the morning: $left", jobs.isNotEmpty())
         jobs.forEach { Log.i("KeelE2E", "Job $it: " + shell("cmd jobscheduler run -f -n androidx.work.systemjobscheduler $APP $it")) }
         device.openNotification()
         text("Hoy vence Internet", 30_000)
@@ -486,12 +491,18 @@ class AppTest {
         gone(By.res("waiting-payment"))
         text("El mínimo está pagado.")
         gone(By.textContains("por enviar"))
+        // The page of the card has a button with the same name as the tab.
+        tab("Cuentas")
+        text("Wallet")
+        Thread.sleep(600)
         tab("Movimientos")
         for (name in listOf("Internet", "Pago Rainbow Card")) {
             tag("search").text = name
             gone(By.text("Taxi"))
-            text(name)
-            assertEquals(1, device.findObjects(By.text(name).clazz("android.widget.TextView")).size)
+            // In the list, not in the box where it was typed.
+            val row = By.text(name).clazz("android.widget.TextView")
+            find(row)
+            assertEquals(1, device.findObjects(row).size)
         }
     }
 
