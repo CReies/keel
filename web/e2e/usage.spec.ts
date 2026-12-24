@@ -162,8 +162,8 @@ test("hides the amounts and remembers it", async ({ page }) => {
   await page.getByRole("button", { name: "Ocultar montos" }).click();
   await page.reload();
   await expect(page.getByText("North Bank")).toBeVisible();
-  // The price of the dollar is public.
-  expect(plain(await page.locator("main").textContent()).replace(/Dólar a \$ [\d.,]+/, "")).not.toMatch(/\$ \d/);
+  // The prices of the currencies are public.
+  expect(plain(await page.locator("main").textContent()).replace(/(Dólar|Euro) a \$ [\d.,]+/g, "")).not.toMatch(/\$ \d/);
   await page.getByRole("button", { name: "Mostrar montos" }).click();
   expect(plain(await page.locator("main").textContent())).toMatch(/\$ \d/);
 });

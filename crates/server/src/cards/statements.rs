@@ -8,10 +8,7 @@ use crate::import::reading::RowKeys;
 use crate::transactions::{self, TransactionInput};
 use crate::web::JsonBody;
 use crate::{AppState, categories};
-use axum::{
-    Json,
-    extract::{Path, State},
-};
+use axum::{Json, extract::Path};
 use jiff::{ToSpan, civil::Date};
 use keel_core::bank::{CardLine, CardStatement, Product};
 use keel_core::card::{
@@ -40,7 +37,7 @@ pub struct StatementInput {
 }
 
 pub async fn put(
-    State(e): State<AppState>,
+    e: AppState,
     Path((id, cutoff)): Path<(String, Date)>,
     JsonBody(d): JsonBody<StatementInput>,
 ) -> ApiResult<Json<CardView>> {
@@ -96,7 +93,7 @@ fn is_imported(c: &Connection, id: &str, cutoff: Date) -> ApiResult<Option<bool>
 
 /// Removes a statement typed by hand. Imported ones leave with their import.
 pub async fn delete(
-    State(e): State<AppState>,
+    e: AppState,
     Path((id, cutoff)): Path<(String, Date)>,
 ) -> ApiResult<Json<CardView>> {
     let today = e.clock.today();
@@ -118,7 +115,7 @@ pub async fn delete(
 /// Records as expenses the interest and fees of a cutoff that have no transaction yet.
 /// Repeating it does nothing: once recorded they are no longer missing.
 pub async fn record_costs(
-    State(e): State<AppState>,
+    e: AppState,
     Path((id, cutoff)): Path<(String, Date)>,
 ) -> ApiResult<Json<CardView>> {
     let (today, now) = (e.clock.today(), e.clock.seconds());

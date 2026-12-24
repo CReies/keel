@@ -1,8 +1,8 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::{
-    AppState, accounts, assistant, backups, budgets, calendar, cards, categories, concepts,
-    discord, export, goals, import, investments, loans, prices, reconciliation, schedules, session,
-    summary, transactions, trends,
+    Hub, accounts, assistant, backups, budgets, calendar, cards, categories, concepts, discord,
+    export, goals, import, investments, loans, prices, reconciliation, schedules, session, summary,
+    transactions, trends, users,
 };
 use axum::{
     Json, Router,
@@ -32,7 +32,7 @@ impl From<JsonRejection> for ApiError {
 const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; \
                    object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
-pub fn create_app(state: AppState) -> Router {
+pub fn create_app(state: Hub) -> Router {
     let imports = Router::new()
         .route("/imports", get(import::list))
         .route("/imports/{id}/undo", post(import::undo))
@@ -54,8 +54,16 @@ pub fn create_app(state: AppState) -> Router {
         .route("/assistant/unlock", post(assistant::unlock))
         .route("/devices", get(session::devices))
         .route("/devices/{id}", delete(session::revoke))
+        .route("/sessions", get(session::sessions))
+        .route("/sessions/{id}", delete(session::close))
+        .route("/me", put(users::rename))
+        .route("/me/password", put(session::change_password))
+        .route("/users", get(users::list).post(users::invite))
+        .route("/users/{id}", put(users::set_status))
+        .route("/users/{id}/code", post(users::renew_code))
         .route("/discord", get(discord::show).put(discord::save).delete(discord::remove))
         .route("/discord/code", post(discord::new_code))
+        .route("/discord/link", delete(discord::unlink))
         .route("/conversations", get(assistant::list))
         .route("/conversations/{id}", get(assistant::show_conversation).delete(assistant::delete))
         .route("/proposals/{id}/confirm", post(assistant::confirm))

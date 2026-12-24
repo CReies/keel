@@ -3,11 +3,7 @@
 use crate::AppState;
 use crate::error::{ApiError, ApiResult};
 use crate::transactions::{MATCHES, TransactionFilter};
-use axum::{
-    extract::{Query, State},
-    http::header,
-    response::IntoResponse,
-};
+use axum::{extract::Query, http::header, response::IntoResponse};
 use keel_core::transaction::TransactionKind;
 use rusqlite::{Connection, named_params};
 
@@ -27,7 +23,7 @@ const HEADERS: [&str; 12] = [
 ];
 
 pub async fn transactions(
-    State(e): State<AppState>,
+    e: AppState,
     Query(f): Query<TransactionFilter>,
 ) -> ApiResult<impl IntoResponse> {
     let name = format!("keel-movimientos-{}.csv", e.clock.today());

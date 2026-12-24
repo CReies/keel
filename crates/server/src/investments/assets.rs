@@ -9,7 +9,7 @@ use crate::transactions::check_id;
 use crate::web::JsonBody;
 use axum::{
     Json,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use jiff::civil::Date;
 use keel_core::decimal::Decimal;
@@ -339,10 +339,7 @@ fn detail(c: &Connection, id: &str, today: Date) -> ApiResult<Json<AssetDetail>>
     }))
 }
 
-pub async fn show(
-    State(e): State<AppState>,
-    Path(id): Path<String>,
-) -> ApiResult<Json<AssetDetail>> {
+pub async fn show(e: AppState, Path(id): Path<String>) -> ApiResult<Json<AssetDetail>> {
     let today = e.clock.today();
     e.db.read(move |c| detail(c, &id, today)).await
 }
@@ -362,10 +359,7 @@ fn check_fund(code: Option<&str>, kind: AssetKind) -> ApiResult<()> {
     }
 }
 
-pub async fn create(
-    State(e): State<AppState>,
-    JsonBody(d): JsonBody<NewAsset>,
-) -> ApiResult<Json<AssetDetail>> {
+pub async fn create(e: AppState, JsonBody(d): JsonBody<NewAsset>) -> ApiResult<Json<AssetDetail>> {
     let (id, name) = (check_id(&d.id)?, check_name(&d.name)?);
     check_fund(d.fund_code.as_deref(), d.kind)?;
     let (today, now) = (e.clock.today(), e.clock.seconds());
@@ -394,7 +388,7 @@ fn current(c: &Connection, id: &str, version: i64, today: Date) -> ApiResult<Ass
 }
 
 pub async fn edit(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<AssetEdit>,
 ) -> ApiResult<Json<AssetDetail>> {
@@ -425,7 +419,7 @@ pub async fn edit(
 
 /// Only one without operations: the others are part of what was gained.
 pub async fn delete(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     Query(v): Query<Version>,
 ) -> ApiResult<Json<()>> {
@@ -444,7 +438,7 @@ pub async fn delete(
 
 /// Saves a new operation or changes one that exists.
 pub async fn operate(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<OperationInput>,
 ) -> ApiResult<Json<AssetDetail>> {
@@ -498,7 +492,7 @@ pub async fn operate(
 }
 
 pub async fn delete_operation(
-    State(e): State<AppState>,
+    e: AppState,
     Path((id, operation)): Path<(String, String)>,
     Query(v): Query<Version>,
 ) -> ApiResult<Json<AssetDetail>> {
@@ -517,7 +511,7 @@ pub async fn delete_operation(
 }
 
 pub async fn save_price(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<AssetPriceInput>,
 ) -> ApiResult<Json<AssetDetail>> {
@@ -540,7 +534,7 @@ pub async fn save_price(
 
 /// Forgets a typed price. If it belongs to a source, it brings its own again.
 pub async fn delete_price(
-    State(e): State<AppState>,
+    e: AppState,
     Path((id, date)): Path<(String, Date)>,
 ) -> ApiResult<Json<AssetDetail>> {
     let today = e.clock.today();

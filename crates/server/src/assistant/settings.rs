@@ -4,7 +4,7 @@ use super::provider::{Endpoint, Wire};
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::web::JsonBody;
-use axum::{Json, extract::State};
+use axum::Json;
 use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -381,12 +381,12 @@ fn check_model(model: &str) -> ApiResult<String> {
     Ok(model.to_owned())
 }
 
-pub async fn show(State(e): State<AppState>) -> ApiResult<Json<AssistantStatus>> {
+pub async fn show(e: AppState) -> ApiResult<Json<AssistantStatus>> {
     e.db.clone().read(move |c| Ok(Json(status(c, &e)?))).await
 }
 
 pub async fn save(
-    State(e): State<AppState>,
+    e: AppState,
     JsonBody(d): JsonBody<AssistantInput>,
 ) -> ApiResult<Json<AssistantStatus>> {
     if !d.accepted {
@@ -489,7 +489,7 @@ pub fn go_past_limit(c: &Connection, e: &AppState) -> ApiResult<()> {
     Ok(())
 }
 
-pub async fn unlock(State(e): State<AppState>) -> ApiResult<Json<AssistantStatus>> {
+pub async fn unlock(e: AppState) -> ApiResult<Json<AssistantStatus>> {
     e.db.clone()
         .write(move |c| {
             go_past_limit(c, &e)?;

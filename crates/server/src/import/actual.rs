@@ -12,7 +12,7 @@ use crate::transactions::{self, TransactionInput};
 use crate::{AppState, backups, cards, reconciliation};
 use axum::{
     Json,
-    extract::{Multipart, State, multipart::MultipartError},
+    extract::{Multipart, multipart::MultipartError},
 };
 use jiff::civil::Date;
 use keel_core::bank::{self, Product, Row, Statement};
@@ -414,13 +414,13 @@ async fn read_form(mut m: Multipart) -> ApiResult<(String, Vec<u8>, ActualOption
     Ok((name, data, options))
 }
 
-pub async fn preview(State(e): State<AppState>, form: Multipart) -> ApiResult<Json<ActualImport>> {
+pub async fn preview(e: AppState, form: Multipart) -> ApiResult<Json<ActualImport>> {
     let (name, data, options) = read_form(form).await?;
     let now = e.clock.seconds();
     e.db.preview(move |c| Ok(Json(import(c, &name, &data, options, now)?))).await
 }
 
-pub async fn confirm(State(e): State<AppState>, form: Multipart) -> ApiResult<Json<ActualImport>> {
+pub async fn confirm(e: AppState, form: Multipart) -> ApiResult<Json<ActualImport>> {
     let (name, data, options) = read_form(form).await?;
     backups::before(&e, "import").await?;
     let now = e.clock.seconds();

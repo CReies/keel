@@ -9,7 +9,7 @@ use crate::web::JsonBody;
 use crate::{AppState, transactions};
 use axum::{
     Json,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use jiff::civil::Date;
 use keel_core::card::{
@@ -241,7 +241,7 @@ fn save(c: &Connection, id: &str, d: &CardInput, import_id: Option<&str>) -> Api
 }
 
 pub async fn edit(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<CardInput>,
 ) -> ApiResult<Json<CardView>> {
@@ -257,7 +257,7 @@ pub async fn edit(
     .await
 }
 
-pub async fn list(State(e): State<AppState>) -> ApiResult<Json<Vec<CardSummary>>> {
+pub async fn list(e: AppState) -> ApiResult<Json<Vec<CardSummary>>> {
     let today = e.clock.today();
     e.db.read(move |c| Ok(Json(all(c, today)?))).await
 }
@@ -299,7 +299,7 @@ fn summary(a: &accounts::Account, card: Option<(&CardSettings, &ledger::Run)>) -
     }
 }
 
-pub async fn show(State(e): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<CardView>> {
+pub async fn show(e: AppState, Path(id): Path<String>) -> ApiResult<Json<CardView>> {
     let today = e.clock.today();
     e.db.read(move |c| Ok(Json(view(c, &id, today)?))).await
 }
@@ -400,7 +400,7 @@ pub struct SimulationQuery {
 }
 
 pub async fn simulation(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     Query(q): Query<SimulationQuery>,
 ) -> ApiResult<Json<Simulation>> {

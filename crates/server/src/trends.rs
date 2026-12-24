@@ -3,10 +3,7 @@
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::investments;
 use crate::{AppState, transactions};
-use axum::{
-    Json,
-    extract::{Query, State},
-};
+use axum::{Json, extract::Query};
 use jiff::{ToSpan, civil::Date};
 use keel_core::money::{Currency, sum};
 use rusqlite::{Connection, params};
@@ -44,10 +41,7 @@ pub struct MonthTrend {
     pub worth: i64,
 }
 
-pub async fn show(
-    State(e): State<AppState>,
-    Query(q): Query<TrendQuery>,
-) -> ApiResult<Json<Vec<CurrencyTrend>>> {
+pub async fn show(e: AppState, Query(q): Query<TrendQuery>) -> ApiResult<Json<Vec<CurrencyTrend>>> {
     let today = e.clock.today();
     let month = q.month.unwrap_or(today).min(today);
     transactions::check_date(month)?;

@@ -9,7 +9,7 @@ use crate::web::JsonBody;
 use crate::{AppState, summary};
 use axum::{
     Json,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use jiff::civil::Date;
 use keel_core::goal::{Share, hand_out, monthly_saving, months_covered};
@@ -397,7 +397,7 @@ fn unchanged(c: &Connection, id: &str, version: i64) -> ApiResult<Stored> {
     if g.version == version { Ok(g) } else { Err(ApiError::Conflict(ErrorCode::GoalChanged)) }
 }
 
-pub async fn list(State(e): State<AppState>) -> ApiResult<Json<GoalList>> {
+pub async fn list(e: AppState) -> ApiResult<Json<GoalList>> {
     let today = e.clock.today();
     e.db.read(move |c| Ok(Json(build(c, today)?))).await
 }
@@ -433,10 +433,7 @@ fn save(r: rusqlite::Result<usize>) -> ApiResult<()> {
     }
 }
 
-pub async fn create(
-    State(e): State<AppState>,
-    JsonBody(d): JsonBody<NewGoal>,
-) -> ApiResult<Json<Goal>> {
+pub async fn create(e: AppState, JsonBody(d): JsonBody<NewGoal>) -> ApiResult<Json<Goal>> {
     let id = check_id(&d.id)?;
     let (today, now) = (e.clock.today(), e.clock.seconds());
     e.db.write(move |c| {
@@ -463,7 +460,7 @@ pub async fn create(
 }
 
 pub async fn edit(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(GoalEdit { version, data: d }): JsonBody<GoalEdit>,
 ) -> ApiResult<Json<Goal>> {
@@ -509,7 +506,7 @@ fn fits(all: &[Stored], id: &str, account: &Account, share: Share) -> ApiResult<
 /// Says where the money of a goal is. An account that does not have enough without a goal rejects
 /// it, unless it is asked for less than before: what is short can always be lowered.
 pub async fn share_out(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<GoalSharesInput>,
 ) -> ApiResult<Json<Goal>> {
@@ -572,7 +569,7 @@ pub fn release(c: &Connection, account: &str) -> ApiResult<()> {
 /// Ends a goal, with what was bought or without buying anything. Its money is free again: what was
 /// spent already left the account it was paid from.
 pub async fn close(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<GoalClosingInput>,
 ) -> ApiResult<Json<Goal>> {
@@ -635,7 +632,7 @@ pub async fn close(
 
 /// Opens it again and takes back the purchase it recorded. If another goal already took the money
 /// of one of its accounts, that place is left out: nothing is assigned twice.
-pub async fn reopen(State(e): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<Goal>> {
+pub async fn reopen(e: AppState, Path(id): Path<String>) -> ApiResult<Json<Goal>> {
     let (today, now) = (e.clock.today(), e.clock.seconds());
     e.db.write(move |c| {
         let goal = stored(c, &id)?;
@@ -676,7 +673,7 @@ pub struct Version {
 
 /// Its money stays in the accounts, and so does what was bought.
 pub async fn delete(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     Query(v): Query<Version>,
 ) -> ApiResult<Json<()>> {

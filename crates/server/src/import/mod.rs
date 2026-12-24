@@ -8,10 +8,7 @@ pub mod reading;
 
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::{AppState, backups, cards, reconciliation};
-use axum::{
-    Json,
-    extract::{Path, State},
-};
+use axum::{Json, extract::Path};
 use jiff::civil::Date;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
@@ -138,7 +135,7 @@ pub fn entity(c: &Connection, source: &str, kind: &str, key: &str) -> ApiResult<
     .optional()?)
 }
 
-pub async fn list(State(e): State<AppState>) -> ApiResult<Json<Vec<ImportRecord>>> {
+pub async fn list(e: AppState) -> ApiResult<Json<Vec<ImportRecord>>> {
     e.db.read(|c| {
         let mut s = c.prepare_cached(
             "SELECT i.id, i.source, i.file, i.created_at, i.undone_at IS NOT NULL,
@@ -164,7 +161,7 @@ pub async fn list(State(e): State<AppState>) -> ApiResult<Json<Vec<ImportRecord>
     .await
 }
 
-pub async fn undo(State(e): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<Undone>> {
+pub async fn undo(e: AppState, Path(id): Path<String>) -> ApiResult<Json<Undone>> {
     backups::before(&e, "undo").await?;
     let now = e.clock.seconds();
     e.db.write(move |c| Ok(Json(revert(c, &id, now)?))).await

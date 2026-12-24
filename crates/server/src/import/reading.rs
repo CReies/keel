@@ -5,7 +5,7 @@ use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::transactions::{self, Transaction, TransactionInput};
 use crate::web::JsonBody;
 use crate::{AppState, accounts, backups, cards};
-use axum::{Json, extract::State};
+use axum::Json;
 use jiff::{ToSpan, civil::Date};
 use keel_core::bank::{self, CardStatement, Product, Row, Statement};
 use keel_core::card::CardNature;
@@ -114,7 +114,7 @@ pub struct ReadingResult {
 
 /// Recognizes the statements among the texts sent. Saves nothing.
 pub async fn read_statements(
-    State(e): State<AppState>,
+    e: AppState,
     JsonBody(texts): JsonBody<Vec<StatementText>>,
 ) -> ApiResult<Json<ParsedStatements>> {
     e.db.read(move |c| {
@@ -159,7 +159,7 @@ pub fn account_for(c: &Connection, product: Product) -> ApiResult<Option<String>
 }
 
 pub async fn preview(
-    State(e): State<AppState>,
+    e: AppState,
     JsonBody(d): JsonBody<Readings>,
 ) -> ApiResult<Json<Vec<ReadingResult>>> {
     let now = e.clock.seconds();
@@ -167,7 +167,7 @@ pub async fn preview(
 }
 
 pub async fn confirm(
-    State(e): State<AppState>,
+    e: AppState,
     JsonBody(d): JsonBody<Readings>,
 ) -> ApiResult<Json<Vec<ReadingResult>>> {
     backups::before(&e, "import").await?;

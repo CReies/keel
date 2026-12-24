@@ -3,10 +3,7 @@
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::web::JsonBody;
-use axum::{
-    Json,
-    extract::{Path, State},
-};
+use axum::{Json, extract::Path};
 use jiff::civil::Date;
 use keel_core::bank::Row;
 use keel_core::text::{
@@ -86,10 +83,7 @@ pub enum IgnoreReason {
 
 const SEPARATORS: [char; 4] = [';', '\t', ',', '|'];
 
-pub async fn read(
-    State(e): State<AppState>,
-    JsonBody(d): JsonBody<CsvInput>,
-) -> ApiResult<Json<ParsedCsv>> {
+pub async fn read(e: AppState, JsonBody(d): JsonBody<CsvInput>) -> ApiResult<Json<ParsedCsv>> {
     e.db.read(move |c| {
         let inferred = infer(&d.text);
         let mut template = None;
@@ -131,7 +125,7 @@ pub struct CsvTemplate {
 }
 
 pub async fn save_template(
-    State(e): State<AppState>,
+    e: AppState,
     Path(name): Path<String>,
     JsonBody(p): JsonBody<CsvTemplate>,
 ) -> ApiResult<Json<()>> {

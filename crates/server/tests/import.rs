@@ -391,7 +391,7 @@ async fn a_backup_restores_into_a_clean_installation() {
         discord: None,
     };
     let clock = Clock::system().unwrap();
-    backups::restore(&config, &file, &clock).unwrap();
+    backups::restore(&config, &file, &clock, None).unwrap();
     let total = || -> i64 {
         Connection::open(config.data.join("keel.db"))
             .unwrap()
@@ -401,6 +401,6 @@ async fn a_backup_restores_into_a_clean_installation() {
     assert_eq!(total(), 100_000);
     // A foreign file is rejected and does not touch what is there.
     std::fs::write(&file, b"basura").unwrap();
-    assert!(backups::restore(&config, &file, &clock).is_err());
+    assert!(backups::restore(&config, &file, &clock, None).is_err());
     assert_eq!(total(), 100_000);
 }

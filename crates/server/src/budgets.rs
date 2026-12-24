@@ -6,10 +6,7 @@ use crate::summary::{self, AverageExpense, DateRange};
 use crate::transactions::check_date;
 use crate::web::JsonBody;
 use crate::{AppState, categories};
-use axum::{
-    Json,
-    extract::{Query, State},
-};
+use axum::{Json, extract::Query};
 use jiff::civil::Date;
 use keel_core::budget::{Line, fits, plan};
 use keel_core::money::{Currency, MAX_AMOUNT};
@@ -105,10 +102,7 @@ fn lines(
         .collect())
 }
 
-pub async fn show(
-    State(e): State<AppState>,
-    Query(q): Query<MonthQuery>,
-) -> ApiResult<Json<BudgetMonth>> {
+pub async fn show(e: AppState, Query(q): Query<MonthQuery>) -> ApiResult<Json<BudgetMonth>> {
     let today = e.clock.today();
     e.db.read(move |c| Ok(Json(build(c, q.month.unwrap_or(today), today)?))).await
 }
@@ -181,10 +175,7 @@ pub fn check_fit(c: &Connection, from: Date) -> ApiResult<()> {
 }
 
 /// Saves the limit from a month on. Repeating it changes nothing.
-pub async fn set(
-    State(e): State<AppState>,
-    JsonBody(d): JsonBody<BudgetInput>,
-) -> ApiResult<Json<BudgetMonth>> {
+pub async fn set(e: AppState, JsonBody(d): JsonBody<BudgetInput>) -> ApiResult<Json<BudgetMonth>> {
     let today = e.clock.today();
     check_date(d.from)?;
     if d.amount.is_some_and(|a| a <= 0) {

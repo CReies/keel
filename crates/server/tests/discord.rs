@@ -227,14 +227,14 @@ async fn connected(p: &TestApp) -> Value {
 async fn listening() -> (TestApp, Fake) {
     let fake = Fake::start().await;
     let mut p = TestApp::logged_in().await;
-    p.bot_at(&fake.url, &fake.url);
+    p.bot_at(&fake.url, &fake.url).await;
     let settings = json!({ "provider": "compatible", "url": fake.url, "model": "made-up",
         "key": "made-up-key", "reads_images": true,
         "price": { "input": 100_000, "cached": 10_000, "output": 500_000 },
         "voice": { "url": fake.url, "model": "listener", "price": 4_500 },
         "monthly_limit": 5_000_000, "keep_days": null, "accepted": true });
     p.ok("PUT", "/api/assistant", settings).await;
-    tokio::spawn(discord::watch(p.state.clone()));
+    tokio::spawn(discord::watch(p.hub.clone()));
     p.ok("PUT", "/api/discord", json!({ "token": TOKEN })).await;
     connected(&p).await;
     (p, fake)
@@ -280,10 +280,12 @@ async fn only_answers_whoever_writes_the_code() {
     assert!(s["invite"].as_str().unwrap().contains("client_id=900&scope=bot&permissions=0"));
     // The token is neither shown nor saved as it is.
     assert!(!s.to_string().contains(TOKEN));
-    let kept: String =
-        p.db.read(|c| Ok(c.query_row("SELECT token FROM discord", [], |f| f.get(0))?))
-            .await
-            .unwrap();
+    let kept: String = p
+        .hub
+        .system
+        .read(|c| Ok(c.query_row("SELECT token FROM discord_bot", [], |f| f.get(0))?))
+        .await
+        .unwrap();
     assert!(!kept.contains(TOKEN));
     let hello = f.frames.lock().unwrap()[0].clone();
     assert_eq!((&hello["op"], &hello["d"]["intents"]), (&json!(2), &json!(4096)));
@@ -569,4 +571,56 @@ async fn corrects_what_was_already_confirmed() {
     f.presses(ME, &button(&v["data"], "Dejarlo como estaba"), Value::Null);
     f.take(1).await;
     assert_eq!((count(&p).await, p.balance(&cash).await), (1, 75_000_00));
+}
+
+#[tokio::test]
+async fn one_bot_answers_each_one_about_their_own_finances() {
+    let (mut p, f, cash) = linked().await;
+    let (guest, _) = p.guest("Guest").await;
+    let admin = std::mem::replace(&mut p.cookie, guest);
+    // The bot is of the installation: a guest does not see its token nor change it, only links it.
+    let s = p.ok("GET", "/api/discord", Value::Null).await;
+    assert_eq!((&s["linked"], &s["code"]), (&Value::Null, &Value::Null));
+    for (method, body) in [("PUT", json!({ "token": TOKEN })), ("DELETE", Value::Null)] {
+        assert_eq!(p.request(method, "/api/discord", body).await.0, StatusCode::FORBIDDEN);
+    }
+    let theirs = account(&p, "Efectivo", "cash").await;
+    let s = p.ok("POST", "/api/discord/code", Value::Null).await;
+    f.writes(STRANGER, "1", s["code"].as_str().unwrap(), json!([]));
+    f.take(1).await;
+    // Each one pays for their own assistant, and the guest has not set it up.
+    f.writes(STRANGER, "2", "Lunch, 25.000 in cash", json!([]));
+    assert!(f.take(1).await[0]["content"].as_str().unwrap().contains("Falta configurar tu Banker"));
+    assert!(f.asked.lock().unwrap().is_empty());
+
+    let settings = json!({ "provider": "compatible", "url": f.url, "model": "made-up",
+        "key": "made-up-key", "reads_images": true,
+        "price": { "input": 100_000, "cached": 10_000, "output": 500_000 }, "voice": null,
+        "monthly_limit": 5_000_000, "keep_days": null, "accepted": true });
+    p.ok("PUT", "/api/assistant", settings).await;
+    f.model_proposes(lunch());
+    f.writes(STRANGER, "3", "Lunch, 25.000 in cash", json!([]));
+    let confirm = button(&f.take(2).await[1], "Confirmar");
+    // The other one is linked too, but that proposal does not exist for them.
+    f.presses(ME, &confirm, Value::Null);
+    let v = f.take(1).await.remove(0);
+    assert!(v["data"]["content"].as_str().unwrap().contains("ya se resolvió"), "{v}");
+    f.presses(STRANGER, &confirm, Value::Null);
+    f.take(1).await;
+    assert_eq!((count(&p).await, p.balance(&theirs).await), (1, 75_000_00));
+    let guest = std::mem::replace(&mut p.cookie, admin);
+    assert_eq!((count(&p).await, p.balance(&cash).await), (0, 100_000_00));
+    assert_eq!(p.ok("GET", "/api/conversations", Value::Null).await, json!([]));
+
+    // Unlinked, the bot no longer knows them. The administrator goes on.
+    let admin = std::mem::replace(&mut p.cookie, guest);
+    p.ok("DELETE", "/api/discord/link", Value::Null).await;
+    f.writes(STRANGER, "4", "Hello", json!([]));
+    f.silent().await;
+    f.presses(STRANGER, &confirm.replace("c:", "u:"), Value::Null);
+    assert_eq!(f.take(1).await[0]["data"]["flags"], 64);
+    p.cookie = admin;
+    f.model_says("Hola.");
+    f.writes(ME, "5", "Hello", json!([]));
+    assert_eq!(f.take(1).await[0]["content"], "Hola.");
 }

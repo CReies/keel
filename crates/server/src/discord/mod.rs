@@ -1,5 +1,6 @@
-//! The assistant through a Discord bot. Keel goes out to Discord, so no port has to be opened. The
-//! bot only answers the person who wrote it the code that Keel showed.
+//! The assistant through a Discord bot. Keel goes out to Discord, so no port has to be opened. There
+//! is one bot for everyone: it only answers those who wrote it the code that Keel showed them, and
+//! each one only about their own finances.
 
 mod api;
 mod chat;
@@ -8,10 +9,11 @@ mod view;
 
 pub use gateway::watch;
 
-use crate::AppState;
 use crate::assistant::KeyState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::session::{Admin, Visitor, random};
 use crate::web::JsonBody;
+use crate::{AppState, Hub};
 use api::Api;
 use axum::{Json, extract::State};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -34,6 +36,7 @@ pub struct Link {
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
 pub struct DiscordStatus {
+    /// Of the bot, which only the administrator can change.
     pub token: KeyState,
     pub connected: bool,
     /// Discord did not accept the token: it has to be written again.
@@ -41,7 +44,7 @@ pub struct DiscordStatus {
     pub bot_name: Option<String>,
     /// Where the bot is added to a server.
     pub invite: Option<String>,
-    /// The person it answers.
+    /// Who it answers about the finances of this user.
     pub linked: Option<String>,
     /// What that person has to write to it, while it lasts.
     pub code: Option<String>,
@@ -53,144 +56,170 @@ pub struct DiscordInput {
     token: String,
 }
 
-struct Saved {
+struct Bot {
     token: String,
     app_id: String,
-    bot_name: String,
-    user_id: Option<String>,
-    user_name: Option<String>,
-    code: Option<String>,
-    conversation_id: Option<String>,
+    name: String,
 }
 
-/// `code` only comes if it is still valid.
-fn saved(c: &Connection, now: i64) -> ApiResult<Option<Saved>> {
-    Ok(c.query_row(
-        "SELECT token, app_id, bot_name, user_id, user_name,
-                CASE WHEN code_expires_at > ?1 THEN code END, conversation_id
-         FROM discord WHERE id = 1",
-        [now],
-        |f| {
-            Ok(Saved {
-                token: f.get(0)?,
-                app_id: f.get(1)?,
-                bot_name: f.get(2)?,
-                user_id: f.get(3)?,
-                user_name: f.get(4)?,
-                code: f.get(5)?,
-                conversation_id: f.get(6)?,
-            })
-        },
-    )
-    .optional()?)
+fn saved_bot(c: &Connection) -> ApiResult<Option<Bot>> {
+    let sql = "SELECT token, app_id, bot_name FROM discord_bot WHERE id = 1";
+    let row = |f: &rusqlite::Row| Ok(Bot { token: f.get(0)?, app_id: f.get(1)?, name: f.get(2)? });
+    Ok(c.query_row(sql, [], row).optional()?)
 }
 
-fn status(c: &Connection, e: &AppState) -> ApiResult<DiscordStatus> {
-    let s = saved(c, e.clock.seconds())?;
-    let token = match &s {
+fn status(c: &Connection, h: &Hub, user: &str) -> ApiResult<DiscordStatus> {
+    let bot = saved_bot(c)?;
+    let token = match &bot {
         None => KeyState::Missing,
-        Some(s) if e.secrets.open(TOKEN, &s.token)?.is_some() => KeyState::Saved,
+        Some(b) if h.secrets.open(TOKEN, &b.token)?.is_some() => KeyState::Saved,
         Some(_) => KeyState::Unreadable,
     };
-    let invite = s.as_ref().map(|s| {
+    let invite = bot.as_ref().map(|b| {
         // It asks for no permission: it only answers in private.
         format!(
             "https://discord.com/oauth2/authorize?client_id={}&scope=bot&permissions=0",
-            s.app_id
+            b.app_id
         )
     });
+    // The code only comes if it is still valid.
+    let link: Option<(Option<String>, Option<String>)> = c
+        .query_row(
+            "SELECT discord_name, CASE WHEN code_expires_at > ?2 THEN code END
+             FROM discord_links WHERE user_id = ?1",
+            params![user, h.clock.seconds()],
+            |f| Ok((f.get(0)?, f.get(1)?)),
+        )
+        .optional()?;
+    let (linked, code) = link.unwrap_or_default();
     Ok(DiscordStatus {
         token,
-        connected: e.discord.connected.load(Ordering::Relaxed),
-        rejected: e.discord.rejected.load(Ordering::Relaxed),
+        connected: h.discord.connected.load(Ordering::Relaxed),
+        rejected: h.discord.rejected.load(Ordering::Relaxed),
         invite,
-        bot_name: s.as_ref().map(|s| s.bot_name.clone()),
-        linked: s.as_ref().and_then(|s| s.user_name.clone()),
-        code: s.and_then(|s| s.code),
+        bot_name: bot.map(|b| b.name),
+        linked,
+        code,
     })
 }
 
-pub async fn show(State(e): State<AppState>) -> ApiResult<Json<DiscordStatus>> {
-    e.db.clone().read(move |c| Ok(Json(status(c, &e)?))).await
+pub async fn show(State(h): State<Hub>, v: Visitor) -> ApiResult<Json<DiscordStatus>> {
+    h.system.clone().read(move |c| Ok(Json(status(c, &h, &v.person.id)?))).await
 }
 
-fn set_code(c: &Connection, now: i64) -> ApiResult<()> {
-    let mut bytes = [0_u8; 5];
-    getrandom::fill(&mut bytes).map_err(|x| ApiError::Internal(x.to_string()))?;
+fn set_code(c: &Connection, user: &str, now: i64) -> ApiResult<()> {
     c.execute(
-        "UPDATE discord SET code = ?1, code_expires_at = ?2 WHERE id = 1",
-        params![hex::encode(bytes), now + CODE_LASTS],
+        "INSERT INTO discord_links (user_id, code, code_expires_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT (user_id) DO UPDATE SET code = excluded.code,
+           code_expires_at = excluded.code_expires_at",
+        params![user, random::<5>()?, now + CODE_LASTS],
     )?;
     Ok(())
 }
 
 /// Saves the token only if Discord recognizes it.
 pub async fn save(
-    State(e): State<AppState>,
+    Admin(person): Admin,
+    State(h): State<Hub>,
     JsonBody(d): JsonBody<DiscordInput>,
 ) -> ApiResult<Json<DiscordStatus>> {
-    let base = e.config.discord.clone().ok_or(ApiError::Invalid(ErrorCode::DiscordOff))?;
+    let base = h.config.discord.clone().ok_or(ApiError::Invalid(ErrorCode::DiscordOff))?;
     let token = d.token.trim().to_owned();
     if token.is_empty() || token.len() > 200 || !token.bytes().all(|b| b.is_ascii_graphic()) {
         return Err(ApiError::Invalid(ErrorCode::DiscordTokenRejected));
     }
     let app = Api::new(base, token.clone()).application().await?;
-    let e2 = e.clone();
-    let status =
-        e.db.write(move |c| {
-            let sealed = e2.secrets.seal(TOKEN, &token)?;
+    let h2 = h.clone();
+    let status = h
+        .system
+        .write(move |c| {
+            let sealed = h2.secrets.seal(TOKEN, &token)?;
             c.execute(
-                "INSERT INTO discord (id, token, app_id, bot_name) VALUES (1, ?1, ?2, ?3)
+                "INSERT INTO discord_bot (id, token, app_id, bot_name) VALUES (1, ?1, ?2, ?3)
                  ON CONFLICT (id) DO UPDATE SET token = excluded.token, app_id = excluded.app_id,
-                   bot_name = excluded.bot_name WHERE discord.id = 1",
+                   bot_name = excluded.bot_name WHERE discord_bot.id = 1",
                 [&sealed, &app.id, &app.name],
             )?;
-            let now = e2.clock.seconds();
-            if saved(c, now)?.is_some_and(|s| s.user_id.is_none()) {
-                set_code(c, now)?;
+            let sql = "SELECT 1 FROM discord_links WHERE user_id = ?1 AND discord_id IS NOT NULL";
+            if !c.prepare(sql)?.exists([&person.id])? {
+                set_code(c, &person.id, h2.clock.seconds())?;
             }
-            e2.discord.rejected.store(false, Ordering::Relaxed);
-            status(c, &e2)
+            h2.discord.rejected.store(false, Ordering::Relaxed);
+            status(c, &h2, &person.id)
         })
         .await?;
-    e.discord.changed.notify_one();
+    h.discord.changed.notify_one();
     Ok(Json(status))
 }
 
 /// Another code, to link the bot or to change the person it answers.
-pub async fn new_code(State(e): State<AppState>) -> ApiResult<Json<DiscordStatus>> {
-    e.db.clone()
+pub async fn new_code(State(h): State<Hub>, v: Visitor) -> ApiResult<Json<DiscordStatus>> {
+    h.system
+        .clone()
         .write(move |c| {
-            let now = e.clock.seconds();
-            if saved(c, now)?.is_none() {
+            if saved_bot(c)?.is_none() {
                 return Err(ApiError::Invalid(ErrorCode::DiscordOff));
             }
-            set_code(c, now)?;
-            Ok(Json(status(c, &e)?))
+            set_code(c, &v.person.id, h.clock.seconds())?;
+            Ok(Json(status(c, &h, &v.person.id)?))
         })
         .await
 }
 
-pub async fn remove(State(e): State<AppState>) -> ApiResult<Json<DiscordStatus>> {
-    let e2 = e.clone();
-    let status =
-        e.db.write(move |c| {
-            c.execute("DELETE FROM discord WHERE id = 1", [])?;
-            e2.discord.rejected.store(false, Ordering::Relaxed);
-            status(c, &e2)
+/// The bot stops answering this user. The others do not notice.
+pub async fn unlink(State(h): State<Hub>, v: Visitor) -> ApiResult<Json<DiscordStatus>> {
+    h.system
+        .clone()
+        .write(move |c| {
+            c.execute("DELETE FROM discord_links WHERE user_id = ?1", [&v.person.id])?;
+            Ok(Json(status(c, &h, &v.person.id)?))
+        })
+        .await
+}
+
+/// Without a bot nobody stays linked.
+pub async fn remove(Admin(person): Admin, State(h): State<Hub>) -> ApiResult<Json<DiscordStatus>> {
+    let h2 = h.clone();
+    let status = h
+        .system
+        .write(move |c| {
+            c.execute("DELETE FROM discord_bot WHERE id = 1", [])?;
+            c.execute("DELETE FROM discord_links WHERE user_id IS NOT NULL", [])?;
+            h2.discord.rejected.store(false, Ordering::Relaxed);
+            status(c, &h2, &person.id)
         })
         .await?;
-    e.discord.changed.notify_one();
+    h.discord.changed.notify_one();
     Ok(Json(status))
 }
 
+/// Whose finances a Discord account may see, if any.
+async fn owner_of(h: &Hub, discord_id: &str) -> ApiResult<Option<AppState>> {
+    let id = discord_id.to_owned();
+    let user: Option<String> = h
+        .system
+        .read(move |c| {
+            let mut s = c.prepare_cached(
+                "SELECT l.user_id FROM discord_links l JOIN users u ON u.id = l.user_id
+                 WHERE l.discord_id = ?1 AND u.active = 1",
+            )?;
+            Ok(s.query_row([id], |f| f.get(0)).optional()?)
+        })
+        .await?;
+    match user {
+        Some(user) => Ok(Some(h.person(&user).await?)),
+        None => Ok(None),
+    }
+}
+
 /// The bot, if it has a token that can be read.
-async fn bot(e: &AppState) -> ApiResult<Option<Api>> {
-    let Some(base) = e.config.discord.clone() else { return Ok(None) };
-    let state = e.clone();
-    let token =
-        e.db.read(move |c| match saved(c, 0)? {
-            Some(s) => state.secrets.open(TOKEN, &s.token),
+async fn bot(h: &Hub) -> ApiResult<Option<Api>> {
+    let Some(base) = h.config.discord.clone() else { return Ok(None) };
+    let secrets = h.secrets.clone();
+    let token = h
+        .system
+        .read(move |c| match saved_bot(c)? {
+            Some(b) => secrets.open(TOKEN, &b.token),
             None => Ok(None),
         })
         .await?;

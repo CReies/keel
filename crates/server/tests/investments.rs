@@ -490,7 +490,7 @@ async fn source(works: Arc<AtomicBool>) -> String {
 async fn brings_the_prices_and_keeps_the_last_ones_if_the_source_fails() {
     let works = Arc::new(AtomicBool::new(true));
     let mut p = TestApp::logged_in().await;
-    p.prices_from(&source(works.clone()).await);
+    p.prices_from(&source(works.clone()).await).await;
 
     let v = p.ok("GET", "/api/funds?text=inversion%20metals", Value::Null).await;
     let list = v.as_array().unwrap();
@@ -505,7 +505,7 @@ async fn brings_the_prices_and_keeps_the_last_ones_if_the_source_fails() {
         operation("buy", "2027-03-01", "10", 70_000_00, 0),
     )
     .await;
-    assert!(prices::sync(&p.state).await.unwrap());
+    assert!(prices::sync(std::slice::from_ref(&p.state)).await.unwrap());
     let path = format!("/api/assets/{gold}");
     let v = p.ok("GET", &path, Value::Null).await;
     assert_eq!(
@@ -525,7 +525,7 @@ async fn brings_the_prices_and_keeps_the_last_ones_if_the_source_fails() {
 
     // A typed price survives the next round.
     p.ok("PUT", &format!("{path}/prices"), json!({ "date": "2027-03-14", "price": "7000" })).await;
-    assert!(prices::sync(&p.state).await.unwrap());
+    assert!(prices::sync(std::slice::from_ref(&p.state)).await.unwrap());
     assert_eq!(p.ok("GET", &path, Value::Null).await["asset"]["value"], 70_000_00);
 
     works.store(false, Ordering::Relaxed);
@@ -539,8 +539,8 @@ async fn brings_the_prices_and_keeps_the_last_ones_if_the_source_fails() {
     assert_eq!((v[0]["rate"].as_str(), v[0]["stale"].as_bool()), (Some("3450.9"), Some(true)));
 
     // And without a source at all, typing them is enough.
-    p.restart();
+    p.restart().await;
     let (_, v) = p.request("GET", "/api/funds?text=metals", Value::Null).await;
     assert_eq!(code(&v), "prices_unavailable");
-    assert!(prices::sync(&p.state).await.unwrap());
+    assert!(prices::sync(std::slice::from_ref(&p.state)).await.unwrap());
 }

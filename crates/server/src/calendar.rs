@@ -3,10 +3,7 @@
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::schedules::{self, OccurrenceStatus, occurrences};
 use crate::{AppState, accounts, cards, investments::cdts, loans};
-use axum::{
-    Json,
-    extract::{Query, State},
-};
+use axum::{Json, extract::Query};
 use jiff::{ToSpan, civil::Date};
 use keel_core::loan::LoanDirection;
 use keel_core::money::Currency;
@@ -93,7 +90,7 @@ pub struct Calendar {
     pub totals: Vec<CalendarTotal>,
 }
 
-pub async fn show(State(e): State<AppState>, Query(r): Query<Range>) -> ApiResult<Json<Calendar>> {
+pub async fn show(e: AppState, Query(r): Query<Range>) -> ApiResult<Json<Calendar>> {
     let today = e.clock.today();
     if r.to < r.from || r.to > r.from.saturating_add(400.days()) {
         return Err(ApiError::Invalid(ErrorCode::InvalidDate));

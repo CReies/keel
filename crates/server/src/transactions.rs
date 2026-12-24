@@ -4,7 +4,7 @@ use crate::web::JsonBody;
 use crate::{AppState, accounts, categories, session};
 use axum::{
     Json,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use jiff::civil::Date;
 use keel_core::text::normalize;
@@ -352,7 +352,7 @@ pub fn find(c: &Connection, id: &str) -> ApiResult<Transaction> {
 }
 
 pub async fn create(
-    State(e): State<AppState>,
+    e: AppState,
     JsonBody(mut d): JsonBody<TransactionInput>,
 ) -> ApiResult<Json<Transaction>> {
     d.id = check_id(&d.id)?;
@@ -380,16 +380,13 @@ pub async fn create(
     .await
 }
 
-pub async fn show_one(
-    State(e): State<AppState>,
-    Path(id): Path<String>,
-) -> ApiResult<Json<Transaction>> {
+pub async fn show_one(e: AppState, Path(id): Path<String>) -> ApiResult<Json<Transaction>> {
     let id = check_id(&id)?;
     e.db.read(move |c| Ok(Json(find(c, &id)?))).await
 }
 
 pub async fn edit(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(ed): JsonBody<TransactionEdit>,
 ) -> ApiResult<Json<Transaction>> {
@@ -476,7 +473,7 @@ pub struct Version {
 }
 
 pub async fn delete(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     Query(v): Query<Version>,
 ) -> ApiResult<Json<BatchResult>> {
@@ -488,10 +485,7 @@ pub async fn delete(
     e.db.write(move |c| Ok(Json(apply_batch(c, &batch, now)?))).await
 }
 
-pub async fn batch(
-    State(e): State<AppState>,
-    JsonBody(d): JsonBody<Batch>,
-) -> ApiResult<Json<BatchResult>> {
+pub async fn batch(e: AppState, JsonBody(d): JsonBody<Batch>) -> ApiResult<Json<BatchResult>> {
     if d.transactions.is_empty() || d.transactions.len() > 500 {
         return Err(ApiError::Invalid(ErrorCode::BatchSize));
     }
@@ -507,7 +501,7 @@ pub struct RestoreInput {
 
 /// Undoes a deletion. Those already active do not change.
 pub async fn restore(
-    State(e): State<AppState>,
+    e: AppState,
     JsonBody(d): JsonBody<RestoreInput>,
 ) -> ApiResult<Json<BatchResult>> {
     if d.ids.len() > 500 {
@@ -629,7 +623,7 @@ pub fn verify(c: &Connection, id: &str, account_id: &str, verified: bool) -> Api
 }
 
 pub async fn list(
-    State(e): State<AppState>,
+    e: AppState,
     Query(f): Query<TransactionFilter>,
 ) -> ApiResult<Json<TransactionPage>> {
     e.db.read(move |c| Ok(Json(show(c, &f)?))).await
@@ -729,7 +723,7 @@ pub struct UsedDescription {
     pub category_id: Option<String>,
 }
 
-pub async fn suggestions(State(e): State<AppState>) -> ApiResult<Json<Suggestions>> {
+pub async fn suggestions(e: AppState) -> ApiResult<Json<Suggestions>> {
     let today = e.clock.today();
     let from = today
         .checked_sub(jiff::Span::new().days(90))

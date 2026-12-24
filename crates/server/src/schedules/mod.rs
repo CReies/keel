@@ -8,7 +8,7 @@ use crate::web::JsonBody;
 use crate::{AppState, accounts, categories};
 use axum::{
     Json,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use jiff::{ToSpan, civil::Date};
 use keel_core::money::{Currency, MAX_AMOUNT, divide_rounding};
@@ -409,7 +409,7 @@ fn totals(list: &[Schedule]) -> Vec<ScheduleTotal> {
     all
 }
 
-pub async fn list(State(e): State<AppState>) -> ApiResult<Json<ScheduleList>> {
+pub async fn list(e: AppState) -> ApiResult<Json<ScheduleList>> {
     let today = e.clock.today();
     e.db.read(move |c| {
         let schedules =
@@ -419,10 +419,7 @@ pub async fn list(State(e): State<AppState>) -> ApiResult<Json<ScheduleList>> {
     .await
 }
 
-pub async fn show(
-    State(e): State<AppState>,
-    Path(id): Path<String>,
-) -> ApiResult<Json<ScheduleDetail>> {
+pub async fn show(e: AppState, Path(id): Path<String>) -> ApiResult<Json<ScheduleDetail>> {
     let today = e.clock.today();
     e.db.read(move |c| {
         let stored = find(c, &id)?;
@@ -436,7 +433,7 @@ pub async fn show(
 /// Records what is due today and answers with the result.
 async fn refreshed(e: AppState, id: String) -> ApiResult<Json<ScheduleDetail>> {
     occurrences::catch_up(&e).await?;
-    show(State(e), Path(id)).await
+    show(e, Path(id)).await
 }
 
 /// Checks the data and returns the currency of the schedule.
@@ -485,7 +482,7 @@ fn check_amount(amount: i64) -> ApiResult<()> {
 }
 
 pub async fn create(
-    State(e): State<AppState>,
+    e: AppState,
     JsonBody(mut d): JsonBody<NewSchedule>,
 ) -> ApiResult<Json<ScheduleDetail>> {
     d.id = check_id(&d.id)?;
@@ -530,7 +527,7 @@ pub async fn create(
 
 /// Changes what comes next. What was already recorded is not touched.
 pub async fn edit(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(ScheduleEdit { version, data: d }): JsonBody<ScheduleEdit>,
 ) -> ApiResult<Json<ScheduleDetail>> {
@@ -576,7 +573,7 @@ pub async fn edit(
 }
 
 pub async fn change_price(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<PriceInput>,
 ) -> ApiResult<Json<ScheduleDetail>> {
@@ -612,7 +609,7 @@ fn set_price(c: &Connection, s: &Stored, from: Date, amount: i64) -> ApiResult<(
 }
 
 pub async fn change_status(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<StatusInput>,
 ) -> ApiResult<Json<ScheduleDetail>> {
@@ -654,7 +651,7 @@ pub struct Version {
 
 /// Only for one created by mistake: with something recorded it is cancelled instead.
 pub async fn delete(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     Query(v): Query<Version>,
 ) -> ApiResult<Json<()>> {

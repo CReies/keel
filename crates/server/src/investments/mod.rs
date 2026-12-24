@@ -10,7 +10,7 @@ use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::prices::{self, ExchangeRate};
 use crate::transactions::{self, TransactionInput, check_id};
 use assets::AssetView;
-use axum::{Json, extract::State};
+use axum::Json;
 use cdts::CdtView;
 use jiff::{ToSpan, civil::Date};
 use keel_core::money::{Currency, sum};
@@ -99,7 +99,7 @@ fn holder(c: &Connection, id: &str, today: Date) -> ApiResult<Account> {
     Ok(account)
 }
 
-pub async fn list(State(e): State<AppState>) -> ApiResult<Json<Portfolio>> {
+pub async fn list(e: AppState) -> ApiResult<Json<Portfolio>> {
     let today = e.clock.today();
     e.db.read(move |c| Ok(Json(portfolio(c, today)?))).await
 }

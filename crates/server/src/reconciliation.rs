@@ -4,7 +4,7 @@ use crate::web::JsonBody;
 use crate::{AppState, accounts};
 use axum::{
     Json,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use jiff::{ToSpan, civil::Date};
 use keel_core::reconciliation::{Explanation, Record, explain};
@@ -98,7 +98,7 @@ pub fn records(c: &Connection, account_id: &str, from: Date) -> ApiResult<Vec<Re
 }
 
 pub async fn show(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     Query(q): Query<ReconciliationQuery>,
 ) -> ApiResult<Json<Reconciliation>> {
@@ -163,7 +163,7 @@ fn closings(c: &Connection, account_id: &str) -> ApiResult<Vec<Closing>> {
 }
 
 pub async fn close(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<NewClosing>,
 ) -> ApiResult<Json<accounts::Account>> {
@@ -211,7 +211,7 @@ pub fn close_if_balanced(
 
 /// Removes a closing. Transactions keep their confirmation.
 pub async fn reopen(
-    State(e): State<AppState>,
+    e: AppState,
     Path((id, date)): Path<(String, String)>,
 ) -> ApiResult<Json<accounts::Account>> {
     let today = e.clock.today();

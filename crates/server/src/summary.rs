@@ -1,9 +1,6 @@
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::{AppState, transactions};
-use axum::{
-    Json,
-    extract::{Query, State},
-};
+use axum::{Json, extract::Query};
 use jiff::{ToSpan, civil::Date};
 use keel_core::money::{Currency, divide_rounding};
 use rusqlite::{Connection, params};
@@ -118,10 +115,7 @@ pub fn compare(
     Ok((DateRange { from, to: end }, previous))
 }
 
-pub async fn show(
-    State(e): State<AppState>,
-    Query(q): Query<PeriodQuery>,
-) -> ApiResult<Json<Summary>> {
+pub async fn show(e: AppState, Query(q): Query<PeriodQuery>) -> ApiResult<Json<Summary>> {
     let today = e.clock.today();
     let invalid = || ApiError::Invalid(ErrorCode::InvalidDate);
     let month = q.month.unwrap_or(today);

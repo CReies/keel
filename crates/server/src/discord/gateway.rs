@@ -2,7 +2,7 @@
 
 use super::api::Api;
 use super::{bot, chat};
-use crate::AppState;
+use crate::Hub;
 use crate::error::{ApiError, ErrorCode};
 use crate::outgoing;
 use futures_util::{SinkExt, StreamExt};
@@ -33,26 +33,26 @@ enum End {
 }
 
 /// Listens while there is a bot. If the connection is lost, it comes back by itself.
-pub async fn watch(e: AppState) {
-    if e.config.discord.is_none() {
+pub async fn watch(h: Hub) {
+    if h.config.discord.is_none() {
         return;
     }
-    // One message at a time, in order: the photo and its explanation may come separately.
     let (queue, mut messages) = mpsc::channel::<(Api, Value)>(100);
-    let state = e.clone();
+    let state = h.clone();
     tokio::spawn(async move {
+        let mut lines = chat::Lines::default();
         while let Some((api, m)) = messages.recv().await {
-            chat::on_message(&state, &api, &m).await;
+            chat::on_message(&state, &mut lines, api, m).await;
         }
     });
     let mut session: Option<Session> = None;
     let mut wait = 1;
     loop {
-        let api = match bot(&e).await {
-            Ok(Some(api)) if !e.discord.rejected.load(Ordering::Relaxed) => api,
+        let api = match bot(&h).await {
+            Ok(Some(api)) if !h.discord.rejected.load(Ordering::Relaxed) => api,
             Ok(_) => {
                 session = None;
-                e.discord.changed.notified().await;
+                h.discord.changed.notified().await;
                 continue;
             }
             Err(x) => {
@@ -62,8 +62,8 @@ pub async fn watch(e: AppState) {
             }
         };
         let started = Instant::now();
-        let end = listen(&e, &api, &queue, &mut session).await;
-        e.discord.connected.store(false, Ordering::Relaxed);
+        let end = listen(&h, &api, &queue, &mut session).await;
+        h.discord.connected.store(false, Ordering::Relaxed);
         match end {
             End::Changed => {
                 session = None;
@@ -71,7 +71,7 @@ pub async fn watch(e: AppState) {
             }
             End::Rejected => {
                 tracing::warn!("Discord does not accept the token of the bot");
-                e.discord.rejected.store(true, Ordering::Relaxed);
+                h.discord.rejected.store(true, Ordering::Relaxed);
             }
             End::Lost => {
                 if started.elapsed() > Duration::from_secs(60) {
@@ -79,7 +79,7 @@ pub async fn watch(e: AppState) {
                 }
                 tokio::select! {
                     () = sleep(Duration::from_secs(wait)) => {}
-                    () = e.discord.changed.notified() => session = None,
+                    () = h.discord.changed.notified() => session = None,
                 }
                 wait = (wait * 2).min(300);
             }
@@ -98,7 +98,7 @@ fn connector() -> Option<Connector> {
 }
 
 async fn listen(
-    e: &AppState,
+    h: &Hub,
     api: &Api,
     queue: &mpsc::Sender<(Api, Value)>,
     session: &mut Option<Session>,
@@ -125,7 +125,7 @@ async fn listen(
     let mut seq = session.as_ref().map_or(Value::Null, |s| s.seq.clone());
     loop {
         let message = tokio::select! {
-            () = e.discord.changed.notified() => {
+            () = h.discord.changed.notified() => {
                 let _ = ws.close(None).await;
                 return End::Changed;
             }
@@ -197,7 +197,7 @@ async fn listen(
                 return End::Lost;
             }
             Some(0) => {
-                on_event(e, api, queue, session, &seq, v);
+                on_event(h, api, queue, session, &seq, v);
                 continue;
             }
             _ => continue,
@@ -209,7 +209,7 @@ async fn listen(
 }
 
 fn on_event(
-    e: &AppState,
+    h: &Hub,
     api: &Api,
     queue: &mpsc::Sender<(Api, Value)>,
     session: &mut Option<Session>,
@@ -225,10 +225,10 @@ fn on_event(
                 url: url.to_owned(),
                 seq: seq.clone(),
             });
-            e.discord.connected.store(true, Ordering::Relaxed);
+            h.discord.connected.store(true, Ordering::Relaxed);
             tracing::info!("the Discord bot is listening");
         }
-        Some("RESUMED") => e.discord.connected.store(true, Ordering::Relaxed),
+        Some("RESUMED") => h.discord.connected.store(true, Ordering::Relaxed),
         Some("MESSAGE_CREATE") if chat::is_private(&d) => {
             if queue.try_send((api.clone(), d)).is_err() {
                 tracing::warn!("too many Discord messages at once: one was ignored");
@@ -236,8 +236,8 @@ fn on_event(
         }
         // A button has to be answered within three seconds: it does not wait in line.
         Some("INTERACTION_CREATE") => {
-            let (e, api) = (e.clone(), api.clone());
-            tokio::spawn(async move { chat::on_interaction(&e, &api, &d).await });
+            let (h, api) = (h.clone(), api.clone());
+            tokio::spawn(async move { chat::on_interaction(&h, &api, &d).await });
         }
         _ => {}
     }

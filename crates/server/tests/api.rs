@@ -21,7 +21,10 @@ async fn without_a_session_there_is_no_data() {
     }
     let v = p.ok("GET", "/api/session", Value::Null).await;
     let version = env!("CARGO_PKG_VERSION");
-    assert_eq!(v, json!({ "configured": false, "active": false, "version": version }));
+    assert_eq!(
+        v,
+        json!({ "configured": false, "active": false, "user": null, "version": version })
+    );
 }
 
 #[tokio::test]
@@ -35,7 +38,7 @@ async fn first_use_requires_the_code_and_happens_once() {
     let good = json!({ "code": code, "password": PASSWORD });
     p.open("/api/setup", good.clone()).await;
     assert_eq!(p.ok("GET", "/api/session", Value::Null).await["active"], true);
-    assert_eq!(p.request("POST", "/api/setup", good).await.0, StatusCode::CONFLICT);
+    assert_eq!(p.request("POST", "/api/setup", good).await.0, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 #[tokio::test]
@@ -104,9 +107,10 @@ async fn a_forgotten_phone_expires() {
 async fn reset_invalidates_sessions_and_keeps_data() {
     let mut p = TestApp::logged_in().await;
     let id = p.account("North Bank", "COP", 5_000_000).await;
-    p.db.write(|c| session::reset(c)).await.unwrap();
+    let user = p.state.user.to_string();
+    p.hub.system.write(move |c| session::reset(c, &user, None)).await.unwrap();
     assert_eq!(p.request("GET", "/api/accounts", Value::Null).await.0, StatusCode::UNAUTHORIZED);
-    let code = p.db.write(|c| session::prepare_first_use(c)).await.unwrap().unwrap();
+    let code = p.hub.system.write(|c| session::prepare_first_use(c)).await.unwrap().unwrap();
     p.open("/api/setup", json!({ "code": code, "password": "another made-up password" })).await;
     assert_eq!(p.balance(&id).await, 5_000_000);
 }

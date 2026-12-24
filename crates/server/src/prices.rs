@@ -1,24 +1,22 @@
 //! Public prices: the official dollar and the unit value of the funds. Only the public code of a
 //! fund is sent. If a source fails, the last value known stays with its date.
 
-use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::outgoing;
 use crate::transactions::check_date;
 use crate::web::JsonBody;
-use axum::{
-    Json,
-    extract::{Query, State},
-};
+use crate::{AppState, Hub, db::Db};
+use axum::{Json, extract::Query};
 use jiff::{ToSpan, civil::Date};
 use keel_core::decimal::Decimal;
 use keel_core::money::Currency;
 use keel_core::text::normalize;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::Duration;
+use tokio::sync::Notify;
 use ts_rs::TS;
 
 const TRM: &str = "32sa-8pi3";
@@ -121,17 +119,14 @@ pub struct RateQuery {
     date: Option<Date>,
 }
 
-pub async fn rates(
-    State(e): State<AppState>,
-    Query(q): Query<RateQuery>,
-) -> ApiResult<Json<Vec<ExchangeRate>>> {
+pub async fn rates(e: AppState, Query(q): Query<RateQuery>) -> ApiResult<Json<Vec<ExchangeRate>>> {
     let date = q.date.unwrap_or(e.clock.today());
     e.db.read(move |c| Ok(Json(all_rates(c, date)?))).await
 }
 
 /// A typed rate is worth more than the official one of the same day.
 pub async fn save_rate(
-    State(e): State<AppState>,
+    e: AppState,
     JsonBody(d): JsonBody<ExchangeRateInput>,
 ) -> ApiResult<Json<Vec<ExchangeRate>>> {
     check_date(d.date)?;
@@ -162,10 +157,7 @@ pub struct FundQuery {
 #[derive(Default)]
 pub struct FundList(Mutex<Option<(i64, Arc<Vec<Fund>>)>>);
 
-pub async fn search_funds(
-    State(e): State<AppState>,
-    Query(q): Query<FundQuery>,
-) -> ApiResult<Json<Vec<Fund>>> {
+pub async fn search_funds(e: AppState, Query(q): Query<FundQuery>) -> ApiResult<Json<Vec<Fund>>> {
     let now = e.clock.seconds();
     let saved = e.funds.0.lock().unwrap_or_else(PoisonError::into_inner).clone();
     let list = match saved {
@@ -186,14 +178,14 @@ pub async fn search_funds(
     Ok(Json(list.iter().filter(matches).take(60).cloned().collect()))
 }
 
-pub async fn refresh(State(e): State<AppState>) -> ApiResult<Json<bool>> {
-    Ok(Json(sync(&e).await?))
+pub async fn refresh(e: AppState) -> ApiResult<Json<bool>> {
+    Ok(Json(sync(&[e]).await?))
 }
 
 /// Asks for the prices when it starts, a few times a day and when something new needs one.
-pub async fn watch(e: AppState) {
+pub async fn watch(h: Hub, price_wanted: Arc<Notify>) {
     loop {
-        let wait = match sync(&e).await {
+        let wait = match sync(&h.people().await).await {
             Ok(true) => EVERY,
             Ok(false) => RETRY,
             Err(x) => {
@@ -203,62 +195,88 @@ pub async fn watch(e: AppState) {
         };
         tokio::select! {
             () = tokio::time::sleep(wait) => {}
-            () = e.price_wanted.notified() => {}
+            () = price_wanted.notified() => {}
         }
     }
 }
 
 type Quotes = Vec<(Date, Decimal)>;
 
-/// Brings what is missing. `false` if a source did not answer.
-pub async fn sync(e: &AppState) -> ApiResult<bool> {
-    let Some(base) = e.config.prices.clone() else { return Ok(true) };
-    let now = e.clock.seconds();
+/// One public source: the dollar, or a fund by its code.
+type Source = Option<String>;
+
+/// What a database lacks: the name it has there, its source and since when.
+fn wanted(c: &Connection, start: Date) -> ApiResult<Vec<(String, Source, Date)>> {
+    let mut wanted = vec![];
+    if c.prepare("SELECT 1 FROM accounts WHERE currency <> 'COP'")?.exists([])? {
+        wanted.push((TRM_SOURCE.to_owned(), None, start));
+    }
+    let mut s = c.prepare(
+        "SELECT a.id, a.fund_code,
+                (SELECT max(date) FROM asset_prices WHERE asset_id = a.id AND source = 'official')
+         FROM assets a WHERE a.fund_code IS NOT NULL",
+    )?;
+    let rows: Vec<(String, String, Option<String>)> =
+        s.query_map([], |f| Ok((f.get(0)?, f.get(1)?, f.get(2)?)))?.collect::<Result<_, _>>()?;
+    for (id, code, last) in rows {
+        let since = match last {
+            Some(d) => stored_date(&d)?.saturating_sub(7.days()),
+            None => start,
+        };
+        wanted.push((id, Some(code), since));
+    }
+    Ok(wanted)
+}
+
+/// Brings what is missing. `false` if a source did not answer. Each source is asked only once, no
+/// matter how many people have it, and the question does not say who.
+pub async fn sync(people: &[AppState]) -> ApiResult<bool> {
+    let Some(first) = people.first() else { return Ok(true) };
+    let Some(base) = first.config.prices.clone() else { return Ok(true) };
+    let now = first.clock.seconds();
     // Prices are published late and corrected: the last days are asked for again.
-    let start = e.clock.today().saturating_sub(400.days());
-    let wanted: Vec<(String, Option<String>, Date)> = e
-        .db
-        .read(move |c| {
-            let mut wanted = vec![];
-            if c.prepare("SELECT 1 FROM accounts WHERE currency <> 'COP'")?.exists([])? {
-                wanted.push((TRM_SOURCE.to_owned(), None, start));
-            }
-            let mut s = c.prepare(
-                "SELECT a.id, a.fund_code,
-                        (SELECT max(date) FROM asset_prices WHERE asset_id = a.id AND source = 'official')
-                 FROM assets a WHERE a.fund_code IS NOT NULL",
-            )?;
-            let rows: Vec<(String, String, Option<String>)> = s
-                .query_map([], |f| Ok((f.get(0)?, f.get(1)?, f.get(2)?)))?
-                .collect::<Result<_, _>>()?;
-            for (id, code, last) in rows {
-                let since = match last {
-                    Some(d) => stored_date(&d)?.saturating_sub(7.days()),
-                    None => start,
-                };
-                wanted.push((id, Some(code), since));
-            }
-            Ok(wanted)
-        })
-        .await?;
+    let start = first.clock.today().saturating_sub(400.days());
     let mut answered = true;
-    for (source, code, since) in wanted {
+    let mut sources: BTreeMap<Source, (Date, Vec<(Db, String)>)> = BTreeMap::new();
+    for e in people {
+        let list = match e.db.read(move |c| wanted(c, start)).await {
+            Ok(list) => list,
+            Err(x) => {
+                answered = false;
+                tracing::error!(error = %x, "what is missing could not be read");
+                continue;
+            }
+        };
+        for (name, source, since) in list {
+            let (from, places) = sources.entry(source).or_insert((since, vec![]));
+            *from = since.min(*from);
+            places.push((e.db.clone(), name));
+        }
+    }
+    for (source, (since, places)) in sources {
         let base = base.clone();
-        let found = in_thread(move || match code {
+        let found = in_thread(move || match source {
             Some(code) => fund_prices(&base, &code, since),
             None => trm(&base),
         })
         .await;
         if let Err(x) = &found {
             answered = false;
-            tracing::warn!(%source, error = %x, "a price source did not answer");
+            tracing::warn!(error = %x, "a price source did not answer");
         }
-        e.db.write(move |c| save(c, &source, found.ok(), now)).await?;
+        let found = found.ok().map(Arc::new);
+        for (db, name) in places {
+            let found = found.clone();
+            if let Err(x) = db.write(move |c| save(c, &name, found.as_deref(), now)).await {
+                answered = false;
+                tracing::error!(error = %x, "prices could not be saved");
+            }
+        }
     }
     Ok(answered)
 }
 
-fn save(c: &Connection, source: &str, found: Option<Quotes>, now: i64) -> ApiResult<()> {
+fn save(c: &Connection, source: &str, found: Option<&Quotes>, now: i64) -> ApiResult<()> {
     let sql = if source == TRM_SOURCE {
         "INSERT INTO exchange_rates SELECT 'USD', ?2, ?3, 'official' WHERE ?1 = 'trm'
          ON CONFLICT DO UPDATE SET rate = excluded.rate WHERE source <> 'manual'"
@@ -267,7 +285,7 @@ fn save(c: &Connection, source: &str, found: Option<Quotes>, now: i64) -> ApiRes
         "INSERT INTO asset_prices SELECT id, ?2, ?3, 'official' FROM assets WHERE id = ?1
          ON CONFLICT DO UPDATE SET price = excluded.price WHERE source <> 'manual'"
     };
-    for (date, price) in found.iter().flatten() {
+    for (date, price) in found.into_iter().flatten() {
         c.prepare_cached(sql)?.execute(params![source, date.to_string(), price.to_string()])?;
     }
     c.execute(

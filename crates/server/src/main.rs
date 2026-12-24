@@ -1,8 +1,4 @@
-use keel_server::schedules::occurrences;
-use keel_server::{
-    AppState, assistant, backups, clock::Clock, config::Config, db::Db, discord, prices, session,
-    web,
-};
+use keel_server::{Hub, backups, clock::Clock, config::Config, db::Db, hub, session, users, web};
 use std::error::Error;
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
@@ -16,17 +12,19 @@ fn main() -> Outcome {
     match std::env::args().nth(1).as_deref() {
         None => serve(config),
         Some("health") => health(config.port),
-        Some("reset-password") => reset(config),
+        Some("reset-password") => reset(config, std::env::args().nth(2)),
         Some("restore") => {
             let copy = std::env::args_os().nth(2).ok_or("the backup file is missing")?;
-            backups::restore(&config, copy.as_ref(), &Clock::system()?)?;
+            let name = std::env::args().nth(3);
+            backups::restore(&config, copy.as_ref(), &Clock::system()?, name.as_deref())?;
             println!("Backup restored. You can start Keel now.");
             Ok(())
         }
-        Some(other) => {
-            Err(format!("unknown command: {other}. Use: health | reset-password | restore <file>")
-                .into())
-        }
+        Some(other) => Err(format!(
+            "unknown command: {other}. Use: health | reset-password [user] | \
+                          restore <file> [user]"
+        )
+        .into()),
     }
 }
 
@@ -35,20 +33,15 @@ async fn serve(config: Config) -> Outcome {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into());
     tracing_subscriber::fmt().with_env_filter(filter).init();
 
-    let clock = Clock::system()?;
-    let db = Db::open(&config.data, clock.seconds())?;
-    if let Some(code) = db.write(|c| session::prepare_first_use(c)).await? {
+    let port = config.port;
+    let hub = Hub::open(config, Clock::system()?).await?;
+    if let Some(code) = hub.system.write(|c| session::prepare_first_use(c)).await? {
         tracing::info!("First use. Code to create your password: {code}");
     }
-    let listener = tokio::net::TcpListener::bind((Ipv4Addr::UNSPECIFIED, config.port)).await?;
-    tracing::info!(port = config.port, "Keel is ready");
-    let state = AppState::new(config, db, clock);
-    tokio::spawn(backups::watch(state.clone()));
-    tokio::spawn(occurrences::watch(state.clone()));
-    tokio::spawn(prices::watch(state.clone()));
-    tokio::spawn(assistant::watch(state.clone()));
-    tokio::spawn(discord::watch(state.clone()));
-    axum::serve(listener, web::create_app(state)).with_graceful_shutdown(shutdown_signal()).await?;
+    let listener = tokio::net::TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)).await?;
+    tracing::info!(port, "Keel is ready");
+    hub.start_tasks();
+    axum::serve(listener, web::create_app(hub)).with_graceful_shutdown(shutdown_signal()).await?;
     Ok(())
 }
 
@@ -83,9 +76,16 @@ fn health(port: u16) -> Outcome {
 }
 
 #[tokio::main(flavor = "current_thread")]
-async fn reset(config: Config) -> Outcome {
-    let db = Db::open(&config.data, Clock::system()?.seconds())?;
-    db.write(|c| session::reset(c)).await?;
-    println!("Password forgotten. Restart Keel and look for the new code in the logs.");
+async fn reset(config: Config, name: Option<String>) -> Outcome {
+    let now = Clock::system()?.seconds();
+    let db = Db::open_system(&config.data, &hub::system_backups(&config), now)?;
+    let (user, code) = db
+        .write(move |c| {
+            let user = users::by_name(c, name.as_deref())?;
+            let code = session::reset(c, &user.id, None)?;
+            Ok((user, code))
+        })
+        .await?;
+    println!("Password of {} forgotten. Code to create another: {code}", user.name);
     Ok(())
 }

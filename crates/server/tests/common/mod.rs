@@ -8,7 +8,7 @@ use axum::{
     http::{Request, StatusCode, header},
 };
 use http_body_util::BodyExt;
-use keel_server::{AppState, clock::Clock, config::Config, db::Db, session, web};
+use keel_server::{AppState, Hub, clock::Clock, config::Config, db::Db, session, web};
 use serde_json::{Value, json};
 use std::sync::{
     Arc,
@@ -24,11 +24,13 @@ pub const NOW: i64 = 1_805_122_800;
 
 pub struct TestApp {
     pub app: Router,
+    /// The finances of the first user.
     pub db: Db,
     pub code: String,
     pub cookie: String,
     pub clock: Arc<AtomicI64>,
     pub state: AppState,
+    pub hub: Hub,
     dir: TempDir,
 }
 
@@ -41,19 +43,24 @@ impl TestApp {
             jiff::Timestamp::from_second(source.load(Ordering::Relaxed)).unwrap()
         })
         .unwrap();
-        let db = Db::open(dir.path(), NOW).unwrap();
-        let code = db.write(|c| session::prepare_first_use(c)).await.unwrap().unwrap();
-        let state = AppState::new(config(dir.path()), db.clone(), clock);
-        let app = web::create_app(state.clone());
-        Self { app, db, code, cookie: String::new(), clock: seconds, state, dir }
+        let hub = Hub::open(config(dir.path()), clock).await.unwrap();
+        let code = hub.system.write(|c| session::prepare_first_use(c)).await.unwrap().unwrap();
+        let state = first(&hub).await;
+        let app = web::create_app(hub.clone());
+        let db = state.db.clone();
+        Self { app, db, code, cookie: String::new(), clock: seconds, state, hub, dir }
     }
 
-    /// Opens the same database again, as when the machine restarts.
-    pub fn restart(&mut self) {
-        self.db = Db::open(self.dir.path(), self.clock.load(Ordering::Relaxed)).unwrap();
-        self.state =
-            AppState::new(config(self.dir.path()), self.db.clone(), self.state.clock.clone());
-        self.app = web::create_app(self.state.clone());
+    async fn reopen(&mut self, config: Config) {
+        self.hub = Hub::open(config, self.hub.clock.clone()).await.unwrap();
+        self.state = first(&self.hub).await;
+        self.db = self.state.db.clone();
+        self.app = web::create_app(self.hub.clone());
+    }
+
+    /// Opens the same databases again, as when the machine restarts.
+    pub async fn restart(&mut self) {
+        self.reopen(config(self.dir.path())).await;
     }
 
     /// Moves the clock to 10:00 of a day in Bogotá and logs in again: the session may have expired.
@@ -64,28 +71,33 @@ impl TestApp {
     }
 
     /// Reads the public prices from somewhere else.
-    pub fn prices_from(&mut self, url: &str) {
-        let config = Config { prices: Some(url.into()), ..config(self.dir.path()) };
-        self.state = AppState::new(config, self.db.clone(), self.state.clock.clone());
-        self.app = web::create_app(self.state.clone());
+    pub async fn prices_from(&mut self, url: &str) {
+        self.reopen(Config { prices: Some(url.into()), ..config(self.dir.path()) }).await;
     }
 
     /// Lets the assistant send its requests to somewhere else.
-    pub fn provider_at(&mut self, url: &str) {
-        let config = Config { providers: vec![url.into()], ..config(self.dir.path()) };
-        self.state = AppState::new(config, self.db.clone(), self.state.clock.clone());
-        self.app = web::create_app(self.state.clone());
+    pub async fn provider_at(&mut self, url: &str) {
+        self.reopen(Config { providers: vec![url.into()], ..config(self.dir.path()) }).await;
     }
 
     /// The assistant and the Discord bot, both somewhere else.
-    pub fn bot_at(&mut self, provider: &str, discord: &str) {
-        let config = Config {
+    pub async fn bot_at(&mut self, provider: &str, discord: &str) {
+        self.reopen(Config {
             providers: vec![provider.into()],
             discord: Some(discord.into()),
             ..config(self.dir.path())
-        };
-        self.state = AppState::new(config, self.db.clone(), self.state.clock.clone());
-        self.app = web::create_app(self.state.clone());
+        })
+        .await;
+    }
+
+    /// Invites someone, who creates the password. Answers their session and their identifier.
+    pub async fn guest(&self, name: &str) -> (String, String) {
+        let v = self.ok("POST", "/api/users", json!({ "name": name })).await;
+        let body = json!({ "code": v["code"], "password": PASSWORD });
+        let r = self.app.clone().oneshot(http_request("POST", "/api/setup", "", &body)).await;
+        let r = r.unwrap();
+        assert_eq!(r.status(), StatusCode::OK);
+        (cookie_of(&r), v["user"]["id"].as_str().unwrap().to_owned())
     }
 
     pub fn folder(&self) -> &std::path::Path {
@@ -102,9 +114,7 @@ impl TestApp {
     pub async fn open(&mut self, path: &str, body: Value) {
         let r = self.app.clone().oneshot(http_request("POST", path, "", &body)).await.unwrap();
         assert_eq!(r.status(), StatusCode::OK);
-        let c = r.headers()[header::SET_COOKIE].to_str().unwrap();
-        assert!(c.contains("HttpOnly") && c.contains("SameSite=Strict"));
-        self.cookie = c.split(';').next().unwrap().to_owned();
+        self.cookie = cookie_of(&r);
     }
 
     pub async fn request(&self, method: &str, path: &str, body: Value) -> (StatusCode, Value) {
@@ -135,7 +145,17 @@ impl TestApp {
     }
 }
 
-fn config(dir: &std::path::Path) -> Config {
+fn cookie_of(r: &axum::response::Response) -> String {
+    let c = r.headers()[header::SET_COOKIE].to_str().unwrap();
+    assert!(c.contains("HttpOnly") && c.contains("SameSite=Strict"));
+    c.split(';').next().unwrap().to_owned()
+}
+
+async fn first(hub: &Hub) -> AppState {
+    hub.people().await.remove(0)
+}
+
+pub fn config(dir: &std::path::Path) -> Config {
     Config {
         data: dir.into(),
         backups: dir.join("backups"),

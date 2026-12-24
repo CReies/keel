@@ -4,7 +4,7 @@
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::web::JsonBody;
 use crate::{AppState, categories};
-use axum::{Json, extract::State};
+use axum::Json;
 use keel_core::transaction::TransactionKind;
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -127,15 +127,12 @@ fn change(c: &Connection, m: &MemoryChange) -> ApiResult<()> {
     Ok(())
 }
 
-pub async fn show(State(e): State<AppState>) -> ApiResult<Json<Memory>> {
+pub async fn show(e: AppState) -> ApiResult<Json<Memory>> {
     e.db.read(|c| Ok(Json(read(c)?))).await
 }
 
 /// Keeps what the phone learned and answers everything that is known.
-pub async fn learn(
-    State(e): State<AppState>,
-    JsonBody(m): JsonBody<MemoryChange>,
-) -> ApiResult<Json<Memory>> {
+pub async fn learn(e: AppState, JsonBody(m): JsonBody<MemoryChange>) -> ApiResult<Json<Memory>> {
     e.db.write(move |c| {
         change(c, &m)?;
         Ok(Json(read(c)?))

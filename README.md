@@ -11,13 +11,21 @@ docker compose up -d --build
 docker compose logs keel
 ```
 
-Abre `http://RASPBERRY:8080` y crea tu contraseña con el código que aparece en los registros.
+Abre `http://RASPBERRY:8080` y crea tu contraseña con el código que aparece en los registros. Quien lo hace primero es el administrador.
 
 Si otro servicio ya usa el puerto 8080, crea un archivo `.env` junto a `compose.yaml` con el que prefieras, por ejemplo `KEEL_LOCAL_PORT=8095`.
 
 No abras ese puerto en el router. Sin HTTPS, la contraseña viaja sin cifrar dentro de tu red.
 
 Para construir en otro computador, usa `docker buildx build --platform linux/arm64 -t keel --output type=docker,dest=keel.tar .`, copia `keel.tar` y `compose.yaml`, y en la Raspberry ejecuta `docker load -i keel.tar` y `docker compose up -d`.
+
+## Varios usuarios
+
+Cada persona tiene sus cuentas, su Banker y sus copias, en una base de datos aparte. No se comparte nada, y el administrador no ve las finanzas de los demás en Keel. Eso sí: quien administra la Raspberry puede leer sus archivos.
+
+El administrador invita con un código de un solo uso que vence a los 7 días. También puede dar otro a quien olvidó su contraseña, o desactivar a alguien: pierde el acceso y Keel deja de registrar sus programados, pero sus datos se conservan.
+
+Si vienes de una versión de un solo usuario, al actualizar pasas a ser el administrador, con el nombre `admin`, y tu contraseña, tus sesiones y tus datos siguen igual. Keel guarda antes una copia completa, `before-users-…`. Para volver a la versión anterior basta con poner su imagen: abre la misma base, con lo que hayas registrado después. Los demás usuarios quedan guardados, sin acceso.
 
 ## HTTPS
 
@@ -99,6 +107,8 @@ Keel solo envía a proveedores conocidos. Para permitir otro, por ejemplo un mod
 
 El bot es tuyo y solo le responde a quien le escriba el código que muestra Keel. No hay que abrir puertos.
 
+Hay un solo bot para todos y lo configura el administrador. Los demás solo hacen el último paso, con su propio código, y comparten un servidor con el bot. A cada uno le responde sobre sus finanzas.
+
 1. En el [portal de desarrolladores de Discord](https://discord.com/developers/applications), crea una aplicación. En «Bot», genera el token. No actives ninguno de los permisos especiales («Privileged Gateway Intents»).
 2. En Keel, en los ajustes del Banker, pega el token.
 3. Abre el enlace que aparece para agregar el bot a un servidor tuyo; puede ser uno donde solo estés tú.
@@ -159,9 +169,9 @@ Hay una fila por cada cuenta que toca un movimiento, así que una transferencia 
 
 ## Copiar y restaurar
 
-Una copia tiene todo lo que hay en Keel, incluida la contraseña y las conversaciones con el Banker. Keel guarda una cada día y otra antes de importar o deshacer. Conserva las 7 más recientes, la última de cada una de 4 semanas y de cada uno de 12 meses. En Ajustes puedes hacer una en el momento y descargarla.
+Una copia tiene todas las finanzas de una persona y sus conversaciones con el Banker. No lleva su contraseña. Keel guarda una cada día y otra antes de importar o deshacer. Conserva las 7 más recientes, la última de cada una de 4 semanas y de cada uno de 12 meses. En Ajustes puedes hacer una en el momento y descargarla.
 
-Las copias quedan en `/data/backups`, en el mismo disco que la base. Para que sobrevivan a un daño del disco, monta una carpeta de otro y apunta `KEEL_BACKUPS` a ella. `compose.yaml` trae el ejemplo. La carpeta debe pertenecer al usuario 10001.
+Las copias quedan en `/data/backups`, en el mismo disco que la base: ahí las del administrador, en `users/` las de cada uno de los demás y en `system/` la de los usuarios, con sus contraseñas cifradas. Para que sobrevivan a un daño del disco, monta una carpeta de otro y apunta `KEEL_BACKUPS` a ella. `compose.yaml` trae el ejemplo. La carpeta debe pertenecer al usuario 10001.
 
 Para restaurar una copia, también en una instalación nueva, déjala junto a `compose.yaml` y ejecuta:
 
@@ -172,17 +182,19 @@ docker compose run --rm -v ./keel-2027-03-01.db:/copy.db:ro keel restore /copy.d
 docker compose up -d
 ```
 
-Entras con la contraseña que tenías al hacer la copia. Si ya había datos, Keel guarda antes una copia de ellos.
+Así vuelve a la cuenta del administrador. Para otra persona, escribe su nombre al final: `keel restore /copy.db Alex`. Debe existir: invítala antes o restaura primero la copia de `system/`, con el mismo comando y sin nombre.
+
+Si ya había datos, Keel guarda antes una copia de ellos, y cada quien entra con la contraseña que tenía. En una instalación nueva, el administrador crea la suya con el código de los registros. Las copias de cuando Keel tenía un solo usuario también sirven, y esas sí traen su contraseña.
 
 ## Olvidé la contraseña
 
+El administrador puede darle un código nuevo a cualquier otro. Para el administrador:
+
 ```sh
 docker compose run --rm keel reset-password
-docker compose restart
-docker compose logs keel
 ```
 
-Cierra todas las sesiones y muestra un código nuevo. Los datos no cambian.
+Cierra todas sus sesiones y muestra un código para crear otra. Con un nombre al final sirve para cualquiera. Los datos no cambian.
 
 ## Desarrollar
 

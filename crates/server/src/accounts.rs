@@ -2,10 +2,7 @@ use crate::error::{ApiError, ApiResult, ErrorCode, is_duplicate};
 use crate::transactions::{self, check_id};
 use crate::web::JsonBody;
 use crate::{AppState, goals, investments};
-use axum::{
-    Json,
-    extract::{Path, State},
-};
+use axum::{Json, extract::Path};
 use jiff::civil::Date;
 use keel_core::{
     loan::LoanDirection,
@@ -186,7 +183,7 @@ pub fn save_unique(r: rusqlite::Result<usize>) -> ApiResult<usize> {
     })
 }
 
-pub async fn list(State(e): State<AppState>) -> ApiResult<Json<Vec<Account>>> {
+pub async fn list(e: AppState) -> ApiResult<Json<Vec<Account>>> {
     let today = e.clock.today();
     e.db.read(move |c| Ok(Json(all(c, today)?))).await
 }
@@ -199,10 +196,7 @@ pub fn all(c: &Connection, today: Date) -> ApiResult<Vec<Account>> {
     Ok(list)
 }
 
-pub async fn create(
-    State(e): State<AppState>,
-    JsonBody(d): JsonBody<NewAccount>,
-) -> ApiResult<Json<Account>> {
+pub async fn create(e: AppState, JsonBody(d): JsonBody<NewAccount>) -> ApiResult<Json<Account>> {
     let mut d = d;
     d.id = check_id(&d.id)?;
     if d.kind == AccountKind::Loan {
@@ -254,7 +248,7 @@ pub fn insert(c: &Connection, d: &NewAccount, now: i64) -> ApiResult<()> {
 }
 
 pub async fn edit(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<AccountEdit>,
 ) -> ApiResult<Json<Account>> {

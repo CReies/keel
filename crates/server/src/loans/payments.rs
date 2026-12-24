@@ -10,10 +10,7 @@ use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::prices::stored_date;
 use crate::transactions::{self, TransactionInput, check_id};
 use crate::web::JsonBody;
-use axum::{
-    Json,
-    extract::{Path, State},
-};
+use axum::{Json, extract::Path};
 use jiff::civil::Date;
 use keel_core::loan::LoanDirection;
 use keel_core::money::{Currency, MAX_AMOUNT};
@@ -250,7 +247,7 @@ fn charge(
 }
 
 pub async fn pay(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<LoanPaymentInput>,
 ) -> ApiResult<Json<Loan>> {
@@ -306,7 +303,7 @@ pub async fn pay(
 
 /// Says how much of a payment was interest. Also for one recorded from the schedules.
 pub async fn set_interest(
-    State(e): State<AppState>,
+    e: AppState,
     Path((id, tx)): Path<(String, String)>,
     JsonBody(d): JsonBody<LoanInterestInput>,
 ) -> ApiResult<Json<Loan>> {
@@ -320,10 +317,7 @@ pub async fn set_interest(
 }
 
 /// Undoes a payment with its interest. A movement that already existed goes back to what it was.
-pub async fn forget(
-    State(e): State<AppState>,
-    Path((id, tx)): Path<(String, String)>,
-) -> ApiResult<Json<Loan>> {
+pub async fn forget(e: AppState, Path((id, tx)): Path<(String, String)>) -> ApiResult<Json<Loan>> {
     let (today, now) = (e.clock.today(), e.clock.seconds());
     e.db.write(move |c| {
         let loan = one(c, &id, today)?;

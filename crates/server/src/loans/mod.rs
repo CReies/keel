@@ -12,7 +12,7 @@ use crate::transactions::{check_date, check_id};
 use crate::web::JsonBody;
 use axum::{
     Json,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use jiff::{ToSpan, civil::Date};
 use keel_core::loan::{LoanDirection, interest};
@@ -245,7 +245,7 @@ pub fn direction_of(c: &Connection, account: &str) -> ApiResult<Option<LoanDirec
     Ok(code.as_deref().and_then(LoanDirection::from_code))
 }
 
-pub async fn list(State(e): State<AppState>) -> ApiResult<Json<Vec<Loan>>> {
+pub async fn list(e: AppState) -> ApiResult<Json<Vec<Loan>>> {
     let today = e.clock.today();
     e.db.read(move |c| Ok(Json(all(c, today)?))).await
 }
@@ -264,10 +264,7 @@ fn check_past(date: Date, today: Date) -> ApiResult<()> {
     if date > today { Err(invalid(ErrorCode::FutureDate)) } else { Ok(()) }
 }
 
-pub async fn create(
-    State(e): State<AppState>,
-    JsonBody(d): JsonBody<NewLoan>,
-) -> ApiResult<Json<Loan>> {
+pub async fn create(e: AppState, JsonBody(d): JsonBody<NewLoan>) -> ApiResult<Json<Loan>> {
     let id = check_id(&d.id)?;
     let (today, now) = (e.clock.today(), e.clock.seconds());
     e.db.write(move |c| {
@@ -327,7 +324,7 @@ pub async fn create(
 }
 
 pub async fn edit(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<LoanEdit>,
 ) -> ApiResult<Json<Loan>> {
@@ -365,7 +362,7 @@ pub struct Version {
 /// Only for one created by mistake: with payments it is history, and it is archived instead.
 /// The movement that already existed goes back to what it was.
 pub async fn delete(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     Query(v): Query<Version>,
 ) -> ApiResult<Json<()>> {

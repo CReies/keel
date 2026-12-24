@@ -1,10 +1,7 @@
 use crate::error::{ApiError, ApiResult, ErrorCode, is_duplicate};
 use crate::web::JsonBody;
 use crate::{AppState, budgets};
-use axum::{
-    Json,
-    extract::{Path, State},
-};
+use axum::{Json, extract::Path};
 use jiff::civil::Date;
 use keel_core::transaction::TransactionKind;
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -176,14 +173,11 @@ fn save_unique(r: rusqlite::Result<usize>) -> ApiResult<()> {
     }
 }
 
-pub async fn list(State(e): State<AppState>) -> ApiResult<Json<Vec<Category>>> {
+pub async fn list(e: AppState) -> ApiResult<Json<Vec<Category>>> {
     e.db.read(|c| Ok(Json(list_all(c)?))).await
 }
 
-pub async fn create(
-    State(e): State<AppState>,
-    JsonBody(d): JsonBody<NewCategory>,
-) -> ApiResult<Json<Category>> {
+pub async fn create(e: AppState, JsonBody(d): JsonBody<NewCategory>) -> ApiResult<Json<Category>> {
     e.db.write(move |c| {
         if let Some(parent) = &d.parent_id {
             check_parent(c, parent, d.kind)?;
@@ -195,7 +189,7 @@ pub async fn create(
 }
 
 pub async fn edit(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<CategoryEdit>,
 ) -> ApiResult<Json<Category>> {

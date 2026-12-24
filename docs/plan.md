@@ -1,6 +1,6 @@
 # Keel: plan
 
-Aplicación privada de finanzas personales para un solo usuario. Corre en una Raspberry Pi 5 (8 GB, SSD) dentro de la red local. Los ejemplos de este repositorio usan datos inventados.
+Aplicación privada de finanzas personales, para una o varias personas que no comparten nada. Corre en una Raspberry Pi 5 (8 GB, SSD) dentro de la red local. Los ejemplos de este repositorio usan datos inventados.
 
 ## Arquitectura
 
@@ -23,6 +23,18 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - Cada movimiento nace con un identificador creado en el dispositivo. Repetir un envío no lo duplica.
 - Cada registro lleva versión. Editar sobre una versión vieja se rechaza en lugar de pisar la nueva.
 - Eliminar marca el movimiento y se puede deshacer.
+
+## Varios usuarios: decisiones
+
+- Cada persona tiene su propia base de datos, con el mismo formato de siempre. Se comparó con una columna `user_id`: habría que agregarla a cada consulta, y un solo olvido mostraría lo ajeno; además obligaba a rehacer las tablas pensadas para una persona. Con bases separadas, copiar, restaurar o desactivar a alguien no toca a los demás. El costo es algo de memoria por persona.
+- `system.db` guarda los usuarios, sus contraseñas, las sesiones y el bot de Discord. Nunca finanzas.
+- Una ruta no puede elegir la base: la recibe de la sesión. Sin sesión no hay base. Una prueba recorre todas las rutas declaradas con dos usuarios que usan los mismos identificadores, y falla si aparece una ruta nueva sin probar.
+- La base del primer usuario se queda donde estaba y no cambia de formato, así que la versión anterior la puede volver a abrir.
+- No hay registro abierto. El administrador invita con un código, y es uno solo.
+- El límite de intentos es por usuario: los errores de uno no detienen a los demás.
+- El dispositivo dice de quién son los datos que muestra. Si la sesión es de otro, el servidor rechaza la petición.
+- Los precios públicos se consultan una vez para todos.
+- Un solo bot de Discord. Cada cuenta de Discord queda unida a un solo usuario.
 
 ## Decisiones de producto
 
@@ -213,3 +225,4 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
     - c: panel, tarjetas, pagos programados y calendario, con recordatorios. Listo cuando dicen lo mismo que la web, un pago registrado sin red llega una sola vez y mientras tanto no aparece como pendiente, y el recordatorio sale con la app cerrada.
     - d: objetivos, presupuestos, préstamos, inversiones, cuentas y cuadre, importar, exportar y ajustes. Listo cuando dicen lo mismo que la web y un extracto con contraseña se lee y se importa sin que el archivo salga del celular.
     - Widget para registrar. Listo cuando abre el formulario de lo que dice cada botón con la app cerrada, y no muestra ningún monto.
+12. **Varios usuarios.** En curso, por partes: servidor, web y app. Listo cuando una prueba recorre todas las rutas con dos usuarios y ninguna deja ver ni cambiar lo ajeno, cambiar de usuario en un dispositivo no muestra lo guardado ni envía lo pendiente del anterior, y la migración conserva cada saldo.

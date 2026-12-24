@@ -8,7 +8,7 @@ use crate::transactions::check_id;
 use crate::web::JsonBody;
 use axum::{
     Json,
-    extract::{Path, Query, State},
+    extract::{Path, Query},
 };
 use jiff::civil::Date;
 use keel_core::cdt::{CdtTerms, Interest, InterestPayment};
@@ -284,10 +284,7 @@ fn check_terms(terms: &CdtTerms, today: Date) -> ApiResult<String> {
     serde_json::to_string(terms).map_err(|e| ApiError::Internal(e.to_string()))
 }
 
-pub async fn create(
-    State(e): State<AppState>,
-    JsonBody(d): JsonBody<NewCdt>,
-) -> ApiResult<Json<CdtView>> {
+pub async fn create(e: AppState, JsonBody(d): JsonBody<NewCdt>) -> ApiResult<Json<CdtView>> {
     let (id, name) = (check_id(&d.id)?, check_name(&d.name)?);
     let (today, now) = (e.clock.today(), e.clock.seconds());
     let terms = check_terms(&d.terms, today)?;
@@ -346,7 +343,7 @@ fn require_open(cdt: &CdtView) -> ApiResult<()> {
 }
 
 pub async fn edit(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<CdtEdit>,
 ) -> ApiResult<Json<CdtView>> {
@@ -397,7 +394,7 @@ pub struct Version {
 
 /// As if it had never been recorded: takes back its transfers and, if it was a renewal, reopens the previous one.
 pub async fn delete(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     Query(v): Query<Version>,
 ) -> ApiResult<Json<()>> {
@@ -473,7 +470,7 @@ fn deliver(
 
 /// Interest received on one of its dates. Repeating it changes nothing.
 pub async fn receive(
-    State(e): State<AppState>,
+    e: AppState,
     Path((id, date)): Path<(String, Date)>,
     JsonBody(d): JsonBody<CdtReceipt>,
 ) -> ApiResult<Json<CdtView>> {
@@ -505,7 +502,7 @@ fn touch(c: &Connection, id: &str) -> ApiResult<()> {
 }
 
 pub async fn forget_payment(
-    State(e): State<AppState>,
+    e: AppState,
     Path((id, date)): Path<(String, Date)>,
 ) -> ApiResult<Json<CdtView>> {
     let (today, now) = (e.clock.today(), e.clock.seconds());
@@ -535,7 +532,7 @@ fn check_closing(cdt: &CdtView, date: Date, amount: i64, today: Date) -> ApiResu
 
 /// It ended, on its maturity or before: what arrived, with the capital.
 pub async fn close(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<CdtReceipt>,
 ) -> ApiResult<Json<CdtView>> {
@@ -571,7 +568,7 @@ fn end(
     Ok(())
 }
 
-pub async fn reopen(State(e): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<CdtView>> {
+pub async fn reopen(e: AppState, Path(id): Path<String>) -> ApiResult<Json<CdtView>> {
     let (today, now) = (e.clock.today(), e.clock.seconds());
     e.db.write(move |c| {
         let cdt = find(c, &id, today)?;
@@ -587,7 +584,7 @@ pub async fn reopen(State(e): State<AppState>, Path(id): Path<String>) -> ApiRes
 
 /// Ends one and opens the next with that money. What is left over stays in the account.
 pub async fn renew(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     JsonBody(d): JsonBody<CdtRenewal>,
 ) -> ApiResult<Json<CdtView>> {

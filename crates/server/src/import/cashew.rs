@@ -5,7 +5,7 @@ use crate::AppState;
 use crate::categories::{self, Category, CategoryKind};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::web::JsonBody;
-use axum::{Json, extract::State};
+use axum::Json;
 use keel_core::text::normalize;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -101,7 +101,7 @@ fn read(text: &str) -> ApiResult<Vec<(String, CategoryKind, Vec<String>)>> {
 }
 
 pub async fn preview(
-    State(e): State<AppState>,
+    e: AppState,
     JsonBody(d): JsonBody<CategoryFile>,
 ) -> ApiResult<Json<Vec<FoundCategory>>> {
     e.db.read(move |c| {
@@ -130,7 +130,7 @@ pub async fn preview(
 
 /// Creates what is missing. Repeating it changes nothing.
 pub async fn confirm(
-    State(e): State<AppState>,
+    e: AppState,
     JsonBody(chosen): JsonBody<Vec<ChosenCategory>>,
 ) -> ApiResult<Json<SavedCategories>> {
     let today = e.clock.today();

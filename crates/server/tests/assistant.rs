@@ -131,7 +131,7 @@ fn settings(url: &str, provider: &str) -> Value {
 async fn ready(provider: &str) -> (TestApp, Fake) {
     let fake = Fake::start().await;
     let mut p = TestApp::logged_in().await;
-    p.provider_at(&fake.url);
+    p.provider_at(&fake.url).await;
     p.ok("PUT", "/api/assistant", settings(&fake.url, provider)).await;
     (p, fake)
 }
@@ -651,8 +651,8 @@ async fn one_at_a_time_and_nothing_stays_halfway() {
     )
     .await
     .unwrap();
-    p.restart();
-    tokio::spawn(assistant::watch(p.state.clone()));
+    p.restart().await;
+    tokio::spawn(assistant::watch(p.hub.clone()));
     let list = settle(&p, &chat).await;
     assert_eq!(list[0]["error"]["code"], "assistant_interrupted");
 }
@@ -682,7 +682,7 @@ async fn the_key_never_comes_back_nor_goes_into_a_backup() {
 
     // Restored in another machine: the secret is not there, and it has to be written again.
     std::fs::remove_file(p.folder().join("secret.key")).unwrap();
-    p.provider_at(&fake.url);
+    p.provider_at(&fake.url).await;
     let v = p.ok("GET", "/api/assistant", Value::Null).await;
     assert_eq!((&v["ready"], &v["settings"]["key"]), (&json!(false), &json!("unreadable")));
     let (_, v) = send_with(&p, &id(), &id(), "Hola", None).await;

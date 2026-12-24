@@ -248,7 +248,7 @@ async fn the_emergency_fund_goes_first_and_is_only_one() {
     let (s, v) = p.request("POST", "/api/goals", with(fund, json!({ "id": id() }))).await;
     assert_eq!((s, code(&v)), (StatusCode::CONFLICT, "emergency_fund_exists"));
     // It still works after a restart.
-    p.restart();
+    p.restart().await;
     assert_eq!(find(&p, &fund_id).await["saved"], 2_500_000_00);
 }
 

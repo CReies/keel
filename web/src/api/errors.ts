@@ -4,6 +4,11 @@ import { shortDate } from "../shared/dates.ts";
 type PlainCode = Exclude<ErrorCode["code"], "password_too_short" | "too_many_attempts" | "category_mismatch" | "account_without_transactions" | "money_already_recorded" | "not_enough_units" | "goal_over_assigned" | "loan_money_recorded">;
 
 const TEXTS: Record<PlainCode, string> = {
+  admin_only: "Solo quien administra este Keel puede hacer eso.",
+  other_user: "En este dispositivo entró otra persona. Recarga la página.",
+  user_inactive: "Tu usuario está desactivado. Habla con quien administra este Keel.",
+  user_name_taken: "Ya hay un usuario con ese nombre.",
+  user_not_found: "Ese usuario no existe.",
   account_archived: "La cuenta está archivada. Reactívala para usarla.",
   account_changed: "La cuenta cambió desde otro dispositivo. Revisa la versión actual.",
   account_has_balance: "La cuenta todavía tiene saldo. Transfiérelo o ajústalo antes de archivarla.",
@@ -106,7 +111,6 @@ const TEXTS: Record<PlainCode, string> = {
   opening_cannot_convert: "Un saldo inicial no puede cambiar de tipo ni de cuenta.",
   opening_needs_account: "El saldo inicial se define al crear la cuenta.",
   other_site: "La solicitud viene de otro sitio.",
-  password_already_set: "La contraseña ya está configurada.",
   password_not_set: "Primero configura la contraseña.",
   payment_date_out_of_range: "Elige un día entre hoy y el próximo corte.",
   price_date_taken: "Ya hay fechas registradas después de ese día. Elige una posterior.",
@@ -134,8 +138,8 @@ const TEXTS: Record<PlainCode, string> = {
   transaction_linked: "Ese movimiento ya corresponde a otra fecha programada.",
   transaction_not_found: "Ese movimiento no existe o fue eliminado.",
   upload_failed: "El archivo no llegó completo o es demasiado grande.",
-  wrong_password: "La contraseña no es correcta.",
-  wrong_setup_code: "El código no coincide con el de los registros.",
+  wrong_password: "El usuario o la contraseña no son correctos.",
+  wrong_setup_code: "El código no es correcto o ya venció.",
   zero_adjustment: "Un ajuste no puede ser de cero.",
   zero_split: "Cada parte necesita un monto.",
 };

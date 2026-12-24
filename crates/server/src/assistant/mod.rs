@@ -16,12 +16,12 @@ pub use settings::{KeyState, go_past_limit, save, show, unlock};
 pub use tools::{Book, refit};
 pub use turn::{answer, receive};
 
-use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::transactions::check_id;
+use crate::{AppState, Hub};
 use axum::{
     Json,
-    extract::{Multipart, Path, State},
+    extract::{Multipart, Path},
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
@@ -163,7 +163,7 @@ pub fn read(c: &Connection, id: &str, now: i64) -> ApiResult<Conversation> {
     Ok(Conversation { id: id.to_owned(), title, messages })
 }
 
-pub async fn list(State(e): State<AppState>) -> ApiResult<Json<Vec<ConversationSummary>>> {
+pub async fn list(e: AppState) -> ApiResult<Json<Vec<ConversationSummary>>> {
     e.db.read(|c| {
         let mut s = c.prepare_cached(
             "SELECT id, title, updated_at FROM conversations ORDER BY updated_at DESC, id DESC",
@@ -177,7 +177,7 @@ pub async fn list(State(e): State<AppState>) -> ApiResult<Json<Vec<ConversationS
 }
 
 pub async fn show_conversation(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Conversation>> {
     let now = e.clock.seconds();
@@ -185,7 +185,7 @@ pub async fn show_conversation(
 }
 
 /// What was confirmed stays: only what was said is deleted.
-pub async fn delete(State(e): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<()>> {
+pub async fn delete(e: AppState, Path(id): Path<String>) -> ApiResult<Json<()>> {
     e.db.write(move |c| {
         check_conversation(c, &id)?;
         c.execute("DELETE FROM conversations WHERE id = ?1", [id])?;
@@ -197,7 +197,7 @@ pub async fn delete(State(e): State<AppState>, Path(id): Path<String>) -> ApiRes
 /// Receives a message and answers at once. The reply appears in the conversation when it is ready,
 /// even if the device that asked is no longer there.
 pub async fn send(
-    State(e): State<AppState>,
+    e: AppState,
     Path(conversation): Path<String>,
     form: Multipart,
 ) -> ApiResult<Json<Conversation>> {
@@ -209,7 +209,7 @@ pub async fn send(
         let e = e.clone();
         tokio::spawn(async move { answer(&e, m).await });
     }
-    show_conversation(State(e), Path(id)).await
+    show_conversation(e, Path(id)).await
 }
 
 async fn read_form(mut form: Multipart) -> ApiResult<Incoming> {
@@ -236,24 +236,26 @@ async fn read_form(mut form: Multipart) -> ApiResult<Incoming> {
     Ok(m)
 }
 
-/// Marks what was left halfway when Keel stopped, and forgets the old conversations if asked to.
-pub async fn watch(e: AppState) {
-    let left =
-        e.db.write(|c| {
-            let error = error_text(&ApiError::Invalid(ErrorCode::AssistantInterrupted));
-            c.execute(
-                "UPDATE messages SET status = 'failed', error = ?1 WHERE status = 'pending'",
-                [error],
-            )?;
-            Ok(())
-        })
-        .await;
-    if let Err(x) = left {
-        tracing::error!(error = ?x, "the unfinished messages could not be marked");
-    }
+/// Marks what was left halfway when Keel stopped. Only when a database is opened.
+pub async fn mark_interrupted(e: &AppState) -> ApiResult<()> {
+    e.db.write(|c| {
+        let error = error_text(&ApiError::Invalid(ErrorCode::AssistantInterrupted));
+        c.execute(
+            "UPDATE messages SET status = 'failed', error = ?1 WHERE status = 'pending'",
+            [error],
+        )?;
+        Ok(())
+    })
+    .await
+}
+
+/// Forgets the old conversations of whoever asked for it.
+pub async fn watch(h: Hub) {
     loop {
-        if let Err(x) = forget_old(&e).await {
-            tracing::error!(error = ?x, "the old conversations could not be deleted");
+        for e in h.people().await {
+            if let Err(x) = forget_old(&e).await {
+                tracing::error!(error = ?x, "the old conversations could not be deleted");
+            }
         }
         tokio::time::sleep(Duration::from_secs(60 * 60)).await;
     }

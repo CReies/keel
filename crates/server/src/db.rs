@@ -17,6 +17,12 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/010_concepts.sql"),
 ];
 
+/// Of the database with the users, which holds no finances.
+const SYSTEM_MIGRATIONS: &[&str] = &[include_str!("../migrations/system/001_users.sql")];
+
+pub const FILE: &str = "keel.db";
+pub const SYSTEM_FILE: &str = "system.db";
+
 #[derive(Debug, Error)]
 pub enum DbError {
     #[error("the database could not be opened: {0}")]
@@ -37,15 +43,31 @@ pub struct Db {
 }
 
 impl Db {
-    pub fn open(folder: &Path, stamp: i64) -> Result<Self, DbError> {
+    /// The finances of one person.
+    pub fn open(folder: &Path, backups: &Path, stamp: i64) -> Result<Self, DbError> {
+        Self::open_file(folder, FILE, backups, stamp, MIGRATIONS)
+    }
+
+    /// The users and their sessions.
+    pub fn open_system(folder: &Path, backups: &Path, stamp: i64) -> Result<Self, DbError> {
+        Self::open_file(folder, SYSTEM_FILE, backups, stamp, SYSTEM_MIGRATIONS)
+    }
+
+    fn open_file(
+        folder: &Path,
+        file: &str,
+        backups: &Path,
+        stamp: i64,
+        migrations: &[&str],
+    ) -> Result<Self, DbError> {
         std::fs::create_dir_all(folder)?;
-        let path = folder.join("keel.db");
+        let path = folder.join(file);
         let mut writer = Connection::open(&path)?;
         writer.pragma_update(None, "journal_mode", "WAL")?;
         // FULL: a committed transaction survives a power cut.
         writer.pragma_update(None, "synchronous", "FULL")?;
         prepare(&writer)?;
-        migrate(&mut writer, folder, stamp, MIGRATIONS)?;
+        migrate(&mut writer, backups, stamp, migrations)?;
         let reader = Connection::open_with_flags(
             &path,
             OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
@@ -59,7 +81,13 @@ impl Db {
         f: impl FnOnce(&Connection) -> ApiResult<T> + Send + 'static,
     ) -> ApiResult<T> {
         let reader = self.reader.clone();
-        in_thread(move || f(&reader.lock().unwrap_or_else(PoisonError::into_inner))).await
+        in_thread(move || {
+            let c = reader.lock().unwrap_or_else(PoisonError::into_inner);
+            // All its queries see the same moment, even if something is written between them.
+            let tx = c.unchecked_transaction()?;
+            f(&tx)
+        })
+        .await
     }
 
     /// Consistent copy of the whole database without stopping the application.
@@ -119,23 +147,30 @@ fn prepare(c: &Connection) -> rusqlite::Result<()> {
     c.pragma_update(None, "cache_size", -8000)
 }
 
+/// Whether it is the database with the users, and not the finances of someone.
+pub fn is_system(c: &Connection) -> Result<bool, DbError> {
+    let sql = "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'users'";
+    Ok(c.prepare(sql)?.exists([])?)
+}
+
 /// The version of a database, if it is readable, intact and usable by this program.
 pub fn check(c: &Connection) -> Result<usize, DbError> {
+    let supported = if is_system(c)? { SYSTEM_MIGRATIONS } else { MIGRATIONS }.len();
     let status: String = c.query_row("PRAGMA integrity_check", [], |f| f.get(0))?;
     let version: i64 = c.pragma_query_value(None, "user_version", |f| f.get(0))?;
     let version = usize::try_from(version).unwrap_or(usize::MAX);
     if status != "ok" || version == 0 {
         return Err(DbError::Unreadable);
     }
-    if version > MIGRATIONS.len() {
-        return Err(DbError::FutureVersion { found: version, supported: MIGRATIONS.len() });
+    if version > supported {
+        return Err(DbError::FutureVersion { found: version, supported });
     }
     Ok(version)
 }
 
 fn migrate(
     c: &mut Connection,
-    folder: &Path,
+    backups: &Path,
     stamp: i64,
     migrations: &[&str],
 ) -> Result<(), DbError> {
@@ -149,7 +184,7 @@ fn migrate(
     }
     if current > 0 {
         let name = format!("before-migrate-v{current}-{stamp}");
-        let copy = copy(c, &folder.join("backups"), &name)?;
+        let copy = copy(c, backups, &name)?;
         tracing::info!(copy = %copy.display(), "backup taken before migrating");
     }
     for (i, sql) in migrations.iter().enumerate().skip(current) {
@@ -181,14 +216,34 @@ mod tests {
         let v1 = "CREATE TABLE a (n INTEGER); INSERT INTO a VALUES (7);";
         migrate(&mut c, dir.path(), 1, &[v1]).unwrap();
         migrate(&mut c, dir.path(), 1, &[v1]).unwrap();
-        assert!(!dir.path().join("backups").exists());
+        assert!(!dir.path().join("before-migrate-v1-1.db").exists());
 
         migrate(&mut c, dir.path(), 2, &[v1, "ALTER TABLE a ADD COLUMN m INTEGER;"]).unwrap();
         assert!(c.prepare("SELECT m FROM a").is_ok());
-        let copy = Connection::open(dir.path().join("backups/before-migrate-v1-2.db")).unwrap();
+        let copy = Connection::open(dir.path().join("before-migrate-v1-2.db")).unwrap();
         assert!(copy.prepare("SELECT m FROM a").is_err());
         let n: i64 = copy.query_row("SELECT n FROM a", [], |f| f.get(0)).unwrap();
         assert_eq!(n, 7);
+    }
+
+    #[tokio::test]
+    async fn a_read_sees_a_single_moment() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Db::open(dir.path(), dir.path(), 1).unwrap();
+        let other = Connection::open(dir.path().join(FILE)).unwrap();
+        let count = |c: &Connection| -> i64 {
+            c.query_row("SELECT count(*) FROM settings", [], |f| f.get(0)).unwrap()
+        };
+        let (before, after) = db
+            .read(move |c| {
+                let before = count(c);
+                other.execute("INSERT INTO settings VALUES ('made up', '1')", [])?;
+                Ok((before, count(c)))
+            })
+            .await
+            .unwrap();
+        assert_eq!(before, after);
+        assert_eq!(db.read(move |c| Ok(count(c))).await.unwrap(), before + 1);
     }
 
     #[test]

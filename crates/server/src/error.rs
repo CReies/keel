@@ -18,10 +18,12 @@ pub type ApiResult<T> = Result<T, ApiError>;
 #[serde(tag = "code", rename_all = "snake_case")]
 #[ts(export)]
 pub enum ErrorCode {
-    // Session.
+    // Session and users.
+    AdminOnly,
     NoSession,
     OtherSite,
-    PasswordAlreadySet,
+    /// The session is not of the user the device was showing.
+    OtherUser,
     PasswordNotSet,
     PasswordTooShort {
         min: usize,
@@ -29,6 +31,9 @@ pub enum ErrorCode {
     TooManyAttempts {
         seconds: i64,
     },
+    UserInactive,
+    UserNameTaken,
+    UserNotFound,
     WrongPassword,
     WrongSetupCode,
     // Accounts and closings.

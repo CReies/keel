@@ -5,10 +5,7 @@ use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::transactions::{
     self, Batch, BatchChange, Transaction, TransactionInput, TransactionRef, check_id,
 };
-use axum::{
-    Json,
-    extract::{Path, State},
-};
+use axum::{Json, extract::Path};
 use jiff::ToSpan;
 use keel_core::transaction::TransactionKind;
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -366,7 +363,7 @@ fn go_back(c: &Connection, e: &AppState, p: &Stored, now: i64) -> ApiResult<()> 
 
 /// The body is what the user corrected in the form. Without it, what was proposed.
 pub async fn confirm(
-    State(e): State<AppState>,
+    e: AppState,
     Path(id): Path<String>,
     body: axum::body::Bytes,
 ) -> ApiResult<Json<Transaction>> {
@@ -380,10 +377,10 @@ pub async fn confirm(
     e.db.clone().write(move |c| Ok(Json(confirm_one(c, &e, &id, edited)?))).await
 }
 
-pub async fn cancel(State(e): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<()>> {
+pub async fn cancel(e: AppState, Path(id): Path<String>) -> ApiResult<Json<()>> {
     e.db.clone().write(move |c| Ok(Json(resolve_cancel(c, &e, &id)?))).await
 }
 
-pub async fn undo(State(e): State<AppState>, Path(id): Path<String>) -> ApiResult<Json<()>> {
+pub async fn undo(e: AppState, Path(id): Path<String>) -> ApiResult<Json<()>> {
     e.db.clone().write(move |c| Ok(Json(undo_one(c, &e, &id)?))).await
 }

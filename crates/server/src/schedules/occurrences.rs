@@ -4,11 +4,8 @@ use super::{OccurrenceStatus, PastOccurrence, Stored, find, load, set_price, sto
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::transactions::{self, TransactionInput};
 use crate::web::JsonBody;
-use crate::{AppState, schedules::ScheduleDetail};
-use axum::{
-    Json,
-    extract::{Path, State},
-};
+use crate::{AppState, Hub, schedules::ScheduleDetail};
+use axum::{Json, extract::Path};
 use jiff::{ToSpan, civil::Date};
 use keel_core::text::normalize;
 use keel_core::transaction::TransactionKind;
@@ -269,13 +266,13 @@ fn is_open(s: &Stored, date: Date, today: Date) -> bool {
 }
 
 pub async fn resolve(
-    State(e): State<AppState>,
+    e: AppState,
     Path((id, date)): Path<(String, Date)>,
     JsonBody(r): JsonBody<Resolution>,
 ) -> ApiResult<Json<ScheduleDetail>> {
     let (today, now, edited) = (e.clock.today(), e.clock.seconds(), id.clone());
     e.db.write(move |c| answer(c, &id, date, &r, today, now)).await?;
-    super::show(State(e), Path(edited)).await
+    super::show(e, Path(edited)).await
 }
 
 fn answer(
@@ -377,7 +374,7 @@ fn forget(c: &Connection, id: &str, date: Date, created: Option<&str>, now: i64)
 
 /// Undoes the answer given to a date.
 pub async fn reopen(
-    State(e): State<AppState>,
+    e: AppState,
     Path((id, date)): Path<(String, Date)>,
 ) -> ApiResult<Json<ScheduleDetail>> {
     let (today, now, edited) = (e.clock.today(), e.clock.seconds(), id.clone());
@@ -450,12 +447,14 @@ pub async fn catch_up(e: &AppState) -> ApiResult<usize> {
 }
 
 /// Checks at startup and every few minutes, so nothing depends on the machine being on at midnight.
-pub async fn watch(e: AppState) {
+pub async fn watch(h: Hub) {
     loop {
-        match catch_up(&e).await {
-            Ok(0) => {}
-            Ok(n) => tracing::info!(n, "scheduled transactions recorded"),
-            Err(x) => tracing::error!(error = %x, "scheduled transactions failed"),
+        for e in h.people().await {
+            match catch_up(&e).await {
+                Ok(0) => {}
+                Ok(n) => tracing::info!(n, "scheduled transactions recorded"),
+                Err(x) => tracing::error!(error = %x, "scheduled transactions failed"),
+            }
         }
         tokio::time::sleep(Duration::from_secs(5 * 60)).await;
     }

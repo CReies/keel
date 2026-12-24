@@ -1,18 +1,13 @@
 use crate::config::Config;
 use crate::db::{self, Db, DbError};
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::{AppState, clock::Clock};
-use axum::{
-    Json,
-    extract::{Path, State},
-    http::header,
-    response::IntoResponse,
-};
+use crate::{AppState, Hub, clock::Clock, hub, users};
+use axum::{Json, extract::Path, http::header, response::IntoResponse};
 use jiff::civil::Date;
 use rusqlite::{Connection, OpenFlags, backup::Backup};
 use serde::Serialize;
 use std::collections::BTreeSet;
-use std::path::Path as FsPath;
+use std::path::{Path as FsPath, PathBuf};
 use std::time::Duration;
 use ts_rs::TS;
 
@@ -51,7 +46,12 @@ pub fn to_keep(dates: &BTreeSet<Date>) -> BTreeSet<Date> {
 
 fn read_folder(folder: &FsPath) -> std::io::Result<Vec<BackupFile>> {
     let mut list = vec![];
-    for entry in std::fs::read_dir(folder)? {
+    let entries = match std::fs::read_dir(folder) {
+        // Until the first one is made.
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(list),
+        entries => entries?,
+    };
+    for entry in entries {
         let entry = entry?;
         let name = entry.file_name().to_string_lossy().into_owned();
         if !name.ends_with(".db") || !(date_of(&name).is_some() || name.starts_with(PRIOR_PREFIX)) {
@@ -77,13 +77,26 @@ fn rotate(folder: &FsPath) -> std::io::Result<()> {
     Ok(())
 }
 
+/// What let the only user of an earlier version in. It is no longer used, and whoever has a copy
+/// of the finances must not get a password with it.
+fn strip(copy: &Connection) -> Result<(), DbError> {
+    if db::is_system(copy)? {
+        return Ok(());
+    }
+    copy.pragma_update(None, "secure_delete", true)?;
+    copy.execute("DELETE FROM settings WHERE key IN ('password', 'initial_code')", [])?;
+    copy.execute("DELETE FROM sessions WHERE fingerprint IS NOT NULL", [])?;
+    copy.execute("DELETE FROM discord WHERE id = 1", [])?;
+    Ok(())
+}
+
 /// Copies, checks that the copy can be read and only then replaces today's backup.
 pub async fn run(db: &Db, folder: &FsPath, today: Date) -> ApiResult<()> {
     let file = |e: std::io::Error| ApiError::Internal(format!("backup: {e}"));
     let partial = format!("partial-{}", uuid::Uuid::now_v7());
     let path = db.copy(folder.into(), partial).await?;
-    let copy = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    let check = db::check(&copy);
+    let copy = Connection::open(&path)?;
+    let check = strip(&copy).and_then(|()| db::check(&copy));
     drop(copy);
     if let Err(e) = check {
         std::fs::remove_file(&path).map_err(file)?;
@@ -97,49 +110,51 @@ pub async fn run(db: &Db, folder: &FsPath, today: Date) -> ApiResult<()> {
 pub async fn before(e: &AppState, action: &str) -> ApiResult<()> {
     let name =
         format!("{PRIOR_PREFIX}{action}-{}-{}", e.clock.today(), uuid::Uuid::now_v7().simple());
-    e.db.copy(e.config.backups.clone(), name).await?;
-    Ok(())
+    let path = e.db.copy(e.backups.clone(), name).await?;
+    strip(&Connection::open(path)?).map_err(|x| ApiError::Internal(x.to_string()))
 }
 
 /// Makes today's backup as soon as it is missing, even if the machine was off at that time.
-pub async fn watch(e: AppState) {
+pub async fn watch(h: Hub) {
     loop {
-        let today = e.clock.today();
-        let folder = &e.config.backups;
-        if !folder.join(format!("{PREFIX}{today}.db")).exists() {
-            match run(&e.db, folder, today).await {
-                Ok(()) => tracing::info!(%today, "daily backup ready"),
-                Err(x) => tracing::error!(error = ?x, "daily backup failed"),
-            }
-        }
+        daily(&h).await;
         tokio::time::sleep(Duration::from_secs(15 * 60)).await;
     }
 }
 
-pub async fn list(State(e): State<AppState>) -> ApiResult<Json<Vec<BackupFile>>> {
-    match read_folder(&e.config.backups) {
-        Ok(list) => Ok(Json(list)),
-        Err(x) if x.kind() == std::io::ErrorKind::NotFound => Ok(Json(vec![])),
-        Err(x) => Err(ApiError::Internal(x.to_string())),
+/// One of each person, in their own folder, and one of the users.
+pub async fn daily(h: &Hub) {
+    let today = h.clock.today();
+    let mut wanted = vec![(h.system.clone(), hub::system_backups(&h.config))];
+    wanted.extend(h.people().await.into_iter().map(|e| (e.db, e.backups)));
+    for (db, folder) in wanted {
+        if folder.join(format!("{PREFIX}{today}.db")).exists() {
+            continue;
+        }
+        match run(&db, &folder, today).await {
+            Ok(()) => tracing::info!(%today, folder = %folder.display(), "daily backup ready"),
+            Err(x) => tracing::error!(error = ?x, "daily backup failed"),
+        }
     }
 }
 
-pub async fn back_up_now(state: State<AppState>) -> ApiResult<Json<Vec<BackupFile>>> {
-    run(&state.db, &state.config.backups, state.clock.today()).await?;
-    list(state).await
+pub async fn list(e: AppState) -> ApiResult<Json<Vec<BackupFile>>> {
+    read_folder(&e.backups).map(Json).map_err(|x| ApiError::Internal(x.to_string()))
 }
 
-pub async fn download(
-    State(e): State<AppState>,
-    Path(name): Path<String>,
-) -> ApiResult<impl IntoResponse> {
+pub async fn back_up_now(e: AppState) -> ApiResult<Json<Vec<BackupFile>>> {
+    run(&e.db, &e.backups, e.clock.today()).await?;
+    list(e).await
+}
+
+pub async fn download(e: AppState, Path(name): Path<String>) -> ApiResult<impl IntoResponse> {
     // Only what is on the list is served: the name is never used as a free path.
-    let list = read_folder(&e.config.backups).map_err(|x| ApiError::Internal(x.to_string()))?;
+    let list = read_folder(&e.backups).map_err(|x| ApiError::Internal(x.to_string()))?;
     let r = list
         .into_iter()
         .find(|r| r.name == name)
         .ok_or(ApiError::NotFound(ErrorCode::BackupNotFound))?;
-    let data = tokio::fs::read(e.config.backups.join(&r.name))
+    let data = tokio::fs::read(e.backups.join(&r.name))
         .await
         .map_err(|x| ApiError::Internal(x.to_string()))?;
     let headers = [
@@ -149,23 +164,66 @@ pub async fn download(
     Ok((headers, data))
 }
 
-/// Replaces the database with a backup. The current database is saved first.
-pub fn restore(config: &Config, copy: &FsPath, clock: &Clock) -> Result<(), DbError> {
+/// Replaces the finances of a user with a backup, or the users themselves if it is a copy of them.
+/// What there was is saved first. Without a name, it is the first user.
+pub fn restore(
+    config: &Config,
+    copy: &FsPath,
+    clock: &Clock,
+    name: Option<&str>,
+) -> Result<(), RestoreError> {
     let source = Connection::open_with_flags(copy, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     db::check(&source)?;
-    std::fs::create_dir_all(&config.data)?;
-    let path = config.data.join("keel.db");
+    let system = db::is_system(&source)?;
+    let (folder, backups, file) = if system {
+        (config.data.clone(), hub::system_backups(config), db::SYSTEM_FILE)
+    } else {
+        let (folder, backups) = owner(config, name)?;
+        (folder, backups, db::FILE)
+    };
+    std::fs::create_dir_all(&folder).map_err(DbError::from)?;
+    let path = folder.join(file);
     let existed = path.exists();
     let mut target = Connection::open(&path)?;
     if existed {
         let name = format!("{PRIOR_PREFIX}restore-{}-{}", clock.today(), clock.seconds());
-        db::copy(&target, &config.backups, &name)?;
+        db::copy(&target, &backups, &name)?;
     }
     Backup::new(&source, &mut target)?.run_to_completion(1000, Duration::ZERO, None)?;
     drop(target);
     // Opening it applies any missing migrations.
-    Db::open(&config.data, clock.seconds())?;
+    if system {
+        Db::open_system(&folder, &backups, clock.seconds())?;
+    } else {
+        Db::open(&folder, &backups, clock.seconds())?;
+    }
     Ok(())
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum RestoreError {
+    #[error(transparent)]
+    Db(#[from] DbError),
+    #[error("there is no user with that name. Invite them first in the settings")]
+    NoUser,
+}
+
+impl From<rusqlite::Error> for RestoreError {
+    fn from(e: rusqlite::Error) -> Self {
+        Self::Db(e.into())
+    }
+}
+
+/// The folders of a user. A new installation only has the first one, still without a name.
+fn owner(config: &Config, name: Option<&str>) -> Result<(PathBuf, PathBuf), RestoreError> {
+    let path = config.data.join(db::SYSTEM_FILE);
+    let Some(name) = name else { return Ok(hub::folders(config, "", true)) };
+    if !path.exists() {
+        return Err(RestoreError::NoUser);
+    }
+    let c = Connection::open(path)?;
+    let user = users::by_name(&c, Some(name)).map_err(|_| RestoreError::NoUser)?;
+    Ok(hub::folders(config, &user.id, user.admin))
 }
 
 #[cfg(test)]

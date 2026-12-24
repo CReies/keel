@@ -6,7 +6,7 @@ test("first use: creates the password with the code and logs in", async ({ page 
   await page.getByLabel("Código de primer uso").fill("0000000000");
   await page.getByLabel("Contraseña", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Crear contraseña" }).click();
-  await expect(page.getByRole("alert")).toContainText("no coincide");
+  await expect(page.getByRole("alert")).toContainText("El código no es correcto");
   await page.getByLabel("Código de primer uso").fill(process.env.KEEL_CODE!);
   await page.getByRole("button", { name: "Crear contraseña" }).click();
   await expect(page.getByRole("heading", { name: "Empieza por tus cuentas" })).toBeVisible();

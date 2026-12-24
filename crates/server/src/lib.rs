@@ -15,6 +15,7 @@ pub mod discord;
 pub mod error;
 pub mod export;
 pub mod goals;
+pub mod hub;
 pub mod import;
 pub mod investments;
 pub mod loans;
@@ -27,34 +28,35 @@ pub mod session;
 pub mod summary;
 pub mod transactions;
 pub mod trends;
+pub mod users;
 pub mod web;
 
+pub use hub::Hub;
+
+use axum::{extract::FromRequestParts, http::request::Parts};
+use std::path::PathBuf;
 use std::sync::Arc;
 
+/// What one person can reach. Its database only has the finances of that person, so no query has
+/// to remember whose they are.
 #[derive(Clone)]
 pub struct AppState {
+    pub user: Arc<str>,
     pub db: db::Db,
+    pub backups: PathBuf,
+    pub secrets: secrets::Secrets,
     pub clock: clock::Clock,
-    pub login_guard: Arc<session::LoginGuard>,
     pub config: Arc<config::Config>,
     /// Asks for the prices without waiting for the next round.
     pub price_wanted: Arc<tokio::sync::Notify>,
     pub funds: Arc<prices::FundList>,
-    pub secrets: secrets::Secrets,
-    pub discord: Arc<discord::Link>,
 }
 
-impl AppState {
-    pub fn new(config: config::Config, db: db::Db, clock: clock::Clock) -> Self {
-        Self {
-            db,
-            clock,
-            secrets: secrets::Secrets::new(&config.data),
-            discord: Arc::default(),
-            login_guard: Arc::default(),
-            config: Arc::new(config),
-            price_wanted: Arc::default(),
-            funds: Arc::default(),
-        }
+/// Only [`session::require`] puts it in the request: a route without a session has no database.
+impl<S: Sync> FromRequestParts<S> for AppState {
+    type Rejection = error::ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Self::Rejection> {
+        parts.extensions.get::<Self>().cloned().ok_or(error::ApiError::NoSession)
     }
 }

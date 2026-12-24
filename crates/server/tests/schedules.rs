@@ -85,7 +85,7 @@ async fn an_automatic_one_is_recorded_once_even_after_days_off() {
 
     // Off from March to July: each month enters on its own day.
     p.go_to("2027-07-02").await;
-    p.restart();
+    p.restart().await;
     assert_eq!(catch_up(&p.state).await.unwrap(), 4);
     let expected = [
         ("2027-03-31".to_owned(), -PRICE),
@@ -96,7 +96,7 @@ async fn an_automatic_one_is_recorded_once_even_after_days_off() {
     assert_eq!(transactions(&p).await, expected);
 
     // Neither restarting, nor two at once, nor a clock that goes back repeats any.
-    p.restart();
+    p.restart().await;
     let (a, b) = tokio::join!(catch_up(&p.state), catch_up(&p.state));
     assert_eq!((a.unwrap(), b.unwrap()), (0, 0));
     p.go_to("2027-05-01").await;
@@ -148,7 +148,7 @@ async fn confirming_twice_records_once() {
     let (a, b) =
         tokio::join!(p.request("PUT", &path, body.clone()), p.request("PUT", &path, body.clone()));
     assert_eq!((a.0, b.0), (StatusCode::OK, StatusCode::OK));
-    p.restart();
+    p.restart().await;
     p.ok("PUT", &on(&id, "2027-04-20"), record("2027-05-01", 1_00)).await;
     assert_eq!(transactions(&p).await, [("2027-04-21".to_owned(), -40_000_00)]);
 
