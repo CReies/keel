@@ -54,12 +54,14 @@ const record = (days: number, description: string, amount: number, account_id: s
 await send("POST", "/setup", { code, password: PASSWORD });
 const wallet = await account("Wallet", 595_000);
 const bank = await account("North Bank", 6_200_000, "COP", true);
+const south = await account("South Bank", 5_000_000);
 await account("Dollars", 320, "USD");
-// Two months before, for the charts. The last one recorded is of the wallet: the form offers that account.
-for (const [days, description, amount, category] of [
-  [34, "Rent", 1_450_000, "vivienda"], [37, "Groceries", 380_000, "mercado"], [41, "Concert", 160_000, "entretenimiento"], [45, "Vet", 120_000, "mascotas"],
-  [63, "Rent", 1_450_000, "vivienda"], [66, "Flights", 890_000, "viajes"], [68, "Groceries", 290_000, "mercado"],
-] as const) await record(days, description, amount, bank, category);
+// Two months before, for the charts. The wallet keeps having the most expenses: that is the account the form offers.
+await record(34, "Rent", 1_450_000, south, "vivienda");
+await record(37, "Groceries", 380_000, bank, "mercado");
+await record(41, "Concert", 160_000, bank, "entretenimiento");
+await record(63, "Rent", 1_450_000, south, "vivienda");
+await record(66, "Flights", 890_000, south, "viajes");
 await record(38, "Payroll", 4_300_000, bank, "ingresos", { kind: "income" });
 await record(67, "Payroll", 4_100_000, bank, "ingresos", { kind: "income" });
 await record(14, "Café", 9_800, wallet, "comida");
