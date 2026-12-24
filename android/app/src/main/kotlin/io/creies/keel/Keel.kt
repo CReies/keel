@@ -26,6 +26,7 @@ import io.creies.keel.bank.Desk
 import io.creies.keel.bank.Inbox
 import io.creies.keel.bank.Listener
 import io.creies.keel.bank.Movement
+import io.creies.keel.bank.Notice
 import io.creies.keel.bank.automaticOf
 import io.creies.keel.bank.canTell
 import io.creies.keel.bank.tell
@@ -79,7 +80,7 @@ class KeelApp : Application(), Configuration.Provider {
 }
 
 /** A line at the bottom of the screen, with a way back if there is one. */
-class Notice(val text: String, val undo: (suspend () -> Unit)? = null)
+class Said(val text: String, val undo: (suspend () -> Unit)? = null)
 
 /** Whether Keel answers. The phone may have a network and still not reach it. */
 data class Connection(val online: Boolean = true, /** When what is seen was asked, in milliseconds. */ val seenAt: Long = 0)
@@ -124,9 +125,9 @@ class Keel(private val app: Application) {
     private val serverVersion = MutableStateFlow<String?>(null)
     val server: StateFlow<String?> = serverVersion
 
-    private val said = MutableSharedFlow<Notice>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    val notices: SharedFlow<Notice> = said
-    fun notify(text: String, undo: (suspend () -> Unit)? = null) = said.tryEmit(Notice(text, undo))
+    private val said = MutableSharedFlow<Said>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val notices: SharedFlow<Said> = said
+    fun notify(text: String, undo: (suspend () -> Unit)? = null) = said.tryEmit(Said(text, undo))
 
     fun restore() {
         if (!device.isLoggedIn.value) return
