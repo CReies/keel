@@ -98,6 +98,9 @@ class AppTest {
 
     @Test
     fun a1_logsIn() {
+        // On a slow emulator, the launcher may stop responding and cover the app with its warning.
+        shell("settings put global hide_error_dialogs 1")
+        shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")
         start()
         tag("address").text = "http://10.0.2.2:8787"
         shot("01-entrar")
