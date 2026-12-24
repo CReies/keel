@@ -842,6 +842,13 @@ class AppTest {
             // Not away for long enough to be asked for the PIN.
             if (style != "Circles") shell("am start -W -n $ACTIVITY")
         }
+        val sides = listOf("Gasto", "Ingreso", "Transferir", "Banker").map { find(By.desc(it)).visibleBounds }
+        assertEquals("All the same", 1, sides.map { it.width() to it.height() }.distinct().size)
+        shell("cmd uimode night yes")
+        Thread.sleep(2_000)
+        shot("75-widget-oscuro")
+        shell("cmd uimode night no")
+        Thread.sleep(2_000)
         // Without words, each one still says what it is.
         find(By.desc("Gasto")).click()
         find(By.res("amount").focused(true))

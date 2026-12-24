@@ -6,7 +6,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.ColorRes
@@ -30,6 +32,9 @@ private class Button(val id: Int, val icon: Int, val label: Int, val from: Float
 /** Android picks the largest one that fits: only the width may tell them apart. */
 private const val HEIGHT = 40f
 
+/** Between the circles, before each one but the first. */
+private val GAPS = listOf(R.id.income_gap, R.id.transfer_gap, R.id.banker_gap)
+
 private val BUTTONS = listOf(
     Button(R.id.expense, R.id.expense_icon, R.id.expense_label, 50f) { recordIntent(it, TransactionKind.Expense) },
     Button(R.id.income, R.id.income_icon, R.id.income_label, 120f) { recordIntent(it, TransactionKind.Income) },
@@ -52,27 +57,44 @@ fun lookOf(context: Context, style: WidgetStyle): RemoteViews {
     }
 }
 
-private fun viewsOf(context: Context, style: WidgetStyle, width: Float) = lookOf(context, style).apply {
+/** In dp. Each circle takes as much of its part of the row as an icon of the home screen does. */
+fun circleOf(size: SizeF, count: Int): Float = minOf(size.height, if (count == 1) size.width else size.width / count * 0.75f)
+
+private fun viewsOf(context: Context, style: WidgetStyle, size: SizeF) = lookOf(context, style).apply {
+    val count = BUTTONS.count { it.from <= size.width }.coerceAtLeast(1)
     BUTTONS.forEachIndexed { i, b ->
-        setViewVisibility(b.id, if (b.from <= width) View.VISIBLE else View.GONE)
+        val shown = if (i < count) View.VISIBLE else View.GONE
+        setViewVisibility(b.id, shown)
+        if (style.tray == null) {
+            GAPS.getOrNull(i - 1)?.let { setViewVisibility(it, shown) }
+            val side = circleOf(size, count)
+            setViewLayoutWidth(b.id, side, TypedValue.COMPLEX_UNIT_DIP)
+            setViewLayoutHeight(b.id, side, TypedValue.COMPLEX_UNIT_DIP)
+        }
         setOnClickPendingIntent(b.id, PendingIntent.getActivity(context, i, b.intent(context), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
     }
 }
 
-private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray, style: WidgetStyle) =
-    manager.updateAppWidget(ids, RemoteViews(BUTTONS.associate { SizeF(it.from, HEIGHT) to viewsOf(context, style, it.from) }))
+/** For the sizes the home screen says it has, upright and on its side. Until it says them, for any. */
+private fun draw(context: Context, manager: AppWidgetManager, id: Int, style: WidgetStyle) {
+    val sizes = manager.getAppWidgetOptions(id).getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java).orEmpty()
+    manager.updateAppWidget(id, RemoteViews(sizes.distinct().take(8).ifEmpty { BUTTONS.map { SizeF(it.from, HEIGHT) } }.associateWith { viewsOf(context, style, it) }))
+}
+
+private val Context.widgetStyle get() = (applicationContext as KeelApp).keel.device.widgetStyle.value
 
 /** On the home screen: one tap to the form. No amounts, since nobody has typed the PIN there. */
 class Widget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
-        draw(context, manager, ids, (context.applicationContext as KeelApp).keel.device.widgetStyle.value)
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = ids.forEach { draw(context, manager, it, context.widgetStyle) }
+
+    /** It was made larger or smaller. */
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = draw(context, manager, id, context.widgetStyle)
 }
 
 /** Those already on the home screen change right away. */
 fun restyleWidgets(context: Context, style: WidgetStyle) {
     val manager = AppWidgetManager.getInstance(context)
-    val ids = manager.getAppWidgetIds(ComponentName(context, Widget::class.java))
-    if (ids.isNotEmpty()) draw(context, manager, ids, style)
+    manager.getAppWidgetIds(ComponentName(context, Widget::class.java)).forEach { draw(context, manager, it, style) }
 }
 
 fun canPlaceWidget(context: Context): Boolean = AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
