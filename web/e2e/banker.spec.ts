@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { today } from "../src/shared/dates.ts";
 import { newId } from "../src/shared/id.ts";
-import { balance, createAccount, createExpense, put, unique } from "./data.ts";
+import { addPerson, balance, createAccount, createExpense, put, unique } from "./data.ts";
 
 const MODEL = () => process.env.KEEL_MODEL!;
 const setUp = (page: Page, extra: object = {}) =>
@@ -50,7 +50,7 @@ test("sets the assistant up from the settings", async ({ page }) => {
   await page.getByRole("link", { name: "Configurar el Banker" }).click();
   await expect(page.getByLabel("Modelo", { exact: true })).toHaveValue("gpt-6-luna");
   await expect(page.getByLabel("Tope al mes, en dólares")).toHaveValue("5");
-  await page.getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.getByText("Pega la clave.")).toBeVisible();
   await expect(page.getByText("Hace falta tu permiso para usarlo.")).toBeVisible();
   await review(page, "banker-settings");
@@ -64,11 +64,11 @@ test("sets the assistant up from the settings", async ({ page }) => {
   await page.getByLabel("Clave", { exact: true }).fill("made-up-key");
   await page.getByLabel("Usar notas de voz").uncheck();
   await page.getByLabel(/^Acepto que lo que le escriba/).check();
-  await page.getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.getByText("Esa dirección no está entre los proveedores permitidos.")).toBeVisible();
   await page.getByLabel("Dirección del servicio").fill(MODEL());
   await page.unroute("**/api/assistant");
-  await page.getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.getByLabel("Mensaje", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Grabar una nota de voz" })).toHaveCount(0);
 });
@@ -212,13 +212,44 @@ test("the Discord bot is set up from the settings", async ({ page }) => {
     const r = await route.fetch();
     await route.fulfill({ response: r, json: { ...(await r.json()), connected: true, linked: "Alex", code: null } });
   });
-  await expect(discord.getByRole("status")).toContainText("está conectado y solo le responde a Alex.", { timeout: 8_000 });
+  await expect(discord.getByRole("status")).toContainText("está conectado. Te responde a ti, Alex.", { timeout: 8_000 });
   await discord.scrollIntoViewIfNeeded();
   await review(page, "banker-discord-linked");
   await page.unroute("**/api/discord");
   await discord.getByRole("button", { name: "Quitar Discord" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Quitar el bot" }).click();
   await expect(discord.getByLabel("Token del bot")).toBeVisible();
+});
+
+test("everyone links their own Discord, and only the administrator changes the bot", async ({ page, browser, playwright, baseURL }) => {
+  await setUp(page);
+  const person = await addPerson(page.request, playwright, baseURL!);
+  const context = await browser.newContext({ baseURL: baseURL!, storageState: { cookies: (await person.api.storageState()).cookies, origins: [] } });
+  const theirs = await context.newPage();
+  // Their assistant is another one: it starts without a key, and without what the administrator accepted.
+  await theirs.goto("/asistente");
+  await expect(theirs.getByText("Funciona con tu propia clave")).toBeVisible();
+  await expect(theirs.getByLabel(/^Acepto que lo que le escriba/)).not.toBeChecked();
+  await expect(theirs.getByRole("region", { name: "Discord" })).toHaveCount(0);
+  await put(person.api, "/assistant", {
+    provider: "compatible", url: MODEL(), model: "made-up", key: "another-made-up-key", reads_images: true,
+    price: { input: 100_000, cached: 10_000, output: 500_000 }, voice: null, monthly_limit: 1_000_000, keep_days: null, accepted: true,
+  });
+  await theirs.reload();
+  const discord = theirs.getByRole("region", { name: "Discord" });
+  await expect(discord.getByText("Todavía no hay un bot.")).toBeVisible();
+  await expect(discord.getByLabel("Token del bot")).toHaveCount(0);
+
+  const { code } = await put<{ code: string }>(page.request, "/discord", { token: "made-up-token" });
+  await theirs.reload();
+  await discord.getByRole("button", { name: "Vincular mi cuenta" }).click();
+  await expect(discord.locator(".link-code")).toHaveText(/^[0-9a-f]{10}$/);
+  await expect(discord.locator(".link-code")).not.toHaveText(code);
+  for (const name of ["Cambiar el token", "Quitar Discord"]) await expect(discord.getByRole("button", { name })).toHaveCount(0);
+  await review(theirs, "banker-discord-person");
+  expect((await page.request.delete("/api/discord")).ok()).toBe(true);
+  await context.close();
+  await person.api.dispose();
 });
 
 test("stops at the limit until the user goes on, and the rest does not depend on it", async ({ page }) => {

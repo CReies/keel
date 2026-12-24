@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page, type PlaywrightWorkerArgs } from "@playwright/test";
 import { today, addDays } from "../src/shared/dates.ts";
 import { newId } from "../src/shared/id.ts";
 
@@ -6,6 +6,14 @@ export const PASSWORD = "a made-up password";
 
 /** Tells apart the data of each test. */
 export const unique = () => Math.random().toString(36).slice(2, 8);
+
+/** Someone else in the same Keel, already with a password. Their requests go as those of the app. */
+export async function addPerson(admin: APIRequestContext, playwright: PlaywrightWorkerArgs["playwright"], baseURL: string, name = `person-${unique()}`) {
+  const { user, code } = await post<{ user: { id: string }; code: string }>(admin, "/users", { name });
+  const api = await playwright.request.newContext({ baseURL });
+  await post(api, "/setup", { code, password: PASSWORD, device: "Phone" });
+  return { id: user.id, name, api };
+}
 
 export async function balance(page: Page, account: string): Promise<number> {
   const accounts: { name: string; balance: number }[] = await (await page.request.get("/api/accounts")).json();

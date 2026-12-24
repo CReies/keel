@@ -96,7 +96,7 @@ test("moves a category from the settings, and says why when it cannot", async ({
   const account = await createAccount(page.request, `Moving ${m}`, 100_000);
   const id = await createCategory(page.request, `Chess ${m}`, "ocio");
   await createExpense(page.request, account, 7_000, `Board ${m}`, { category_id: id });
-  await page.goto("/ajustes");
+  await page.goto("/finanzas");
   const dialog = page.getByRole("dialog");
   await page.getByRole("button", { name: `Chess ${m}` }).click();
   await expect(dialog.getByLabel("Dentro de")).toHaveValue("ocio");

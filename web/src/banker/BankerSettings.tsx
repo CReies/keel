@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { messageOf, request } from "../api/client.ts";
-import { useWrite } from "../api/queries.ts";
+import { useSession, useWrite } from "../api/queries.ts";
 import type { AssistantInput } from "../api/types/AssistantInput";
 import type { AssistantStatus } from "../api/types/AssistantStatus";
 import type { KeyState } from "../api/types/KeyState";
@@ -24,25 +24,28 @@ const KEEP = [
 
 export function BankerSettings() {
   const q = useAssistant();
+  const admin = useSession().data?.user?.admin;
   if (q.isPending) return <Loading />;
   if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
   return (
     <>
-      <header className="head">
-        <h1>Banker</h1>
-        {q.data.ready && (
-          <Link className="button" href={chatPath()}>
-            Abrir el chat
-          </Link>
-        )}
-      </header>
-      {q.data.settings && (
-        <p className="muted">
-          Este mes: {usd(q.data.spent)} de {usd(q.data.settings.monthly_limit)}. Es un cálculo de Keel; el cobro real lo ves en tu proveedor.
-        </p>
+      {q.data.settings ? (
+        <section>
+          <p className="muted">
+            Este mes: {usd(q.data.spent)} de {usd(q.data.settings.monthly_limit)}. Es un cálculo de Keel; el cobro real lo ves en tu proveedor.
+          </p>
+          {q.data.ready && (
+            <Link className="button" href={chatPath()}>
+              Abrir el chat
+            </Link>
+          )}
+        </section>
+      ) : (
+        <p className="muted">El asistente que registra lo que le cuentas y responde sobre tus finanzas. Funciona con tu propia clave, y solo tú la usas.</p>
       )}
       <Form s={q.data} />
-      {q.data.settings && <Discord />}
+      {/* The bot is of everyone: the administrator sets it up even without using it. */}
+      {(q.data.settings || admin) && <Discord admin={admin ?? false} />}
     </>
   );
 }

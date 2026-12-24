@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { addDays, today } from "../src/shared/dates.ts";
-import { configureCard, createAccount, createCdt, createExpense, createGoal, createLoan, createSchedule, createStock, payLoan, setBudget } from "./data.ts";
+import { configureCard, createAccount, post, createCdt, createExpense, createGoal, createLoan, createSchedule, createStock, payLoan, setBudget } from "./data.ts";
 
 /** Awkward but possible data. Runs last because it clutters the lists. */
 let long = "";
@@ -11,6 +11,7 @@ let stock = "";
 let goal = "";
 let loan = "";
 test.beforeAll(async ({ request: api }, info) => {
+  await post(api, "/users", { name: `INTERNATIONALIZATIONOFECONOMIES-${info.project.name}` });
   long = await createAccount(api, `International Savings and Loans Cooperative ${info.project.name}`, 90_071_992_547);
   await createAccount(api, `Q${info.project.name[1]}`, -12);
   card = await createAccount(api, `International Cooperative credit card ${info.project.name}`, 0, "COP", false, "card");
@@ -42,7 +43,7 @@ for (const [project, width, height] of SIZES) {
   test(`withstands long names and huge amounts at ${width} × ${height}`, async ({ page }, info) => {
     test.skip(info.project.name !== project, `A ${project} size`);
     await page.setViewportSize({ width, height });
-    for (const [path, name] of [["/", ""], ["/movimientos", "transactions"], ["/cuentas", "accounts"], [`/cuenta?id=${long}`, "account"], ["/tarjetas", "cards"], [`/tarjeta?id=${card}`, "card"], ["/programados", "schedules"], [`/programado?id=${schedule}`, "schedule"], ["/calendario", "calendar"], ["/inversiones", "investments"], [`/cdt?id=${cdt}`, "cdt"], [`/activo?id=${stock}`, "asset"], ["/objetivos", "goals"], [`/objetivo?id=${goal}`, "goal"], ["/presupuestos", "budgets"], ["/prestamos", "loans"], [`/prestamo?id=${loan}`, "loan"], ["/ajustes", "settings"], ["/importar", "import"]] as const) {
+    for (const [path, name] of [["/", ""], ["/movimientos", "transactions"], ["/cuentas", "accounts"], [`/cuenta?id=${long}`, "account"], ["/tarjetas", "cards"], [`/tarjeta?id=${card}`, "card"], ["/programados", "schedules"], [`/programado?id=${schedule}`, "schedule"], ["/calendario", "calendar"], ["/inversiones", "investments"], [`/cdt?id=${cdt}`, "cdt"], [`/activo?id=${stock}`, "asset"], ["/objetivos", "goals"], [`/objetivo?id=${goal}`, "goal"], ["/presupuestos", "budgets"], ["/prestamos", "loans"], [`/prestamo?id=${loan}`, "loan"], ["/ajustes", "settings"], ["/mi-cuenta", "my-account"], ["/apariencia", "appearance"], ["/finanzas", "categories"], ["/asistente", "banker-settings"], ["/datos", "data"], ["/sistema", "system"], ["/usuarios", "users"], ["/importar", "import"]] as const) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
       await page.screenshot({ path: `screenshots/extreme-${width}-${name}.png` });

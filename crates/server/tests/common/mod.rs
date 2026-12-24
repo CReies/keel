@@ -90,10 +90,11 @@ impl TestApp {
         .await;
     }
 
-    /// Invites someone, who creates the password. Answers their session and their identifier.
+    /// Invites someone, who creates the password from the app. Answers their session and their
+    /// identifier.
     pub async fn guest(&self, name: &str) -> (String, String) {
         let v = self.ok("POST", "/api/users", json!({ "name": name })).await;
-        let body = json!({ "code": v["code"], "password": PASSWORD });
+        let body = json!({ "code": v["code"], "password": PASSWORD, "device": "Phone" });
         let r = self.app.clone().oneshot(http_request("POST", "/api/setup", "", &body)).await;
         let r = r.unwrap();
         assert_eq!(r.status(), StatusCode::OK);

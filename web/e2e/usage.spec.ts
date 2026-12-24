@@ -201,10 +201,11 @@ test("after logging out nothing stays in view", async ({ browser, baseURL }) => 
   const page = await ctx.newPage();
   await page.goto("/movimientos");
   await expect(page.getByLabel("Contraseña", { exact: true })).toBeVisible();
+  await page.getByLabel("Usuario").fill("admin");
   await page.getByLabel("Contraseña", { exact: true }).fill("a made-up password");
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Movimientos" })).toBeVisible();
-  await page.goto("/ajustes");
+  await page.goto("/mi-cuenta");
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.getByLabel("Contraseña", { exact: true })).toBeVisible();
   await ctx.close();

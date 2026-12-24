@@ -18,11 +18,13 @@ async function install(page: Page) {
   await expect.poll(() => kept(page, "recent"), { timeout: 20_000 }).toBe(true);
 }
 
+/** In the databases of any person, which are apart. */
 const kept = (page: Page, key: string) =>
   page.evaluate(
-    (k) =>
-      new Promise<boolean>((resolve) => {
-        const open = indexedDB.open("keel");
+    async (k) => {
+      const names = (await indexedDB.databases()).map((d) => d.name!).filter((n) => n.startsWith("keel-"));
+      const found = names.map((name) => new Promise<boolean>((resolve) => {
+        const open = indexedDB.open(name);
         open.onsuccess = () => {
           const all = open.result.transaction("saved").objectStore("saved").getAllKeys();
           all.onsuccess = () => {
@@ -30,7 +32,9 @@ const kept = (page: Page, key: string) =>
             resolve(all.result.some((x) => String(x).startsWith(`["${k}"`)));
           };
         };
-      }),
+      }));
+      return (await Promise.all(found)).includes(true);
+    },
     key,
   );
 
@@ -246,11 +250,11 @@ test("with Keel stopped behind a proxy, or an answer that never comes, it is als
 test("every main screen opens without a connection", async ({ page, context }, info) => {
   await install(page);
   await context.setOffline(true);
-  for (const [path, text] of [["/", "Tengo en cuentas"], ["/movimientos", "Lunch"], ["/cuentas", "North Bank"], ["/tarjetas", "Tarjetas"], ["/inversiones", "Inversiones"], ["/prestamos", "Préstamos"], ["/objetivos", "Objetivos"], ["/presupuestos", "Presupuestos"], ["/programados", "Programados"], ["/ajustes", "Listo para abrir sin conexión"]] as const) {
+  for (const [path, text] of [["/", "Tengo en cuentas"], ["/movimientos", "Lunch"], ["/cuentas", "North Bank"], ["/tarjetas", "Tarjetas"], ["/inversiones", "Inversiones"], ["/prestamos", "Préstamos"], ["/objetivos", "Objetivos"], ["/presupuestos", "Presupuestos"], ["/programados", "Programados"], ["/ajustes", "Apariencia"], ["/sistema", "Listo para abrir sin conexión"]] as const) {
     await page.goto(path);
     await expect(page.locator("main").getByText(text).first()).toBeVisible();
     if (path === "/") await page.screenshot({ path: `screenshots/${info.project.name}-offline-dashboard.png` });
-    if (path !== "/ajustes") await expect(page.getByRole("button", { name: "Reintentar" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Reintentar" })).toHaveCount(0);
   }
   await page.goto("/movimientos");
   await page.getByRole("searchbox").fill("lunch");
@@ -263,7 +267,7 @@ test("logging out erases the data of the device", async ({ browser, baseURL }) =
   const page = await context.newPage();
   await post(context.request, "/session", { password: "a made-up password" });
   await install(page);
-  await page.goto("/ajustes");
+  await page.goto("/mi-cuenta");
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.getByLabel("Contraseña", { exact: true })).toBeVisible();
   expect(await kept(page, "accounts")).toBe(false);

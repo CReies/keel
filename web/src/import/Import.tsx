@@ -81,8 +81,8 @@ export function Import() {
 
   return (
     <>
-      <Link className="back" href="/ajustes">
-        Ajustes
+      <Link className="back" href="/datos">
+        Datos
       </Link>
       <header className="head">
         <h1>Importar</h1>

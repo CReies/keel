@@ -8,8 +8,8 @@ import { notify, notifyError } from "../shared/toasts.tsx";
 import { Sheet } from "../shared/Sheet.tsx";
 import { Failure, Field, Loading } from "../shared/ui.tsx";
 
-/** The same assistant through a bot of one's own. */
-export function Discord() {
+/** The same assistant through the bot of this Keel, which is one for everyone. */
+export function Discord({ admin }: { admin: boolean }) {
   const q = useQuery({
     queryKey: ["discord"],
     queryFn: () => request<DiscordStatus>("GET", "/discord"),
@@ -20,29 +20,36 @@ export function Discord() {
     <section className="discord" aria-labelledby="t-discord">
       <h2 id="t-discord">Discord</h2>
       <p className="muted">
-        Háblale también desde Discord, por mensaje privado con un bot tuyo. Lo que escribas ahí, las fotos y las notas de voz quedan además en Discord.
+        Háblale también desde Discord, por mensaje privado con el bot de este Keel. A cada persona le responde sobre lo suyo. Lo que escribas ahí, las fotos y las notas de voz quedan además en Discord.
       </p>
-      {q.isPending ? <Loading /> : q.isError ? <Failure error={q.error} onRetry={() => void q.refetch()} /> : <Bot s={q.data} />}
+      {q.isPending ? <Loading /> : q.isError ? <Failure error={q.error} onRetry={() => void q.refetch()} /> : <Bot s={q.data} admin={admin} />}
     </section>
   );
 }
 
-function Bot({ s }: { s: DiscordStatus }) {
+function Bot({ s, admin }: { s: DiscordStatus; admin: boolean }) {
   const [changing, setChanging] = useState(false);
   const [removing, setRemoving] = useState(false);
   const code = useWrite(() => request<DiscordStatus>("POST", "/discord/code"));
   const remove = useWrite(() => request<DiscordStatus>("DELETE", "/discord"));
-  if (s.token === "missing") return <Token />;
+  const unlink = useWrite(() => request<DiscordStatus>("DELETE", "/discord/link"));
+  if (s.token === "missing") return admin ? <Token /> : <p>Todavía no hay un bot. Lo configura quien administra este Keel.</p>;
   const broken = s.token === "unreadable" || s.rejected;
   return (
     <>
       <p role="status">
         {broken ? (
-          <span className="error">{s.rejected ? "Discord ya no acepta el token. Escribe uno nuevo." : "El token se guardó en otra instalación: escríbelo de nuevo."}</span>
+          <span className="error">
+            {!admin
+              ? "El bot no está funcionando. Avísale a quien administra este Keel."
+              : s.rejected
+                ? "Discord ya no acepta el token. Escribe uno nuevo."
+                : "El token se guardó en otra instalación: escríbelo de nuevo."}
+          </span>
         ) : (
           <>
             <strong>{s.bot_name}</strong> {s.connected ? "está conectado" : "se está conectando"}
-            {s.linked ? ` y solo le responde a ${s.linked}.` : ". Falta que te reconozca."}
+            {s.linked ? `. Te responde a ti, ${s.linked}.` : ". Falta que te reconozca."}
           </>
         )}
       </p>
@@ -53,7 +60,7 @@ function Bot({ s }: { s: DiscordStatus }) {
               <a href={s.invite} target="_blank" rel="noreferrer">
                 Agrega el bot a un servidor tuyo
               </a>
-              , para poder escribirle.
+              , para poder escribirle. Si ya comparten uno, sáltate este paso.
             </li>
           )}
           <li>
@@ -61,26 +68,38 @@ function Bot({ s }: { s: DiscordStatus }) {
           </li>
         </ol>
       )}
-      {!broken && s.code && <p className="help">Sirve durante 15 minutos. El bot le responderá solo a quien lo escriba.</p>}
-      {(broken || changing) && <Token onDone={() => setChanging(false)} />}
+      {!broken && s.code && <p className="help">Sirve durante 15 minutos. A quien lo escriba, el bot le responderá sobre tus finanzas: no lo compartas.</p>}
+      {admin && (broken || changing) && <Token onDone={() => setChanging(false)} />}
       <div className="steps">
         {!broken && !s.code && (
           <button type="button" className="button" disabled={code.isPending} onClick={() => code.mutate(undefined, { onError: notifyError })}>
-            {s.linked ? "Vincular otra cuenta" : "Pedir otro código"}
+            {s.linked ? "Vincular otra cuenta" : "Vincular mi cuenta"}
           </button>
         )}
-        {!broken && !changing && (
+        {s.linked && (
+          <button
+            type="button"
+            className="button"
+            disabled={unlink.isPending}
+            onClick={() => unlink.mutate(undefined, { onSuccess: () => notify("El bot ya no te responde"), onError: notifyError })}
+          >
+            Desvincular
+          </button>
+        )}
+        {admin && !broken && !changing && (
           <button type="button" className="button" onClick={() => setChanging(true)}>
             Cambiar el token
           </button>
         )}
-        <button type="button" className="button quiet" onClick={() => setRemoving(true)}>
-          Quitar Discord
-        </button>
+        {admin && (
+          <button type="button" className="button quiet" onClick={() => setRemoving(true)}>
+            Quitar Discord
+          </button>
+        )}
       </div>
       <Sheet title="Quitar Discord" open={removing} onClose={() => setRemoving(false)}>
         <div className="form">
-          <p>Keel borra el token y el bot deja de responder. Tus conversaciones y movimientos se quedan.</p>
+          <p>Keel borra el token y el bot deja de responderles a todos. Las conversaciones y los movimientos se quedan.</p>
           <footer className="sheet-foot">
             {remove.isError && (
               <p className="error" role="alert">

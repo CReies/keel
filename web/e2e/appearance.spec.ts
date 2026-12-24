@@ -19,11 +19,31 @@ async function prepare(page: Page, info: TestInfo, theme: string) {
 for (const theme of ["light", "dark"] as const) {
   test(`menu in ${theme} theme: accessible and without overflow`, async ({ page }, info) => {
     const check = await prepare(page, info, theme);
-    for (const [path, name, text] of [["/", "dashboard", "Tengo en cuentas"], ["/movimientos", "transactions", "Lunch"], ["/cuentas", "accounts", "North Bank"], ["/ajustes", "settings", "Mascotas"]] as const) {
+    for (const [path, name, text] of [["/", "dashboard", "Tengo en cuentas"], ["/movimientos", "transactions", "Lunch"], ["/cuentas", "accounts", "North Bank"], ["/ajustes", "settings", "Apariencia"]] as const) {
       await page.goto(path);
       await expect(page.getByText(text).first()).toBeVisible();
       await check(name);
     }
+  });
+
+  test(`settings in ${theme} theme: accessible and without overflow`, async ({ page }, info) => {
+    const check = await prepare(page, info, theme);
+    await page.request.post("/api/users", { data: { name: `sam-${theme}` } });
+    for (const [path, name, text] of [["/mi-cuenta", "account", "Esta sesión"], ["/apariencia", "appearance", "Ocultar los montos"], ["/finanzas", "categories", "Mascotas"], ["/asistente", "banker", "Proveedor"], ["/datos", "data", "Copiar ahora"], ["/sistema", "system", "Versión"], ["/usuarios", "users", `sam-${theme}`]] as const) {
+      await page.goto(path);
+      await expect(page.locator(".setting").getByText(text).first()).toBeVisible();
+      await check(`settings-${name}`);
+    }
+    await page.getByRole("button", { name: `sam-${theme}` }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await check("settings-user");
+    await page.getByRole("button", { name: "Dar un código nuevo" }).click();
+    await expect(page.locator(".invitation-code")).toHaveText(/^[0-9a-f]{10}$/);
+    await check("settings-code");
+    await page.goto("/mi-cuenta");
+    await page.getByRole("button", { name: "Cambiar la contraseña" }).click();
+    await expect(page.getByLabel("Contraseña actual", { exact: true })).toBeVisible();
+    await check("settings-password");
   });
 
   test(`cards in ${theme} theme: accessible and without overflow`, async ({ page }, info) => {

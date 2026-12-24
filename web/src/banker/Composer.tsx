@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { messageOf } from "../api/client.ts";
+import { Icon } from "../shared/Icon.tsx";
 import { newId } from "../shared/id.ts";
 import { useWide } from "../shared/store.ts";
 import { clock, type Attached } from "./model.ts";
@@ -9,11 +10,6 @@ import { useRecorder } from "./recorder.ts";
 const MAX_PHOTOS = 4;
 type Photo = { key: string; blob: Blob; url: string };
 
-const Icon = ({ d }: { d: string }) => (
-  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d={d} />
-  </svg>
-);
 const PHOTO = "M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Zm8 9a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2Z";
 const MIC = "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21";
 const SEND = "M12 19V5M6 11l6-6 6 6";

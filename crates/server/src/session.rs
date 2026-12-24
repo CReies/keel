@@ -349,9 +349,12 @@ pub async fn require(State(h): State<Hub>, mut req: Request, next: Next) -> Resp
     };
     let visitor = session.visitor;
     // Another user got in on that device: what was on the screen, or waiting to be sent, is not theirs.
-    if let Some(expected) = req.headers().get(USER_HEADER)
-        && expected.as_bytes() != visitor.person.id.as_bytes()
-    {
+    let is_another = match req.headers().get(USER_HEADER) {
+        Some(expected) => expected.as_bytes() != visitor.person.id.as_bytes(),
+        // A tab still open from when there was a single user does not say it: what it has is of the first.
+        None => session.browser && !visitor.person.admin && !req.method().is_safe(),
+    };
+    if is_another {
         return ApiError::Conflict(ErrorCode::OtherUser).into_response();
     }
     if session.renews
@@ -577,18 +580,20 @@ struct Session {
     visitor: Visitor,
     /// It has not been seen today.
     renews: bool,
+    /// It is not the app.
+    browser: bool,
 }
 
 fn find(c: &Connection, token: &str, now: i64) -> rusqlite::Result<Option<Session>> {
     let fingerprint = fingerprint(token);
     c.prepare_cached(
-        "SELECT u.id, u.name, u.admin, s.seen_at <= ?2 - ?3
+        "SELECT u.id, u.name, u.admin, s.seen_at <= ?2 - ?3, s.device IS NULL
          FROM sessions s JOIN users u ON u.id = s.user_id AND u.active = 1
          WHERE s.fingerprint = ?1 AND s.expires_at > ?2",
     )?
     .query_row(params![fingerprint, now, DAY], |f| {
         let visitor = Visitor { person: person_of(f)?, fingerprint: fingerprint.clone() };
-        Ok(Session { visitor, renews: f.get(3)? })
+        Ok(Session { visitor, renews: f.get(3)?, browser: f.get(4)? })
     })
     .optional()
 }

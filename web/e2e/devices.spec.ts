@@ -6,7 +6,7 @@ test("closes the session of a phone from the settings", async ({ page, playwrigh
   const phone = await playwright.request.newContext({ baseURL: baseURL! });
   expect((await phone.post("/api/session", { data: { password: PASSWORD, device: name } })).ok()).toBe(true);
   expect((await phone.get("/api/accounts")).status()).toBe(200);
-  await page.goto("/ajustes");
+  await page.goto("/mi-cuenta");
   await page.getByRole("button", { name: `Cerrar la sesión de ${name}` }).click();
   await expect(page.getByText("Sesión cerrada")).toBeVisible();
   await expect(page.getByText(name)).toHaveCount(0);

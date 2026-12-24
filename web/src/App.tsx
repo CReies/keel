@@ -25,7 +25,6 @@ import { Transactions } from "./transactions/Transactions.tsx";
 import { RecordProvider, useRecord } from "./transactions/RecordSheet.tsx";
 import { ConnectionNotice } from "./offline/ui.tsx";
 import { Banker } from "./banker/Banker.tsx";
-import { BankerSettings } from "./banker/BankerSettings.tsx";
 import { Dashboard } from "./dashboard/Dashboard.tsx";
 
 const VIEWS = [
@@ -47,8 +46,15 @@ const BUDGETS = { path: "/presupuestos", name: "Presupuestos", View: Budgets, pa
 /** Screens that hang from one in the menu. */
 const INNER_VIEWS = [
   { path: "/cuenta", name: "Cuenta", View: AccountDetail, parent: "/cuentas" },
-  { path: "/importar", name: "Importar", View: Import, parent: "/ajustes" },
-  { path: "/asistente", name: "Banker", View: BankerSettings, parent: "/ajustes" },
+  // One screen, that does not start over when going from one section to another.
+  { path: "/mi-cuenta", name: "Mi cuenta", View: Settings, parent: "/ajustes" },
+  { path: "/apariencia", name: "Apariencia", View: Settings, parent: "/ajustes" },
+  { path: "/finanzas", name: "Finanzas", View: Settings, parent: "/ajustes" },
+  { path: "/asistente", name: "Ajustes del Banker", View: Settings, parent: "/ajustes" },
+  { path: "/datos", name: "Datos", View: Settings, parent: "/ajustes" },
+  { path: "/sistema", name: "Sistema", View: Settings, parent: "/ajustes" },
+  { path: "/usuarios", name: "Usuarios", View: Settings, parent: "/sistema" },
+  { path: "/importar", name: "Importar", View: Import, parent: "/datos" },
   BANKER,
   CARDS,
   INVESTMENTS,

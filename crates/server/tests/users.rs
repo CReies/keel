@@ -562,7 +562,7 @@ async fn the_administrator_invites_and_closes_the_door() {
         "wrong_password"
     );
     let admin = p.cookie.clone();
-    p.open("/api/setup", json!({ "code": code, "password": PASSWORD })).await;
+    p.open("/api/setup", json!({ "code": code, "password": PASSWORD, "device": "Phone" })).await;
     let guest = std::mem::replace(&mut p.cookie, admin);
     let guest = as_user(&p, &guest);
     let (_, v) = guest.request("GET", "/api/session", Value::Null).await;
@@ -620,6 +620,30 @@ async fn the_administrator_invites_and_closes_the_door() {
         p.request("POST", &format!("{me}/code"), Value::Null).await.0,
         StatusCode::FORBIDDEN
     );
+}
+
+#[tokio::test]
+async fn a_browser_says_whose_data_it_writes() {
+    let mut p = TestApp::logged_in().await;
+    let v = p.ok("POST", "/api/users", json!({ "name": "Alex" })).await;
+    let admin = p.cookie.clone();
+    p.open("/api/setup", json!({ "code": v["code"], "password": PASSWORD })).await;
+    let guest = std::mem::replace(&mut p.cookie, admin);
+
+    // A tab from before there were several users has something of the first one still to be sent.
+    let account = json!({ "id": id(), "name": "One", "kind": "bank", "currency": "COP",
+        "charges_gmf": false, "opening_balance": 0, "opening_date": "2027-01-01" });
+    let r = as_user(&p, &guest).request("POST", "/api/accounts", account.clone()).await;
+    assert_eq!((r.0, &r.1["code"]), (StatusCode::CONFLICT, &json!("other_user")));
+    // Reading is allowed: a download is a link, and it cannot say anything.
+    let r = as_user(&p, &guest).request("GET", "/api/transactions/export", Value::Null).await;
+    assert_eq!(r.0, StatusCode::OK);
+    let mut request = http_request("POST", "/api/accounts", &guest, &account);
+    let user = v["user"]["id"].as_str().unwrap().parse().unwrap();
+    request.headers_mut().insert(session::USER_HEADER, user);
+    assert_eq!(p.app.clone().oneshot(request).await.unwrap().status(), StatusCode::OK);
+    // The administrator goes on in that same tab.
+    p.account("One", "COP", 0).await;
 }
 
 #[tokio::test]

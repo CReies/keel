@@ -23,7 +23,11 @@ Para construir en otro computador, usa `docker buildx build --platform linux/arm
 
 Cada persona tiene sus cuentas, su Banker y sus copias, en una base de datos aparte. No se comparte nada, y el administrador no ve las finanzas de los demás en Keel. Eso sí: quien administra la Raspberry puede leer sus archivos.
 
-El administrador invita con un código de un solo uso que vence a los 7 días. También puede dar otro a quien olvidó su contraseña, o desactivar a alguien: pierde el acceso y Keel deja de registrar sus programados, pero sus datos se conservan.
+El administrador invita en Ajustes → Sistema → Usuarios. Keel muestra un código de un solo uso que vence a los 7 días. Con él, la otra persona elige «Tengo un código» al entrar y crea su contraseña. Ahí mismo el administrador puede dar otro código a quien olvidó la suya, o desactivar a alguien: pierde el acceso y Keel deja de registrar sus programados, pero sus datos se conservan.
+
+En «Mi cuenta», cada quien cambia su nombre y su contraseña, y ve y cierra las sesiones de sus celulares y navegadores.
+
+Dos personas pueden usar el mismo navegador, una después de la otra. Al cambiar de usuario no se ve lo que guardó el anterior. Lo que dejó por enviar espera en ese navegador hasta que vuelva a entrar.
 
 Si vienes de una versión de un solo usuario, al actualizar pasas a ser el administrador, con el nombre `admin`, y tu contraseña, tus sesiones y tus datos siguen igual. Keel guarda antes una copia completa, `before-users-…`. Para volver a la versión anterior basta con poner su imagen: abre la misma base, con lo que hayas registrado después. Los demás usuarios quedan guardados, sin acceso.
 
@@ -63,7 +67,7 @@ Repite `docker compose up -d --build`. Si la base cambia de versión, Keel guard
 
 ## Importar
 
-En Ajustes, «Importar movimientos» recibe:
+En Ajustes → Datos, «Importar movimientos» recibe:
 
 - Extractos en PDF de Nequi, Nu Cuenta, tarjeta Nu, RappiCuenta, RappiCard y Davivienda, sueltos o en un ZIP. Se leen en el navegador. El archivo y su contraseña no salen del dispositivo; al servidor llega el texto.
 - El ZIP que exporta Actual Budget. Si agregas también los extractos, cada cuenta entra hasta la fecha del último.
@@ -97,7 +101,7 @@ En Préstamos anotas lo que debes y lo que te deben. Los abonos no son gastos: s
 El Banker es un asistente opcional. Le cuentas por texto, foto o nota de voz qué compraste y arma el movimiento; nada se guarda hasta que lo confirmas. Si después quieres corregirlo, díselo en la misma conversación. También responde preguntas sobre tus finanzas.
 
 1. Crea una clave en la página de tu proveedor: OpenAI, Anthropic u otro compatible con OpenAI. El uso lo cobra el proveedor.
-2. En Ajustes, «Configurar el Banker», elige proveedor y modelo, pega la clave y pon un tope mensual. Al llegar al tope, el Banker se detiene hasta que decidas seguir.
+2. En Ajustes → Banker, elige proveedor y modelo, pega la clave y pon un tope mensual. Al llegar al tope, el Banker se detiene hasta que decidas seguir.
 
 Lo que escribes, las fotos, los audios y las cifras que consulta para responder salen hacia ese proveedor. Keel borra las fotos y los audios después de leerlos. Las conversaciones se quedan en Keel hasta que las elimines o venza el plazo que elijas. El micrófono del navegador necesita [HTTPS](#https).
 
@@ -105,12 +109,12 @@ Keel solo envía a proveedores conocidos. Para permitir otro, por ejemplo un mod
 
 ### Desde Discord
 
-El bot es tuyo y solo le responde a quien le escriba el código que muestra Keel. No hay que abrir puertos.
+El bot es de tu Keel y solo le responde a quien le escriba el código que muestra Keel. No hay que abrir puertos.
 
-Hay un solo bot para todos y lo configura el administrador. Los demás solo hacen el último paso, con su propio código, y comparten un servidor con el bot. A cada uno le responde sobre sus finanzas.
+Hay un solo bot para todos y lo configura el administrador. Los demás solo hacen los dos últimos pasos: piden su código con «Vincular mi cuenta» y, si no comparten ya un servidor con el bot, lo agregan a uno. A cada uno le responde sobre sus finanzas.
 
 1. En el [portal de desarrolladores de Discord](https://discord.com/developers/applications), crea una aplicación. En «Bot», genera el token. No actives ninguno de los permisos especiales («Privileged Gateway Intents»).
-2. En Keel, en los ajustes del Banker, pega el token.
+2. En Ajustes → Banker, pega el token.
 3. Abre el enlace que aparece para agregar el bot a un servidor tuyo; puede ser uno donde solo estés tú.
 4. Mándale por mensaje privado el código que muestra Keel.
 
@@ -126,7 +130,7 @@ Para instalar Keel en Android, con [HTTPS](#https):
 
 1. Si usas una autoridad propia, instala su certificado raíz en los ajustes de seguridad de Android, como certificado de CA.
 2. Conecta el celular a tu red o a tu VPN y abre la dirección de Keel en Chrome.
-3. Inicia sesión y espera a que Ajustes diga «Listo para abrir sin conexión».
+3. Inicia sesión y espera a que Ajustes → Sistema diga «Listo para abrir sin conexión».
 4. En el menú de Chrome, elige «Agregar a la pantalla principal» y luego «Instalar».
 
 Si la dirección no abre, revisa que «DNS privado», en los ajustes de red de Android, esté en automático o desactivado: con un proveedor fijo no se usa el DNS de tu casa.
@@ -135,7 +139,7 @@ Desde ahí abre aunque no haya red: ves los últimos datos y registras. Lo que r
 
 Sin HTTPS no se puede instalar ni abrir sin red. Si la red se cae con Keel ya abierto, también puedes seguir registrando.
 
-Cada dispositivo guarda una copia de lo último que viste. Usa bloqueo de pantalla y cierra sesión en los que no sean tuyos: eso la borra.
+Cada dispositivo guarda una copia de lo último que viste. Usa bloqueo de pantalla y cierra sesión en los que no sean tuyos: eso la borra. Si tienes movimientos por enviar, esos se quedan en el dispositivo hasta que vuelvas a entrar en él.
 
 ## App de Android
 
@@ -157,19 +161,19 @@ La app también puede avisarte el día antes de que venza un pago. Se activa en 
 
 Desde Ajustes también puedes importar extractos y archivos CSV, exportar, descargar copias y configurar el Banker. Los PDF se abren en el celular: el archivo y su contraseña no salen de él.
 
-Si pierdes el celular, ciérrale la sesión en Ajustes de la web, o en los de la app de otro celular, en «Celulares con la app».
+Si pierdes el celular, ciérrale la sesión en la web, en Ajustes → Mi cuenta, o en los ajustes de la app de otro celular, en «Celulares con la app».
 
 Cada cambio en `android/` se compila y se prueba en GitHub Actions. De ahí sale «Keel prueba», que se instala aparte de la app real. Para publicar una versión, sube una etiqueta `vX.Y.Z` igual a la versión de `Cargo.toml`. Se firma con dos secretos del repositorio: `KEEL_KEYSTORE_BASE64`, el almacén de la clave con el alias `keel`, y `KEEL_KEYSTORE_PASSWORD`.
 
 ## Exportar
 
-En Ajustes, «Exportar movimientos» descarga todos en un CSV para Excel u otra hoja de cálculo. Para sacar solo una parte, filtra en Movimientos y elige «Exportar a CSV»; en el celular está dentro de Filtros.
+En Ajustes → Datos, «Exportar movimientos» descarga todos en un CSV para Excel u otra hoja de cálculo. Para sacar solo una parte, filtra en Movimientos y elige «Exportar a CSV»; en el celular está dentro de Filtros.
 
 Hay una fila por cada cuenta que toca un movimiento, así que una transferencia ocupa dos. Si sumas las filas de una cuenta, obtienes su saldo, sin lo que se gana o se pierde invirtiendo. El CSV no sirve para restaurar: para eso están las copias.
 
 ## Copiar y restaurar
 
-Una copia tiene todas las finanzas de una persona y sus conversaciones con el Banker. No lleva su contraseña. Keel guarda una cada día y otra antes de importar o deshacer. Conserva las 7 más recientes, la última de cada una de 4 semanas y de cada uno de 12 meses. En Ajustes puedes hacer una en el momento y descargarla.
+Una copia tiene todas las finanzas de una persona y sus conversaciones con el Banker. No lleva su contraseña. Keel guarda una cada día y otra antes de importar o deshacer. Conserva las 7 más recientes, la última de cada una de 4 semanas y de cada uno de 12 meses. En Ajustes → Datos puedes hacer una en el momento y descargarla.
 
 Las copias quedan en `/data/backups`, en el mismo disco que la base: ahí las del administrador, en `users/` las de cada uno de los demás y en `system/` la de los usuarios, con sus contraseñas cifradas. Para que sobrevivan a un daño del disco, monta una carpeta de otro y apunta `KEEL_BACKUPS` a ella. `compose.yaml` trae el ejemplo. La carpeta debe pertenecer al usuario 10001.
 
@@ -188,7 +192,7 @@ Si ya había datos, Keel guarda antes una copia de ellos, y cada quien entra con
 
 ## Olvidé la contraseña
 
-El administrador puede darle un código nuevo a cualquier otro. Para el administrador:
+El administrador puede darle un código nuevo a cualquier otro, en Ajustes → Sistema → Usuarios. Para el administrador:
 
 ```sh
 docker compose run --rm keel reset-password

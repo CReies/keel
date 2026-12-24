@@ -4,7 +4,8 @@ import type { SessionStatus } from "../api/types/SessionStatus";
 import { pluralize } from "../shared/money.ts";
 import { notify } from "../shared/toasts.tsx";
 import { isOnline, onConnection } from "./connection.ts";
-import { flush, isSendable, onDrain, queued, watchOutbox } from "./outbox.ts";
+import { flush, isSendable, onDrain, queued } from "./outbox.ts";
+import { watchOwner } from "./owner.ts";
 import { loadRecent, PATIENCE } from "./saved.ts";
 
 const EVERY = 15_000;
@@ -58,7 +59,7 @@ function keepSoon() {
 }
 
 export function startSync() {
-  watchOutbox();
+  watchOwner();
   onDrain(catchUp);
   onConnection((now, before) => {
     if (now.online && !before.online) void catchUp().then(keepSoon);

@@ -1,4 +1,5 @@
 import { reportOnline } from "../offline/connection.ts";
+import { ownerId } from "../offline/owner.ts";
 import { errorText } from "./errors.ts";
 import type { ErrorCode } from "./types/ErrorCode";
 
@@ -22,16 +23,18 @@ function outOfReach() {
 export async function request<T>(method: string, path: string, body?: unknown, patience?: number): Promise<T> {
   let r: Response;
   let data: unknown;
+  const isForm = body instanceof FormData;
+  const user = ownerId();
   try {
     r = await fetch(`/api${path}`, {
       method,
+      headers: {
+        // If the session is of someone else, Keel does nothing.
+        ...(user && { "X-Keel-User": user }),
+        ...(body !== undefined && !isForm && { "Content-Type": "application/json" }),
+      },
       ...(patience && { signal: AbortSignal.timeout(patience) }),
-      ...(body instanceof FormData
-        ? { body }
-        : body !== undefined && {
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          }),
+      ...(body !== undefined && { body: isForm ? body : JSON.stringify(body) }),
     });
     const isJson = r.headers.get("Content-Type")?.includes("json");
     // Something else answered: a proxy with Keel stopped, or the login page of a public network.

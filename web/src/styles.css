@@ -218,6 +218,10 @@ kbd {
   .button.strong:hover:not(:disabled) {
     background-color: color-mix(in oklab, var(--accent) 88%, var(--ink));
   }
+  a.item:hover,
+  button.item:hover {
+    background-color: color-mix(in oklab, var(--track) 55%, transparent);
+  }
   .link:hover,
   .table .description button:hover {
     text-decoration: underline;
@@ -1866,18 +1870,154 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   margin-bottom: 1.5rem;
   font-size: 2.25rem;
 }
-.settings {
-  display: grid;
-  gap: 2.5rem;
+/* What enters does it from where one is going. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
 }
-.settings > div {
-  display: grid;
-  gap: 2.5rem;
+.login-step,
+.setting {
+  animation: arrive 260ms var(--ease-out);
 }
-.settings > div > section {
+.other-way {
+  margin-left: -0.6rem;
+}
+.with-button {
+  display: flex;
+  gap: 0.5rem;
+}
+.with-button .button {
+  min-height: 46px;
+  animation: appear 160ms ease-out;
+}
+.code-input {
+  letter-spacing: 0.08em;
+}
+.settings-title {
+  min-height: 44px;
+  margin-bottom: 0.75rem;
+  font-size: 1.1875rem;
+  font-weight: 650;
+  line-height: 44px;
+}
+.setting {
+  display: grid;
+  gap: 2.25rem;
+  min-width: 0;
+  max-width: 40rem;
+}
+.setting > header {
+  margin-bottom: -1rem;
+}
+.setting > header h1 {
+  min-height: 44px;
+  line-height: 44px;
+}
+.setting > section {
   display: grid;
   justify-items: start;
   gap: 0.75rem;
+  min-width: 0;
+}
+.setting .form {
+  padding-bottom: 0;
+}
+.setting > section > :is(.head, .item, .item-list, .form, .tree) {
+  width: 100%;
+}
+.item-list {
+  width: 100%;
+  border-bottom: 1px solid var(--rule);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.6rem 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: none;
+  text-align: left;
+  text-decoration: none;
+}
+.item > svg {
+  flex: none;
+  color: var(--muted);
+}
+:is(a, button).item > svg:last-child {
+  transition: transform 180ms var(--ease-out);
+}
+:is(a, button).item:active > svg:last-child {
+  transform: translateX(4px);
+}
+.item-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.item-name {
+  font-weight: 550;
+}
+.item.off .item-name {
+  color: var(--muted);
+}
+.facts {
+  width: 100%;
+  margin: 0;
+}
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--rule);
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  min-width: 0;
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.person section {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+.person h3 {
+  margin: 0;
+}
+.button.outlined {
+  border-color: currentColor;
+}
+/* Two halves to dictate it. It is copied without the space. */
+.invitation-code {
+  display: flex;
+  justify-content: center;
+  gap: 0.6em;
+  padding: 1.1rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--track);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  user-select: all;
+  -webkit-user-select: all;
+  animation: code-in 320ms var(--ease-out);
+}
+@keyframes code-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
 }
 .backups {
   width: 100%;
@@ -1918,17 +2058,11 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   min-height: 44px;
   margin-bottom: 0.5rem;
 }
-.banker-settings {
-  max-width: 36rem;
-  margin-top: 1rem;
-}
 .discord {
   display: grid;
   gap: 0.75rem;
-  max-width: 36rem;
-  margin-top: 2.5rem;
   padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 .discord .steps {
   flex-wrap: wrap;
@@ -1936,6 +2070,7 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
 }
 .link-steps {
   display: grid;
+  margin: 0;
   gap: 0.5rem;
   padding-left: 1.25rem;
   list-style: decimal;
@@ -2345,9 +2480,24 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
     background: var(--track);
   }
   .settings {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    display: grid;
+    grid-template-columns: 19rem minmax(0, 1fr);
     gap: 4rem;
     align-items: start;
+  }
+  .settings-menu {
+    position: sticky;
+    top: 2rem;
+  }
+  .settings-menu .item {
+    padding: 0.5rem 0.6rem;
+    transition: background-color 120ms ease-out;
+  }
+  .settings-menu .item[aria-current] {
+    background: var(--track);
+  }
+  .settings-menu .item[aria-current] > svg {
+    color: var(--ink);
   }
   .toasts {
     inset: auto auto 1.5rem 15rem;

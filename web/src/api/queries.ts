@@ -11,7 +11,8 @@ import { useCallback } from "react";
 import { withQueued } from "../offline/entries.ts";
 import { useOutbox } from "../offline/outbox.ts";
 import { filterRecent } from "../offline/filter.ts";
-import { forgetSaved, load, PATIENCE, readRecent } from "../offline/saved.ts";
+import { load, PATIENCE, readRecent } from "../offline/saved.ts";
+import { receive } from "../offline/session.ts";
 import { isOnline } from "../offline/connection.ts";
 import { addDays, monthOffset, today } from "../shared/dates.ts";
 import { ApiError, request } from "./client.ts";
@@ -20,6 +21,7 @@ import type { Reconciliation } from "./types/Reconciliation";
 import type { ImportRecord } from "./types/ImportRecord";
 import type { BackupFile } from "./types/BackupFile";
 import type { Device } from "./types/Device";
+import type { User } from "./types/User";
 import type { BudgetMonth } from "./types/BudgetMonth";
 import type { GoalList } from "./types/GoalList";
 import type { Loan } from "./types/Loan";
@@ -52,8 +54,8 @@ const isLogicError = (e: unknown) => e instanceof ApiError && !["offline", "inte
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError(e) {
-      // The session expired: it is queried again and the login shows up.
-      if (e instanceof ApiError && e.code === "no_session") {
+      // The session expired, or it is of someone else now: it is queried again and the page starts over.
+      if (e instanceof ApiError && ["no_session", "other_user"].includes(e.code)) {
         void queryClient.invalidateQueries({ queryKey: ["session"] });
       }
     },
@@ -71,12 +73,7 @@ const saved = <T>(queryKey: unknown[], path: string) => ({ queryKey, queryFn: ()
 export const useSession = () =>
   useQuery({
     queryKey: ["session"],
-    async queryFn() {
-      const s = await load<SessionStatus>(["session"], "/session");
-      // Closed here, expired or revoked: nothing stays on the device except what is waiting to be sent.
-      if (!s.active) await forgetSaved();
-      return s;
-    },
+    queryFn: () => load<SessionStatus>(["session"], async () => receive(await request<SessionStatus>("GET", "/session", undefined, PATIENCE))),
   });
 
 export const accountsQuery = () => saved<Account[]>(["accounts"], "/accounts");
@@ -204,9 +201,13 @@ export const useImports = () =>
 export const useBackups = () =>
   useQuery({ queryKey: ["backups"], queryFn: () => request<BackupFile[]>("GET", "/backups") });
 
-/** The phones with the app. */
-export const useDevices = () =>
-  useQuery({ queryKey: ["devices"], queryFn: () => request<Device[]>("GET", "/devices") });
+/** The phones and browsers where this user is in. */
+export const useSessions = () =>
+  useQuery({ queryKey: ["sessions"], queryFn: () => request<Device[]>("GET", "/sessions") });
+
+/** Only for the administrator. */
+export const useUsers = (enabled = true) =>
+  useQuery({ queryKey: ["users"], queryFn: () => request<User[]>("GET", "/users"), enabled });
 
 /** What is worth keeping even if it was not seen, besides the accounts. */
 export const usualQueries = () => {

@@ -16,15 +16,18 @@ import { PATIENCE } from "./saved.ts";
 let list: Queued[] = [];
 const listeners = new Set<() => void>();
 
-export function watchOutbox() {
-  liveQuery(() => db.outbox.toArray()).subscribe({
-    next(rows) {
-      list = rows;
-      listeners.forEach((f) => f());
-    },
-    error() {},
+/** Finishes when it knows what there is. */
+export const watchOutbox = () =>
+  new Promise<void>((ready) => {
+    liveQuery(() => db().outbox.toArray()).subscribe({
+      next(rows) {
+        list = rows;
+        listeners.forEach((f) => f());
+        ready();
+      },
+      error: () => ready(),
+    });
   });
-}
 
 export const queued = () => list;
 export const useOutbox = () =>
@@ -66,7 +69,8 @@ async function send(d: TransactionInput): Promise<Transaction | null> {
   }
 }
 
-const isWorthWaiting = (e: unknown) => ["offline", "no_session"].includes(codeOf(e) ?? "");
+/** Nothing is wrong with it: it has to wait for Keel, or for its owner to come back. */
+const isWorthWaiting = (e: unknown) => ["offline", "no_session", "other_user"].includes(codeOf(e) ?? "");
 
 /** Records in Keel or, out of reach, on this device. */
 export async function record(input: TransactionInput): Promise<Transaction | "queued"> {
@@ -80,34 +84,34 @@ export async function record(input: TransactionInput): Promise<Transaction | "qu
       attempted = true;
     }
   }
-  await db.outbox.put({ id: input.id, input, revision: newId(), attempted });
+  await db().outbox.put({ id: input.id, input, revision: newId(), attempted });
   void drain();
   return "queued";
 }
 
 /** Corrects one that is waiting. */
 export async function rewrite(input: TransactionInput): Promise<"queued"> {
-  await db.transaction("rw", db.outbox, async () => {
+  await db().transaction("rw", db().outbox, async () => {
     // If it left while it was being edited, it is not here anymore: it counts as sent.
-    const attempted = (await db.outbox.get(input.id))?.attempted ?? true;
-    await db.outbox.put({ id: input.id, input, revision: newId(), attempted });
+    const attempted = (await db().outbox.get(input.id))?.attempted ?? true;
+    await db().outbox.put({ id: input.id, input, revision: newId(), attempted });
   });
   void drain();
   return "queued";
 }
 
 export async function discard(id: string) {
-  await db.transaction("rw", db.outbox, async () => {
-    const row = await db.outbox.get(id);
-    if (row?.attempted) await db.outbox.put({ id, input: row.input, revision: newId(), attempted: true, discarded: true });
-    else await db.outbox.delete(id);
+  await db().transaction("rw", db().outbox, async () => {
+    const row = await db().outbox.get(id);
+    if (row?.attempted) await db().outbox.put({ id, input: row.input, revision: newId(), attempted: true, discarded: true });
+    else await db().outbox.delete(id);
   });
   void drain();
 }
 
 /** Undoes one just recorded, even if it left in the meantime. */
 export async function takeBack(input: TransactionInput) {
-  if (!(await db.outbox.get(input.id))) await db.outbox.put({ id: input.id, input, revision: newId(), attempted: true });
+  if (!(await db().outbox.get(input.id))) await db().outbox.put({ id: input.id, input, revision: newId(), attempted: true });
   await discard(input.id);
 }
 
@@ -118,7 +122,7 @@ export async function keepMine(q: Queued) {
     await put(q.input, q.theirs!.version);
   } catch (e) {
     const code = codeOf(e);
-    if (code === "transaction_changed") return db.outbox.update(q.id, { theirs: await get(q.id) });
+    if (code === "transaction_changed") return db().outbox.update(q.id, { theirs: await get(q.id) });
     if (code !== "transaction_not_found") throw e;
   }
   return settle(q);
@@ -126,13 +130,13 @@ export async function keepMine(q: Queued) {
 
 /** Forgets it, unless it was edited while it was on its way. */
 const settle = (q: Queued) =>
-  db.transaction("rw", db.outbox, async () => {
-    if ((await db.outbox.get(q.id))?.revision === q.revision) await db.outbox.delete(q.id);
+  db().transaction("rw", db().outbox, async () => {
+    if ((await db().outbox.get(q.id))?.revision === q.revision) await db().outbox.delete(q.id);
   });
 
 const fail = (q: Queued, change: Partial<Queued>) =>
-  db.transaction("rw", db.outbox, async () => {
-    if ((await db.outbox.get(q.id))?.revision === q.revision) await db.outbox.update(q.id, change);
+  db().transaction("rw", db().outbox, async () => {
+    if ((await db().outbox.get(q.id))?.revision === q.revision) await db().outbox.update(q.id, change);
   });
 
 /** What to do with what is waiting. The synchronization also refreshes the screen. */
@@ -150,11 +154,11 @@ async function run(): Promise<number> {
   const seen = new Set<string>();
   for (;;) {
     // Read again each time: something may be recorded or corrected while sending.
-    const q = (await db.outbox.toArray()).find((x) => isSendable(x) && !seen.has(x.revision));
+    const q = (await db().outbox.toArray()).find((x) => isSendable(x) && !seen.has(x.revision));
     if (!q) return sent;
     seen.add(q.revision);
     try {
-      await db.outbox.update(q.id, { attempted: true });
+      await db().outbox.update(q.id, { attempted: true });
       const saved = await send(q.input);
       if (q.discarded && saved) {
         await request<BatchResult>("POST", "/transactions/batch", { transactions: [{ id: q.id, version: saved.version }], change: { action: "delete" } }, PATIENCE);

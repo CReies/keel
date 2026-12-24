@@ -18,7 +18,7 @@ test("exports what the filter shows", async ({ page, isMobile }) => {
 });
 
 test("copies everything and downloads the copy", async ({ page }) => {
-  await page.goto("/ajustes");
+  await page.goto("/datos");
   await expect(page.getByRole("link", { name: "Exportar movimientos" })).toHaveAttribute("href", "/api/transactions/export");
   await page.getByRole("button", { name: "Copiar ahora" }).click();
   await expect(page.getByText("Copia guardada")).toBeVisible();
