@@ -3,6 +3,28 @@
     <color name="paper">#edf2ec</color>
     <bool name="light">true</bool>
     <color name="hull">#13241d</color>
+    <!-- For the widget, as in Theme.kt. -->
+    <color name="sheet">#f8faf7</color>
+    <color name="ink">#13241d</color>
+    <color name="accent">#3a3ca6</color>
+    <color name="on_accent">#ffffff</color>
+    <color name="ripple">#3374877c</color>
+    <style name="WidgetButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">3dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="WidgetLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textFontWeight">600</item>
+    </style>
     <!-- What is seen before the first frame of Compose. -->
     <style name="Keel" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/paper</item>

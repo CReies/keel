@@ -141,6 +141,7 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - Los avisos del banco se leen en el celular, con reglas y sin IA. Al Banker solo le llega lo que se le explica: comercio, monto, fecha y cuenta, o el texto del aviso si no se entendió. Android entrega todas las notificaciones: las que no son de Nu o Rappi se descartan sin leerlas. La primera vez que aparece un comercio, la persona le explica al Banker qué fue o lo llena a mano; eso se recuerda en el servidor y los siguientes se guardan solos, siempre con un aviso que permite deshacer.
 - Solo se guarda sin preguntar lo que no deja dudas: comercio explicado, cuenta ya usada con ese producto, misma moneda y nada igual ese día. Sin permiso para avisar no se guarda nada solo. Deshacer olvida lo aprendido y vuelve a preguntar.
 - Lo que no ocurrió (rechazos, códigos, ofertas) no se propone. Lo que habla de dinero y no se entiende se muestra con sus palabras, para decidir.
+- El widget solo tiene botones: la pantalla de inicio la ve cualquiera, sin PIN. Al tocarlos se pide el PIN como siempre. No usa biblioteca ni despierta la app.
 - Nada entra en las copias de Google ni en la vista de apps recientes.
 - Confía en los certificados que instaló el usuario. Sin cifrar, solo acepta direcciones de red local.
 - El APK se compila y se firma en GitHub Actions. La clave es del dueño: si se pierde, no se puede actualizar la app instalada, solo desinstalarla y poner otra.
@@ -211,3 +212,4 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
     - b: gastos a partir de las notificaciones del banco. Listo cuando un aviso real de cada banco queda con el monto y el comercio correctos, el segundo del mismo comercio se guarda solo y repetido no se duplica.
     - c: panel, tarjetas, pagos programados y calendario, con recordatorios. Listo cuando dicen lo mismo que la web, un pago registrado sin red llega una sola vez y mientras tanto no aparece como pendiente, y el recordatorio sale con la app cerrada.
     - d: objetivos, presupuestos, préstamos, inversiones, cuentas y cuadre, importar, exportar y ajustes. Listo cuando dicen lo mismo que la web y un extracto con contraseña se lee y se importa sin que el archivo salga del celular.
+    - Widget para registrar. Listo cuando abre el formulario de lo que dice cada botón con la app cerrada, y no muestra ningún monto.

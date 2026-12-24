@@ -2,6 +2,7 @@ package io.creies.keel
 
 import android.app.ActivityManager
 import android.app.ApplicationStartInfo
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
@@ -16,6 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.creies.keel.api.TransactionKind
 import io.creies.keel.bank.NOTICE
 import io.creies.keel.bank.REVIEW
 import io.creies.keel.schedules.DUE
@@ -25,6 +27,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val RECORD = "io.creies.keel.RECORD"
+private const val KIND = "kind"
+/** To the Banker. */
+const val TALK = "io.creies.keel.TALK"
+
+fun recordIntent(context: Context, kind: TransactionKind): Intent = Intent(RECORD, null, context, MainActivity::class.java).putExtra(KIND, kind.code)
+
+/** When the form was asked for, on the clock that starts with the phone, and for what. */
+class ToRecord(val since: Long, val kind: TransactionKind)
 
 /** Out for longer than this, it asks for the fingerprint again. */
 private const val AWAY = 60_000L
@@ -33,8 +43,10 @@ private const val AWAY = 60_000L
 class Gate {
     var isOpen by mutableStateOf(false)
 
-    /** When the user asked for the form from the icon, on the clock that starts with the phone. */
-    var wantsToRecord by mutableStateOf<Long?>(null)
+    /** The form was asked for from the icon or the widget. */
+    var wantsToRecord by mutableStateOf<ToRecord?>(null)
+
+    var wantsToTalk by mutableStateOf(false)
 
     /** The notification of the bank that was tapped. */
     var wantsToReview by mutableStateOf<String?>(null)
@@ -80,7 +92,11 @@ class MainActivity : ComponentActivity() {
 
     private fun read(intent: Intent, since: Long) {
         when (intent.action) {
-            RECORD -> gate.wantsToRecord = since
+            RECORD -> {
+                val kind = intent.getStringExtra(KIND)
+                gate.wantsToRecord = ToRecord(since, TransactionKind.entries.find { it.code == kind } ?: TransactionKind.Expense)
+            }
+            TALK -> gate.wantsToTalk = true
             REVIEW -> gate.wantsToReview = intent.getStringExtra(NOTICE)
             DUE -> gate.wantsToPay = placeOf(intent)
         }
@@ -106,14 +122,14 @@ class MainActivity : ComponentActivity() {
             .setShortLabel("Registrar")
             .setLongLabel("Registrar un movimiento")
             .setIcon(Icon.createWithResource(this, R.drawable.shortcut_record))
-            .setIntent(Intent(RECORD, null, this, MainActivity::class.java))
+            .setIntent(recordIntent(this, TransactionKind.Expense))
             .build()
         getSystemService(ShortcutManager::class.java).dynamicShortcuts = listOf(shortcut)
     }
 }
 
 /** How long the last cold start took, from the tap on the icon to the first screen, as the phone measured it. */
-fun lastColdStart(context: android.content.Context): Long? {
+fun lastColdStart(context: Context): Long? {
     val starts = context.getSystemService(ActivityManager::class.java).getHistoricalProcessStartReasons(10)
     return starts.filter { it.startType == ApplicationStartInfo.START_TYPE_COLD }.firstNotNullOfOrNull {
         val at = it.startupTimestamps

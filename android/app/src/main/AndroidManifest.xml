@@ -48,6 +48,13 @@
 
         <receiver android:name=".bank.Undo" android:exported="false" />
 
+        <receiver android:name=".Widget" android:exported="false" android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />
+        </receiver>
+
         <!-- Lends the camera a file to leave the photo in. -->
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -1,2 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name" translatable="false">Keel</string></resources>
+<resources>
+    <string name="app_name" translatable="false">Keel</string>
+    <string name="widget_description">Registra un gasto, un ingreso o una transferencia, o háblale al Banker. No muestra tus saldos.</string>
+    <string name="widget_label">Registrar</string>
+    <string name="widget_expense">Gasto</string>
+    <string name="widget_income">Ingreso</string>
+    <string name="widget_transfer">Transferir</string>
+    <string name="widget_banker">Banker</string>
+</resources>

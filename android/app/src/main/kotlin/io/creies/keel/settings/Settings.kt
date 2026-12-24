@@ -28,12 +28,14 @@ import io.creies.keel.Place
 import io.creies.keel.api.Filter
 import io.creies.keel.api.exportPath
 import io.creies.keel.bank.BankSettings
+import io.creies.keel.canPlaceWidget
 import io.creies.keel.lastColdStart
 import io.creies.keel.login.ChangePin
 import io.creies.keel.login.askFingerprint
 import io.creies.keel.login.hasFingerprint
 import io.creies.keel.mismatch
 import io.creies.keel.now
+import io.creies.keel.placeWidget
 import io.creies.keel.schedules.ReminderSettings
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Badge
@@ -95,6 +97,10 @@ fun SettingsScreen() {
                     }
                 } else Muted("Para abrir también con huella o rostro, regístralos primero en los ajustes de Android.")
                 Action("Cambiar PIN") { proving = Proof.Change }
+            }
+            if (remember { canPlaceWidget(context) }) {
+                Muted("Con el widget registras desde la pantalla de inicio, sin buscar la app. No muestra tus saldos.")
+                Action("Poner el widget", Modifier.testTag("place-widget")) { placeWidget(context) }
             }
         }
         Part("Pagos que vencen") { ReminderSettings() }

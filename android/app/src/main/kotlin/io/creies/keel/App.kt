@@ -187,12 +187,17 @@ private fun Shell() {
             if (r == SnackbarResult.ActionPerformed) n.undo?.let { undo -> keel.act { undo() } }
         }
     }
-    val since = gate.wantsToRecord
-    LaunchedEffect(since) {
-        if (since == null) return@LaunchedEffect
+    val toRecord = gate.wantsToRecord
+    LaunchedEffect(toRecord) {
+        if (toRecord == null) return@LaunchedEffect
         navigator.tab(Place.Accounts)
-        navigator.open(Place.Record(Form(), since))
+        navigator.open(Place.Record(Form(kind = toRecord.kind), toRecord.since))
         gate.wantsToRecord = null
+    }
+    LaunchedEffect(gate.wantsToTalk) {
+        if (!gate.wantsToTalk) return@LaunchedEffect
+        navigator.tab(Place.Banker())
+        gate.wantsToTalk = false
     }
     val asked = gate.wantsToReview
     LaunchedEffect(asked) {

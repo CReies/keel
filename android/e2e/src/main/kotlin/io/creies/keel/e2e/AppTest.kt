@@ -795,6 +795,36 @@ class AppTest {
     }
 
     @Test
+    fun di_theWidgetOpensWhatEachButtonSays() {
+        open()
+        text("Wallet")
+        settingsDownTo("place-widget").click()
+        // The words of the launcher.
+        find(By.text(Pattern.compile("(?i)add to home screen|add automatically|add")).clickable(true)).click()
+        Thread.sleep(2_000)
+        fun onHome(name: String): UiObject2 {
+            device.pressHome()
+            Thread.sleep(1_000)
+            // It may have been left on the next page.
+            if (device.wait(Until.findObject(By.text(name)), 5_000) == null) device.swipe(device.displayWidth * 9 / 10, device.displayHeight / 2, device.displayWidth / 10, device.displayHeight / 2, 20)
+            return text(name)
+        }
+        onHome("Transferir")
+        shot("71-widget")
+        // Also with the app closed. Stopping it by force would take the widget away.
+        shell("am kill $APP")
+        onHome("Ingreso").click()
+        typePin()
+        find(By.res("amount").focused(true))
+        type("1234")
+        shot("72-desde-el-widget")
+        tag("save").click()
+        text("Ingreso guardado")
+        onHome("Banker").click()
+        tag("message")
+    }
+
+    @Test
     fun e1_asksForThePin() {
         start()
         assertNull("It opened without asking", device.wait(Until.findObject(By.text("Wallet")), 2_000))
