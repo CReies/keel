@@ -52,23 +52,23 @@ const record = (days: number, description: string, amount: number, account_id: s
   });
 
 await send("POST", "/setup", { code, password: PASSWORD });
-const wallet = await account("Wallet", 500_000);
+const wallet = await account("Wallet", 595_000);
 const bank = await account("North Bank", 6_200_000, "COP", true);
 await account("Dollars", 320, "USD");
-await record(14, "Café", 9_800, wallet, "comida");
-await record(9, "Pharmacy", 41_700, wallet, "salud");
-await record(8, "Payroll", 4_300_000, bank, "ingresos", { kind: "income" });
-await record(4, "", 200_000, bank, null, { kind: "transfer", to_account_id: wallet, charges_gmf: true });
-await record(2, "Weekly groceries", 412_300, bank, "mercado");
-await record(1, "Taxi", 18_500, wallet, "transporte");
-await record(0, "Electricity", 95_000, bank, "servicios");
-// Two months before, for the charts.
+// Two months before, for the charts. The last one recorded is of the wallet: the form offers that account.
 for (const [days, description, amount, category] of [
   [34, "Rent", 1_450_000, "vivienda"], [37, "Groceries", 380_000, "mercado"], [41, "Concert", 160_000, "entretenimiento"], [45, "Vet", 120_000, "mascotas"],
   [63, "Rent", 1_450_000, "vivienda"], [66, "Flights", 890_000, "viajes"], [68, "Groceries", 290_000, "mercado"],
 ] as const) await record(days, description, amount, bank, category);
 await record(38, "Payroll", 4_300_000, bank, "ingresos", { kind: "income" });
 await record(67, "Payroll", 4_100_000, bank, "ingresos", { kind: "income" });
+await record(14, "Café", 9_800, wallet, "comida");
+await record(9, "Pharmacy", 41_700, wallet, "salud");
+await record(8, "Payroll", 4_300_000, bank, "ingresos", { kind: "income" });
+await record(4, "", 200_000, bank, null, { kind: "transfer", to_account_id: wallet, charges_gmf: true });
+await record(2, "Weekly groceries", 412_300, bank, "mercado");
+await record(0, "Electricity", 95_000, wallet, "servicios");
+await record(1, "Taxi", 18_500, wallet, "transporte");
 await send("PUT", "/assistant", {
   provider: "compatible", url: model.url, model: "made-up", key: "made-up-key", reads_images: true,
   price: { input: 100_000, cached: 10_000, output: 500_000 },

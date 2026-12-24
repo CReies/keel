@@ -87,6 +87,12 @@ class AppTest {
 
     private fun tab(name: String) = text(name).click()
 
+    /** Once the last screen has finished leaving: its button is also there until then. */
+    private fun back() {
+        Thread.sleep(600)
+        find(By.desc("Volver")).click()
+    }
+
     @Test
     fun a1_logsIn() {
         start()
@@ -290,9 +296,9 @@ class AppTest {
         shot("16-categoria")
         text("Ver sus movimientos").click()
         text("Electricity")
-        find(By.desc("Volver")).click()
+        back()
         text("Ver sus movimientos")
-        find(By.desc("Volver")).click()
+        back()
         tag("panel").scrollUntil(Direction.DOWN, Until.findObject(By.text("Te quedó")))
         shot("17-mes-a-mes")
         tab("Cuentas")

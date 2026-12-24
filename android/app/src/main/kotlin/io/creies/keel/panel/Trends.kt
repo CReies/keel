@@ -121,8 +121,10 @@ private fun Months(months: List<MonthTrend>, currency: Currency, onOpen: (MonthT
 
 @Composable
 fun ReadRow(name: String, cents: Long, currency: Currency, signed: Boolean = false, onClick: (() -> Unit)? = null) {
-    Column(Modifier.padding(horizontal = Edge)) { Rule() }
-    LineRow(onClick = onClick, end = { Amount(cents, currency, signed = signed) }) { Text(name, color = if (onClick != null) palette.accent else palette.ink) }
+    Column {
+        Column(Modifier.padding(horizontal = Edge)) { Rule() }
+        LineRow(onClick = onClick, end = { Amount(cents, currency, signed = signed) }) { Text(name, color = if (onClick != null) palette.accent else palette.ink) }
+    }
 }
 
 @Composable
