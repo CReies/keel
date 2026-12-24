@@ -15,6 +15,8 @@ data class Filter(
     val from: String? = null,
     val to: String? = null,
     val tag: String? = null,
+    /** Whether it was already seen in the bank. */
+    val verified: Boolean? = null,
 ) {
     /** Those chosen in the filters, without the text. */
     val active get() = listOfNotNull(account, category, kind, from, to, tag).size
@@ -29,6 +31,7 @@ data class Filter(
         "from" to from,
         "to" to to,
         "tag" to tag,
+        "verified" to verified?.toString(),
     ).mapNotNull { (k, v) -> v?.let { k to it } }
 
     companion object {

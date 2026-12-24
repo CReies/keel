@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
+import io.creies.keel.api.AccountKind
 import io.creies.keel.api.Bill
 import io.creies.keel.api.Breakdown
 import io.creies.keel.api.CardCutoff
@@ -43,6 +43,7 @@ import io.creies.keel.api.Filter
 import io.creies.keel.api.PendingPurchase
 import io.creies.keel.api.RealStatement
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.now
 import io.creies.keel.panel.Key
 import io.creies.keel.panel.Plot
 import io.creies.keel.panel.bar
@@ -95,10 +96,11 @@ fun CardScreen(id: String) {
     val status = card.status
     if (status == null) {
         Column(Modifier.padding(horizontal = Edge, vertical = 12.dp), Arrangement.spacedBy(16.dp)) {
-            Text("Debes ${said(card.debt, card.currency)}. Escribe el cupo, el corte y el pago para calcular cada mínimo, o importa un extracto en la web.")
+            Text("Debes ${said(card.debt, card.currency)}. Escribe el cupo, el corte y el pago para calcular cada mínimo, o importa un extracto de la tarjeta.")
             Buttons {
                 Action("Configurar tarjeta", Modifier.testTag("configure"), Look.Strong) { configure() }
                 Action("Movimientos") { navigator.open(Place.Movements(Filter(account = id))) }
+                Manage(card)
             }
         }
         return
@@ -169,8 +171,17 @@ private fun Pay(card: CardSummary, modifier: Modifier) {
                 }
             }
             Action("Movimientos") { navigator.open(Place.Movements(Filter(account = card.accountId))) }
+            Manage(card)
         }
     }
+}
+
+/** What any account can do. */
+@Composable
+private fun Manage(card: CardSummary) {
+    val navigator = LocalNavigator.current
+    Action("Cuadrar", look = Look.Quiet) { navigator.open(Place.Reconcile(card.accountId)) }
+    Action("Editar cuenta", look = Look.Quiet) { navigator.open(Place.EditAccount(card.accountId, isNew = false, AccountKind.Card, now())) }
 }
 
 /** What each cutoff charged and what the next ones will. The one being read is chosen in the chart or with the arrows. */
@@ -279,6 +290,7 @@ private fun Figures(minimum: Long, total: Long, due: String, currency: Currency)
 @Composable
 private fun Closed(id: String, c: CardCutoff, currency: Currency) {
     val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
     val haptic = LocalHapticFeedback.current
     val connection by keel.connection.collectAsState()
     var comparing by rememberSaveable { mutableStateOf(false) }
@@ -305,6 +317,9 @@ private fun Closed(id: String, c: CardCutoff, currency: Currency) {
                 keel.notify("Intereses y cargos registrados")
             }
         }
+    }
+    if (real?.imported != true) Action("${if (real != null) "Corregir" else "Escribir"} los valores del extracto", Modifier.padding(start = 10.dp).testTag("type-statement"), Look.Quiet) {
+        navigator.open(Place.Statement(id, bill.cutoff, now()))
     }
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import io.creies.keel.api.AccountKind
 import io.creies.keel.api.Calendar
 import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
@@ -33,6 +34,18 @@ sealed interface Place {
 
     @Serializable
     data class AccountPage(val id: String) : Place
+
+    /** `kind` is the one proposed for a new one. */
+    @Serializable
+    data class EditAccount(val id: String, val isNew: Boolean, val kind: AccountKind, override val openedAt: Long) : Form
+
+    /** Its balance against that of the bank. */
+    @Serializable
+    data class Reconcile(val id: String) : Place
+
+    /** What the bank charged in a cutoff of a card. */
+    @Serializable
+    data class Statement(val card: String, val cutoff: String, override val openedAt: Long) : Form
 
     @Serializable
     data class Movements(val filter: Filter = Filter()) : Place

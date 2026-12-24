@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.creies.keel.accounts.AccountScreen
 import io.creies.keel.accounts.AccountsScreen
+import io.creies.keel.accounts.EditAccountScreen
+import io.creies.keel.accounts.ReconcileScreen
 import io.creies.keel.bank.LearnedScreen
 import io.creies.keel.bank.NoticesScreen
 import io.creies.keel.bank.formOf
@@ -72,6 +74,7 @@ import io.creies.keel.budgets.EditBudgetScreen
 import io.creies.keel.cards.CardScreen
 import io.creies.keel.cards.CardsScreen
 import io.creies.keel.cards.ConfigureScreen
+import io.creies.keel.cards.StatementScreen
 import io.creies.keel.goals.CloseGoalScreen
 import io.creies.keel.goals.EditGoalScreen
 import io.creies.keel.goals.GoalScreen
@@ -237,6 +240,9 @@ private fun Screen(place: Place) {
         when (place) {
             Place.Accounts -> AccountsScreen()
             is Place.AccountPage -> AccountScreen(place.id)
+            is Place.EditAccount -> EditAccountScreen(place)
+            is Place.Reconcile -> ReconcileScreen(place.id)
+            is Place.Statement -> StatementScreen(place)
             is Place.Movements -> MovementsScreen(place.filter)
             is Place.Panel -> PanelScreen(place.period)
             is Place.CategoryPage -> CategoryScreen(place)

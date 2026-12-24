@@ -177,7 +177,7 @@ fun EditScheduleScreen(place: Place.EditSchedule) {
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !connection.online,
     ) {
-        if (all != null && read.account == null) Muted("Para programar un pago necesitas una cuenta. Por ahora se agregan en la web de Keel.")
+        if (all != null && read.account == null) Muted("Para programar un pago necesitas una cuenta. Se agrega desde Cuentas.")
         else ScheduleFields(form, { form = it(form) }, s, read, saving::said)
     }
 }

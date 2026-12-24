@@ -33,6 +33,7 @@ import io.creies.keel.api.Filter
 import io.creies.keel.api.LoanDirection
 import io.creies.keel.bank.NoticesLine
 import io.creies.keel.mismatch
+import io.creies.keel.now
 import io.creies.keel.panel.MonthCard
 import io.creies.keel.plans.PlansBlock
 import io.creies.keel.schedules.SoonBlock
@@ -55,9 +56,11 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.iconOf
+import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rolling
 import io.creies.keel.shared.shortDate
+import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.TransactionList
 
 enum class Section(val title: String) {
@@ -122,11 +125,12 @@ fun AccountsScreen() {
     val groups = remember(list) { groupsOf(list.filter { !it.archived }) }
     val archived = remember(list) { list.filter { it.archived } }
     var showsArchived by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    fun add() = navigator.open(Place.EditAccount(newId(), isNew = true, AccountKind.Bank, now()))
+    LazyColumn(Modifier.fillMaxSize().testTag("account-list"), contentPadding = PaddingValues(bottom = 24.dp)) {
         mismatch(BuildConfig.KEEL_VERSION, server)?.let { item("version") { Muted(it, Modifier.padding(horizontal = Edge, vertical = 8.dp)) } }
         item("month") { MonthCard(Modifier.padding(top = 4.dp, bottom = 24.dp)) }
         item("notices") { NoticesLine(Modifier.padding(bottom = 24.dp)) }
-        if (groups.isEmpty()) item { Empty("Aún no hay cuentas. Por ahora se agregan en la web de Keel.") }
+        if (groups.isEmpty()) item { Empty("Agrega tus bancos, billeteras y efectivo con el saldo que tienen hoy, o importa tus extractos.", action = "Agregar cuenta", look = Look.Strong) { add() } }
         groups.forEachIndexed { i, g ->
             val cards = sectionOf(g.accounts.first()) == Section.Cards
             item(g.title) {
@@ -151,6 +155,7 @@ fun AccountsScreen() {
                 item("plans") { PlansBlock(Modifier.padding(top = 28.dp)) }
             }
         }
+        if (groups.isNotEmpty()) item("add") { Action("Agregar cuenta", Modifier.padding(start = Edge, top = 20.dp).testTag("add-account")) { add() } }
         if (archived.isNotEmpty()) {
             item("archived") {
                 Action("${if (showsArchived) "Ocultar" else "Ver"} las archivadas (${archived.size})", Modifier.padding(start = 10.dp, top = 20.dp), Look.Quiet) { showsArchived = !showsArchived }
@@ -193,6 +198,10 @@ fun AccountScreen(id: String) {
         Column(Modifier.padding(horizontal = Edge)) {
             BigFigure(account.value, account.currency)
             Reconciled(account)
+            Buttons {
+                Action("Cuadrar", Modifier.testTag("reconcile-link")) { navigator.open(Place.Reconcile(id)) }
+                if (account.kind != AccountKind.Loan) Action("Editar", Modifier.testTag("edit-account"), Look.Quiet) { navigator.open(Place.EditAccount(id, isNew = false, account.kind, now())) }
+            }
         }
     }
 }

@@ -41,6 +41,7 @@ import io.creies.keel.Keel
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
+import io.creies.keel.api.AccountKind
 import io.creies.keel.api.CardNature
 import io.creies.keel.api.Currency
 import io.creies.keel.api.ExchangeRate
@@ -109,7 +110,9 @@ fun RecordScreen(first: Form, openedAt: Long) {
     }
     val all = accounts ?: return Loading()
     val read = remember(form, all, categories, suggestions) { Reading(form, all, categories.orEmpty(), suggestions) }
-    if (read.account == null) return Empty("Para registrar un movimiento necesitas una cuenta. Por ahora se agregan en la web de Keel.")
+    if (read.account == null) return Empty("Para registrar un movimiento necesitas una cuenta.", action = "Agregar cuenta", look = Look.Strong) {
+        navigator.replace(Place.EditAccount(newId(), isNew = true, AccountKind.Bank, SystemClock.elapsedRealtime()))
+    }
 
     LaunchedEffect(Unit) {
         // From a notification the amount is already there.

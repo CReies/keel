@@ -13,14 +13,14 @@ enum class Currency(val symbol: String, val label: String) {
 }
 
 @Serializable
-enum class AccountKind {
-    @SerialName("bank") Bank,
-    @SerialName("wallet") Wallet,
-    @SerialName("cash") Cash,
-    @SerialName("platform") Platform,
-    @SerialName("card") Card,
-    @SerialName("investment") Investment,
-    @SerialName("loan") Loan,
+enum class AccountKind(val label: String) {
+    @SerialName("bank") Bank("Cuenta de banco"),
+    @SerialName("wallet") Wallet("Billetera"),
+    @SerialName("cash") Cash("Efectivo"),
+    @SerialName("platform") Platform("Plataforma"),
+    @SerialName("card") Card("Tarjeta de crédito"),
+    @SerialName("investment") Investment("Inversión"),
+    @SerialName("loan") Loan("Préstamo"),
 }
 
 @Serializable
@@ -38,6 +38,8 @@ data class Account(
     val currency: Currency,
     @SerialName("charges_gmf") val chargesGmf: Boolean,
     val archived: Boolean,
+    /** Zero in what was kept before it was needed here. */
+    val version: Long = 0,
     val balance: Long,
     /** What it is worth today. It only differs from the balance in an investment. */
     val value: Long,

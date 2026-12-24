@@ -1,0 +1,75 @@
+package io.creies.keel.cards
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import io.creies.keel.LocalKeel
+import io.creies.keel.LocalNavigator
+import io.creies.keel.Place
+import io.creies.keel.api.StatementInput
+import io.creies.keel.shared.Action
+import io.creies.keel.shared.AmountEntry
+import io.creies.keel.shared.DateEntry
+import io.creies.keel.shared.Empty
+import io.creies.keel.shared.FormPage
+import io.creies.keel.shared.Header
+import io.creies.keel.shared.Look
+import io.creies.keel.shared.parseAmount
+import io.creies.keel.shared.rememberSaving
+import io.creies.keel.shared.said
+import io.creies.keel.shared.shortDate
+import io.creies.keel.shared.toInput
+
+/** What the bank charged in a cutoff, typed by hand. It rules over what Keel calculates. */
+@Composable
+fun StatementScreen(place: Place.Statement) {
+    val keel = LocalKeel.current
+    val navigator = LocalNavigator.current
+    val views by keel.agenda.views.collectAsState()
+    val connection by keel.connection.collectAsState()
+    val saving = rememberSaving()
+    val card = views[place.card]?.summary
+    val c = remember { views[place.card]?.detail?.closed?.find { it.bill.cutoff == place.cutoff } }
+    if (card == null || c == null) {
+        Header("Valores del extracto", onBack = navigator::back, close = true)
+        return Empty("Ese corte no existe.")
+    }
+    val real = c.real
+    var due by rememberSaveable { mutableStateOf(real?.due ?: c.bill.due) }
+    var minimum by rememberSaveable { mutableStateOf(real?.let { toInput(it.minimum) }.orEmpty()) }
+    var total by rememberSaveable { mutableStateOf(real?.let { toInput(it.total) }.orEmpty()) }
+    var interest by rememberSaveable { mutableStateOf(real?.let { toInput(it.interest) }.orEmpty()) }
+    var late by rememberSaveable { mutableStateOf(real?.lateInterest?.takeIf { it != 0L }?.let(::toInput).orEmpty()) }
+    // Empty is zero, but what cannot be read is not.
+    val costs = listOf(interest, late).map { if (it.isEmpty()) 0L else parseAmount(it) }
+    val isReady = parseAmount(minimum) != null && parseAmount(total) != null && costs.none { it == null }
+    fun wrong(text: String) = "Escribe el monto.".takeIf { parseAmount(text) == null }
+    FormPage(
+        "Extracto del ${shortDate(place.cutoff)}", "Guardar valores", navigator::back,
+        {
+            saving.save(isReady, { navigator.leave(place) }) {
+                keel.agenda.saw(keel.client.typeStatement(place.card, place.cutoff, StatementInput(due, parseAmount(minimum)!!, parseAmount(total)!!, costs[0]!!, costs[1]!!)))
+                keel.notify("Valores del extracto guardados")
+            }
+        },
+        saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
+    ) {
+        AmountEntry("Pago mínimo", minimum, { minimum = it }, "minimum", large = true, error = saving.said(wrong(minimum)))
+        AmountEntry("Pago total", total, { total = it }, "total", help = "Con signo menos si es saldo a favor.", signed = true, error = saving.said(wrong(total)))
+        DateEntry("Fecha límite de pago", due, { due = it }, "due")
+        AmountEntry("Intereses corrientes", interest, { interest = it }, "interest", error = wrong(interest).takeIf { interest.isNotEmpty() })
+        AmountEntry("Intereses de mora", late, { late = it }, "late", error = wrong(late).takeIf { late.isNotEmpty() })
+        if (real != null && !real.imported) Action("Quitar estos valores", Modifier.testTag("remove-statement"), Look.Danger, !saving.busy && connection.online) {
+            saving.save(isReady = true, { navigator.leave(place) }) {
+                keel.agenda.saw(keel.client.forgetStatement(place.card, place.cutoff))
+                keel.notify("Valores del extracto quitados")
+            }
+        }
+    }
+}

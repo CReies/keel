@@ -181,6 +181,7 @@ private fun LoanActions(l: Loan) {
                 l.owed > 0 -> Action("Registrar abono", Modifier.testTag("pay-loan"), Look.Strong) { navigator.open(Place.PayLoan(l.id, now())) }
                 l.owed == 0L -> Action("Archivar", Modifier.testTag("archive-loan"), enabled = enabled) { archive(true) }
             }
+            if (!l.archived) Action("Cuadrar", look = Look.Quiet) { navigator.open(Place.Reconcile(l.id)) }
             if (l.untouched) DeleteAction(l.name, enabled) {
                 doing.run(then = { navigator.leave(Place.LoanPage(l.id)) }) {
                     keel.client.deleteLoan(l)

@@ -12,6 +12,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -193,6 +194,54 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
         return get(TransactionPage.serializer(), "/transactions?${url.build().encodedQuery}")
     }
 
+    /** Whether they were seen in the bank, in one of their accounts. */
+    suspend fun verify(account: String, list: List<Transaction>, verified: Boolean) {
+        val body = buildJsonObject {
+            putJsonArray("transactions") {
+                list.forEach { m ->
+                    addJsonObject {
+                        put("id", m.id)
+                        put("version", m.version)
+                    }
+                }
+            }
+            putJsonObject("change") {
+                put("action", "verify")
+                put("account_id", account)
+                put("verified", verified)
+            }
+        }
+        write(BatchResult.serializer(), "POST", "/transactions/batch", body)
+    }
+
+    // Accounts.
+
+    suspend fun addAccount(d: NewAccount) = write(Account.serializer(), "POST", "/accounts", NewAccount.serializer(), d)
+
+    suspend fun changeAccount(a: Account, name: String, kind: AccountKind, chargesGmf: Boolean, archived: Boolean) = write(
+        Account.serializer(), "PUT", "/accounts/${a.id}",
+        buildJsonObject {
+            put("version", a.version)
+            put("name", name)
+            put("kind", json.encodeToJsonElement(AccountKind.serializer(), kind))
+            put("charges_gmf", chargesGmf)
+            put("archived", archived)
+        },
+    )
+
+    suspend fun reconcile(account: String, date: String, balance: Long?) =
+        get(Reconciliation.serializer(), "/accounts/$account/reconciliation?date=$date${balance?.let { "&balance=$it" }.orEmpty()}")
+
+    suspend fun close(account: String, date: String, balance: Long) = write(
+        Account.serializer(), "POST", "/accounts/$account/closings",
+        buildJsonObject {
+            put("date", date)
+            put("balance", balance)
+        },
+    )
+
+    suspend fun reopenClosing(account: String, date: String) = write(Account.serializer(), "DELETE", "/accounts/$account/closings/$date")
+
     suspend fun rates(date: String) = get(ListSerializer(ExchangeRate.serializer()), "/rates?date=$date")
 
     suspend fun setRate(currency: Currency, date: String, rate: String) = write(
@@ -215,6 +264,11 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
 
     /** Records the interest and the fees that a cutoff charged. */
     suspend fun recordCosts(id: String, cutoff: String) = write(CardView.serializer(), "POST", "/cards/$id/statements/$cutoff/costs")
+
+    suspend fun typeStatement(id: String, cutoff: String, d: StatementInput) =
+        write(CardView.serializer(), "PUT", "/cards/$id/statements/$cutoff", StatementInput.serializer(), d)
+
+    suspend fun forgetStatement(id: String, cutoff: String) = write(CardView.serializer(), "DELETE", "/cards/$id/statements/$cutoff")
 
     suspend fun simulate(id: String, amount: Long, date: String, target: String?) =
         get(Simulation.serializer(), "/cards/$id/simulation?amount=$amount&date=$date${target?.let { "&target=$it" }.orEmpty()}")
