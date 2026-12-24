@@ -448,6 +448,8 @@ class AppTest {
 
     @Test
     fun f3_sendsWithTheAppClosed() {
+        // While it listens to the notifications, Android keeps it alive.
+        shell("cmd notification disallow_listener $APP/io.creies.keel.bank.Listener")
         open()
         text("Wallet")
         shell("cmd connectivity airplane-mode enable")
