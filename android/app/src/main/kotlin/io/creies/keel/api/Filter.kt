@@ -9,6 +9,8 @@ data class Filter(
     val account: String? = null,
     /** Includes its subcategories. [NO_CATEGORY] finds those without one. */
     val category: String? = null,
+    /** Only what is in the category itself, without its subcategories. */
+    val direct: Boolean = false,
     val kind: TransactionKind? = null,
     val from: String? = null,
     val to: String? = null,
@@ -22,6 +24,7 @@ data class Filter(
         "text" to text.trim().ifEmpty { null },
         "account_id" to account,
         "category_id" to category,
+        "direct" to "true".takeIf { direct && category != null },
         "kind" to kind?.code,
         "from" to from,
         "to" to to,

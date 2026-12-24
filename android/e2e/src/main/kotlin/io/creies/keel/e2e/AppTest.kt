@@ -10,6 +10,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
+import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -24,7 +25,9 @@ import org.junit.runners.MethodSorters
 private const val APP = "io.creies.keel.prueba"
 private const val ACTIVITY = "$APP/io.creies.keel.MainActivity"
 private const val SHOTS = "/sdcard/Pictures/keel"
-private const val PIN = "1234"
+/** Of the phone, and of the app. */
+private const val PHONE_PIN = "1234"
+private const val PIN = "2580"
 private const val PATIENCE = 15_000L
 
 /** The app as it is delivered, against a real Keel with made-up data (`android/e2e/server.ts`). One after another: the first one logs in. */
@@ -63,26 +66,61 @@ class AppTest {
         shell("input text ${t.replace(" ", "%s")}")
     }
 
-    private fun open(vararg extra: String) {
+    private fun start(vararg extra: String) {
         shell("am force-stop $APP")
         shell("am start -W ${extra.joinToString(" ")} -n $ACTIVITY")
+    }
+
+    private fun typePin(pin: String = PIN) = pin.forEach { tag("digit-$it").click() }
+
+    private fun open(vararg extra: String) {
+        start(*extra)
+        typePin()
+    }
+
+    private fun logIn() {
+        tag("address").text = "http://10.0.2.2:8787"
+        tag("password").text = "a made-up password"
+        tag("enter").click()
+        text("Crea un PIN")
     }
 
     private fun tab(name: String) = text(name).click()
 
     @Test
     fun a1_logsIn() {
-        open()
-        val address = tag("address")
+        start()
+        tag("address").text = "http://10.0.2.2:8787"
         shot("01-entrar")
-        address.text = "http://10.0.2.2:8787"
         tag("password").text = "not this one"
         tag("enter").click()
         tag("error")
-        tag("password").text = "a made-up password"
-        tag("enter").click()
+        logIn()
+        shot("02-crear-pin")
+    }
+
+    /** As it also happens to whoever comes from a version without a PIN. */
+    @Test
+    fun a2_thePhoneProvesWhoChoosesThePin() {
+        shell("locksettings set-pin $PHONE_PIN")
+        try {
+            start()
+            assertNull("Anyone could choose the PIN", device.wait(Until.findObject(By.text("Crea un PIN")), 3_000))
+            type(PHONE_PIN)
+            shell("input keyevent 66")
+            text("Crea un PIN")
+        } finally {
+            shell("locksettings clear --old $PHONE_PIN")
+        }
+        typePin()
+        text("Repite el PIN")
+        typePin("1111")
+        tag("pin-problem")
+        typePin()
+        text("Repite el PIN")
+        typePin()
         text("Wallet")
-        shot("02-cuentas")
+        shot("03-cuentas")
         containing("630.000")
     }
 
@@ -228,17 +266,54 @@ class AppTest {
     }
 
     @Test
-    fun e1_asksForTheCodeOfThePhone() {
-        shell("locksettings set-pin $PIN")
-        try {
-            open()
-            assertNull("It opened without asking", device.wait(Until.findObject(By.text("Wallet")), 3_000))
-            type(PIN)
-            shell("input keyevent 66")
-            text("Wallet")
-        } finally {
-            shell("locksettings clear --old $PIN")
-        }
+    fun d4_thePanelDrawsAndOpensWhatItShows() {
+        // As on a phone, with everything moving.
+        shell("settings put global animator_duration_scale 1")
+        open()
+        text("Wallet")
+        tag("month")
+        shell("mkdir -p $SHOTS")
+        val video = thread { shell("screenrecord --time-limit 45 --size 540x960 $SHOTS/panel.mp4") }
+        tab("Panel")
+        val pace = tag("pace").text
+        shot("13-panel")
+        find(By.desc("Día del gasto acumulado")).let { device.click(it.visibleBounds.left + it.visibleBounds.width() / 3, it.visibleBounds.centerY()) }
+        assertTrue("Touching the chart did not choose a day", device.wait(Until.gone(By.text(pace)), PATIENCE))
+        val panel = tag("panel")
+        panel.scrollUntil(Direction.DOWN, Until.findObject(By.text("Hogar y servicios")))
+        shot("14-torta")
+        text("Barras").click()
+        shot("15-barras")
+        text("Hogar y servicios").click()
+        text("Ver sus movimientos")
+        text("Servicios")
+        shot("16-categoria")
+        text("Ver sus movimientos").click()
+        text("Electricity")
+        find(By.desc("Volver")).click()
+        text("Ver sus movimientos")
+        find(By.desc("Volver")).click()
+        tag("panel").scrollUntil(Direction.DOWN, Until.findObject(By.text("Te quedó")))
+        shot("17-mes-a-mes")
+        tab("Cuentas")
+        text("Wallet")
+        video.join()
+        shell("settings put global animator_duration_scale 0")
+    }
+
+    @Test
+    fun e1_asksForThePin() {
+        start()
+        assertNull("It opened without asking", device.wait(Until.findObject(By.text("Wallet")), 2_000))
+        shot("18-pin")
+        typePin("1111")
+        tag("pin-problem")
+        typePin()
+        text("Wallet")
+        // Away for a moment, it does not ask again.
+        device.pressHome()
+        shell("am start -W -n $ACTIVITY")
+        text("Wallet")
     }
 
     @Test
@@ -302,6 +377,26 @@ class AppTest {
     }
 
     @Test
+    fun f4_thePinIsOptional() {
+        open()
+        text("Wallet")
+        text("Ajustes").click()
+        text("Pedir PIN al abrir").click()
+        text("Escribe tu PIN actual")
+        typePin()
+        text("Keel ya no pide PIN")
+        start()
+        text("Wallet")
+        text("Ajustes").click()
+        text("Pedir PIN al abrir").click()
+        text("Crea un PIN")
+        typePin()
+        text("Repite el PIN")
+        typePin()
+        text("Pedir PIN al abrir")
+    }
+
+    @Test
     fun g1_logsOutAndForgets() {
         open()
         text("Wallet")
@@ -310,8 +405,27 @@ class AppTest {
         screen.scrollUntil(Direction.DOWN, Until.findObject(By.text("Cerrar sesión")))
         text("Cerrar sesión").click()
         tag("address")
-        open()
+        start()
         tag("address")
         assertNull(device.findObject(By.text("Wallet")))
+    }
+
+    @Test
+    fun g2_tooManyWrongPinsCloseIt() {
+        start()
+        logIn()
+        typePin()
+        text("Repite el PIN")
+        typePin()
+        text("Wallet")
+        start()
+        for (left in 9 downTo 1) {
+            typePin("1111")
+            // Each answer empties what was typed.
+            if (left <= 5) containing(if (left == 1) "queda" else "quedan $left") else tag("pin-problem")
+            Thread.sleep(600)
+        }
+        typePin("1111")
+        tag("address")
     }
 }

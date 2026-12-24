@@ -1,0 +1,134 @@
+package io.creies.keel.panel
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.dp
+import io.creies.keel.LocalNavigator
+import io.creies.keel.Place
+import io.creies.keel.api.Currency
+import io.creies.keel.api.CurrencyTrend
+import io.creies.keel.api.Filter
+import io.creies.keel.api.MonthTrend
+import io.creies.keel.api.TransactionKind
+import io.creies.keel.shared.Action
+import io.creies.keel.shared.Amount
+import io.creies.keel.shared.Edge
+import io.creies.keel.shared.LineRow
+import io.creies.keel.shared.LocalHidden
+import io.creies.keel.shared.Look
+import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Rule
+import io.creies.keel.shared.Strong
+import io.creies.keel.shared.format
+import io.creies.keel.shared.monthName
+import io.creies.keel.shared.palette
+import io.creies.keel.shared.rememberDrawing
+import io.creies.keel.shared.shortMonth
+import kotlin.math.abs
+
+fun String.capital() = replaceFirstChar { it.uppercase() }
+
+@Composable
+fun said(cents: Long, currency: Currency) = if (LocalHidden.current) "monto oculto" else format(cents, currency)
+
+/** Up to twelve months: what came in, what was spent and what everything was worth. */
+@Composable
+fun Trend(trend: CurrencyTrend) {
+    val p = palette
+    val navigator = LocalNavigator.current
+    val (currency, months) = trend
+    // Both charts read the same month.
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    val index = months.indexOfFirst { it.from == chosen }.takeIf { it >= 0 } ?: months.lastIndex
+    val m = months[index]
+    val flows = remember(months) { scaleOf(months.flatMap { listOf(it.income, it.expenses) }) }
+    val worth = remember(months) { scaleOf(months.map { it.worth }, fromZero = false) }
+    val pick = { i: Int -> chosen = months[i].from }
+    val start = shortMonth(months.first().from)
+    val end = shortMonth(months.last().from)
+    val bars = rememberDrawing("flows")
+    val line = rememberDrawing("worth")
+    var table by rememberSaveable { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (months.any { it.income != 0L || it.expenses != 0L }) {
+            ChartTitle("Ingresos y gastos") {
+                Key("Ingresos", p.income, bar = true)
+                Key("Gastos", p.spend, bar = true)
+            }
+            Column(Modifier.padding(horizontal = Edge)) {
+                Plot(
+                    flows, months.size, index, pick, "Mes de ingresos y gastos",
+                    "${monthName(m.from)}: ingresos ${said(m.income, currency)}, gastos ${said(m.expenses, currency)}", start, end, slots = true,
+                ) { a ->
+                    drawRect(p.track, Offset(a.x(index) - a.slot / 2, a.top), Size(a.slot, a.height), alpha = 0.7f)
+                    months.forEachIndexed { i, x ->
+                        bar(a, i, x.income, -1, p.income, bars())
+                        bar(a, i, x.expenses, 1, p.spend, bars())
+                    }
+                }
+            }
+        }
+        ChartTitle("Patrimonio al final de cada mes")
+        Column(Modifier.padding(horizontal = Edge)) {
+            Plot(worth, months.size, index, pick, "Mes del patrimonio", "${monthName(m.from)}: ${said(m.worth, currency)}", start, end) { a ->
+                line(a, months.map { it.worth }, p.accent, line())
+                cross(a, index, p.muted)
+                if (line() >= 1f) dot(a, index, m.worth, p.accent, p.paper)
+            }
+        }
+        Column {
+            Text(monthName(m.from).capital(), Modifier.padding(horizontal = Edge, vertical = 6.dp), fontWeight = Strong)
+            fun flow(kind: TransactionKind) = navigator.open(Place.Movements(Filter(kind = kind, from = m.from, to = m.to)))
+            ReadRow("Ingresos", m.income, currency) { flow(TransactionKind.Income) }
+            ReadRow("Gastos", m.expenses, currency) { flow(TransactionKind.Expense) }
+            val rest = m.income - m.expenses
+            ReadRow(if (rest < 0) "Gastaste de más" else "Te quedó", abs(rest), currency)
+            ReadRow("Patrimonio", m.worth, currency)
+        }
+        Action(if (table) "Ocultar los meses" else "Ver los meses", Modifier.padding(start = 10.dp), Look.Quiet) { table = !table }
+        AnimatedVisibility(table) { Months(months, currency) { navigator.open(Place.Movements(Filter(from = it.from, to = it.to))) } }
+    }
+}
+
+@Composable
+private fun Months(months: List<MonthTrend>, currency: Currency, onOpen: (MonthTrend) -> Unit) {
+    Column {
+        Muted("A la derecha, el patrimonio.", Modifier.padding(horizontal = Edge, vertical = 4.dp))
+        months.asReversed().forEach { m ->
+            Column(Modifier.padding(horizontal = Edge)) { Rule() }
+            LineRow(onClick = { onOpen(m) }, end = { Amount(m.worth, currency) }) {
+                Text(monthName(m.from).capital())
+                Muted("Entró ${said(m.income, currency)}")
+                Muted("Salió ${said(m.expenses, currency)}")
+            }
+        }
+    }
+}
+
+@Composable
+fun ReadRow(name: String, cents: Long, currency: Currency, signed: Boolean = false, onClick: (() -> Unit)? = null) {
+    Column(Modifier.padding(horizontal = Edge)) { Rule() }
+    LineRow(onClick = onClick, end = { Amount(cents, currency, signed = signed) }) { Text(name, color = if (onClick != null) palette.accent else palette.ink) }
+}
+
+@Composable
+fun ChartTitle(text: String, keys: @Composable (() -> Unit)? = null) {
+    Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(4.dp)) {
+        Text(text, fontWeight = Strong)
+        if (keys != null) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { keys() }
+    }
+}

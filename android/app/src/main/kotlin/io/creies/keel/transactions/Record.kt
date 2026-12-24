@@ -30,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -95,6 +97,7 @@ fun RecordScreen(first: Form, openedAt: Long) {
     var error by remember { mutableStateOf<String?>(null) }
     val amount = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val haptic = LocalHapticFeedback.current
 
     Header(
         if (form.proposal) "Revisar propuesta" else if (form.isNew) "Registrar" else "Editar ${form.kind.label.lowercase()}",
@@ -130,7 +133,10 @@ fun RecordScreen(first: Form, openedAt: Long) {
         keel.act(done = { why ->
             saving = false
             error = why
-            if (why == null) leave()
+            if (why == null) {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                leave()
+            }
         }) { send(keel, form, input) }
     }
 

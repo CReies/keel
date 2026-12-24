@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.StateFlow
 
 enum class ThemeChoice(val label: String) { System("Automático"), Light("Claro"), Dark("Oscuro") }
 
+/** Wrong PINs in a row before Keel is closed on this phone. */
+private const val PIN_TRIES = 10
+
 /** Preferences of this phone, where Keel is and the key to get in. */
 class Device(context: Context) : Credentials {
     private val file: SharedPreferences = context.getSharedPreferences("device", Context.MODE_PRIVATE)
@@ -70,6 +73,54 @@ class Device(context: Context) : Credentials {
     fun setAsksToOpen(value: Boolean) {
         locked.value = value
         file.edit { putBoolean("lock", value) }
+    }
+
+    private val withPin = MutableStateFlow(file.contains("pin"))
+    val hasPin: StateFlow<Boolean> = withPin
+    private val withFingerprint = MutableStateFlow(file.getBoolean("fingerprint", false))
+    val fingerprint: StateFlow<Boolean> = withFingerprint
+
+    /** The secure chip takes a moment: not for the main thread. The same goes for [checkPin]. */
+    fun setPin(pin: String) {
+        val sealed = Seal.close(pin)
+        file.edit(commit = true) {
+            putString("pin", sealed)
+            remove("pin_failures")
+        }
+        withPin.value = true
+    }
+
+    /** `null` if it is right; otherwise, how many tries are left. They are counted before looking, so closing the app does not save one. */
+    @Synchronized
+    fun checkPin(pin: String): Int? {
+        val failures = file.getInt("pin_failures", 0) + 1
+        file.edit(commit = true) { putInt("pin_failures", failures) }
+        val right = file.getString("pin", null)?.let { runCatching { Seal.open(it) }.getOrNull() }
+        if (failures > PIN_TRIES || pin != right) return (PIN_TRIES - failures).coerceAtLeast(0)
+        file.edit { remove("pin_failures") }
+        return null
+    }
+
+    fun clearPin() {
+        file.edit(commit = true) {
+            remove("pin")
+            remove("pin_failures")
+            remove("fingerprint")
+        }
+        withPin.value = false
+        withFingerprint.value = false
+    }
+
+    fun setFingerprint(value: Boolean) {
+        withFingerprint.value = value
+        file.edit { putBoolean("fingerprint", value) }
+    }
+
+    private val pieChart = MutableStateFlow(file.getBoolean("pie", true))
+    val pie: StateFlow<Boolean> = pieChart
+    fun setPie(value: Boolean) {
+        pieChart.value = value
+        file.edit { putBoolean("pie", value) }
     }
 
     /** How long the last expense took, in milliseconds. Zero if none has been recorded. */

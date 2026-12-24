@@ -32,6 +32,20 @@ fun shortDate(date: String): String {
     return "${d.dayOfMonth} ${MONTHS[d.monthValue - 1].take(3)} ${d.year}"
 }
 
+/** The first day of the month that is `n` months away. */
+fun monthOffset(date: String, n: Long): String = LocalDate.parse(date).withDayOfMonth(1).plusMonths(n).toString()
+
+fun daysBetween(from: String, to: String): Int = (LocalDate.parse(to).toEpochDay() - LocalDate.parse(from).toEpochDay()).toInt()
+
+/** `diciembre` */
+fun monthOnly(date: String): String = MONTHS[LocalDate.parse(date).monthValue - 1]
+
+/** `diciembre de 2026` */
+fun monthName(date: String): String = "${monthOnly(date)} de ${date.take(4)}"
+
+/** `dic 26` */
+fun shortMonth(date: String): String = "${monthOnly(date).take(3)} ${date.substring(2, 4)}"
+
 private fun local(seconds: Long): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochSecond(seconds), ZONE)
 
 /** Day in Colombia of an instant in seconds. */

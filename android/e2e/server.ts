@@ -61,6 +61,14 @@ await record(8, "Payroll", 4_300_000, bank, "ingresos", { kind: "income" });
 await record(4, "", 200_000, bank, null, { kind: "transfer", to_account_id: wallet, charges_gmf: true });
 await record(2, "Weekly groceries", 412_300, bank, "mercado");
 await record(1, "Taxi", 18_500, wallet, "transporte");
+await record(0, "Electricity", 95_000, bank, "servicios");
+// Two months before, for the charts.
+for (const [days, description, amount, category] of [
+  [34, "Rent", 1_450_000, "vivienda"], [37, "Groceries", 380_000, "mercado"], [41, "Concert", 160_000, "entretenimiento"], [45, "Vet", 120_000, "mascotas"],
+  [63, "Rent", 1_450_000, "vivienda"], [66, "Flights", 890_000, "viajes"], [68, "Groceries", 290_000, "mercado"],
+] as const) await record(days, description, amount, bank, category);
+await record(38, "Payroll", 4_300_000, bank, "ingresos", { kind: "income" });
+await record(67, "Payroll", 4_100_000, bank, "ingresos", { kind: "income" });
 await send("PUT", "/assistant", {
   provider: "compatible", url: model.url, model: "made-up", key: "made-up-key", reads_images: true,
   price: { input: 100_000, cached: 10_000, output: 500_000 },

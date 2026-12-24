@@ -67,6 +67,7 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.breathing
 import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
@@ -242,8 +243,8 @@ private fun Messages(chat: Conversation, onChanged: () -> Unit, onRetry: (ChatMe
         Modifier.fillMaxSize(), state, PaddingValues(horizontal = Edge, vertical = 12.dp),
         reverseLayout = true, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
     ) {
-        if (chat.isAnswering) item("thinking") { Muted("Pensando…", Modifier.testTag("thinking").semantics { liveRegion = LiveRegionMode.Polite }) }
-        items(chat.messages.asReversed(), { it.id }) { m -> Message(m, onChanged) { onRetry(m) } }
+        if (chat.isAnswering) item("thinking") { Muted("Pensando…", Modifier.breathing().testTag("thinking").semantics { liveRegion = LiveRegionMode.Polite }) }
+        items(chat.messages.asReversed(), { it.id }) { m -> Box(Modifier.animateItem()) { Message(m, onChanged) { onRetry(m) } } }
     }
 }
 

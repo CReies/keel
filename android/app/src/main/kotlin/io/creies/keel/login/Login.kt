@@ -1,10 +1,6 @@
 package io.creies.keel.login
 
-import android.hardware.biometrics.BiometricManager
-import android.hardware.biometrics.BiometricManager.Authenticators
-import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
-import android.os.CancellationSignal
 import android.provider.Settings
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
@@ -111,43 +107,5 @@ fun LoginScreen(onIn: () -> Unit) {
         Check("Mostrar la contraseña", visible) { visible = it }
         error?.let { Problem(it, Modifier.testTag("error")) }
         Action(if (entering) "Entrando…" else "Entrar", Modifier.fillMaxWidth().testTag("enter"), Look.Strong, !entering, ::enter)
-    }
-}
-
-private const val ALLOWED = Authenticators.BIOMETRIC_WEAK or Authenticators.DEVICE_CREDENTIAL
-
-fun canLock(context: android.content.Context) =
-    context.getSystemService(BiometricManager::class.java).canAuthenticate(ALLOWED) == BiometricManager.BIOMETRIC_SUCCESS
-
-/** Asks for the fingerprint, the face or the code of the phone. A phone without any of them has nothing to ask. */
-@Composable
-fun LockScreen(onOpen: () -> Unit) {
-    val context = LocalContext.current
-    var waiting by remember { mutableStateOf(false) }
-    ReportDrawnWhen { true }
-
-    fun ask() {
-        if (waiting) return
-        if (!canLock(context)) return onOpen()
-        waiting = true
-        BiometricPrompt.Builder(context)
-            .setTitle("Abrir Keel")
-            .setAllowedAuthenticators(ALLOWED)
-            .setConfirmationRequired(false)
-            .build()
-            .authenticate(
-                CancellationSignal(), context.mainExecutor,
-                object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onOpen()
-                    override fun onAuthenticationError(code: Int, text: CharSequence) {
-                        waiting = false
-                    }
-                },
-            )
-    }
-    LaunchedEffect(Unit) { ask() }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = Edge, vertical = 40.dp), Arrangement.spacedBy(18.dp)) {
-        Text("Keel", style = MaterialTheme.typography.displayLarge)
-        if (!waiting) Action("Abrir con huella o código", Modifier.fillMaxWidth().testTag("unlock"), Look.Strong) { ask() }
     }
 }

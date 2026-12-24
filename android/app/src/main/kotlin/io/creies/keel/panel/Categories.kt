@@ -1,0 +1,245 @@
+package io.creies.keel.panel
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import io.creies.keel.LocalKeel
+import io.creies.keel.api.Category
+import io.creies.keel.api.Currency
+import io.creies.keel.shared.Action
+import io.creies.keel.shared.Amount
+import io.creies.keel.shared.Badge
+import io.creies.keel.shared.Edge
+import io.creies.keel.shared.Icons
+import io.creies.keel.shared.LineRow
+import io.creies.keel.shared.LocalHidden
+import io.creies.keel.shared.Look
+import io.creies.keel.shared.MarkBadge
+import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Pictures
+import io.creies.keel.shared.Segment
+import io.creies.keel.shared.Strong
+import io.creies.keel.shared.Title
+import io.creies.keel.shared.format
+import io.creies.keel.shared.marksOf
+import io.creies.keel.shared.palette
+import io.creies.keel.shared.rememberDrawing
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+private const val SHOWN = 7
+
+/** How much each category weighs in what was spent, as a pie or as bars. Both say the same. */
+@Composable
+fun CategoryBreakdown(b: Breakdown, currency: Currency, categories: List<Category>, period: Period, title: String?, onOpen: (Part) -> Unit) {
+    val keel = LocalKeel.current
+    val pie by keel.device.pie.collectAsState()
+    Column {
+        if (b.parts.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Edge), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                if (title != null) Title(title, Modifier.weight(1f))
+                Segment(listOf(true to "Torta", false to "Barras"), pie, keel.device::setPie, if (title != null) Modifier.widthIn(max = 180.dp) else Modifier)
+            }
+            val key = "$period $currency"
+            if (pie) Pie(b, currency, categories, key, onOpen) else Bars(b, currency, categories, key, onOpen)
+        } else if (b.refunds.isEmpty()) {
+            Muted("Sin gastos en estas fechas.", Modifier.padding(horizontal = Edge))
+        }
+        if (b.refunds.isNotEmpty()) {
+            Muted("Con más devoluciones que gastos. No entran en los porcentajes.", Modifier.padding(start = Edge, end = Edge, top = 16.dp))
+            b.refunds.forEach { r -> LineRow(onClick = { onOpen(r) }, end = { Amount(r.total, currency) }) { Text(r.name) } }
+        }
+    }
+}
+
+@Composable
+private fun Figures(total: Long, percent: Int, currency: Currency) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Muted(percentText(percent))
+        Amount(total, currency)
+    }
+}
+
+@Composable
+private fun Name(part: Part, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(part.name, Modifier.weight(1f, fill = false), maxLines = 2)
+        if (part.opens) Icon(Pictures.Next, "Ver subcategorías", Modifier.padding(start = 4.dp).size(18.dp), palette.muted)
+    }
+}
+
+@Composable
+private fun Bars(b: Breakdown, currency: Currency, categories: List<Category>, key: String, onOpen: (Part) -> Unit) {
+    val p = palette
+    val marks = remember(categories) { marksOf(categories) }
+    val drawn = rememberDrawing("bars $key")
+    var all by rememberSaveable { mutableStateOf(false) }
+    val largest = max(1, b.parts.maxOf { max(it.total, it.previous) })
+    Column(Modifier.padding(top = 8.dp)) {
+        (if (all) b.parts else b.parts.take(SHOWN)).forEach { part ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpen(part) }.padding(horizontal = Edge, vertical = 9.dp),
+                Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+            ) {
+                MarkBadge(marks[part.id])
+                Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Name(part, Modifier.weight(1f))
+                        Figures(part.total, part.percent, currency)
+                    }
+                    val share = part.total.toFloat() / largest
+                    Box(
+                        Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(p.track)
+                            .drawBehind { drawRoundRect(p.spend, size = Size(size.width * share * drawn(), size.height), cornerRadius = CornerRadius(size.height / 2)) },
+                    )
+                    if (part.previous > 0) {
+                        val hidden = LocalHidden.current
+                        Muted("antes ${if (hidden) "•••••" else format(part.previous, currency)}")
+                    }
+                }
+            }
+        }
+        if (b.parts.size > SHOWN) {
+            Action(if (all) "Ver menos" else "Ver las ${b.parts.size} categorías", Modifier.padding(start = 10.dp), Look.Quiet) { all = !all }
+        }
+    }
+}
+
+/** A slice this thin has no room for its percentage. */
+private const val LABELED = 7
+
+@Composable
+private fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, key: String, onOpen: (Part) -> Unit) {
+    val p = palette
+    val slices = remember(b) { slicesOf(b) }
+    val marks = remember(categories) { marksOf(categories) }
+    val drawn = rememberDrawing("pie $key")
+    var chosen by rememberSaveable(key) { mutableStateOf<String?>(null) }
+    var open by rememberSaveable(key) { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val measurer = rememberTextMeasurer()
+    val figure = MaterialTheme.typography.titleMedium
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // The list below has everything the drawing says.
+        val alphas = slices.map { s -> animateFloatAsState(if (chosen == null || chosen == s.key) 1f else 0.35f, tween(150), label = s.key) }
+        Canvas(
+            Modifier.padding(horizontal = Edge, vertical = 16.dp).widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f).testTag("pie")
+                .pointerInput(slices) {
+                    detectTapGestures { at ->
+                        val x = at.x - size.width / 2f
+                        val y = at.y - size.height / 2f
+                        val turn = ((atan2(x, -y) / (2 * PI) + 1) % 1).toFloat()
+                        val touched = if (hypot(x, y) > size.width / 2f) null else slices.firstOrNull { turn < it.to }?.key
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        chosen = touched.takeIf { it != chosen }
+                    }
+                },
+        ) {
+            val progress = drawn()
+            val gap = 2.dp.toPx()
+            slices.forEachIndexed { i, s ->
+                val color = s.hue?.let(p.hues::get) ?: p.border
+                val sweep = (s.to - s.from) * 360 * progress
+                drawArc(color, s.from * 360 * progress - 90, sweep, useCenter = true, alpha = alphas[i].value)
+                if (slices.size > 1) drawArc(p.paper, s.from * 360 * progress - 90, sweep, useCenter = true, style = Stroke(gap))
+            }
+            if (slices.size > 1 && progress > 0.8f) {
+                slices.filter { it.percent >= LABELED }.forEach { s ->
+                    val middle = (s.from + s.to) * PI
+                    val text = measurer.measure(percentText(s.percent), figure)
+                    val reach = size.minDimension / 2 * 0.68f
+                    drawText(
+                        text, if (s.hue == null) p.paper else p.onHue,
+                        Offset(center.x + (sin(middle) * reach).toFloat() - text.size.width / 2f, center.y - (cos(middle) * reach).toFloat() - text.size.height / 2f),
+                        alpha = min(1f, (progress - 0.8f) * 5),
+                    )
+                }
+            }
+        }
+        slices.forEach { s ->
+            val on = chosen == s.key
+            val color = s.hue?.let(p.hues::get) ?: p.border
+            val only = s.parts.first()
+            Row(
+                Modifier.fillMaxWidth().background(if (on) p.track else p.paper)
+                    .clickable { if (s.hue == null) open = !open else onOpen(only) }
+                    .heightIn(min = 54.dp).padding(horizontal = Edge, vertical = 6.dp),
+                Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+            ) {
+                Badge(if (s.hue == null) Pictures.Entries else marks[only.id]?.icon ?: Pictures.Tag, color, solid = true, size = 34.dp)
+                if (s.hue != null) Name(only, Modifier.weight(1f))
+                else Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(s.name)
+                    Icon(Icons.Down, if (open) "Ocultar" else "Ver cuáles", Modifier.padding(start = 4.dp).size(20.dp), p.muted)
+                }
+                Figures(s.total, s.percent, currency)
+            }
+            if (s.hue == null) {
+                AnimatedVisibility(open) {
+                    Column(Modifier.padding(start = 26.dp)) {
+                        s.parts.forEach { part ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable { onOpen(part) }.heightIn(min = 48.dp).padding(horizontal = Edge, vertical = 6.dp),
+                                Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+                            ) {
+                                Name(part, Modifier.weight(1f))
+                                Figures(part.total, part.percent, currency)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val picked = slices.firstOrNull { it.key == chosen }
+        if (picked != null && picked.previous > 0) {
+            val was = if (LocalHidden.current) "•••••" else format(picked.previous, currency)
+            Text("${picked.name}: antes, $was.", Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 10.dp), fontWeight = Strong)
+        }
+    }
+}

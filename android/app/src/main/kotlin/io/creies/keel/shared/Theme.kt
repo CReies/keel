@@ -26,17 +26,25 @@ import io.creies.keel.R
 class Palette(
     val paper: Color, val sheet: Color, val ink: Color, val muted: Color, val rule: Color, val border: Color,
     val accent: Color, val onAccent: Color, val alert: Color, val inflow: Color, val track: Color,
+    /** For the charts: they stay apart with any color vision. */
+    val income: Color, val spend: Color, val hues: List<Color>, val onHue: Color,
 )
 
 private val LIGHT = Palette(
     paper = Color(0xffedf2ec), sheet = Color(0xfff8faf7), ink = Color(0xff13241d), muted = Color(0xff4c5e55),
     rule = Color(0xffc2cfc5), border = Color(0xff74877c), accent = Color(0xff3a3ca6), onAccent = Color(0xffffffff),
     alert = Color(0xffa3261b), inflow = Color(0xff1f6446), track = Color(0xffd6e0d8),
+    income = Color(0xff1c7a52), spend = Color(0xffbb6f12),
+    hues = listOf(0xff257de0, 0xffd9561a, 0xff00937a, 0xffa87400, 0xffd9518b, 0xff008a17, 0xff6a4ce2, 0xffd93a3c).map(::Color),
+    onHue = Color.White,
 )
 private val DARK = Palette(
     paper = Color(0xff1c2f28), sheet = Color(0xff243a32), ink = Color(0xffeff4eb), muted = Color(0xffafc0b6),
     rule = Color(0xff3b5348), border = Color(0xff7f978a), accent = Color(0xffc2c5ff), onAccent = Color(0xff171a4d),
     alert = Color(0xffffb3a6), inflow = Color(0xff9fd4bb), track = Color(0xff2d443b),
+    income = Color(0xff36a378), spend = Color(0xffc9822a),
+    hues = listOf(0xff338ced, 0xffe76624, 0xff00a888, 0xffd28e05, 0xffe24d8b, 0xff0aac23, 0xff9887ef, 0xffeb6263).map(::Color),
+    onHue = Color(0xff13241d),
 )
 
 private val LocalPalette = staticCompositionLocalOf { LIGHT }

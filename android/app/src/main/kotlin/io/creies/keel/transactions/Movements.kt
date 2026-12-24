@@ -45,7 +45,8 @@ fun MovementsScreen(filter: Filter) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     val change = { f: Filter -> navigator.replace(Place.Movements(f)) }
     if (choosing) return Filters(filter, change) { choosing = false }
-    Header("Movimientos") {
+    // From the panel or an account there is a way back; from the bar there is not.
+    Header("Movimientos", onBack = if (navigator.places.size > 2) navigator::back else null) {
         Action(if (filter.active > 0) "Filtros (${filter.active})" else "Filtros", Modifier.testTag("filters"), Look.Quiet) { choosing = true }
     }
     Row(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(6.dp), Alignment.Bottom) {
@@ -71,7 +72,7 @@ private fun Filters(f: Filter, onChange: (Filter) -> Unit, onDone: () -> Unit) {
         Pick(
             "Categoría",
             listOf(Option(null, "Todas"), Option(Filter.NO_CATEGORY, "Sin categoría")) + categoryOptions(inOrder(categories.orEmpty().filter { !it.archived })),
-            f.category, { onChange(f.copy(category = it)) }, "filter-category",
+            f.category, { onChange(f.copy(category = it, direct = false)) }, "filter-category",
         )
         Pick("Tipo", listOf(Option<TransactionKind?>(null, "Todos")) + TransactionKind.entries.map { Option(it, it.label) }, f.kind, { onChange(f.copy(kind = it)) }, "filter-kind")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

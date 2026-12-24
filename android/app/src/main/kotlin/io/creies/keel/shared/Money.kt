@@ -22,6 +22,19 @@ fun format(cents: Long, currency: Currency = Currency.COP, signed: Boolean = fal
     return "$sign${currency.symbol}$NBSP${groupThousands((v / 100).toString())}$decimals"
 }
 
+/** For the axis of a chart: `4,5 M`. */
+fun compact(cents: Long): String {
+    val v = BigDecimal(abs(cents)).movePointLeft(2)
+    val (size, unit) = when {
+        v < BigDecimal(1_000) -> 0 to ""
+        v < BigDecimal(1_000_000) -> 3 to "${NBSP}k"
+        v < BigDecimal(1_000_000_000_000) -> 6 to "${NBSP}M"
+        else -> 12 to "${NBSP}B"
+    }
+    val text = v.movePointLeft(size).setScale(1, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+    return "${if (cents < 0) "$MINUS" else ""}${text.replace('.', ',')}$unit"
+}
+
 /** Tidies what is being typed: groups thousands and leaves one comma with its decimals. */
 fun formatInput(text: String, signed: Boolean = false): String {
     val start = text.trimStart().firstOrNull()

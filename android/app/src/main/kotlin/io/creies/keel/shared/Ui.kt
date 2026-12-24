@@ -2,6 +2,7 @@
 
 package io.creies.keel.shared
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -99,7 +100,7 @@ fun Amount(cents: Long, currency: Currency, modifier: Modifier = Modifier, signe
 fun BigFigure(cents: Long, currency: Currency, modifier: Modifier = Modifier) {
     val hidden = LocalHidden.current
     BasicText(
-        text = if (hidden) "•••••" else format(cents, currency),
+        text = if (hidden) "•••••" else format(rolling(cents), currency),
         modifier = modifier.fillMaxWidth().semantics { if (hidden) contentDescription = "Monto oculto" },
         style = MaterialTheme.typography.displayLarge.copy(color = palette.ink),
         maxLines = 1,
@@ -168,13 +169,14 @@ fun Rule(color: Color = palette.rule, thickness: Dp = 1.dp) = HorizontalDivider(
 
 /** Something on the left and an amount on the right. */
 @Composable
-fun LineRow(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, end: @Composable () -> Unit, start: @Composable ColumnScope.() -> Unit) {
+fun LineRow(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, icon: @Composable (() -> Unit)? = null, end: @Composable () -> Unit, start: @Composable ColumnScope.() -> Unit) {
     Row(
         modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = 56.dp).padding(horizontal = Edge, vertical = 9.dp),
-        Arrangement.spacedBy(16.dp),
+        Arrangement.spacedBy(if (icon == null) 16.dp else 12.dp),
         Alignment.CenterVertically,
     ) {
+        icon?.invoke()
         Column(Modifier.weight(1f), content = start)
         end()
     }
@@ -347,8 +349,9 @@ fun <T> Segment(options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit
     Row(modifier.fillMaxWidth().clip(Corner).border(1.dp, p.border, Corner).selectableGroup()) {
         options.forEach { (value, name) ->
             val on = value == chosen
+            val back by animateColorAsState(if (on) p.ink else p.ink.copy(alpha = 0f), label = "segment")
             Box(
-                Modifier.weight(if (name.length > 10) 1.4f else 1f).background(if (on) p.ink else Color.Transparent)
+                Modifier.weight(if (name.length > 10) 1.4f else 1f).background(back)
                     .selectable(on, role = Role.RadioButton) { onChoose(value) }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
                 Alignment.Center,
             ) { Text(name, color = if (on) p.paper else p.ink, fontWeight = if (on) Strong else FontWeight.Normal, maxLines = 1) }
@@ -360,8 +363,9 @@ fun <T> Segment(options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit
 fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val p = palette
     val round = RoundedCornerShape(24.dp)
+    val back by animateColorAsState(if (on) p.ink else p.ink.copy(alpha = 0f), label = "chip")
     Box(
-        modifier.clip(round).background(if (on) p.ink else Color.Transparent).border(1.dp, if (on) p.ink else p.border, round)
+        modifier.clip(round).background(back).border(1.dp, if (on) p.ink else p.border, round)
             .toggleable(on, role = Role.Checkbox) { onClick() }.heightIn(min = 48.dp).padding(horizontal = 15.dp),
         Alignment.Center,
     ) { Text(text, color = if (on) p.paper else p.ink) }

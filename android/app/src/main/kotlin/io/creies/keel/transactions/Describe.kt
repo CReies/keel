@@ -17,6 +17,9 @@ data class Line(
     val currency: Currency,
     /** Transfers neither add nor subtract: they go unsigned. */
     val signed: Boolean,
+    val kind: TransactionKind,
+    /** Empty if it has none or is divided among several. */
+    val categoryId: String?,
 ) {
     val detail get() = if (title == category) account else "$category, $account"
 }
@@ -35,6 +38,8 @@ fun describe(m: Transaction, accounts: Map<String, Account>, categories: Map<Str
             amount = abs(first?.amount ?: 0),
             currency = currency,
             signed = false,
+            kind = m.kind,
+            categoryId = null,
         )
     }
     val total = m.entries.sumOf { it.amount }
@@ -44,7 +49,7 @@ fun describe(m: Transaction, accounts: Map<String, Account>, categories: Map<Str
         else -> categories[first?.categoryId]?.name ?: "Sin categoría"
     }
     val category = if (m.kind == TransactionKind.Expense && total > 0) "$name (devolución)" else name
-    return Line(m.description.ifEmpty { category }, category, source?.name.orEmpty(), total, currency, signed = true)
+    return Line(m.description.ifEmpty { category }, category, source?.name.orEmpty(), total, currency, signed = true, m.kind, first?.categoryId?.takeIf { main.size == 1 })
 }
 
 /** The main ones in order, each followed by its subcategories. */

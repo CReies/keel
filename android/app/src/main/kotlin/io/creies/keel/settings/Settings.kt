@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -22,7 +23,9 @@ import io.creies.keel.BuildConfig
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.lastColdStart
-import io.creies.keel.login.canLock
+import io.creies.keel.login.ChangePin
+import io.creies.keel.login.askFingerprint
+import io.creies.keel.login.hasFingerprint
 import io.creies.keel.mismatch
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Check
@@ -41,6 +44,8 @@ const val RELEASES = "https://github.com/CReies/keel/releases/latest"
 /** `6,2 s` */
 private fun seconds(millis: Long) = "${(millis + 50) / 1000},${(millis + 50) % 1000 / 100} s"
 
+private enum class Proof { Remove, Change }
+
 @Composable
 fun SettingsScreen() {
     val keel = LocalKeel.current
@@ -52,17 +57,33 @@ fun SettingsScreen() {
     val server by keel.server.collectAsState()
     val queued by keel.outbox.list.collectAsState()
     val start = remember { lastColdStart(context) }
-    val lockable = remember { canLock(context) }
+    val fingerprint by keel.device.fingerprint.collectAsState()
+    val readable = remember { hasFingerprint(context) }
+    var proving by rememberSaveable { mutableStateOf<Proof?>(null) }
     var leaving by remember { mutableStateOf(false) }
     fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
 
+    proving?.let { proof ->
+        val close = { proving = null }
+        return ChangePin(remove = proof == Proof.Remove, onClose = close) {
+            close()
+            keel.notify(if (proof == Proof.Remove) "Keel ya no pide PIN" else "PIN cambiado")
+        }
+    }
     Header("Ajustes", onBack = navigator::back)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp), Arrangement.spacedBy(28.dp)) {
         Part("Este celular") {
             Segment(ThemeChoice.entries.map { it to it.label }, theme, keel.device::setTheme)
             Check("Ocultar los montos", LocalHidden.current, onChange = keel.device::hide)
-            Check("Pedir huella o código al abrir", asks && lockable) { if (lockable) keel.device.setAsksToOpen(it) }
-            if (!lockable) Muted("Este celular no tiene bloqueo de pantalla. Actívalo en los ajustes de Android para proteger Keel.")
+            Check("Pedir PIN al abrir", asks) { if (it) keel.device.setAsksToOpen(true) else proving = Proof.Remove }
+            if (asks) {
+                if (readable) {
+                    Check("Abrir también con huella o rostro", fingerprint) { on ->
+                        if (on) askFingerprint(context, "Usar huella o rostro", "Cancelar") { keel.device.setFingerprint(true) } else keel.device.setFingerprint(false)
+                    }
+                } else Muted("Para abrir también con huella o rostro, regístralos primero en los ajustes de Android.")
+                Action("Cambiar PIN") { proving = Proof.Change }
+            }
         }
         Part("Tu Keel") {
             Text(keel.device.address.orEmpty())

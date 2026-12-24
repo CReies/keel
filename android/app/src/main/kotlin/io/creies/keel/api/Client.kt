@@ -188,6 +188,12 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
 
     suspend fun purchases(card: String) = get(CardView.serializer(), "/cards/$card").detail?.purchases.orEmpty()
 
+    // The panel.
+
+    suspend fun summary(from: String, to: String) = get(Summary.serializer(), "/summary?from=$from&to=$to&compare=previous")
+
+    suspend fun trends() = get(ListSerializer(CurrencyTrend.serializer()), "/trends")
+
     // The assistant.
 
     suspend fun assistant() = get(AssistantStatus.serializer(), "/assistant")

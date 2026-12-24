@@ -135,7 +135,9 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - Actualizar la app nunca toca lo que está por enviar.
 - Lo guardado va en el SQLite del sistema, con dos tablas, sin biblioteca de base de datos: arranca antes y hay menos que mantener.
 - La llave de la sesión se cifra con el chip seguro del celular. La sesión vence a los 90 días sin uso y se cierra desde los ajustes de la web. La contraseña no se guarda.
-- Al abrir pide huella, rostro o el código del celular, y otra vez tras un minuto fuera. Es una puerta de la app: los datos los protege el bloqueo del celular.
+- Al abrir pide un PIN propio de cuatro números, y otra vez tras un minuto fuera. La huella o el rostro son opcionales y se activan en los ajustes; el PIN también se puede quitar. Se guarda cifrado con el chip seguro. Tras 10 errores seguidos, o si se olvida, se cierra la sesión en ese celular y se entra con la contraseña; lo que está por enviar se conserva. Es una puerta de la app: los datos los protege el bloqueo del celular.
+- El panel de la app muestra las mismas cifras y gráficos que el de la web, por mes o por año contra el anterior. Las fechas sueltas y la comparación con un año antes siguen en la web.
+- Las animaciones dicen de dónde viene cada cosa o qué cambió, y duran menos de un segundo. Si el celular tiene quitadas las animaciones, no hay.
 - Nada entra en las copias de Google ni en la vista de apps recientes.
 - Confía en los certificados que instaló el usuario. Sin cifrar, solo acepta direcciones de red local.
 - El APK se compila y se firma en GitHub Actions. La clave es del dueño: si se pierde, no se puede actualizar la app instalada, solo desinstalarla y poner otra.

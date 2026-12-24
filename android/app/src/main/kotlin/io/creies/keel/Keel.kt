@@ -25,6 +25,8 @@ import io.creies.keel.offline.Outbox
 import io.creies.keel.offline.RECENT
 import io.creies.keel.offline.Store
 import io.creies.keel.offline.withQueued
+import io.creies.keel.panel.Board
+import io.creies.keel.panel.Period
 import io.creies.keel.shared.Device
 import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.today
@@ -85,6 +87,8 @@ class Keel(private val app: Application) {
     private val keptRecent = Kept(store, "recent", ListSerializer(Transaction.serializer()), ::askRecent)
     private val kept = listOf(keptAccounts, keptCategories, keptSuggestions, keptRecent)
 
+    val board = Board(store, client)
+
     /** With what is still to be sent already in their balances. `null` while there is nothing to show. */
     val accounts: Flow<List<Account>?> = combine(keptAccounts.value, outbox.list) { list, queued -> list?.let { withQueued(it, queued, today()) } }
     val categories: StateFlow<List<Category>?> = keptCategories.value
@@ -113,6 +117,7 @@ class Keel(private val app: Application) {
             launch { device.token }
             seen(keptAccounts.restore())
             outbox.load()
+            board.restore()
             keptSuggestions.restore()
             keptCategories.restore()
             keptRecent.restore()
@@ -170,6 +175,7 @@ class Keel(private val app: Application) {
             // One at a time: the Raspberry has other things to do.
             keptSuggestions.refresh()
             keptCategories.refresh()
+            board.refresh(Period.monthOf())
             keptRecent.refresh()
             checkVersion()
         } catch (e: ApiError) {
@@ -244,6 +250,17 @@ class Keel(private val app: Application) {
         } catch (e: ApiError) {
             if (e.code != "no_session") throw e
         }
+        device.clearPin()
+        closeHere()
+    }
+
+    /** Without the PIN: only the password lets in again. It also works without a connection. */
+    suspend fun leave() {
+        try {
+            client.logout()
+        } catch (_: ApiError) {
+        }
+        device.clearPin()
         closeHere()
     }
 
@@ -251,6 +268,7 @@ class Keel(private val app: Application) {
     private fun closeHere() {
         device.logOut()
         kept.forEach { it.forget() }
+        board.forget()
         store.forgetSaved()
         trouble.value = null
         link.value = Connection()

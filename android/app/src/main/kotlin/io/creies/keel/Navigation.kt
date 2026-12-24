@@ -4,8 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
 import io.creies.keel.api.json
+import io.creies.keel.panel.Period
 import io.creies.keel.transactions.Form
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -22,6 +24,13 @@ sealed interface Place {
 
     @Serializable
     data class Movements(val filter: Filter = Filter()) : Place
+
+    @Serializable
+    data class Panel(val period: Period = Period.monthOf()) : Place
+
+    /** What was spent inside a main category. */
+    @Serializable
+    data class CategoryPage(val period: Period, val currency: Currency, val id: String) : Place
 
     @Serializable
     data class Banker(val conversation: String? = null) : Place

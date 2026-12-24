@@ -16,7 +16,7 @@ private fun plain(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).repl
 fun filterRecent(list: List<Transaction>, f: Filter, categories: List<Category>): List<Transaction> {
     if (f.isEmpty) return list
     val text = plain(f.text.trim())
-    val chosen = categories.filter { it.id == f.category || it.parentId == f.category }.mapTo(HashSet()) { it.id }
+    val chosen = categories.filter { it.id == f.category || (!f.direct && it.parentId == f.category) }.mapTo(HashSet()) { it.id }
     f.category?.let(chosen::add)
     return list.filter { m ->
         (text.isEmpty() || text in plain("${m.description} ${m.note}")) &&

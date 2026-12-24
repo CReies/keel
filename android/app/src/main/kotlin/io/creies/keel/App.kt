@@ -5,10 +5,9 @@ package io.creies.keel
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -28,8 +27,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -48,6 +50,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -55,18 +60,24 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.creies.keel.accounts.AccountScreen
 import io.creies.keel.accounts.AccountsScreen
 import io.creies.keel.banker.BankerScreen
-import io.creies.keel.login.LockScreen
 import io.creies.keel.login.LoginScreen
+import io.creies.keel.login.NewPin
+import io.creies.keel.login.PhoneLock
+import io.creies.keel.login.PinLock
+import io.creies.keel.panel.CategoryScreen
+import io.creies.keel.panel.PanelScreen
 import io.creies.keel.settings.SettingsScreen
-import io.creies.keel.shared.Action
 import io.creies.keel.shared.Edge
+import io.creies.keel.shared.IconAction
 import io.creies.keel.shared.KeelTheme
 import io.creies.keel.shared.LocalHidden
-import io.creies.keel.shared.Look
+import io.creies.keel.shared.Move
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.ThemeChoice
@@ -76,6 +87,7 @@ import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.shortDate
 import io.creies.keel.shared.timeOf
 import io.creies.keel.shared.today
+import io.creies.keel.shared.transitionOf
 import io.creies.keel.transactions.Form
 import io.creies.keel.transactions.MovementsScreen
 import io.creies.keel.transactions.RecordScreen
@@ -93,6 +105,7 @@ fun App(keel: Keel, gate: Gate, useBars: (dark: Boolean) -> Unit) {
     LaunchedEffect(dark) { useBars(dark) }
     val loggedIn by keel.device.isLoggedIn.collectAsState()
     val asks by keel.device.asksToOpen.collectAsState()
+    val hasPin by keel.device.hasPin.collectAsState()
     val hidden by keel.device.hidden.collectAsState()
     val places = rememberSaveableStateHolder()
     KeelTheme(dark) {
@@ -104,7 +117,8 @@ fun App(keel: Keel, gate: Gate, useBars: (dark: Boolean) -> Unit) {
                         LaunchedEffect(Unit) { places.removeState("shell") }
                         LoginScreen(onIn = { gate.isOpen = true })
                     }
-                    asks && !gate.isOpen -> LockScreen(onOpen = { gate.isOpen = true })
+                    asks && !gate.isOpen -> if (hasPin) PinLock(onOpen = { gate.isOpen = true }) else PhoneLock(onOpen = { gate.isOpen = true })
+                    asks && !hasPin -> NewPin(onSkip = { keel.device.setAsksToOpen(false) })
                     // What was being typed is still there after unlocking.
                     else -> places.SaveableStateProvider("shell") { Shell() }
                 }
@@ -139,7 +153,7 @@ private fun Shell() {
             Box(Modifier.weight(1f)) {
                 AnimatedContent(
                     navigator.places,
-                    transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(90)) },
+                    transitionSpec = { transitionOf(moveBetween(initialState, targetState)) },
                     contentKey = { it.size to it.last()::class },
                     label = "screen",
                 ) { places ->
@@ -161,6 +175,8 @@ private fun Screen(place: Place) {
             Place.Accounts -> AccountsScreen()
             is Place.AccountPage -> AccountScreen(place.id)
             is Place.Movements -> MovementsScreen(place.filter)
+            is Place.Panel -> PanelScreen(place.period)
+            is Place.CategoryPage -> CategoryScreen(place)
             is Place.Banker -> BankerScreen(place.conversation)
             Place.Settings -> SettingsScreen()
             is Place.Record -> RecordScreen(place.form, place.openedAt)
@@ -168,24 +184,49 @@ private fun Screen(place: Place) {
     }
 }
 
+/** Those of the bar have nothing between them: going to one is neither forward nor back. */
+private fun moveBetween(from: List<Place>, to: List<Place>): Move {
+    fun isTab(places: List<Place>) = places.size == 1 || (places.size == 2 && places.last().let { it is Place.Movements || it is Place.Panel || it is Place.Banker })
+    return when {
+        to.last() is Place.Record -> Move.Up
+        from.last() is Place.Record -> Move.Down
+        isTab(from) && isTab(to) -> Move.Beside
+        to.size >= from.size -> Move.Deeper
+        else -> Move.Back
+    }
+}
+
 @Composable
 private fun BottomBar(navigator: Navigator) {
     val root = navigator.places.getOrNull(1) ?: Place.Accounts
+    val haptic = LocalHapticFeedback.current
     Column(Modifier.navigationBarsPadding()) {
         Rule()
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
-            Tab("Cuentas", root !is Place.Movements && root !is Place.Banker) { navigator.tab(Place.Accounts) }
-            Tab("Movimientos", root is Place.Movements) { navigator.tab(Place.Movements()) }
-            Tab("Banker", root is Place.Banker) { navigator.tab(Place.Banker()) }
-            Action("Registrar", Modifier.testTag("record"), Look.Strong) { navigator.open(Place.Record(Form(), SystemClock.elapsedRealtime())) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Tab("Cuentas", Pictures.Wallet, root is Place.Accounts || root is Place.AccountPage || root is Place.Settings) { navigator.tab(Place.Accounts) }
+            Tab("Movimientos", Pictures.Entries, root is Place.Movements) { navigator.tab(Place.Movements()) }
+            Box(Modifier.weight(1f), Alignment.Center) {
+                IconAction(Pictures.Plus, "Registrar", Modifier.size(56.dp, 48.dp).testTag("record"), strong = true) {
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    navigator.open(Place.Record(Form(), SystemClock.elapsedRealtime()))
+                }
+            }
+            Tab("Panel", Pictures.Pie, root is Place.Panel) { navigator.tab(Place.Panel()) }
+            Tab("Banker", Pictures.Chat, root is Place.Banker) { navigator.tab(Place.Banker()) }
         }
     }
 }
 
 @Composable
-private fun RowScope.Tab(name: String, on: Boolean, onClick: () -> Unit) {
-    Box(Modifier.weight(if (name.length > 8) 1.3f else 1f).selectable(on, role = Role.Tab, onClick = onClick).heightIn(min = 48.dp), Alignment.Center) {
-        Text(name, color = if (on) palette.ink else palette.muted, fontWeight = if (on) Strong else null, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, maxLines = 1)
+private fun RowScope.Tab(name: String, icon: ImageVector, on: Boolean, onClick: () -> Unit) {
+    val color by animateColorAsState(if (on) palette.ink else palette.muted, label = "tab")
+    val pill by animateColorAsState(if (on) palette.track else palette.track.copy(alpha = 0f), label = "pill")
+    Column(
+        Modifier.weight(1f).selectable(on, role = Role.Tab, onClick = onClick).heightIn(min = 52.dp),
+        Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, null, Modifier.background(pill, CircleShape).padding(horizontal = 14.dp, vertical = 3.dp).size(22.dp), color)
+        Text(name, color = color, fontWeight = if (on) Strong else null, fontSize = 12.sp, maxLines = 1, softWrap = false)
     }
 }
 
@@ -199,21 +240,22 @@ private fun ConnectionNotice(place: Place) {
     val waiting = queued.filter { !it.discarded }
     val stuck = waiting.count { !it.isSendable }
     val pending = if (connection.online) stuck else waiting.size
-    if (connection.online && pending == 0) return
-    Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
-        Column(Modifier.padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(4.dp)) {
-            if (!connection.online) {
-                Text("Sin conexión con Keel.", fontWeight = Strong, modifier = Modifier.testTag("offline"))
-                val seen = connection.seenAt / 1000
-                val at = if (seen == 0L) "" else "Ves los datos de las ${timeOf(seen)}${dayOf(seen).let { if (it == today()) "" else " del ${shortDate(it)}" }}".removeSuffix(".") + ". "
-                Muted("${at}Lo que registres se envía cuando vuelva.")
+    AnimatedVisibility(!connection.online || pending > 0) {
+        Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+            Column(Modifier.padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(4.dp)) {
+                if (!connection.online) {
+                    Text("Sin conexión con Keel.", fontWeight = Strong, modifier = Modifier.testTag("offline"))
+                    val seen = connection.seenAt / 1000
+                    val at = if (seen == 0L) "" else "Ves los datos de las ${timeOf(seen)}${dayOf(seen).let { if (it == today()) "" else " del ${shortDate(it)}" }}".removeSuffix(".") + ". "
+                    Muted("${at}Lo que registres se envía cuando vuelva.")
+                }
+                if (pending > 0) {
+                    val text = if (stuck > 0) "${pluralize(stuck, "movimiento")} por revisar" else "${pluralize(pending, "movimiento")} por enviar"
+                    if (place is Place.Movements) Text(text, fontWeight = Strong)
+                    else Text(text, Modifier.clickable { navigator.tab(Place.Movements()) }.padding(vertical = 8.dp), color = palette.accent, fontWeight = Strong)
+                }
             }
-            if (pending > 0) {
-                val text = if (stuck > 0) "${pluralize(stuck, "movimiento")} por revisar" else "${pluralize(pending, "movimiento")} por enviar"
-                if (place is Place.Movements) Text(text, fontWeight = Strong)
-                else Text(text, Modifier.clickable { navigator.tab(Place.Movements()) }.padding(vertical = 8.dp), color = palette.accent, fontWeight = Strong)
-            }
+            Rule()
         }
-        Rule()
     }
 }

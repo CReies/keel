@@ -27,8 +27,10 @@ import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
 import io.creies.keel.api.LoanDirection
 import io.creies.keel.mismatch
+import io.creies.keel.panel.MonthCard
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
+import io.creies.keel.shared.Badge
 import io.creies.keel.shared.BigFigure
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
@@ -44,7 +46,9 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.iconOf
 import io.creies.keel.shared.palette
+import io.creies.keel.shared.rolling
 import io.creies.keel.shared.shortDate
 import io.creies.keel.transactions.TransactionList
 
@@ -100,14 +104,15 @@ fun AccountsScreen() {
     var showsArchived by rememberSaveable { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         mismatch(BuildConfig.KEEL_VERSION, server)?.let { item("version") { Muted(it, Modifier.padding(horizontal = Edge, vertical = 8.dp)) } }
+        item("month") { MonthCard(Modifier.padding(top = 4.dp, bottom = 24.dp)) }
         if (groups.isEmpty()) item { Empty("Aún no hay cuentas. Por ahora se agregan en la web de Keel.") }
         groups.forEachIndexed { i, g ->
             item(g.title) { Title(g.title, Modifier.padding(start = Edge, end = Edge, top = if (i == 0) 4.dp else 28.dp, bottom = 10.dp)) }
-            items(g.accounts, { it.id }) { AccountRow(it) { navigator.open(Place.AccountPage(it.id)) } }
+            items(g.accounts, { it.id }) { AccountRow(it, Modifier.animateItem()) { navigator.open(Place.AccountPage(it.id)) } }
             if (g.accounts.size > 1) {
                 item("total ${g.title}") {
                     Column(Modifier.padding(horizontal = Edge)) { Rule(palette.ink, 2.dp) }
-                    LineRow(end = { Amount(g.total, g.currency, style = androidx.compose.material3.MaterialTheme.typography.titleMedium) }) { Text("Total", fontWeight = Strong) }
+                    LineRow(end = { Amount(rolling(g.total), g.currency, style = androidx.compose.material3.MaterialTheme.typography.titleMedium) }) { Text("Total", fontWeight = Strong) }
                 }
             }
         }
@@ -121,10 +126,10 @@ fun AccountsScreen() {
 }
 
 @Composable
-private fun AccountRow(a: Account, onClick: () -> Unit) {
-    Column {
+private fun AccountRow(a: Account, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
-        LineRow(onClick = onClick, end = { Amount(a.value, a.currency) }) {
+        LineRow(onClick = onClick, icon = { Badge(iconOf(a.kind), palette.accent) }, end = { Amount(rolling(a.value), a.currency) }) {
             Text(a.name)
             Reconciled(a)
         }

@@ -33,6 +33,7 @@ import io.creies.keel.Place
 import io.creies.keel.api.ApiError
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Transaction
+import io.creies.keel.api.TransactionKind
 import io.creies.keel.api.errorText
 import io.creies.keel.offline.Queued
 import io.creies.keel.offline.RECENT
@@ -45,12 +46,15 @@ import io.creies.keel.shared.Empty
 import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Loading
 import io.creies.keel.shared.Look
+import io.creies.keel.shared.MarkBadge
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.dayName
+import io.creies.keel.shared.marksOf
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.shortDate
 import kotlinx.coroutines.delay
@@ -140,7 +144,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
             stickyHeader("day $date") {
                 Text(dayName(date), Modifier.fillMaxWidth().background(palette.paper).padding(start = Edge, end = Edge, top = 18.dp, bottom = 6.dp), palette.muted, fontWeight = Strong)
             }
-            items(list, { it.id }) { TransactionRow(describe(it), it.assistant) { open(it) } }
+            items(list, { it.id }) { TransactionRow(describe(it), Modifier.animateItem(), it.assistant) { open(it) } }
         }
         val trouble = error
         when {
@@ -153,11 +157,23 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
 }
 
 @Composable
-private fun TransactionRow(v: Line, assistant: Boolean = false, date: String? = null, onClick: (() -> Unit)?) {
-    Column {
+private fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: Boolean = false, date: String? = null, onClick: (() -> Unit)?) {
+    val categories by LocalKeel.current.categories.collectAsState()
+    val marks = remember(categories) { marksOf(categories.orEmpty()) }
+    Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
         LineRow(
             onClick = onClick,
+            icon = {
+                MarkBadge(
+                    marks[v.categoryId],
+                    fallback = when {
+                        v.kind == TransactionKind.Transfer -> Pictures.Transfer
+                        !v.kind.hasCategory -> Pictures.Balance
+                        else -> Pictures.Tag
+                    },
+                )
+            },
             end = { Amount(v.amount, v.currency, signed = v.signed, color = if (v.signed && v.amount > 0) palette.inflow else palette.ink) },
         ) {
             Text(v.title, maxLines = 2)
