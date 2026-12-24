@@ -28,6 +28,48 @@ pub struct Book {
 pub struct Proposed {
     pub input: TransactionInput,
     pub corrects: Option<i64>,
+    /// What the model did not say and was filled in.
+    pub no_date: bool,
+    pub no_installments: bool,
+}
+
+impl Proposed {
+    /// A correction only changes what the user corrected: the rest stays as it was.
+    pub fn keep(&mut self, was: &TransactionInput) {
+        let d = &mut self.input;
+        if self.no_date {
+            d.date = was.date;
+        }
+        if d.description.is_empty() {
+            d.description.clone_from(&was.description);
+        }
+        if d.note.is_empty() {
+            d.note.clone_from(&was.note);
+        }
+        d.tags.clone_from(&was.tags);
+        if d.kind != was.kind || (d.amount < 0) != (was.amount < 0) {
+            return;
+        }
+        if d.category_id.is_none() {
+            d.category_id.clone_from(&was.category_id);
+        }
+        if (&d.account_id, &d.to_account_id) != (&was.account_id, &was.to_account_id) {
+            return;
+        }
+        d.charges_gmf = was.charges_gmf;
+        if d.date == was.date {
+            d.to_date = was.to_date;
+        }
+        if let (Some(k), Some(old)) = (&mut d.card, &was.card)
+            && k.nature == old.nature
+        {
+            if self.no_installments {
+                (k.installments, k.with_interest) = (old.installments, old.with_interest);
+            }
+            k.annual_rate = old.annual_rate;
+            k.target_id.clone_from(&old.target_id);
+        }
+    }
 }
 
 pub enum Outcome {
@@ -65,7 +107,7 @@ pub fn all() -> Vec<Tool> {
                     "refund": { "type": "boolean", "description": "Money given back from an earlier expense" },
                     "installments": { "type": "integer", "description": "Only for a card purchase. 1 if not said" },
                     "with_interest": { "type": "boolean", "description": "Only with 2 or more installments. True if not said" },
-                    "corrects": { "type": "integer", "description": "Number of the open proposal this one replaces" }
+                    "corrects": { "type": "integer", "description": "Number of the proposal this one corrects, open or already saved" }
                 }),
                 json!(["kind", "amount", "account"]),
             ),
@@ -315,7 +357,12 @@ fn propose(book: &Book, a: &Value) -> Told<Proposed> {
         _ => 1,
     };
     fit_accounts(&mut d, account, target, installments, a["with_interest"] != false);
-    Ok(Proposed { input: d, corrects: a["corrects"].as_i64() })
+    Ok(Proposed {
+        input: d,
+        corrects: a["corrects"].as_i64(),
+        no_date: a["date"].is_null(),
+        no_installments: a["installments"].is_null(),
+    })
 }
 
 /// What depends on the accounts, with the same defaults as the form.

@@ -1,9 +1,9 @@
 //! One message and its answer.
 
-use super::proposals::{self, ProposalStatus, Stored};
+use super::proposals::{self, Change, ProposalStatus, Stored};
 use super::provider::{self, Item, Reply, ToolResult, Usage};
 use super::settings::{self, Active};
-use super::tools::{self, Book, Outcome};
+use super::tools::{self, Book, Outcome, Proposed};
 use super::{Attachment, Incoming, MAX_PHOTOS, MAX_TEXT, check_conversation, error_text};
 use crate::AppState;
 use crate::categories::CategoryKind;
@@ -19,6 +19,8 @@ const ROUNDS: usize = 6;
 /// What it remembers of a conversation, so that a long one does not cost more and more.
 const REMEMBERED: i64 = 30;
 const REMEMBERED_TEXT: usize = 24_000;
+/// Of what was saved from the conversation, the most recent ones it can still correct.
+const CORRECTABLE: usize = 10;
 
 /// Saves the message. `None` if it was already there and there is nothing left to do.
 pub async fn receive(e: &AppState, mut m: Incoming) -> ApiResult<Option<Incoming>> {
@@ -137,7 +139,9 @@ async fn blocking<T: Send + 'static>(
 struct Draft {
     number: i64,
     input: TransactionInput,
+    /// The open proposal it replaces.
     corrects: Option<String>,
+    change: Option<Change>,
 }
 
 async fn run(e: &AppState, mut m: Incoming) -> ApiResult<()> {
@@ -153,7 +157,13 @@ async fn run(e: &AppState, mut m: Incoming) -> ApiResult<()> {
         e.db.read(move |c| {
             let now = state.clock.seconds();
             let book = Book::read(c, state.clock.today())?;
-            let all = proposals::all(c, &conversation, now)?;
+            let mut all = proposals::all(c, &conversation, now)?;
+            for p in all.iter_mut().filter(|p| p.view.status == ProposalStatus::Confirmed) {
+                // It may have been edited in Movimientos since then.
+                if let Some((current, _)) = transactions::as_input(c, p.transaction_id())? {
+                    p.view.data = current;
+                }
+            }
             let next = all.iter().map(|p| p.number).max().unwrap_or(0) + 1;
             let items = history(c, &conversation, &id)?;
             Ok((book, items, all, next))
@@ -197,7 +207,7 @@ async fn run(e: &AppState, mut m: Incoming) -> ApiResult<()> {
             let content = match outcome {
                 Ok(Outcome::Answer(v)) => v,
                 Ok(Outcome::Proposed(p)) => {
-                    match propose(e, &shared.1, &mut drafts, next, p.input, p.corrects).await? {
+                    match propose(e, &shared.1, &mut drafts, next, *p).await? {
                         Ok(v) => {
                             next += 1;
                             v
@@ -259,41 +269,66 @@ async fn propose(
     open: &[Stored],
     drafts: &mut Vec<Draft>,
     number: i64,
-    mut input: TransactionInput,
-    corrects: Option<i64>,
+    mut proposed: Proposed,
 ) -> ApiResult<Result<serde_json::Value, String>> {
-    input.description = mask_cards(&input.description);
-    input.note = mask_cards(&input.note);
-    let mut replaced = None;
-    if let Some(n) = corrects {
+    let (mut replaced, mut change) = (None, None);
+    if let Some(n) = proposed.corrects {
         if let Some(i) = drafts.iter().position(|d| d.number == n) {
-            replaced = drafts.remove(i).corrects;
-        } else {
-            match open.iter().find(|p| p.number == n) {
-                Some(p) if p.view.status == ProposalStatus::Open => {
-                    replaced = Some(p.view.id.clone());
+            let d = drafts.remove(i);
+            proposed.keep(&d.input);
+            (replaced, change) = (d.corrects, d.change);
+        } else if let Some(p) = open.iter().find(|p| p.number == n) {
+            // One that is neither open nor saved no longer counts: this is simply a new one.
+            let is_open = p.view.status == ProposalStatus::Open;
+            if is_open {
+                proposed.keep(&p.view.data);
+                replaced = Some(p.view.id.clone());
+            }
+            if p.view.status == ProposalStatus::Confirmed || (is_open && p.change.is_some()) {
+                let transaction_id = p.transaction_id().to_owned();
+                let id = transaction_id.clone();
+                let current = e.db.read(move |c| transactions::as_input(c, &id)).await;
+                let (was, version) = match current {
+                    Ok(Some(found)) => found,
+                    Ok(None) => {
+                        return Ok(Err("It is split among several categories: tell the user to \
+                                       edit it in Movimientos."
+                            .into()));
+                    }
+                    Err(ApiError::NotFound(_)) => {
+                        return Ok(Err("It was deleted. If the user still wants it, propose it \
+                                       again without corrects."
+                            .into()));
+                    }
+                    Err(x) => return Err(x),
+                };
+                let corrects = match &p.change {
+                    Some(k) if is_open => k.corrects.clone(),
+                    _ => p.view.id.clone(),
+                };
+                if !is_open {
+                    proposed.keep(&was);
                 }
-                Some(p) if p.view.status == ProposalStatus::Confirmed => {
-                    return Ok(Err(
-                        "The user already confirmed it. You cannot change it: tell them to \
-                                   undo it or to edit it in Movimientos."
-                            .into(),
-                    ));
-                }
-                // An old one no longer counts: this is simply a new one.
-                _ => {}
+                change = Some(Change { transaction_id, corrects, version });
             }
         }
     }
+    let mut input = proposed.input;
+    input.description = mask_cards(&input.description);
+    input.note = mask_cards(&input.note);
     let now = e.clock.seconds();
-    let (tried, ignored) = (input.clone(), replaced.clone());
+    let (tried, ignored, changed) = (input.clone(), replaced.clone(), change.clone());
     let checked =
         e.db.preview(move |c| {
             if let Some(id) = &ignored {
                 proposals::set_status(c, id, "replaced")?;
             }
-            let similar = proposals::similar(c, &tried, now)?;
-            transactions::insert(c, &tried, now)?;
+            let own = changed.as_ref().map_or(&tried.id, |k| &k.transaction_id);
+            let similar = proposals::similar(c, &tried, own, now)?;
+            match &changed {
+                Some(k) => drop(proposals::apply(c, k, &tried, now)?),
+                None => transactions::insert(c, &tried, now)?,
+            }
             Ok(similar)
         })
         .await;
@@ -310,8 +345,10 @@ async fn propose(
     if twin {
         return Ok(Err("You already proposed exactly this one.".into()));
     }
-    drafts.push(Draft { number, input, corrects: replaced });
+    let changes_saved = change.is_some();
+    drafts.push(Draft { number, input, corrects: replaced, change });
     Ok(Ok(json!({ "shown_to_the_user": true, "proposal": number,
+        "changes_the_saved_one_when_confirmed": changes_saved,
         "possible_duplicates": similar })))
 }
 
@@ -331,7 +368,7 @@ async fn finish(e: &AppState, m: Incoming, said: String, drafts: Vec<Draft>) -> 
             if let Some(id) = &d.corrects {
                 proposals::set_status(c, id, "replaced")?;
             }
-            proposals::save(c, &reply, d.number, &d.input, now)?;
+            proposals::save(c, &reply, d.number, &d.input, d.change.as_ref(), now)?;
             record(c, &state, "propose", "", Usage::default(), 0, 0)?;
         }
         c.execute("UPDATE messages SET status = 'done', error = NULL WHERE id = ?1", [&m.id])?;
@@ -418,6 +455,11 @@ fn instructions(book: &Book, proposals: &[Stored]) -> String {
         .map(|p| describe(book, p))
         .collect();
     let open = if open.is_empty() { "None.\n".to_owned() } else { open };
+    let confirmed: Vec<_> =
+        proposals.iter().filter(|p| p.view.status == ProposalStatus::Confirmed).collect();
+    let older = confirmed.len().saturating_sub(CORRECTABLE);
+    let saved: String = confirmed.into_iter().skip(older).map(|p| describe(book, p)).collect();
+    let saved = if saved.is_empty() { "None.\n".to_owned() } else { saved };
     format!(
         "You are the personal banker inside Keel, a private finance app with a single user. You help \
 them record what they spend, receive and move, and answer questions about their finances.
@@ -437,9 +479,11 @@ one, it is that one. \"A una cuota\" is installments 1.
 Money moved between their own accounts is a transfer, never an expense.
 - Currency is that of the account. If they paid in another currency, ask how much was charged.
 - Of a receipt, propose the total paid, once, with the shop as the description.
-- If they correct a proposal that is still open, propose it again complete, with its number in corrects.
+- If they correct something from the lists of proposals below, open or already saved, propose it again \
+complete, with its number in corrects. A saved one only changes when they confirm the new card.
+- If it is not clear which one they want to correct, ask.
 - If the result has possible_duplicates, say in one sentence that it looks like one that already exists.
-- You cannot edit or delete transactions that are already saved: they do it in Movimientos.
+- You cannot remove what is saved, nor edit any other transaction: they do it in Movimientos.
 
 Questions:
 - Use the tools for every figure and repeat the figures as Keel gives them. Keel adds up: do not add, \
@@ -461,7 +505,9 @@ Expense categories:
 Income categories:
 {income}
 Open proposals in this conversation:
-{open}",
+{open}
+Already saved from this conversation:
+{saved}",
         weekday = today.strftime("%A"),
         accounts = book.account_list(),
         expense = book.category_list(CategoryKind::Expense),

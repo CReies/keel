@@ -94,9 +94,21 @@ test("a message becomes a transaction only when confirmed, and can be corrected"
   await expect(cards(page).last()).toContainText("Guardado");
   expect(await balance(page, `Wallet ${m}`)).toBe(78_000);
 
+  // Also after confirming it: the same transaction changes, and it can go back.
+  await say(page, "no, 30000");
+  await expect(cards(page)).toHaveCount(3);
+  await expect(cards(page).last()).toContainText("Al confirmar, cambia el que ya guardaste.");
+  await review(page, "banker-saved-correction");
+  await cards(page).last().getByRole("button", { name: "Confirmar" }).click();
+  await expect(cards(page).nth(1)).toContainText("Corregido más abajo");
+  expect(await balance(page, `Wallet ${m}`)).toBe(70_000);
+  await cards(page).last().getByRole("button", { name: "Dejarlo como estaba" }).click();
+  await expect(cards(page).nth(1)).toContainText("Guardado");
+  expect(await balance(page, `Wallet ${m}`)).toBe(78_000);
+
   // The same again: it warns, and it can be edited before confirming.
   await say(page, `Lunch ${m} 22000 from Wallet ${m}`);
-  await expect(cards(page)).toHaveCount(3);
+  await expect(cards(page)).toHaveCount(4);
   await expect(cards(page).last()).toContainText(/Puede estar repetido.*Lunch/s);
   await page.getByText("Ojo, se parece a uno que ya existe.").scrollIntoViewIfNeeded();
   await review(page, "banker-repeated");

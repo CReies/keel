@@ -2047,6 +2047,10 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   background: var(--track);
   overflow-wrap: anywhere;
 }
+.proposal-change {
+  padding: 0 1rem 0.75rem;
+  color: var(--muted);
+}
 .proposal .notice {
   margin: 0 1rem 0.75rem;
 }

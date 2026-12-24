@@ -153,7 +153,11 @@ pub fn card(book: &Book, p: &ProposalView) -> Value {
     let id = |action: &str| format!("{action}:{}", p.id);
     let (status, color, buttons) = match p.status {
         ProposalStatus::Open => (
-            "Nada se guarda hasta que lo confirmes",
+            if p.changes_saved {
+                "Al confirmar, cambia el que ya guardaste"
+            } else {
+                "Nada se guarda hasta que lo confirmes"
+            },
             0x003A_3CA6,
             vec![
                 button(PRIMARY, "Confirmar", id("c")),
@@ -162,7 +166,8 @@ pub fn card(book: &Book, p: &ProposalView) -> Value {
             ],
         ),
         ProposalStatus::Confirmed => {
-            ("Guardado", 0x001C_7A52, vec![button(NORMAL, "Deshacer", id("u"))])
+            let undo = if p.changes_saved { "Dejarlo como estaba" } else { "Deshacer" };
+            ("Guardado", 0x001C_7A52, vec![button(NORMAL, undo, id("u"))])
         }
         ProposalStatus::Cancelled => ("Cancelado", 0x0074_877C, vec![]),
         ProposalStatus::Replaced => ("Corregido más abajo", 0x0074_877C, vec![]),

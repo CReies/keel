@@ -35,10 +35,12 @@ pub enum ProposalStatus {
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct ProposalView {
-    /// Also of the transaction, once confirmed.
+    /// Also of the transaction, once confirmed, unless it corrects one that was already saved.
     pub id: String,
     pub status: ProposalStatus,
     pub data: TransactionInput,
+    /// It changes a transaction that was already saved, instead of adding one.
+    pub changes_saved: bool,
     /// Only while it is open.
     pub similar: Vec<Similar>,
 }
@@ -57,10 +59,30 @@ pub(super) struct Stored {
     pub message_id: String,
     pub number: i64,
     pub view: ProposalView,
+    pub change: Option<Change>,
+    /// What the transaction was before the change.
+    before: Option<String>,
+}
+
+/// The saved transaction that a proposal corrects.
+#[derive(Debug, Clone)]
+pub(super) struct Change {
+    pub transaction_id: String,
+    /// The proposal that recorded it, or that corrected it last.
+    pub corrects: String,
+    pub version: i64,
+}
+
+impl Stored {
+    pub fn transaction_id(&self) -> &str {
+        self.change.as_ref().map_or(&self.view.id, |k| &k.transaction_id)
+    }
 }
 
 const COLUMNS: &str = "p.id, p.message_id, p.number, p.data, p.status, p.expires_at,
-    EXISTS (SELECT 1 FROM transactions t WHERE t.id = p.id AND t.deleted_at IS NULL)";
+    EXISTS (SELECT 1 FROM transactions t
+            WHERE t.id = coalesce(p.transaction_id, p.id) AND t.deleted_at IS NULL),
+    p.transaction_id, p.corrects, p.version, p.before";
 
 fn read_row(f: &Row, now: i64) -> rusqlite::Result<Stored> {
     let data: String = f.get(3)?;
@@ -73,15 +95,24 @@ fn read_row(f: &Row, now: i64) -> rusqlite::Result<Stored> {
         "cancelled" => ProposalStatus::Cancelled,
         _ => ProposalStatus::Replaced,
     };
+    let change = match (f.get(7)?, f.get(8)?, f.get(9)?) {
+        (Some(transaction_id), Some(corrects), Some(version)) => {
+            Some(Change { transaction_id, corrects, version })
+        }
+        _ => None,
+    };
     Ok(Stored {
+        before: f.get(10)?,
         message_id: f.get(1)?,
         number: f.get(2)?,
         view: ProposalView {
             id: f.get(0)?,
             status,
             data: serde_json::from_str(&data).map_err(|_| rusqlite::Error::InvalidQuery)?,
+            changes_saved: change.is_some(),
             similar: vec![],
         },
+        change,
     })
 }
 
@@ -103,7 +134,7 @@ pub fn of_conversation(
         .into_iter()
         .map(|mut s| {
             if s.view.status == ProposalStatus::Open {
-                s.view.similar = similar(c, &s.view.data, now)?;
+                s.view.similar = similar(c, &s.view.data, s.transaction_id(), now)?;
             }
             Ok((s.message_id, s.view))
         })
@@ -119,11 +150,11 @@ fn find(c: &Connection, id: &str, now: i64) -> ApiResult<Stored> {
 
 /// One proposal, as it is now.
 pub fn view(c: &Connection, id: &str, now: i64) -> ApiResult<ProposalView> {
-    let mut v = find(c, id, now)?.view;
-    if v.status == ProposalStatus::Open {
-        v.similar = similar(c, &v.data, now)?;
+    let mut p = find(c, id, now)?;
+    if p.view.status == ProposalStatus::Open {
+        p.view.similar = similar(c, &p.view.data, p.transaction_id(), now)?;
     }
-    Ok(v)
+    Ok(p.view)
 }
 
 /// Changes what is proposed. It still has to be confirmed.
@@ -138,7 +169,13 @@ pub fn revise(c: &Connection, id: &str, d: &TransactionInput, now: i64) -> ApiRe
 }
 
 /// Same account and same amount within three days, already recorded or proposed before.
-pub(super) fn similar(c: &Connection, d: &TransactionInput, now: i64) -> ApiResult<Vec<Similar>> {
+/// Its own transaction, the one it corrects, does not count.
+pub(super) fn similar(
+    c: &Connection,
+    d: &TransactionInput,
+    own: &str,
+    now: i64,
+) -> ApiResult<Vec<Similar>> {
     let effect = if d.kind == TransactionKind::Income { d.amount } else { -d.amount };
     let (from, to) = (d.date.saturating_sub(3.days()), d.date.saturating_add(3.days()));
     let mut found: Vec<Similar> = c
@@ -148,7 +185,7 @@ pub(super) fn similar(c: &Connection, d: &TransactionInput, now: i64) -> ApiResu
                AND m.date BETWEEN ?2 AND ?3 AND m.id <> ?5
              GROUP BY m.id HAVING sum(p.amount) = ?4 ORDER BY m.date DESC LIMIT 3",
         )?
-        .query_map(params![d.account_id, from.to_string(), to.to_string(), effect, d.id], |f| {
+        .query_map(params![d.account_id, from.to_string(), to.to_string(), effect, own], |f| {
             Ok(Similar { date: f.get(0)?, description: f.get(1)?, waiting: false })
         })?
         .collect::<Result<_, _>>()?;
@@ -173,13 +210,24 @@ pub(super) fn save(
     message_id: &str,
     number: i64,
     d: &TransactionInput,
+    change: Option<&Change>,
     now: i64,
 ) -> ApiResult<()> {
     c.prepare_cached(
-        "INSERT INTO proposals (id, message_id, number, data, status, expires_at)
-         VALUES (?1, ?2, ?3, ?4, 'open', ?5)",
+        "INSERT INTO proposals
+           (id, message_id, number, data, status, expires_at, transaction_id, corrects, version)
+         VALUES (?1, ?2, ?3, ?4, 'open', ?5, ?6, ?7, ?8)",
     )?
-    .execute(params![d.id, message_id, number, to_json(d)?, now + VALID])?;
+    .execute(params![
+        d.id,
+        message_id,
+        number,
+        to_json(d)?,
+        now + VALID,
+        change.map(|k| &k.transaction_id),
+        change.map(|k| &k.corrects),
+        change.map(|k| k.version),
+    ])?;
     Ok(())
 }
 
@@ -197,6 +245,25 @@ fn note(c: &Connection, e: &AppState, action: &str) -> ApiResult<()> {
     super::turn::record(c, e, action, "", Default::default(), 0, 0)
 }
 
+/// Rewrites the saved transaction with what was proposed and gives what it was before.
+pub(super) fn apply(
+    c: &Connection,
+    k: &Change,
+    d: &TransactionInput,
+    now: i64,
+) -> ApiResult<TransactionInput> {
+    let (before, _) = transactions::as_input(c, &k.transaction_id)?
+        .ok_or(ApiError::Conflict(ErrorCode::TransactionChanged))?;
+    rewrite(c, k, d, now)?;
+    Ok(before)
+}
+
+/// The transaction keeps its identifier, which is not that of the proposal.
+fn rewrite(c: &Connection, k: &Change, d: &TransactionInput, now: i64) -> ApiResult<()> {
+    let d = TransactionInput { id: k.transaction_id.clone(), ..d.clone() };
+    transactions::change(c, &d, k.version, now)
+}
+
 /// Saves the transaction. Confirming twice, from one or from two places, saves it once.
 pub fn confirm_one(
     c: &Connection,
@@ -208,7 +275,7 @@ pub fn confirm_one(
     let p = find(c, id, now)?;
     match p.view.status {
         ProposalStatus::Open => {}
-        ProposalStatus::Confirmed => return transactions::find(c, id),
+        ProposalStatus::Confirmed => return transactions::find(c, p.transaction_id()),
         ProposalStatus::Expired => return Err(ApiError::Conflict(ErrorCode::ProposalExpired)),
         _ => return Err(ApiError::Conflict(ErrorCode::ProposalClosed)),
     }
@@ -220,6 +287,18 @@ pub fn confirm_one(
     );
     if !allowed {
         return Err(ApiError::Invalid(ErrorCode::InvalidData));
+    }
+    if let Some(k) = p.change {
+        let before = to_json(&apply(c, &k, &d, now)?)?;
+        let saved = transactions::find(c, &k.transaction_id)?;
+        c.execute(
+            "UPDATE proposals SET status = 'confirmed', data = ?2, before = ?3, version = ?4
+             WHERE id = ?1",
+            params![id, to_json(&d)?, before, saved.version],
+        )?;
+        c.execute("UPDATE proposals SET status = 'replaced' WHERE id = ?1", [&k.corrects])?;
+        note(c, e, "correct")?;
+        return Ok(saved);
     }
     transactions::insert(c, &d, now)?;
     c.execute("UPDATE transactions SET assistant = 1 WHERE id = ?1", [id])?;
@@ -245,10 +324,13 @@ pub fn resolve_cancel(c: &Connection, e: &AppState, id: &str) -> ApiResult<()> {
 }
 
 /// Deletes what was confirmed. It can still be recovered like any other deleted transaction.
+/// If it was a correction, the transaction goes back to what it was before.
 pub fn undo_one(c: &Connection, e: &AppState, id: &str) -> ApiResult<()> {
     let now = e.clock.seconds();
-    match find(c, id, now)?.view.status {
+    let p = find(c, id, now)?;
+    match p.view.status {
         ProposalStatus::Undone => Ok(()),
+        ProposalStatus::Confirmed if p.change.is_some() => go_back(c, e, &p, now),
         ProposalStatus::Confirmed => {
             let version = transactions::find(c, id)?.version;
             let batch = Batch {
@@ -260,6 +342,26 @@ pub fn undo_one(c: &Connection, e: &AppState, id: &str) -> ApiResult<()> {
         }
         _ => Err(ApiError::Conflict(ErrorCode::ProposalClosed)),
     }
+}
+
+fn go_back(c: &Connection, e: &AppState, p: &Stored, now: i64) -> ApiResult<()> {
+    let (Some(k), Some(before)) = (&p.change, &p.before) else {
+        return Err(ApiError::Conflict(ErrorCode::ProposalClosed));
+    };
+    let before: TransactionInput =
+        serde_json::from_str(before).map_err(|x| ApiError::Internal(x.to_string()))?;
+    rewrite(c, k, &before, now)?;
+    let version = transactions::find(c, &k.transaction_id)?.version;
+    c.execute("UPDATE proposals SET status = 'cancelled' WHERE id = ?1", [&p.view.id])?;
+    // The one before counts again, and it may be a correction too.
+    let data = to_json(&TransactionInput { id: k.corrects.clone(), ..before })?;
+    c.execute(
+        "UPDATE proposals SET status = 'confirmed', data = ?2,
+                version = CASE WHEN transaction_id IS NULL THEN NULL ELSE ?3 END
+         WHERE id = ?1",
+        params![k.corrects, data, version],
+    )?;
+    note(c, e, "undo")
 }
 
 /// The body is what the user corrected in the form. Without it, what was proposed.

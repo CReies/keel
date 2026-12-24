@@ -107,6 +107,7 @@ export function Proposal({ p }: { p: ProposalView }) {
           </ul>
         </div>
       )}
+      {open && p.changes_saved && <p className="proposal-change">Al confirmar, cambia el que ya guardaste.</p>}
       {open ? (
         <footer>
           <button
@@ -129,7 +130,7 @@ export function Proposal({ p }: { p: ProposalView }) {
           <p role="status">{STATUS_NAME[p.status as keyof typeof STATUS_NAME]}</p>
           {p.status === "confirmed" && (
             <button type="button" className="button quiet" disabled={busy} onClick={() => undo.mutate(undefined, { onError: notifyError })}>
-              Deshacer
+              {p.changes_saved ? "Dejarlo como estaba" : "Deshacer"}
             </button>
           )}
         </footer>

@@ -5,9 +5,13 @@ import type { TransactionInput } from "./TransactionInput";
 
 export type ProposalView = { 
 /**
- * Also of the transaction, once confirmed.
+ * Also of the transaction, once confirmed, unless it corrects one that was already saved.
  */
 id: string, status: ProposalStatus, data: TransactionInput, 
+/**
+ * It changes a transaction that was already saved, instead of adding one.
+ */
+changes_saved: boolean, 
 /**
  * Only while it is open.
  */

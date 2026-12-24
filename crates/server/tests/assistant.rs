@@ -303,6 +303,116 @@ async fn a_correction_replaces_and_a_repetition_warns() {
     assert!(waiting.iter().any(|s| s["waiting"] == true));
 }
 
+/// Only what the user corrected, as the model is asked to say it.
+fn correction(amount: &str, number: i64) -> Step {
+    Call(
+        "propose_transaction",
+        json!({ "kind": "expense", "amount": amount, "account": "Efectivo", "corrects": number }),
+    )
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn corrects_what_was_already_saved_without_repeating_it() {
+    let (p, fake) = ready("openai").await;
+    let cash = cash(&p, 500_000_00).await;
+    let chat = id();
+    let mut taxi = expense("20000", "Taxi");
+    if let Call(_, a) = &mut taxi {
+        (a["date"], a["note"]) = (json!("2027-03-10"), json!("To the airport"));
+    }
+    fake.will([vec![taxi], vec![Say("Confirma.")]]);
+    let first = say(&p, &chat, "Taxi 20 mil").await[1]["proposals"][0].clone();
+    let saved = confirm(&p, &first).await;
+    let path =
+        |x: &Value, action: &str| format!("/api/proposals/{}/{action}", x["id"].as_str().unwrap());
+
+    fake.will([vec![correction("30000", 1)], vec![Say("Confirma el cambio.")]]);
+    let list = say(&p, &chat, "Edítalo, fueron 30 mil").await;
+    let second = list[3]["proposals"][0].clone();
+    assert!(fake.requests().last().unwrap().contains("changes_the_saved_one"));
+    assert_eq!((&second["status"], &second["changes_saved"]), (&json!("open"), &json!(true)));
+    assert_eq!(second["similar"], json!([]), "it is not a duplicate of itself");
+    // Until it is confirmed, what was saved stays.
+    assert_eq!(list[1]["proposals"][0]["status"], "confirmed");
+    assert_eq!(p.balance(&cash).await, 480_000_00);
+
+    let changed = confirm(&p, &second).await;
+    assert_eq!(confirm(&p, &second).await["version"], changed["version"]);
+    assert_eq!(p.balance(&cash).await, 470_000_00);
+    for same in ["id", "date", "description", "note", "assistant"] {
+        assert_eq!(changed[same], saved[same], "{same}");
+    }
+    assert_eq!(transactions(&p).await.len(), 1);
+
+    // Again, over the corrected one.
+    fake.will([vec![correction("31000", 2)], vec![Say("Confirma.")]]);
+    let third = say(&p, &chat, "31 mil").await[5]["proposals"][0].clone();
+    confirm(&p, &third).await;
+    let states = |list: &[Value]| {
+        [1, 3, 5].map(|i| list[i]["proposals"][0]["status"].as_str().unwrap().to_owned())
+    };
+    assert_eq!(states(&settle(&p, &chat).await), ["replaced", "replaced", "confirmed"]);
+
+    // Each correction goes back to the one before, and the first one is undone as always.
+    p.ok("POST", &path(&third, "undo"), Value::Null).await;
+    assert_eq!(p.balance(&cash).await, 470_000_00);
+    assert_eq!(states(&settle(&p, &chat).await), ["replaced", "confirmed", "cancelled"]);
+    p.ok("POST", &path(&second, "undo"), Value::Null).await;
+    assert_eq!(p.balance(&cash).await, 480_000_00);
+    assert_eq!(states(&settle(&p, &chat).await), ["confirmed", "cancelled", "cancelled"]);
+    p.ok("POST", &path(&first, "undo"), Value::Null).await;
+    assert_eq!(p.balance(&cash).await, 500_000_00);
+
+    fake.will([vec![correction("9000", 1)], vec![Say("Ya no existe.")]]);
+    let list = say(&p, &chat, "Mejor 9 mil").await;
+    assert_eq!(list[7]["proposals"][0]["changes_saved"], false, "it is simply a new one");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_correction_never_overwrites_a_later_change() {
+    let (p, fake) = ready("openai").await;
+    let cash = cash(&p, 500_000_00).await;
+    let chat = id();
+    fake.will([vec![expense("20000", "Taxi")], vec![Say("Confirma.")]]);
+    let first = say(&p, &chat, "Taxi 20 mil").await[1]["proposals"][0].clone();
+    let saved = confirm(&p, &first).await;
+    let path = format!("/api/transactions/{}", saved["id"].as_str().unwrap());
+    let edit = |version: &Value, amount: i64| {
+        with(
+            first["data"].clone(),
+            json!({ "version": version, "amount": amount, "tags": ["trip"], "description": "Bus" }),
+        )
+    };
+    let edited = p.ok("PUT", &path, edit(&saved["version"], 21_000_00)).await;
+
+    // The model sees it as it is now, and what it does not mention stays.
+    fake.will([vec![correction("30000", 1)], vec![Say("Confirma.")]]);
+    let second = say(&p, &chat, "30 mil").await[3]["proposals"][0].clone();
+    assert!(fake.requests().last().unwrap().contains("expense of COP 21000.00"));
+    assert_eq!(
+        (&second["data"]["description"], &second["data"]["tags"]),
+        (&json!("Bus"), &json!(["trip"]))
+    );
+
+    let again = p.ok("PUT", &path, edit(&edited["version"], 22_000_00)).await;
+    let confirm_path = format!("/api/proposals/{}/confirm", second["id"].as_str().unwrap());
+    let (status, v) = p.request("POST", &confirm_path, Value::Null).await;
+    assert_eq!((status, &v["code"]), (StatusCode::CONFLICT, &json!("transaction_changed")));
+    assert_eq!(p.balance(&cash).await, 478_000_00);
+
+    // Corrected again, it starts from the current one. Going back does not erase what came later.
+    fake.will([vec![correction("30000", 2)], vec![Say("Confirma.")]]);
+    let third = say(&p, &chat, "30 mil").await[5]["proposals"][0].clone();
+    let changed = confirm(&p, &third).await;
+    assert_ne!(changed["version"], again["version"]);
+    p.ok("PUT", &path, edit(&changed["version"], 33_000_00)).await;
+    let undo = format!("/api/proposals/{}/undo", third["id"].as_str().unwrap());
+    let (_, v) = p.request("POST", &undo, Value::Null).await;
+    assert_eq!(v["code"], "transaction_changed");
+    assert_eq!(p.balance(&cash).await, 467_000_00);
+    assert_eq!(transactions(&p).await.len(), 1);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn edits_cancels_expires_and_undoes() {
     let (p, fake) = ready("openai").await;

@@ -395,40 +395,79 @@ pub async fn edit(
 ) -> ApiResult<Json<Transaction>> {
     let mut d = ed.data;
     d.id = check_id(&id)?;
-    validate_texts(&d)?;
     let now = e.clock.seconds();
     e.db.write(move |c| {
-        let current = find(c, &d.id)?;
-        if current.version != ed.version {
-            return Err(changed_elsewhere());
-        }
-        let is_opening = current.kind == TransactionKind::Opening;
-        if is_opening != (d.kind == TransactionKind::Opening)
-            || (is_opening && d.account_id != d.id)
-        {
-            return Err(ApiError::Invalid(ErrorCode::OpeningCannotConvert));
-        }
-        c.execute(
-            "UPDATE transactions SET date = ?2, kind = ?3, description = ?4, note = ?5, search_text = ?6,
-                    version = version + 1, updated_at = ?7 WHERE id = ?1",
-            params![
-                d.id,
-                d.date.to_string(),
-                d.kind.code(),
-                d.description.trim(),
-                d.note.trim(),
-                search_text_of(&d),
-                now
-            ],
-        )?;
-        c.execute("DELETE FROM entries WHERE transaction_id = ?1", [&d.id])?;
-        c.execute("DELETE FROM transaction_tags WHERE transaction_id = ?1", [&d.id])?;
-        save_entries(c, &d)?;
-        cards::save_detail(c, &d)?;
-        save_tags(c, &d.id, &d.tags)?;
+        change(c, &d, ed.version, now)?;
         Ok(Json(find(c, &d.id)?))
     })
     .await
+}
+
+/// Rewrites a transaction, only if nobody changed it since that version.
+pub fn change(c: &Connection, d: &TransactionInput, version: i64, now: i64) -> ApiResult<()> {
+    validate_texts(d)?;
+    let current = find(c, &d.id)?;
+    if current.version != version {
+        return Err(changed_elsewhere());
+    }
+    let is_opening = current.kind == TransactionKind::Opening;
+    if is_opening != (d.kind == TransactionKind::Opening) || (is_opening && d.account_id != d.id) {
+        return Err(ApiError::Invalid(ErrorCode::OpeningCannotConvert));
+    }
+    c.execute(
+        "UPDATE transactions SET date = ?2, kind = ?3, description = ?4, note = ?5, search_text = ?6,
+                version = version + 1, updated_at = ?7 WHERE id = ?1",
+        params![
+            d.id,
+            d.date.to_string(),
+            d.kind.code(),
+            d.description.trim(),
+            d.note.trim(),
+            search_text_of(d),
+            now
+        ],
+    )?;
+    c.execute("DELETE FROM entries WHERE transaction_id = ?1", [&d.id])?;
+    c.execute("DELETE FROM transaction_tags WHERE transaction_id = ?1", [&d.id])?;
+    save_entries(c, d)?;
+    cards::save_detail(c, d)?;
+    save_tags(c, &d.id, &d.tags)
+}
+
+/// A saved transaction as it would be typed, and its version. `None` if it is split: that needs the form.
+pub fn as_input(c: &Connection, id: &str) -> ApiResult<Option<(TransactionInput, i64)>> {
+    let t = find(c, id)?;
+    let date = |text: &str| -> ApiResult<Date> {
+        text.parse().map_err(|_| ApiError::Internal(format!("wrong date: {text}")))
+    };
+    let mains: Vec<_> = t.entries.iter().filter(|p| p.role == EntryRole::Main).collect();
+    let (source, target) = match (t.kind, mains.as_slice()) {
+        (TransactionKind::Expense | TransactionKind::Income, [one]) => (*one, None),
+        (TransactionKind::Transfer, [a, b]) if a.amount < 0 => (*a, Some(*b)),
+        (TransactionKind::Transfer, [a, b]) => (*b, Some(*a)),
+        _ => return Ok(None),
+    };
+    let (currencies, on_card): (i64, bool) = c
+        .prepare_cached(
+            "SELECT count(DISTINCT a.currency), max(a.role = 'card')
+             FROM entries p JOIN accounts a ON a.id = p.account_id WHERE p.transaction_id = ?1",
+        )?
+        .query_row([id], |f| Ok((f.get(0)?, f.get(1)?)))?;
+    let amount = if t.kind == TransactionKind::Income { source.amount } else { -source.amount };
+    let mut d =
+        TransactionInput::new(t.id, date(&t.date)?, t.kind, source.account_id.clone(), amount);
+    if let Some(p) = target {
+        d.to_amount = (currencies > 1).then_some(p.amount);
+        d.to_account_id = Some(p.account_id.clone());
+        d.to_date = p.date.as_deref().map(date).transpose()?;
+    } else {
+        d.category_id.clone_from(&source.category_id);
+    }
+    d.charges_gmf = t.entries.iter().any(|p| p.role == EntryRole::Gmf);
+    // One that is no longer on a card may still have what it was there.
+    d.card = t.card.filter(|_| on_card);
+    (d.description, d.note, d.tags) = (t.description, t.note, t.tags);
+    Ok(Some((d, t.version)))
 }
 
 #[derive(Deserialize)]

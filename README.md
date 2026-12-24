@@ -86,7 +86,7 @@ En Préstamos anotas lo que debes y lo que te deben. Los abonos no son gastos: s
 
 ## Hablar con el Banker
 
-El Banker es un asistente opcional. Le cuentas por texto, foto o nota de voz qué compraste y arma el movimiento; nada se guarda hasta que lo confirmas. También responde preguntas sobre tus finanzas.
+El Banker es un asistente opcional. Le cuentas por texto, foto o nota de voz qué compraste y arma el movimiento; nada se guarda hasta que lo confirmas. Si después quieres corregirlo, díselo en la misma conversación. También responde preguntas sobre tus finanzas.
 
 1. Crea una clave en la página de tu proveedor: OpenAI, Anthropic u otro compatible con OpenAI. El uso lo cobra el proveedor.
 2. En Ajustes, «Configurar el Banker», elige proveedor y modelo, pega la clave y pon un tope mensual. Al llegar al tope, el Banker se detiene hasta que decidas seguir.

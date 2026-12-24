@@ -331,6 +331,10 @@ fn explain_code(code: &str) -> &'static str {
         }
         "proposal_expired" => "Esa propuesta venció. Vuelve a pedírmela.",
         "proposal_closed" | "proposal_not_found" => "Esa propuesta ya se resolvió.",
+        "transaction_changed" => {
+            "Ese movimiento cambió en Keel después. Pídeme la corrección de nuevo o hazla en Keel."
+        }
+        "transaction_not_found" => "Ese movimiento ya no existe en Keel.",
         "amount_not_positive" => "No entendí el monto. Escríbelo como 25.000 o 12,50.",
         "invalid_date" | "date_out_of_range" => "No entendí la fecha. Escríbela como 2026-12-24.",
         "future_date" => "Esa fecha todavía no llega.",

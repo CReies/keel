@@ -547,3 +547,26 @@ async fn comes_back_by_itself_and_notices_a_token_that_no_longer_works() {
     }
     panic!("it is still connected");
 }
+
+#[tokio::test]
+async fn corrects_what_was_already_confirmed() {
+    let (p, f, cash) = linked().await;
+    f.model_proposes(lunch());
+    f.writes(ME, "40", "Lunch, 25.000 in cash", json!([]));
+    let card = f.take(2).await.remove(1);
+    f.presses(ME, &button(&card, "Confirmar"), Value::Null);
+    f.take(1).await;
+    let mut fixed = lunch();
+    (fixed["amount"], fixed["corrects"]) = (json!("30000"), json!(1));
+    f.model_proposes(fixed);
+    f.writes(ME, "41", "edit it, it was 30.000", json!([]));
+    let card = f.take(2).await.remove(1);
+    let footer = card["embeds"][0]["footer"]["text"].as_str().unwrap();
+    assert!(footer.contains("cambia el que ya guardaste"), "{footer}");
+    f.presses(ME, &button(&card, "Confirmar"), Value::Null);
+    let v = f.take(1).await.remove(0);
+    assert_eq!((count(&p).await, p.balance(&cash).await), (1, 70_000_00));
+    f.presses(ME, &button(&v["data"], "Dejarlo como estaba"), Value::Null);
+    f.take(1).await;
+    assert_eq!((count(&p).await, p.balance(&cash).await), (1, 75_000_00));
+}
