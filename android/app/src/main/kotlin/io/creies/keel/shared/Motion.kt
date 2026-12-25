@@ -4,9 +4,12 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,6 +18,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +33,8 @@ import kotlin.math.roundToLong
 
 /** Everything moves with these. Android turns them off by itself for whoever asks for no animations. */
 val EaseOut = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+/** It goes a little too far and comes back. Only for what grows inside something: at an edge it would leave a gap. */
+private val EaseLively = CubicBezierEasing(0.34f, 1.5f, 0.5f, 1f)
 private const val QUICK = 120
 private const val SCREEN = 260
 private const val DRAW = 650
@@ -49,14 +56,15 @@ fun transitionOf(move: Move, finish: Style): ContentTransform {
     }
 }
 
-/** From 0 to 1, once for each `key`: a chart is drawn when it is first seen, and not again when its data is refreshed. */
+/** From 0 to 1, once for each `key`: a chart is drawn when it is first seen, and not again when its data is refreshed. A `lively` one may go past 1 on its way. */
 @Composable
-fun rememberDrawing(key: String): () -> Float {
+fun rememberDrawing(key: String, lively: Boolean = false): () -> Float {
     val time = finish.time(DRAW)
+    val easing = if (lively && finish.feel == Feel.Bouncy) EaseLively else EaseOut
     var drawn by rememberSaveable { mutableStateOf<String?>(null) }
     val progress = remember(key) { Animatable(if (drawn == key) 1f else 0f) }
     LaunchedEffect(key) {
-        progress.animateTo(1f, tween(time, easing = EaseOut))
+        progress.animateTo(1f, tween(time, easing = easing))
         drawn = key
     }
     return progress::value
@@ -78,6 +86,18 @@ fun rolling(target: Long): Long {
         progress.animateTo(1f, tween(time, easing = EaseOut))
     }
     return now()
+}
+
+/** It gives way under the finger and springs back, in the theme that is like that. What it does never waits for it. */
+@Composable
+fun Modifier.springy(source: InteractionSource): Modifier {
+    if (finish.feel != Feel.Bouncy) return this
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.95f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "press")
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
 }
 
 /** Something is going on, without saying how much is left. */

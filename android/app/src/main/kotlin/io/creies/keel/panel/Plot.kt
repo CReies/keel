@@ -43,10 +43,16 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import io.creies.keel.shared.ChartKind
+import io.creies.keel.shared.ChartStyle
+import io.creies.keel.shared.Dot
+import io.creies.keel.shared.DotMark
 import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Muted
-import io.creies.keel.shared.ChartStyle
+import io.creies.keel.shared.Tone
 import io.creies.keel.shared.compact
+import io.creies.keel.shared.dashOf
+import io.creies.keel.shared.dotColumn
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.palette
 import kotlin.math.abs
@@ -144,7 +150,7 @@ fun DrawScope.line(area: Area, values: List<Long>, color: Color, progress: Float
     }
     val margin = 6.dp.toPx()
     clipRect(area.left - margin, 0f, area.left - margin + (area.width + margin * 2) * progress, size.height) {
-        if (filled) {
+        if (filled && area.style.kind != ChartKind.Dots) {
             val under = Path().apply {
                 addPath(path)
                 lineTo(area.x(values.lastIndex), area.bottom)
@@ -153,7 +159,7 @@ fun DrawScope.line(area: Area, values: List<Long>, color: Color, progress: Float
             }
             drawPath(under, color.copy(alpha = 0.12f))
         }
-        drawPath(path, color, style = Stroke(area.style.stroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(path, color, style = Stroke(area.style.stroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dashOf(area.style)))
     }
 }
 
@@ -167,15 +173,16 @@ fun DrawScope.dot(area: Area, index: Int, value: Long?, color: Color, paper: Col
 }
 
 /** From zero, rounded only at its end. `side` is -1 on the left of the slot, 1 on the right and 0 for one that has it all. */
-fun DrawScope.bar(area: Area, index: Int, value: Long, side: Int, color: Color, progress: Float) {
+fun DrawScope.bar(area: Area, index: Int, value: Long, side: Int, color: Color, progress: Float, dot: Dot = Dot.Solid) {
     if (value == 0L) return
     val gap = 1.dp.toPx()
     val width = if (side == 0) min(area.slot * 0.62f, 24.dp.toPx()) else min(area.slot * 0.36f, 18.dp.toPx())
     val zero = area.y(0)
     val end = zero + (area.y(value) - zero) * progress
     val left = area.x(index) + if (side < 0) -gap - width else if (side > 0) gap else -width / 2
-    val round = CornerRadius(min(area.style.corner.toPx(), abs(end - zero)))
-    val none = CornerRadius.Zero
+    if (area.style.kind == ChartKind.Dots) return dotColumn(left + width / 2, zero, end, width, color, dot)
+    val round = if (area.style.kind == ChartKind.Round) CornerRadius(min(area.style.corner.toPx(), min(width, abs(end - zero)) / 2)) else CornerRadius(min(area.style.corner.toPx(), abs(end - zero)))
+    val none = if (area.style.kind == ChartKind.Round) round else CornerRadius.Zero
     val up = value > 0
     val shape = RoundRect(
         Rect(Offset(left, min(zero, end)), Size(width, abs(end - zero))),
@@ -186,9 +193,10 @@ fun DrawScope.bar(area: Area, index: Int, value: Long, side: Int, color: Color, 
 }
 
 @Composable
-fun Key(name: String, color: Color, bar: Boolean = false) {
+fun Key(name: String, color: Color, bar: Boolean = false, dot: Dot = Dot.Solid) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(if (bar) Modifier.size(10.dp).background(color, RoundedCornerShape(2.dp)) else Modifier.size(16.dp, 3.dp).background(color, CircleShape))
+        if (finish.chart.kind == ChartKind.Dots) DotMark(Tone(color, dot), 10.dp)
+        else Box(if (bar) Modifier.size(10.dp).background(color, if (finish.chart.kind == ChartKind.Round) CircleShape else RoundedCornerShape(2.dp)) else Modifier.size(16.dp, 3.dp).background(color, CircleShape))
         Muted(name)
     }
 }

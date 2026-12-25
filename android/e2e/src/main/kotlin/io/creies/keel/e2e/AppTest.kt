@@ -1084,6 +1084,58 @@ class AppTest {
         text(MY_LOOK)
     }
 
+    /** Each theme that comes with Keel, on the screens where it changes the most. It ends with the one they made. */
+    @Test
+    fun f6_theThemesOfKeel() {
+        open()
+        text("Wallet")
+        fun use(look: String) {
+            settings("Look")
+            downTo(By.res(look)).click()
+            text("Usar este tema")
+            if (look != "look-mine") shot("a0-$look")
+            tag("save").click()
+            text("En uso")
+        }
+        fun screens(name: String) {
+            tab("Cuentas")
+            text("Wallet")
+            toTheTop()
+            shot("$name-1-cuentas")
+            downTo(By.text("Debo pagar pronto"))
+            shot("$name-2-pagar-pronto")
+            downTo(By.res("loans"))
+            shot("$name-3-planes")
+            tab("Panel")
+            tag("pace")
+            shot("$name-4-panel")
+            tag("panel").scrollUntil(Direction.DOWN, Until.findObject(By.res("pie")))
+            tag("panel").scroll(Direction.DOWN, 0.3f)
+            Thread.sleep(1_000)
+            shot("$name-5-torta")
+            tag("panel").scrollUntil(Direction.DOWN, Until.findObject(By.text("Te quedó")))
+            shot("$name-6-mes-a-mes")
+            tag("record").click()
+            find(By.res("amount").focused(true))
+            type("45900")
+            shot("$name-7-registrar")
+            back()
+        }
+        for (theme in listOf("pastel", "dots")) {
+            use("look-$theme")
+            screens("a1-$theme-claro")
+            shell("cmd uimode night yes")
+            Thread.sleep(2_000)
+            screens("a2-$theme-oscuro")
+            shell("cmd uimode night no")
+            Thread.sleep(1_000)
+            startsFast("Cold start with $theme")
+            typePin()
+            text("Wallet")
+        }
+        use("look-mine")
+    }
+
     private fun hasMyLook(): Boolean {
         settings("Look")
         text("Keel")

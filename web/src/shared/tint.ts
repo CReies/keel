@@ -90,7 +90,7 @@ function readable(hex: string, on: string[], least: number, mode: Mode): string 
 /** How light the background may be. Outside of these, a text would not be read, or it would no longer be day or night. */
 const PAPER = { light: { min: 0.935, max: 1, chroma: 0.04 }, dark: { min: 0, max: 0.29, chroma: 0.05 } };
 /** What goes on the background, and how light it is by night at least: it has to be told apart from black. */
-const SURFACES = { sheet: 0.18, track: 0.25, rule: 0.34 };
+const SURFACES = { sheet: 0.18, track: 0.25, rule: 0.34, soft: 0.26 };
 
 function withPaper(base: Palette, chosen: string, mode: Mode): Palette {
   const room = PAPER[mode];
@@ -108,19 +108,25 @@ function withPaper(base: Palette, chosen: string, mode: Mode): Palette {
   const p = { ...base, paper };
   for (const k of ["sheet", "track", "rule"] as const) {
     const [x, y] = lchOf(base[k]);
-    p[k] = hexOf([Math.max(l + x - from[0], mode === "dark" ? SURFACES[k] : 0), y * Math.min(strength, 2), hue]);
+    // On a gray theme there is no color to make stronger: it takes the one of the background.
+    p[k] = hexOf([Math.max(l + x - from[0], mode === "dark" ? SURFACES[k] : 0), from[1] < 0.002 ? c : y * Math.min(strength, 2), hue]);
   }
+  p.soft = base.soft.map((s) => {
+    const [x, y, own] = lchOf(s);
+    return hexOf([Math.max(l + x - from[0], mode === "dark" ? SURFACES.soft : 0), y, own]);
+  });
   p.ink = moved(base.ink, 1);
   p.line = moved(base.line, 1);
   p.border = readable(moved(base.border, 1.5), [p.paper, p.sheet], MARK, mode);
-  const everywhere = [p.paper, p.sheet, p.track];
+  const pages = [p.paper, p.sheet, ...p.soft];
+  const everywhere = [...pages, p.track];
   p.muted = readable(moved(base.muted, 1.5), everywhere, TEXT, mode);
   p.alert = readable(base.alert, everywhere, TEXT, mode);
   p.inflow = readable(base.inflow, everywhere, TEXT, mode);
   p.bar = readable(base.bar, everywhere, MARK, mode);
-  p.income = readable(base.income, [p.paper, p.sheet], MARK, mode);
-  p.spend = readable(base.spend, [p.paper, p.sheet], MARK, mode);
-  p.hues = base.hues.map((h) => readable(h, [p.paper, p.sheet], MARK, mode));
+  p.income = readable(base.income, pages, MARK, mode);
+  p.spend = readable(base.spend, pages, MARK, mode);
+  p.hues = base.hues.map((h) => readable(h, pages, MARK, mode));
   return p;
 }
 
@@ -138,11 +144,20 @@ export function tint(base: Palette, colors: Colors, suggestions: Record<keyof Co
   const chart = pick(colors.chart, suggestions.chart, mode);
   if (!paper && !accent && !chart) return base;
   const p = paper ? withPaper(base, paper, mode) : { ...base };
-  const everywhere = [p.paper, p.sheet, p.track];
+  const everywhere = [p.paper, p.sheet, ...p.soft, p.track];
   if (accent || paper) {
     p.accent = readable(accent ?? base.accent, everywhere, TEXT, mode);
-    const texts = [base.onAccent, "#ffffff", "#101614"];
-    if (accent || contrast(base.onAccent, p.accent) < TEXT) p.onAccent = texts.reduce((best, t) => (contrast(t, p.accent) > contrast(best, p.accent) ? t : best));
+    const textOn = (own: string, on: string) => [own, "#ffffff", "#101614"].reduce((best, t) => (contrast(t, on) > contrast(best, on) ? t : best));
+    if (accent || contrast(base.onAccent, p.accent) < TEXT) p.onAccent = textOn(base.onAccent, p.accent);
+    // The buttons have the accent or, if the theme makes them softer, its hue.
+    if (base.fill === base.accent) [p.fill, p.onFill] = [p.accent, p.onAccent];
+    else if (accent) {
+      const [lightness, chroma] = lchOf(base.fill);
+      const [, own, hue] = lchOf(p.accent);
+      p.fill = hexOf([lightness, Math.min(chroma, own), hue]);
+      if (contrast(base.onFill, p.fill) < TEXT) p.onFill = textOn(base.onFill, p.fill);
+    }
+    p.hues = p.hues.map((h, i) => (base.hues[i] === base.accent ? p.accent : h));
   }
   if (chart) p.bar = p.line = readable(chart, everywhere, MARK, mode);
   return p;

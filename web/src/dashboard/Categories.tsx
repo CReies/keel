@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useCategories } from "../api/queries.ts";
 import type { CurrencySummary } from "../api/types/CurrencySummary";
 import type { DateRange } from "../api/types/DateRange";
+import { useStyle } from "../offline/look.ts";
 import { Link, useSearch } from "../shared/route.tsx";
 import { createPreference } from "../shared/store.ts";
 import { Amount } from "../shared/ui.tsx";
 import { transactionsPath } from "../transactions/model.ts";
-import { breakdown, percentText, readInside, slicePath, slicesOf, withInside, type Breakdown, type Part, type Slice } from "./breakdown.ts";
+import { breakdown, DOTS, dotOf, dotsOf, percentText, readInside, ringOf, slicePath, slicesOf, withInside, type Breakdown, type Part, type Slice } from "./breakdown.ts";
 
 const VIEWS = ["bars", "pie"] as const;
 const VIEW_NAME = { bars: "Barras", pie: "Torta" };
@@ -127,7 +128,7 @@ function Bars({ b: { parts }, currency, pathOf }: ListProps) {
               <Name part={p} />
               <Figures {...p} currency={currency} />
               <span className="track" aria-hidden="true">
-                <span style={{ width: `${(p.total / largest) * 100}%` }} />
+                <span style={{ "--part": `${(p.total / largest) * 100}%` } as CSSProperties} />
               </span>
               {p.previous > 0 && (
                 <span className="before muted">
@@ -154,34 +155,34 @@ function Pie({ b, currency, pathOf }: ListProps) {
   const slices = slicesOf(b);
   const [chosen, setChosen] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const state = (s: Slice) => (chosen === null ? undefined : chosen === s.key ? "chosen" : "other");
+  const { kind } = useStyle().chart;
+  const picked = slices.find((s) => s.key === chosen);
+  const state: StateOf = (s) => (chosen === null ? undefined : chosen === s.key ? "chosen" : "other");
   const reading = (s: Slice) => ({ onPointerEnter: () => setChosen(s.key), onFocus: () => setChosen(s.key), onBlur: () => setChosen(null) });
   // A finger also "leaves" when it is lifted: what it touched stays chosen.
   return (
     <div className="pie" onPointerLeave={(e) => e.pointerType === "mouse" && setChosen(null)}>
       {/* The list has everything the drawing says, and it is what the keyboard goes through. */}
       <svg viewBox="-1.03 -1.03 2.06 2.06" aria-hidden="true">
-        {slices.map((s) => (
-          <path key={s.key} d={slicePath(s)} className={`slice hue-${s.hue ?? "rest"}`} data-state={state(s)} vectorEffect="non-scaling-stroke" onPointerEnter={() => setChosen(s.key)} onClick={() => setChosen(s.key)} />
-        ))}
-        {slices.length > 1 &&
-          slices
-            .filter((s) => s.percent >= LABELED)
-            .map((s) => {
-              const middle = (s.from + s.to) * Math.PI;
-              return (
-                <text key={s.key} x={Math.sin(middle) * 0.66} y={-Math.cos(middle) * 0.66} className={s.hue === null ? "on-rest" : undefined}>
-                  {percentText(s.percent)}
-                </text>
-              );
-            })}
+        {kind === "bars" ? (
+          <Slices slices={slices} state={state} onChoose={setChosen} />
+        ) : (
+          <>
+            {kind === "round" ? <Ring slices={slices} state={state} /> : <Dots slices={slices} state={state} />}
+            {/* What is drawn is thin: the whole slice can be touched. */}
+            {slices.map((s) => (
+              <path key={s.key} d={slicePath(s)} className="slice touch" onPointerEnter={() => setChosen(s.key)} onClick={() => setChosen(s.key)} />
+            ))}
+            <text className="picked">{picked && percentText(picked.percent)}</text>
+          </>
+        )}
       </svg>
       <ul>
         {slices.map((s) => {
           const [first] = s.parts;
           const content = (name: ReactNode) => (
             <>
-              <span className={`swatch hue-${s.hue ?? "rest"}`} aria-hidden="true" />
+              <span className={`swatch hue-${s.hue ?? "rest"} ${kind === "dots" ? `dotted ${dotOf(s.hue)}` : ""}`} aria-hidden="true" />
               {name}
               <Figures {...s} currency={currency} />
             </>
@@ -217,6 +218,49 @@ function Pie({ b, currency, pathOf }: ListProps) {
       </ul>
     </div>
   );
+}
+
+type StateOf = (s: Slice) => "chosen" | "other" | undefined;
+type DrawnProps = { slices: Slice[]; state: StateOf };
+
+function Slices({ slices, state, onChoose }: DrawnProps & { onChoose: (key: string) => void }) {
+  return (
+    <>
+      {slices.map((s) => (
+        <path key={s.key} d={slicePath(s)} className={`slice hue-${s.hue ?? "rest"}`} data-state={state(s)} vectorEffect="non-scaling-stroke" onPointerEnter={() => onChoose(s.key)} onClick={() => onChoose(s.key)} />
+      ))}
+      {slices.length > 1 &&
+        slices
+          .filter((s) => s.percent >= LABELED)
+          .map((s) => {
+            const middle = (s.from + s.to) * Math.PI;
+            return (
+              <text key={s.key} x={Math.sin(middle) * 0.66} y={-Math.cos(middle) * 0.66} className={s.hue === null ? "on-rest" : undefined}>
+                {percentText(s.percent)}
+              </text>
+            );
+          })}
+    </>
+  );
+}
+
+/** Pieces with round ends, apart from each other. */
+const Ring = ({ slices, state }: DrawnProps) =>
+  slices.map((s) => {
+    const { path, width } = ringOf(s, slices.length === 1);
+    return <path key={s.key} d={path} className={`slice line hue-${s.hue ?? "rest"}`} style={{ strokeWidth: `${width}px` }} data-state={state(s)} />;
+  });
+
+/** Three rings of dots. */
+function Dots({ slices, state }: DrawnProps) {
+  const owners = dotsOf(slices);
+  return owners.flatMap((s, i) => {
+    const turn = ((i + 0.5) / DOTS) * 2 * Math.PI;
+    const look = dotOf(s.hue);
+    return [0.95, 0.81, 0.67].map((r) => (
+      <circle key={`${i} ${r}`} cx={Math.sin(turn) * r} cy={-Math.cos(turn) * r} r={look === "small" ? 0.024 : 0.04} className={`slice dotted ${look} hue-${s.hue ?? "rest"}`} data-state={state(s)} />
+    ));
+  });
 }
 
 function Table({ b: { parts, refunds }, currency }: ListProps) {

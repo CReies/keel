@@ -1,14 +1,24 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { addDays, monthOffset, today } from "../src/shared/dates.ts";
+import { THEMES } from "../src/shared/themes.ts";
 import { createAccount, createCard, createCdt, createGoal, createLoan, createSchedule, createStock, payLoan, setBudget } from "./data.ts";
 import { NEQUI_STATEMENT, pdf } from "./files.ts";
 
+const lookOf = (info: TestInfo) => info.config.metadata.look as string;
+const folderOf = (info: TestInfo) => (lookOf(info) === THEMES[0].id ? "screenshots" : `screenshots/${lookOf(info)}`);
+
 async function prepare(page: Page, info: TestInfo, theme: string) {
   await page.addInitScript((t) => localStorage.setItem("keel-theme", t), theme);
+  const look = lookOf(info);
+  if (look !== THEMES[0].id) {
+    expect((await page.request.put("/api/look", { data: { changes: [{ key: "active", value: { theme: look }, ago: 0 }] } })).ok()).toBe(true);
+    await page.goto("/");
+    await expect(page.locator(`:root[data-look="${look}"]`)).toBeAttached();
+  }
   return async (name: string) => {
     await page.waitForTimeout(450);
-    await page.screenshot({ path: `screenshots/${info.project.name}-${theme}-${name}.png` });
+    await page.screenshot({ path: `${folderOf(info)}/${info.project.name}-${theme}-${name}.png` });
     const width = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(width, `${name} overflows`).toBe(0);
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
@@ -24,6 +34,10 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByText(text).first()).toBeVisible();
       await check(name);
     }
+    await page.goto("/");
+    await page.getByText("Torta", { exact: true }).first().click();
+    await page.locator(".pie").first().scrollIntoViewIfNeeded();
+    await check("pie");
   });
 
   test(`settings in ${theme} theme: accessible and without overflow`, async ({ page }, info) => {
@@ -60,7 +74,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.getByText("Deuda después del pago")).toBeVisible();
     await page.getByText(/^Los cortes siguientes/).click();
     await check("card");
-    await page.screenshot({ path: `screenshots/${info.project.name}-${theme}-card-full.png`, fullPage: true });
+    await page.screenshot({ path: `${folderOf(info)}/${info.project.name}-${theme}-card-full.png`, fullPage: true });
     await page.getByRole("button", { name: "Configurar", exact: true }).click();
     await page.getByText("Reglas del banco").click();
     await check("card-settings");
@@ -80,7 +94,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByText(text).first()).toBeVisible();
       await page.waitForLoadState("networkidle");
       await check(name);
-      await page.screenshot({ path: `screenshots/${info.project.name}-${theme}-${name}-full.png`, fullPage: true });
+      await page.screenshot({ path: `${folderOf(info)}/${info.project.name}-${theme}-${name}-full.png`, fullPage: true });
     }
     await page.goto("/programados");
     await page.getByRole("button", { name: "Programar", exact: true }).click();
@@ -101,7 +115,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByText(text).first()).toBeVisible();
       await page.waitForLoadState("networkidle");
       await check(name);
-      await page.screenshot({ path: `screenshots/${info.project.name}-${theme}-${name}-full.png`, fullPage: true });
+      await page.screenshot({ path: `${folderOf(info)}/${info.project.name}-${theme}-${name}-full.png`, fullPage: true });
     }
     await page.goto("/inversiones");
     await page.getByRole("button", { name: "Agregar CDT" }).click();
@@ -129,7 +143,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByText(text).first()).toBeVisible();
       await page.waitForLoadState("networkidle");
       await check(name);
-      await page.screenshot({ path: `screenshots/${info.project.name}-${theme}-${name}-full.png`, fullPage: true });
+      await page.screenshot({ path: `${folderOf(info)}/${info.project.name}-${theme}-${name}-full.png`, fullPage: true });
     }
     const sheets = [["/objetivos", "Agregar objetivo", "goal-new"], [`/objetivo?id=${goal}`, "Cambiar el reparto", "goal-shares"], [`/objetivo?id=${goal}`, "Terminar", "goal-close"], ["/presupuestos", "Agregar presupuesto", "budget-new"], ["/prestamos", "Agregar préstamo", "loan-new"], [`/prestamo?id=${loan}`, "Registrar abono", "loan-payment"]] as const;
     for (const [path, button, name] of sheets) {

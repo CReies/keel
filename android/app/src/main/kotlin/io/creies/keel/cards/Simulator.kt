@@ -25,16 +25,20 @@ import io.creies.keel.api.CardProgress
 import io.creies.keel.api.Currency
 import io.creies.keel.api.Simulation
 import io.creies.keel.shared.AmountEntry
+import io.creies.keel.shared.Cards
 import io.creies.keel.shared.Chip
 import io.creies.keel.shared.DateEntry
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Gauge
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.OnCard
 import io.creies.keel.shared.Option
 import io.creies.keel.shared.Pick
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.card
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.parseAmount
 import io.creies.keel.shared.pluralize
@@ -69,26 +73,29 @@ fun Simulator(id: String, currency: Currency, detail: CardProgress, minimum: Lon
             error = e.message
         }
     }
-    Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(12.dp)) {
-        Title("Simular un pago")
-        if (!connection.online) return@Column Muted("Para simular necesitas conexión con Keel.")
-        AmountEntry("Si pago", text, { text = it }, "simulate")
-        Buttons {
-            if (minimum > 0) Chip("El mínimo", amount == minimum) { text = toInput(minimum) }
-            if (debt > minimum) Chip("Toda la deuda", amount == debt) { text = toInput(debt) }
-        }
-        DateEntry("El día", date, { date = it }, "simulate-date", help = "Entre hoy y el próximo corte, ${shortDate(detail.next.cutoff)}.")
-        val deferred = detail.purchases.filter { it.installmentsLeft > 0 }
-        if (deferred.isNotEmpty()) {
-            Pick(
-                "Lo que sobre del mínimo abona a",
-                listOf(Option<String?>(null, "Lo que decida el banco")) + deferred.map { Option(it.transactionId, "${it.description.ifEmpty { "Compra" }}, ${shortDate(it.date)}") },
-                target, { target = it }, "simulate-target",
-            )
-        }
-        Column(Modifier.fillMaxWidth().animateContentSize().testTag("simulation")) {
-            val s = result
-            if (amount != null) error?.let { Problem(it) } ?: s?.let { Result(it, currency) }
+    val around = if (finish.cards == Cards.Plain) modifier.padding(horizontal = Edge) else modifier.padding(horizontal = Edge).fillMaxWidth().card(1).padding(16.dp)
+    Column(around, Arrangement.spacedBy(12.dp)) {
+        OnCard {
+            Title("Simular un pago")
+            if (!connection.online) return@OnCard Muted("Para simular necesitas conexión con Keel.")
+            AmountEntry("Si pago", text, { text = it }, "simulate")
+            Buttons {
+                if (minimum > 0) Chip("El mínimo", amount == minimum) { text = toInput(minimum) }
+                if (debt > minimum) Chip("Toda la deuda", amount == debt) { text = toInput(debt) }
+            }
+            DateEntry("El día", date, { date = it }, "simulate-date", help = "Entre hoy y el próximo corte, ${shortDate(detail.next.cutoff)}.")
+            val deferred = detail.purchases.filter { it.installmentsLeft > 0 }
+            if (deferred.isNotEmpty()) {
+                Pick(
+                    "Lo que sobre del mínimo abona a",
+                    listOf(Option<String?>(null, "Lo que decida el banco")) + deferred.map { Option(it.transactionId, "${it.description.ifEmpty { "Compra" }}, ${shortDate(it.date)}") },
+                    target, { target = it }, "simulate-target",
+                )
+            }
+            Column(Modifier.fillMaxWidth().animateContentSize().testTag("simulation")) {
+                val s = result
+                if (amount != null) error?.let { Problem(it) } ?: s?.let { Result(it, currency) }
+            }
         }
     }
 }

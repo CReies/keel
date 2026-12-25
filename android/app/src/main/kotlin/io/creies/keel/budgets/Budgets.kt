@@ -41,6 +41,8 @@ import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.AmountEntry
 import io.creies.keel.shared.BigFigure
+import io.creies.keel.shared.Cards
+import io.creies.keel.shared.ChartKind
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
 import io.creies.keel.shared.FormPage
@@ -57,6 +59,8 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Unseen
+import io.creies.keel.shared.card
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.marksOf
 import io.creies.keel.shared.monthName
 import io.creies.keel.shared.monthOffset
@@ -130,11 +134,12 @@ private fun Lines(c: CurrencyBudget, month: String) {
         rows.forEach { (l, name) ->
             val mark = marks[l.categoryId]
             val over = l.spent > l.limit
-            Column(
-                Modifier.clickable(onClickLabel = "Editar", role = Role.Button) { navigator.open(Place.EditBudget(month, l.categoryId, c.currency, now())) }
-                    .padding(start = if (l.inside) Edge + 24.dp else Edge, end = Edge).testTag("budget"),
-            ) {
-                Rule()
+            val open = Modifier.clickable(onClickLabel = "Editar", role = Role.Button) { navigator.open(Place.EditBudget(month, l.categoryId, c.currency, now())) }
+            val inner = if (l.inside) 24.dp else 0.dp
+            val around = if (finish.cards == Cards.Plain) open.padding(start = Edge + inner, end = Edge)
+            else Modifier.padding(start = Edge + inner, end = Edge, bottom = 10.dp).card(mark?.soft ?: 0).then(open).padding(horizontal = 16.dp)
+            Column(around.testTag("budget")) {
+                if (finish.cards == Cards.Plain) Rule()
                 Row(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     MarkBadge(mark)
                     Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
@@ -142,7 +147,7 @@ private fun Lines(c: CurrencyBudget, month: String) {
                             Text(name, Modifier.weight(1f))
                             Amount(l.spent, c.currency)
                         }
-                        Used(l.spent, l.limit, mark?.hue?.let(palette.hues::get) ?: palette.chart(), 8.dp)
+                        Used(l.spent, l.limit, mark?.hue?.takeIf { finish.chart.kind != ChartKind.Dots }?.let(palette.hues::get) ?: palette.chart(), 8.dp)
                         val text = "${if (over) "Te pasaste por" else "Quedan"} ${said(abs(l.limit - l.spent), c.currency)} de ${said(l.limit, c.currency)}"
                         if (over) Problem(text) else Muted(text)
                     }

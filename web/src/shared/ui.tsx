@@ -94,6 +94,13 @@ export function AmountInput({
   );
 }
 
+/** Each main category has a soft color, in the themes that have them, and its subcategories share it. */
+export function softOf(id: string, categories: Category[]): CSSProperties {
+  const main = categories.find((c) => c.id === id)?.parent_id ?? id;
+  const place = categories.filter((c) => c.kind === "expense" && !c.parent_id).findIndex((c) => c.id === main);
+  return { "--tint": `var(--soft-${Math.max(0, place) % 6})` } as CSSProperties;
+}
+
 export function CategoryOptions({ categories, kind }: { categories: Category[]; kind?: CategoryKind }) {
   const visible = categories.filter((c) => !c.archived && (!kind || c.kind === kind));
   const childrenOf = (id: string) => visible.filter((c) => c.parent_id === id);

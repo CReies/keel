@@ -25,12 +25,19 @@ import io.creies.keel.api.MonthTrend
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
+import io.creies.keel.shared.Block
+import io.creies.keel.shared.Cards
+import io.creies.keel.shared.ChartKind
+import io.creies.keel.shared.Dot
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
+import io.creies.keel.shared.blockColor
+import io.creies.keel.shared.finish
+import io.creies.keel.shared.groove
 import io.creies.keel.shared.monthName
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberDrawing
@@ -39,6 +46,8 @@ import io.creies.keel.shared.shortMonth
 import kotlin.math.abs
 
 fun String.capital() = replaceFirstChar { it.uppercase() }
+
+private const val WORTH = 1
 
 /** Up to twelve months: what came in, what was spent and what everything was worth. */
 @Composable
@@ -55,35 +64,43 @@ fun Trend(trend: CurrencyTrend) {
     val pick = { i: Int -> chosen = months[i].from }
     val start = shortMonth(months.first().from)
     val end = shortMonth(months.last().from)
-    val bars = rememberDrawing("flows")
+    val bars = rememberDrawing("flows", lively = true)
     val line = rememberDrawing("worth")
     var table by rememberSaveable { mutableStateOf(false) }
+    val inDots = finish.chart.kind == ChartKind.Dots
+    val slot = if (finish.cards == Cards.Soft) groove else p.track
+    val ground = blockColor(WORTH)
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (months.any { it.income != 0L || it.expenses != 0L }) {
-            ChartTitle("Ingresos y gastos") {
-                Key("Ingresos", p.income, bar = true)
-                Key("Gastos", p.spend, bar = true)
-            }
-            Column(Modifier.padding(horizontal = Edge)) {
-                Plot(
-                    flows, months.size, index, pick, "Mes de ingresos y gastos",
-                    "${monthName(m.from)}: ingresos ${said(m.income, currency)}, gastos ${said(m.expenses, currency)}", start, end, slots = true,
-                ) { a ->
-                    drawRect(p.track, Offset(a.x(index) - a.slot / 2, a.top), Size(a.slot, a.height), alpha = 0.7f)
-                    months.forEachIndexed { i, x ->
-                        bar(a, i, x.income, -1, p.income, bars())
-                        bar(a, i, x.expenses, 1, p.spend, bars())
+            Block(0, gap = 14.dp) {
+                ChartTitle("Ingresos y gastos") {
+                    Key("Ingresos", p.income, bar = true, dot = Dot.Ring)
+                    Key("Gastos", p.spend, bar = true)
+                    if (inDots) Key("Mes elegido", p.accent, bar = true)
+                }
+                Column(Modifier.padding(horizontal = Edge)) {
+                    Plot(
+                        flows, months.size, index, pick, "Mes de ingresos y gastos",
+                        "${monthName(m.from)}: ingresos ${said(m.income, currency)}, gastos ${said(m.expenses, currency)}", start, end, slots = true,
+                    ) { a ->
+                        drawRect(slot, Offset(a.x(index) - a.slot / 2, a.top), Size(a.slot, a.height), alpha = 0.7f)
+                        months.forEachIndexed { i, x ->
+                            bar(a, i, x.income, -1, p.income, bars(), Dot.Ring)
+                            bar(a, i, x.expenses, 1, if (inDots && i == index) p.accent else p.spend, bars())
+                        }
                     }
                 }
             }
         }
-        ChartTitle("Patrimonio al final de cada mes")
-        Column(Modifier.padding(horizontal = Edge)) {
-            Plot(worth, months.size, index, pick, "Mes del patrimonio", "${monthName(m.from)}: ${said(m.worth, currency)}", start, end) { a ->
-                line(a, months.map { it.worth }, p.chart(), line())
-                cross(a, index, p.muted)
-                if (line() >= 1f) dot(a, index, m.worth, p.chart(), p.paper)
+        Block(WORTH, gap = 14.dp) {
+            ChartTitle("Patrimonio al final de cada mes")
+            Column(Modifier.padding(horizontal = Edge)) {
+                Plot(worth, months.size, index, pick, "Mes del patrimonio", "${monthName(m.from)}: ${said(m.worth, currency)}", start, end) { a ->
+                    line(a, months.map { it.worth }, p.chart(), line())
+                    cross(a, index, p.muted)
+                    if (line() >= 1f) dot(a, index, m.worth, p.chart(), ground)
+                }
             }
         }
         Column {

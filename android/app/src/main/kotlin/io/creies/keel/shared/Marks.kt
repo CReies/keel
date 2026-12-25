@@ -1,9 +1,11 @@
 package io.creies.keel.shared
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,7 +21,7 @@ import io.creies.keel.panel.HUES
 import io.creies.keel.panel.placeOf
 
 /** The drawing and the color of a category. Without a hue it has a neutral color. */
-class Mark(val icon: ImageVector, val hue: Int? = null, val isIncome: Boolean = false)
+class Mark(val icon: ImageVector, val hue: Int? = null, val isIncome: Boolean = false, /** Its card, in the theme that gives each one a color. */ val soft: Int = 0)
 
 /** The categories every Keel starts with. The ones made by the user take the drawing of their main one. */
 private fun iconOf(id: String): ImageVector? = when (id) {
@@ -63,7 +65,7 @@ fun marksOf(categories: List<Category>): Map<String, Mark> {
     return categories.associate { c ->
         val main = known[c.parentId] ?: c
         val icon = iconOf(c.id) ?: iconOf(main.id) ?: Pictures.Tag
-        c.id to if (c.kind == CategoryKind.Income) Mark(icon, isIncome = true) else Mark(icon, placeOf(main, categories) % HUES)
+        c.id to if (c.kind == CategoryKind.Income) Mark(icon, isIncome = true) else placeOf(main, categories).let { Mark(icon, it % HUES, soft = (it - 1).coerceAtLeast(0)) }
     }
 }
 
@@ -80,8 +82,13 @@ fun iconOf(kind: AccountKind): ImageVector = when (kind) {
 /** A drawing in a circle. It only accompanies a name: whoever does not see it misses nothing. */
 @Composable
 fun Badge(icon: ImageVector, color: Color, modifier: Modifier = Modifier, solid: Boolean = false, size: Dp = 38.dp) {
-    Box(modifier.size(size).background(if (solid) color else color.copy(alpha = 0.15f), CircleShape), Alignment.Center) {
-        Icon(icon, null, Modifier.size(size * 0.54f), if (solid) palette.onHue else color)
+    val p = palette
+    val f = finish
+    val shape = if (f.cards == Cards.Soft) RoundedCornerShape(minOf(f.corners.badge, size * 0.36f)) else CircleShape
+    // With a single accent, a list is not full of it.
+    val outlined = f.cards == Cards.Line && !solid
+    Box(modifier.size(size).then(if (outlined) Modifier.border(f.border, p.border, shape) else Modifier.background(if (solid) color else color.copy(alpha = 0.15f), shape)), Alignment.Center) {
+        Icon(icon, null, Modifier.size(size * 0.54f), if (solid) p.onHue else if (outlined && color != p.muted) p.ink else color)
     }
 }
 

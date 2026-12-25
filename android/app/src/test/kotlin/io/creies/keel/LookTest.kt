@@ -2,6 +2,7 @@ package io.creies.keel
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import io.creies.keel.api.LookPiece
 import io.creies.keel.api.LookPieceChange
 import io.creies.keel.api.LookPieces
@@ -9,18 +10,22 @@ import io.creies.keel.api.json
 import io.creies.keel.offline.Wardrobe
 import io.creies.keel.shared.ACTIVE
 import io.creies.keel.shared.Colors
+import io.creies.keel.shared.Feel
 import io.creies.keel.shared.LookState
 import io.creies.keel.shared.Palette
 import io.creies.keel.shared.THEMES
 import io.creies.keel.shared.anonymous
 import io.creies.keel.shared.change
 import io.creies.keel.shared.colorOf
+import io.creies.keel.shared.feltAs
+import io.creies.keel.shared.litOf
 import io.creies.keel.shared.looksLikeAlert
 import io.creies.keel.shared.outfits
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pending
 import io.creies.keel.shared.receive
 import io.creies.keel.shared.toSend
+import io.creies.keel.shared.toneOf
 import io.creies.keel.shared.wasAdjusted
 import io.creies.keel.shared.worn
 import java.io.File
@@ -42,16 +47,16 @@ class LookTest {
 
     @Serializable
     class Shown(
-        val paper: String, val sheet: String, val ink: String, val muted: String, val rule: String, val border: String, val track: String, val accent: String, val onAccent: String,
-        val alert: String, val inflow: String, val bar: String, val line: String, val income: String, val spend: String, val hues: List<String>, val onHue: String,
+        val paper: String, val sheet: String, val ink: String, val muted: String, val rule: String, val border: String, val track: String, val accent: String, val onAccent: String, val fill: String, val onFill: String,
+        val alert: String, val inflow: String, val bar: String, val line: String, val income: String, val spend: String, val hues: List<String>, val onHue: String, val soft: List<String>,
     ) {
-        val all get() = listOf(paper, sheet, ink, muted, rule, border, track, accent, onAccent, alert, inflow, bar, line, income, spend) + hues + onHue
+        val all get() = listOf(paper, sheet, ink, muted, rule, border, track, accent, onAccent, fill, onFill, alert, inflow, bar, line, income, spend) + hues + onHue + soft
     }
 
     @Serializable
     class Vector(val theme: String, val mode: String, val colors: Chosen, val palette: Shown)
 
-    private val Palette.all get() = listOf(paper, sheet, ink, muted, rule, border, track, accent, onAccent, alert, inflow, bar, line, income, spend) + hues + onHue
+    private val Palette.all get() = listOf(paper, sheet, ink, muted, rule, border, track, accent, onAccent, fill, onFill, alert, inflow, bar, line, income, spend) + hues + onHue + soft
 
     /** Rounding may differ by one between the two. */
     private fun isSame(a: Color, b: Color) = listOf(0, 8, 16).all { abs((a.toArgb() shr it and 0xff) - (b.toArgb() shr it and 0xff)) <= 1 }
@@ -62,6 +67,7 @@ class LookTest {
         assertTrue(vectors.size > 30)
         for (v in vectors) {
             val p = THEMES.first { it.id == v.theme }.palette(Colors(v.colors.accent, v.colors.paper, v.colors.chart), v.mode == "dark")
+            assertEquals(v.palette.all.size, p.all.size)
             v.palette.all.map(::colorOf).zip(p.all).forEachIndexed { i, (web, app) -> assertTrue("${v.colors.accent} ${v.colors.paper} ${v.colors.chart} ${v.mode}: the $i is $app and not $web", isSame(web, app)) }
         }
     }
@@ -83,6 +89,25 @@ class LookTest {
         assertFalse(wasAdjusted("blue", Color.Red))
         assertTrue(keel.palette(Colors("#d01c1c"), dark = false).looksLikeAlert())
         assertFalse(keel.palette(Colors("plum"), dark = true).looksLikeAlert())
+    }
+
+    @Test
+    fun eachThemeHasItsTouch() {
+        val types = listOf(HapticFeedbackType.Confirm, HapticFeedbackType.SegmentTick, HapticFeedbackType.ContextClick, HapticFeedbackType.ToggleOn, HapticFeedbackType.Reject)
+        assertEquals(types, types.map { feltAs(it, Feel.Calm) })
+        for (feel in listOf(Feel.Bouncy, Feel.Dry)) {
+            assertFalse(types == types.map { feltAs(it, feel) })
+            // What goes wrong is felt the same.
+            assertEquals(HapticFeedbackType.Reject, feltAs(HapticFeedbackType.Reject, feel))
+        }
+    }
+
+    @Test
+    fun somethingAlwaysHasADot() {
+        assertEquals(listOf(0, 1, 5, 10, 10), listOf(0f, 0.001f, 0.5f, 0.99f, 2f).map { litOf(it, 10) })
+        // With three colors, few categories look the same.
+        val p = THEMES.first { it.id == "dots" }.light
+        assertTrue((0 until 8).map { p.toneOf(it) }.map { it.color to it.dot }.toSet().size >= 7)
     }
 
     private val mine = LookPiece(keel.id, "Mío", accent = "#39ff14")

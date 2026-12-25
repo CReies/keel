@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -51,8 +52,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -117,14 +119,15 @@ import io.creies.keel.settings.BackupsScreen
 import io.creies.keel.settings.CategoriesScreen
 import io.creies.keel.settings.ChangePasswordScreen
 import io.creies.keel.settings.EditCategoryScreen
+import io.creies.keel.settings.EditLookScreen
 import io.creies.keel.settings.InviteScreen
 import io.creies.keel.settings.SettingsPageScreen
 import io.creies.keel.settings.SettingsScreen
 import io.creies.keel.settings.UserScreen
 import io.creies.keel.settings.UsersScreen
 import io.creies.keel.settings.WidgetScreen
-import io.creies.keel.settings.EditLookScreen
 import io.creies.keel.shared.Edge
+import io.creies.keel.shared.Felt
 import io.creies.keel.shared.IconAction
 import io.creies.keel.shared.KeelTheme
 import io.creies.keel.shared.LocalHidden
@@ -136,6 +139,7 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.ThemeChoice
 import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.finish
+import io.creies.keel.shared.grid
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.shortDate
@@ -171,19 +175,22 @@ fun App(keel: Keel, gate: Gate, useBars: (dark: Boolean, paper: Color) -> Unit) 
         val paper = palette.paper
         LaunchedEffect(dark, paper) { useBars(dark, paper) }
         CompositionLocalProvider(LocalKeel provides keel, LocalGate provides gate, LocalHidden provides hidden) {
-            Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = palette.paper, contentColor = palette.ink) {
-                // Someone else may get in next: nothing of the last screen stays.
-                key(keel.key) {
-                    val places = rememberSaveableStateHolder()
-                    when {
-                        !keel.hasSession -> {
-                            LaunchedEffect(Unit) { gate.forget() }
-                            LoginScreen(onIn = { gate.isOpen = true })
+            Felt {
+                Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = palette.paper, contentColor = palette.ink) {
+                    Box(Modifier.fillMaxSize().grid())
+                    // Someone else may get in next: nothing of the last screen stays.
+                    key(keel.key) {
+                        val places = rememberSaveableStateHolder()
+                        when {
+                            !keel.hasSession -> {
+                                LaunchedEffect(Unit) { gate.forget() }
+                                LoginScreen(onIn = { gate.isOpen = true })
+                            }
+                            asks && !gate.isOpen -> if (hasPin) PinLock(onOpen = { gate.isOpen = true }) else PhoneLock(onOpen = { gate.isOpen = true })
+                            asks && !hasPin -> NewPin(onSkip = { keel.device.setAsksToOpen(false) })
+                            // What was being typed is still there after unlocking.
+                            else -> places.SaveableStateProvider("shell") { Shell() }
                         }
-                        asks && !gate.isOpen -> if (hasPin) PinLock(onOpen = { gate.isOpen = true }) else PhoneLock(onOpen = { gate.isOpen = true })
-                        asks && !hasPin -> NewPin(onSkip = { keel.device.setAsksToOpen(false) })
-                        // What was being typed is still there after unlocking.
-                        else -> places.SaveableStateProvider("shell") { Shell() }
                     }
                 }
             }
@@ -349,8 +356,10 @@ private fun moveBetween(from: List<Place>, to: List<Place>): Move {
 private fun BottomBar(navigator: Navigator) {
     val root = navigator.places.getOrNull(1) ?: Place.Accounts
     val haptic = LocalHapticFeedback.current
-    Column(Modifier.navigationBarsPadding()) {
-        Rule()
+    val round = finish.corners.bar
+    val around = if (round == 0.dp) Modifier else Modifier.clip(RoundedCornerShape(topStart = round, topEnd = round)).background(palette.sheet)
+    Column(around.navigationBarsPadding()) {
+        if (round == 0.dp) Rule()
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Tab("Cuentas", Pictures.Wallet, root !is Place.Movements && root !is Place.Panel && root !is Place.Banker) { navigator.tab(Place.Accounts) }
             Tab("Movimientos", Pictures.Entries, root is Place.Movements) { navigator.tab(Place.Movements()) }

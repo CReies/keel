@@ -37,6 +37,7 @@ import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Gauge
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.OnCard
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
@@ -95,12 +96,12 @@ fun PlansBlock(modifier: Modifier = Modifier) {
     Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(10.dp)) {
         Title("Mis planes", Modifier.padding(bottom = 2.dp))
         Side {
-            Tile("Objetivos", Pictures.Savings, p.income, figureOf(goals), "Ahorra para algo", Modifier.weight(1f).testTag("goals")) { navigator.open(Place.Goals) }
-            Tile("Presupuestos", Pictures.Pie, p.accent, figureOf(months[monthOffset(today(), 0)]), "Cuánto gastar al mes", Modifier.weight(1f).testTag("budgets")) { navigator.open(Place.Budgets()) }
+            Tile("Objetivos", Pictures.Savings, p.income, figureOf(goals), "Ahorra para algo", 1, Modifier.weight(1f).testTag("goals")) { navigator.open(Place.Goals) }
+            Tile("Presupuestos", Pictures.Pie, p.accent, figureOf(months[monthOffset(today(), 0)]), "Cuánto gastar al mes", 0, Modifier.weight(1f).testTag("budgets")) { navigator.open(Place.Budgets()) }
         }
         Side {
-            Tile("Inversiones", Pictures.Growth, p.inflow, figureOf(portfolio), "CDT, fondos y acciones", Modifier.weight(1f).testTag("investments")) { navigator.open(Place.Investments) }
-            Tile("Préstamos", Pictures.Loan, p.spend, figureOf(loans), "Lo que debes y te deben", Modifier.weight(1f).testTag("loans")) { navigator.open(Place.Loans) }
+            Tile("Inversiones", Pictures.Growth, p.inflow, figureOf(portfolio), "CDT, fondos y acciones", 3, Modifier.weight(1f).testTag("investments")) { navigator.open(Place.Investments) }
+            Tile("Préstamos", Pictures.Loan, p.spend, figureOf(loans), "Lo que debes y te deben", 4, Modifier.weight(1f).testTag("loans")) { navigator.open(Place.Loans) }
         }
     }
 }
@@ -110,19 +111,21 @@ fun PlansBlock(modifier: Modifier = Modifier) {
 private fun Side(content: @Composable RowScope.() -> Unit) = Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp), content = content)
 
 @Composable
-private fun Tile(name: String, icon: ImageVector, color: Color, figure: Figure?, invitation: String, modifier: Modifier, onClick: () -> Unit) {
+private fun Tile(name: String, icon: ImageVector, color: Color, figure: Figure?, invitation: String, soft: Int, modifier: Modifier, onClick: () -> Unit) {
     val p = palette
     Column(
-        modifier.fillMaxHeight().card().clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        modifier.fillMaxHeight().card(soft).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
         Arrangement.spacedBy(4.dp),
     ) {
-        Badge(icon, color)
-        Text(name, Modifier.padding(top = 4.dp), fontWeight = Strong)
-        if (figure == null) Muted(invitation)
-        else {
-            Amount(rolling(figure.cents), figure.currency, color = if (figure.isOver) p.alert else p.ink)
-            Muted(figure.caption)
-            figure.fraction?.let { Gauge(it, if (figure.isOver) p.alert else color, Modifier.padding(top = 4.dp)) }
+        OnCard {
+            Badge(icon, color)
+            Text(name, Modifier.padding(top = 4.dp), fontWeight = Strong)
+            if (figure == null) Muted(invitation)
+            else {
+                Amount(rolling(figure.cents), figure.currency, color = if (figure.isOver) p.alert else p.ink)
+                Muted(figure.caption)
+                figure.fraction?.let { Gauge(it, if (figure.isOver) p.alert else color, Modifier.padding(top = 4.dp)) }
+            }
         }
     }
 }

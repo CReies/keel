@@ -54,6 +54,9 @@ import io.creies.keel.api.Schedule
 import io.creies.keel.panel.Key
 import io.creies.keel.panel.capital
 import io.creies.keel.shared.Action
+import io.creies.keel.shared.ChartKind
+import io.creies.keel.shared.Dot
+import io.creies.keel.shared.DotMark
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
 import io.creies.keel.shared.Header
@@ -65,11 +68,14 @@ import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.Tone
+import io.creies.keel.shared.chosenColor
 import io.creies.keel.shared.dayAndMonth
 import io.creies.keel.shared.dayName
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.monthName
 import io.creies.keel.shared.monthOffset
+import io.creies.keel.shared.onChosen
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.said
@@ -143,7 +149,7 @@ fun CalendarScreen() {
             Column(Modifier.padding(horizontal = Edge, vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Key("Por pagar", palette.spend, bar = true)
-                    Key("Por recibir", palette.income, bar = true)
+                    Key("Por recibir", palette.income, bar = true, dot = Dot.Ring)
                     Key("Listo", palette.border, bar = true)
                 }
                 c.totals.forEach { t ->
@@ -199,24 +205,27 @@ private fun RowScope.Day(date: String?, items: List<CalendarItem>, on: Boolean, 
     val p = palette
     if (date == null) return Box(Modifier.weight(1f).height(50.dp))
     val isToday = date == today()
-    val back by animateColorAsState(if (on) p.ink else if (items.isNotEmpty()) p.sheet else Color.Transparent, label = "day")
+    val back by animateColorAsState(if (on) chosenColor else if (items.isNotEmpty()) p.sheet else Color.Transparent, label = "day")
     val shape = finish.bubble
+    val inDots = finish.chart.kind == ChartKind.Dots
     val says = "${dayAndMonth(date)}${if (items.isEmpty()) "" else ", ${pluralize(items.size, "pago o ingreso", "pagos o ingresos")}"}"
     Column(
         Modifier.weight(1f).height(50.dp).padding(2.dp).clip(shape).background(back).then(if (isToday) Modifier.border(1.5.dp, p.accent, shape) else Modifier)
             .selectable(on, role = Role.Button) { onDay(date) }.semantics { contentDescription = says },
         Arrangement.Center, Alignment.CenterHorizontally,
     ) {
-        Text("${date.takeLast(2).toInt()}", Modifier.clearAndSetSemantics {}, color = if (on) p.paper else p.ink, fontWeight = if (isToday) Strong else null, maxLines = 1)
+        Text("${date.takeLast(2).toInt()}", Modifier.clearAndSetSemantics {}, color = if (on) onChosen else p.ink, fontWeight = if (isToday) Strong else null, maxLines = 1)
         Row(Modifier.height(7.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
             items.take(3).forEach { i ->
                 val color = when {
+                    on && inDots -> p.paper
                     i.status == CalendarStatus.Recorded -> p.border
                     i.status == CalendarStatus.Due && i.date < today() -> p.alert
                     i.flow == CalendarFlow.Receive -> p.income
                     else -> p.spend
                 }
-                Box(Modifier.size(6.dp).background(color, CircleShape))
+                if (inDots) DotMark(Tone(color, if (i.flow == CalendarFlow.Receive) Dot.Ring else Dot.Solid), 6.dp)
+                else Box(Modifier.size(6.dp).background(color, CircleShape))
             }
         }
     }

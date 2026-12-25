@@ -2,7 +2,9 @@ package io.creies.keel.panel
 
 import io.creies.keel.api.Category
 import io.creies.keel.api.CategoryExpense
+import kotlin.math.PI
 import kotlin.math.floor
+import kotlin.math.max
 
 /** Expenses of a main category with its subcategories, or of a single one. The same rules as `web/src/dashboard/breakdown.ts`. */
 data class Part(
@@ -110,4 +112,38 @@ fun slicesOf(b: Breakdown): List<Slice> {
     }
     val slices = shown.map { slice(it.id ?: "none", it.name, hues.getValue(it), listOf(it)) }
     return if (rest.isEmpty()) slices else slices + slice("rest", "Otras (${rest.size})", null, rest)
+}
+
+/** How thick the ring is, how far from the center and how far apart its pieces are, in a circle of radius 1. */
+private const val RING_WIDTH = 0.34f
+const val RING_RADIUS = 0.83f
+private const val RING_GAP = 0.045f
+
+/** A line around the ring, without its round ends, as fractions of it. */
+class Piece(val from: Float, val to: Float, val width: Float)
+
+/** A slice as a piece of a ring with round ends, which are part of it. If it is very small, it is a smaller dot. */
+fun ringOf(s: Slice, alone: Boolean = false): Piece {
+    if (alone) return Piece(0f, 1f, RING_WIDTH)
+    val around = (2 * PI * RING_RADIUS).toFloat()
+    val room = (s.to - s.from) * around - RING_GAP
+    val width = room.coerceIn(0.05f, RING_WIDTH)
+    val middle = (s.from + s.to) / 2
+    val half = max(0.0005f, (room - width) / 2) / around
+    return Piece(middle - half, middle + half, width)
+}
+
+private const val DOTS = 48
+
+/** In dots, of which slice is each one of a ring. The smallest one also has its own. */
+fun dotsOf(slices: List<Slice>): List<Int> {
+    val owners = IntArray(DOTS) { i -> slices.indexOfFirst { (i + 0.5f) / DOTS < it.to }.let { if (it < 0) slices.lastIndex else it } }
+    // From the last one, so that several small ones together stay in order.
+    for (i in slices.indices.reversed()) {
+        if (i in owners) continue
+        var at = ((slices[i].from + slices[i].to) / 2 * DOTS).toInt().coerceAtMost(DOTS - 1)
+        while (at > 0 && owners.count { it == owners[at] } == 1) at--
+        owners[at] = i
+    }
+    return owners.toList()
 }

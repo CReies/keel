@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Breakdown } from "../api/types/Breakdown";
 import type { CardSummary } from "../api/types/CardSummary";
 import type { Currency } from "../api/types/Currency";
@@ -14,7 +15,7 @@ export function LimitBar({ cards, thin = false }: { cards: CardSummary[]; thin?:
     <div className={`limit-bar ${thin ? "thin" : ""}`} aria-hidden="true">
       {known.map(({ account_id, status }) => (
         <span key={account_id} style={{ flexGrow: status!.credit_limit }}>
-          <i style={{ width: hidden ? "0%" : `${percentLeft(status!.available, status!.credit_limit)}%` }} />
+          <i style={{ "--part": hidden ? "0%" : `${percentLeft(status!.available, status!.credit_limit)}%` } as CSSProperties} />
         </span>
       ))}
     </div>

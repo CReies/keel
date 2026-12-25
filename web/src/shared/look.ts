@@ -76,7 +76,15 @@ export function variablesOf(theme: Theme, colors: Colors): Record<string, string
   for (const key of Object.keys(light) as (keyof Palette)[]) {
     const [day, night] = [light[key], dark[key]];
     if (typeof day === "string") all[`--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`] = `light-dark(${day}, ${night as string})`;
-    else day.forEach((c, i) => (all[`--hue-${i}`] = `light-dark(${c}, ${night[i]!})`));
+    else day.forEach((c, i) => (all[`--${key === "hues" ? "hue" : key}-${i}`] = `light-dark(${c}, ${night[i]!})`));
   }
   return all;
 }
+
+/** What a theme changes in how things are laid out: `styles.css` asks for it by name. The first one has nothing to say. */
+export const marksOf = ({ id, style }: Theme) => ({
+  "data-look": id,
+  "data-cards": style.cards === "plain" ? undefined : style.cards,
+  "data-chart": style.chart.kind === "bars" ? undefined : style.chart.kind,
+  "data-feel": style.feel === "calm" ? undefined : style.feel,
+});

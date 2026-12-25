@@ -126,16 +126,19 @@ private fun Palette.on(chosen: Color, dark: Boolean): Palette {
     val strength = c / max(from.chroma, 0.001)
     fun moved(color: Color, most: Double) = lchOf(color).let { colorOf(Lch(it.lightness, it.chroma * min(strength, most), to.hue)) }
     // By night it is at least this light: it has to be told apart from black.
-    fun surface(color: Color, least: Double) = lchOf(color).let { colorOf(Lch(max(l + it.lightness - from.lightness, if (dark) least else 0.0), it.chroma * min(strength, 2.0), to.hue)) }
+    fun lightnessOf(x: Double, least: Double) = max(l + x - from.lightness, if (dark) least else 0.0)
+    // On a gray theme there is no color to make stronger: it takes the one of the background.
+    fun surface(color: Color, least: Double) = lchOf(color).let { colorOf(Lch(lightnessOf(it.lightness, least), if (from.chroma < 0.002) c else it.chroma * min(strength, 2.0), to.hue)) }
     val newPaper = colorOf(Lch(l, c, to.hue))
     val newSheet = surface(sheet, 0.18)
     val newTrack = surface(track, 0.25)
-    val pages = listOf(newPaper, newSheet)
+    val newSoft = soft.map { s -> lchOf(s).let { colorOf(it.copy(lightness = lightnessOf(it.lightness, 0.26))) } }
+    val pages = listOf(newPaper, newSheet) + newSoft
     val everywhere = pages + newTrack
     return copy(
-        paper = newPaper, sheet = newSheet, track = newTrack, rule = surface(rule, 0.34),
+        paper = newPaper, sheet = newSheet, track = newTrack, soft = newSoft, rule = surface(rule, 0.34),
         ink = moved(ink, 1.0), line = moved(line, 1.0),
-        border = readable(moved(border, 1.5), pages, MARK, dark),
+        border = readable(moved(border, 1.5), listOf(newPaper, newSheet), MARK, dark),
         muted = readable(moved(muted, 1.5), everywhere, TEXT, dark),
         alert = readable(alert, everywhere, TEXT, dark),
         inflow = readable(inflow, everywhere, TEXT, dark),
@@ -161,12 +164,21 @@ fun Theme.palette(chosen: Colors, dark: Boolean): Palette {
     val chart = pick(chosen.chart, SUGGESTIONS.chart, dark)
     if (paper == null && accent == null && chart == null) return base
     var p = if (paper != null) base.on(paper, dark) else base
-    val everywhere = listOf(p.paper, p.sheet, p.track)
+    val everywhere = listOf(p.paper, p.sheet) + p.soft + p.track
     if (accent != null || paper != null) {
         val used = readable(accent ?: base.accent, everywhere, TEXT, dark)
-        val texts = listOf(base.onAccent, Color.White, Color(0xff101614))
+        fun textOn(own: Color, on: Color) = listOf(own, Color.White, Color(0xff101614)).maxBy { contrast(it, on) }
         val stays = accent == null && contrast(base.onAccent, used) >= TEXT
-        p = p.copy(accent = used, onAccent = if (stays) base.onAccent else texts.maxBy { contrast(it, used) })
+        val onUsed = if (stays) base.onAccent else textOn(base.onAccent, used)
+        p = p.copy(accent = used, onAccent = onUsed, hues = p.hues.mapIndexed { i, h -> if (base.hues[i] == base.accent) used else h })
+        // The buttons have the accent or, if the theme makes them softer, its hue.
+        if (base.fill == base.accent) p = p.copy(fill = used, onFill = onUsed)
+        else if (accent != null) {
+            val own = lchOf(base.fill)
+            val to = lchOf(used)
+            val fill = colorOf(Lch(own.lightness, min(own.chroma, to.chroma), to.hue))
+            p = p.copy(fill = fill, onFill = if (contrast(base.onFill, fill) >= TEXT) base.onFill else textOn(base.onFill, fill))
+        }
     }
     return if (chart == null) p else readable(chart, everywhere, MARK, dark).let { p.copy(bar = it, line = it, hasOwnChart = true) }
 }

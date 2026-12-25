@@ -10,7 +10,7 @@ import { CURRENCY_NAME, format, parseAmount, toInput } from "../shared/money.ts"
 import { shortDate, today } from "../shared/dates.ts";
 import { Sheet } from "../shared/Sheet.tsx";
 import { newId } from "../shared/id.ts";
-import { Field, AmountInput, CategoryOptions } from "../shared/ui.tsx";
+import { Field, AmountInput, CategoryOptions, softOf } from "../shared/ui.tsx";
 import { Link } from "../shared/route.tsx";
 import { CardExtras, Installments } from "./CardFields.tsx";
 import { cardErrors, detailFor, draftOf, type CardUse } from "./card.ts";
@@ -291,6 +291,7 @@ function EditForm({
                 key={id}
                 type="button"
                 className="chip"
+                style={softOf(id, categories)}
                 aria-pressed={category === id}
                 onClick={() => setCategory(category === id ? "" : id)}
               >

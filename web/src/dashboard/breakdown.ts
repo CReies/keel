@@ -126,6 +126,42 @@ export function slicePath({ from, to }: Pick<Slice, "from" | "to">): string {
   return `M0 0L${at(from)}A1 1 0 ${to - from > 0.5 ? 1 : 0} 1 ${at(to)}Z`;
 }
 
+/** How thick the ring is, and how far apart its pieces are, in a circle of radius 1. */
+const RING = { width: 0.34, radius: 0.83, gap: 0.045 };
+
+/** A slice as a piece of a ring with round ends, which are part of it. If it is very small, it is a smaller dot. */
+export function ringOf({ from, to }: Pick<Slice, "from" | "to">, alone = false): { path: string; width: number } {
+  const { radius, gap } = RING;
+  if (alone) return { path: `M0 ${-radius}A${radius} ${radius} 0 1 1 0 ${radius}A${radius} ${radius} 0 1 1 0 ${-radius}Z`, width: RING.width };
+  const around = 2 * Math.PI * radius;
+  const room = (to - from) * around - gap;
+  const width = Math.min(RING.width, Math.max(0.05, room));
+  const middle = (from + to) / 2;
+  const half = Math.max(0.0005, (room - width) / 2) / around;
+  const at = (f: number) => `${(Math.sin(f * 2 * Math.PI) * radius).toFixed(5)} ${(-Math.cos(f * 2 * Math.PI) * radius).toFixed(5)}`;
+  return { path: `M${at(middle - half)}A${radius} ${radius} 0 ${half > 0.25 ? 1 : 0} 1 ${at(middle + half)}`, width };
+}
+
+/** In dots: how many fit in each ring. */
+export const DOTS = 48;
+
+/** Of which slice is each dot. The smallest one also has its own. */
+export function dotsOf(slices: Slice[]): Slice[] {
+  const owners = Array.from({ length: DOTS }, (_, i) => slices.find((s) => (i + 0.5) / DOTS < s.to) ?? slices.at(-1)!);
+  // From the last one, so that several small ones together stay in order.
+  for (const s of slices.toReversed()) {
+    if (owners.includes(s)) continue;
+    let at = Math.min(DOTS - 1, Math.floor(((s.from + s.to) / 2) * DOTS));
+    while (at > 0 && owners.indexOf(owners[at]!) === owners.lastIndexOf(owners[at]!)) at--;
+    owners[at] = s;
+  }
+  return owners;
+}
+
+/** With few colors, categories are also told apart by the shape of their dots. */
+const DOT_LOOKS = ["solid", "solid", "ring", "solid", "ring", "ring", "small", "small"] as const;
+export const dotOf = (hue: number | null) => (hue === null ? "small" : DOT_LOOKS[hue]!);
+
 /** The category seen from inside, in the address: `COP.juegos`. */
 export interface Inside {
   currency: Currency;

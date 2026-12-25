@@ -21,6 +21,8 @@ export default defineConfig({
       },
     }),
   ],
+  // Inside the styles, the policy of the page would not let the small font in.
+  build: { assetsInlineLimit: 0 },
   define: { __BUILD__: JSON.stringify(String(Date.now())) },
   server: { proxy: { "/api": "http://127.0.0.1:8080" } },
   test: { include: ["src/**/*.test.ts"] },

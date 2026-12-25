@@ -53,6 +53,7 @@ import io.creies.keel.settings.SettingsPart
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Badge
+import io.creies.keel.shared.Cards
 import io.creies.keel.shared.Check
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
@@ -61,6 +62,7 @@ import io.creies.keel.shared.Loading
 import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.OnCard
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
@@ -89,7 +91,7 @@ fun NoticesLine(modifier: Modifier = Modifier) {
     if (open.isEmpty()) return
     val clear = open.count { it.second is Told.Moved }
     Row(
-        modifier.padding(horizontal = Edge).fillMaxWidth().card()
+        modifier.padding(horizontal = Edge).fillMaxWidth().card(2)
             .clickable(role = Role.Button) { navigator.open(Place.Notices) }.padding(14.dp).testTag("notices"),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
@@ -140,7 +142,7 @@ private val BANKS = BankApp.entries.joinToString(" o ") { it.label }
 
 @Composable
 private fun Card(modifier: Modifier, tag: String = "notice", content: @Composable () -> Unit) =
-    Column(modifier.fillMaxWidth().card().border(finish.border, palette.border, finish.card).padding(14.dp).testTag(tag), Arrangement.spacedBy(6.dp)) { content() }
+    Column(modifier.fillMaxWidth().card(2).then(if (finish.cards == Cards.Soft) Modifier else Modifier.border(finish.border, palette.border, finish.card)).padding(14.dp).testTag(tag), Arrangement.spacedBy(6.dp)) { OnCard { content() } }
 
 @Composable
 private fun Clear(n: Notice, m: Movement, accounts: List<Account>, memory: Memory, modifier: Modifier) {

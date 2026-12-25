@@ -127,7 +127,7 @@ private fun Next(s: Schedule, modifier: Modifier) {
     val connection by keel.connection.collectAsState()
     val queued by keel.outbox.list.collectAsState()
     val doing = rememberDoing()
-    Sheet(modifier.testTag("next")) {
+    Sheet(modifier.testTag("next"), 2) {
         val next = s.next
         val since = s.stoppedFrom
         when {
@@ -188,7 +188,7 @@ private fun Paid(history: List<PastOccurrence>, s: Schedule) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val index = paid.indexOfFirst { it.first == chosen }.takeIf { it >= 0 } ?: paid.lastIndex
     val scale = remember(paid) { scaleOf(paid.map { it.second }) }
-    val drawn = rememberDrawing("paid")
+    val drawn = rememberDrawing("paid", lively = true)
     val text = "${shortDate(paid[index].first)}: ${said(paid[index].second, s.currency)}"
     Column(Modifier.padding(start = Edge, end = Edge, bottom = 12.dp), Arrangement.spacedBy(6.dp)) {
         Plot(scale, paid.size, index, { chosen = paid[it].first }, "Lo registrado cada vez", text, shortMonth(paid.first().first), shortMonth(paid.last().first), slots = true) { a ->

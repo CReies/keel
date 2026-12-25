@@ -1,6 +1,7 @@
 package io.creies.keel.shared
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.creies.keel.R
@@ -34,9 +36,12 @@ class Theme(val id: String, val name: String, val light: Palette, val dark: Pale
 @Immutable
 data class Palette(
     val paper: Color, val sheet: Color, val ink: Color, val muted: Color, val rule: Color, val border: Color, val track: Color,
-    val accent: Color, val onAccent: Color, val alert: Color, val inflow: Color,
+    val accent: Color, val onAccent: Color,
+    /** Of the buttons that matter most. */ val fill: Color, val onFill: Color,
+    val alert: Color, val inflow: Color,
     /** For the charts: they stay apart with any color vision. */
     val bar: Color, val line: Color, val income: Color, val spend: Color, val hues: List<Color>, val onHue: Color,
+    /** For the cards of the theme that gives each one its color. */ val soft: List<Color>,
     /** Whether whoever uses it chose the color of the charts. */
     val hasOwnChart: Boolean = false,
 ) {
@@ -45,20 +50,36 @@ data class Palette(
 }
 
 @Immutable
-class Corners(val small: Dp, val control: Dp, val bubble: Dp, val card: Dp, val sheet: Dp)
+class Corners(
+    val small: Dp, val control: Dp, val button: Dp, val segment: Dp, val chip: Dp, val badge: Dp,
+    val bubble: Dp, val card: Dp, val sheet: Dp, /** Of the bar at the bottom. */ val bar: Dp,
+)
+
+enum class ChartKind { Bars, Round, Dots }
 
 @Immutable
-class ChartStyle(val stroke: Dp, val corner: Dp)
+class ChartStyle(val kind: ChartKind, val stroke: Dp, val corner: Dp)
 
-enum class Figures { Sans }
+/** How it moves and how it vibrates. */
+enum class Feel { Calm, Bouncy, Dry }
+enum class Figures { Sans, Dots }
+/** What is chosen is filled with the ink or as the strong buttons. */
+enum class Chosen { Ink, Fill }
+enum class Controls { Line, Soft }
+/** `Plain` only sets apart a few things. The others have a card for each chart and each thing with its own progress. */
+enum class Cards { Plain, Line, Soft }
 
 /** What a theme changes besides the colors. */
 @Immutable
 class Style(
     val corners: Corners, val border: Dp, val shadow: Dp, /** How opaque the cards are. */ val surface: Float, val blur: Dp, val glow: Dp,
-    /** How long everything that moves takes, against the first theme. */ val pace: Float, val figures: Figures, val chart: ChartStyle,
+    /** How long everything that moves takes, against the first theme. */ val pace: Float, val feel: Feel, val figures: Figures,
+    val chosen: Chosen, val controls: Controls, val cards: Cards, /** Between the dots of the page, if it has them. */ val grid: Dp, val chart: ChartStyle,
 ) {
     val control = RoundedCornerShape(corners.control)
+    val button = RoundedCornerShape(corners.button)
+    val segment = RoundedCornerShape(corners.segment)
+    val chip = RoundedCornerShape(corners.chip)
     val bubble = RoundedCornerShape(corners.bubble)
     val card = RoundedCornerShape(corners.card)
     fun time(millis: Int) = (millis * pace).roundToInt()
@@ -76,19 +97,60 @@ val palette: Palette @Composable get() = LocalPalette.current
 val isDark: Boolean @Composable get() = LocalDark.current
 val finish: Style @Composable get() = LocalStyle.current
 
+private val LocalOnCard = staticCompositionLocalOf { false }
+
+/** What is behind something in a card. Each `soft` has its color, in the theme that has them. */
+@Composable
+fun cardColor(soft: Int = 0): Color {
+    val p = palette
+    return if (finish.cards == Cards.Soft && !LocalOnCard.current) p.soft[soft % p.soft.size] else p.sheet
+}
+
+/** In a list, the colors that go one after the other are far from each other. */
+private val TURNS = listOf(3, 1, 5, 0, 2, 4)
+fun turnOf(index: Int) = TURNS[index % TURNS.size]
+
 /** Things that go together, apart from the page. */
 @Composable
-fun Modifier.card(): Modifier {
+fun Modifier.card(soft: Int = 0): Modifier {
     val f = finish
-    return shadow(f.shadow, f.card).clip(f.card).background(palette.sheet.copy(alpha = f.surface))
+    val piece = shadow(f.shadow, f.card).clip(f.card).background(cardColor(soft).copy(alpha = f.surface))
+    return if (f.cards == Cards.Line) piece.border(1.dp, palette.rule, f.card) else piece
 }
+
+/** On a color, what separates things and what is behind them are a little of the ink. */
+@Composable
+fun OnCard(content: @Composable () -> Unit) {
+    if (finish.cards != Cards.Soft) return content()
+    val p = palette
+    val own = remember(p) { p.copy(rule = p.ink.copy(alpha = 0.14f), track = p.ink.copy(alpha = 0.1f)) }
+    CompositionLocalProvider(LocalPalette provides own, LocalOnCard provides true, content = content)
+}
+
+/** What a gauge has still to fill. */
+val groove: Color @Composable get() = when {
+    finish.cards == Cards.Soft -> palette.ink.copy(alpha = 0.14f)
+    finish.chart.kind == ChartKind.Dots -> palette.rule
+    else -> palette.track
+}
+
+val chosenColor: Color @Composable get() = if (finish.chosen == Chosen.Fill) palette.fill else palette.ink
+val onChosen: Color @Composable get() = if (finish.chosen == Chosen.Fill) palette.onFill else palette.paper
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 private fun face(weight: Int) = Font(R.font.keel_sans, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
 private val KeelSans = FontFamily(listOf(400, 550, 600, 700).map(::face))
 
-val figures: FontFamily @Composable get() = when (finish.figures) {
-    Figures.Sans -> KeelSans
+/** Its weight goes from a trace of dots to full ones. */
+private val ASSEMBLY = listOf(100, 300, 500, 700, 900)
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private val KeelDots = FontFamily(ASSEMBLY.map { Font(R.font.keel_dots, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) })
+
+/** Only for the leading figures. `progress` is how much of it is already there. */
+@Composable
+fun TextStyle.leading(progress: Float = 1f): TextStyle = when (finish.figures) {
+    Figures.Sans -> this
+    Figures.Dots -> copy(fontFamily = KeelDots, fontWeight = FontWeight(ASSEMBLY[(progress * ASSEMBLY.lastIndex).toInt().coerceIn(0, ASSEMBLY.lastIndex)]))
 }
 
 val Medium = FontWeight(550)
@@ -130,7 +192,7 @@ fun KeelTheme(theme: Theme, chosen: Colors, dark: Boolean, content: @Composable 
         inverseSurface = p.ink, inverseOnSurface = p.paper, inversePrimary = opposite,
         error = p.alert, onError = p.paper, outline = p.border, outlineVariant = p.rule,
     )
-    CompositionLocalProvider(LocalPalette provides p, LocalStyle provides f, LocalDark provides dark) {
-        MaterialTheme(colors, Shapes(f.control, f.control, f.control, f.bubble, f.card), TYPE, content)
+    CompositionLocalProvider(LocalPalette provides p, LocalStyle provides f, LocalDark provides dark, LocalOnCard provides false) {
+        MaterialTheme(colors, Shapes(RoundedCornerShape(minOf(f.corners.control, 16.dp)), f.control, f.control, f.bubble, f.card), TYPE, content)
     }
 }

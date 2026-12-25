@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,11 +67,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -106,7 +109,7 @@ fun Amount(cents: Long, currency: Currency, modifier: Modifier = Modifier, signe
     if (LocalHidden.current) {
         Text("•••••", modifier.semantics { contentDescription = "Monto oculto" }, color, style = style, maxLines = 1)
     } else {
-        Text(format(cents, currency, signed), modifier, color, fontFamily = figures, style = style, maxLines = 1, softWrap = false)
+        Text(format(cents, currency, signed), modifier, color, style = style, maxLines = 1, softWrap = false)
     }
 }
 
@@ -114,10 +117,11 @@ fun Amount(cents: Long, currency: Currency, modifier: Modifier = Modifier, signe
 @Composable
 fun BigFigure(cents: Long, currency: Currency, modifier: Modifier = Modifier) {
     val hidden = LocalHidden.current
+    val assembled = if (finish.figures == Figures.Dots) rememberDrawing("figure") else null
     BasicText(
         text = if (hidden) "•••••" else format(rolling(cents), currency),
         modifier = modifier.fillMaxWidth().semantics { if (hidden) contentDescription = "Monto oculto" },
-        style = MaterialTheme.typography.displayLarge.copy(color = palette.ink, fontFamily = figures),
+        style = MaterialTheme.typography.displayLarge.copy(color = palette.ink).leading(assembled?.invoke() ?: 1f),
         maxLines = 1,
         softWrap = false,
         autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 44.sp, stepSize = 1.sp),
@@ -129,20 +133,24 @@ enum class Look { Strong, Plain, Quiet, Danger }
 @Composable
 fun Action(text: String, modifier: Modifier = Modifier, look: Look = Look.Plain, enabled: Boolean = true, onClick: () -> Unit) {
     val p = palette
+    val f = finish
     val quiet = look == Look.Quiet || look == Look.Danger
+    val soft = look == Look.Plain && f.controls == Controls.Soft
+    val source = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        modifier = (if (look == Look.Strong) modifier.shadow(finish.glow, finish.control, ambientColor = p.accent, spotColor = p.accent) else modifier).defaultMinSize(minHeight = 48.dp).semantics { role = Role.Button },
+        modifier = (if (look == Look.Strong) modifier.shadow(f.glow, f.button, ambientColor = p.accent, spotColor = p.accent) else modifier).springy(source).defaultMinSize(minHeight = 48.dp).semantics { role = Role.Button },
         enabled = enabled,
-        shape = finish.control,
-        color = if (look == Look.Strong) p.accent.copy(alpha = if (enabled) 1f else 0.6f) else Color.Transparent,
+        shape = f.button,
+        color = if (look == Look.Strong) p.fill.copy(alpha = if (enabled) 1f else 0.6f) else if (soft) p.track else Color.Transparent,
         contentColor = when (look) {
-            Look.Strong -> p.onAccent
+            Look.Strong -> p.onFill
             Look.Plain -> p.ink
             Look.Quiet -> p.muted
             Look.Danger -> p.alert
         }.let { if (enabled || look == Look.Strong) it else p.muted.copy(alpha = 0.6f) },
-        border = if (quiet || look == Look.Strong) null else BorderStroke(finish.border, if (enabled) p.border else p.rule),
+        border = if (quiet || soft || look == Look.Strong) null else BorderStroke(f.border, if (enabled) p.border else p.rule),
+        interactionSource = source,
     ) {
         Box(Modifier.padding(horizontal = if (quiet) 10.dp else 16.dp, vertical = 8.dp), Alignment.Center) {
             Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
@@ -153,8 +161,9 @@ fun Action(text: String, modifier: Modifier = Modifier, look: Look = Look.Plain,
 @Composable
 fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, strong: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val p = palette
-    IconButton(onClick, modifier.size(48.dp).then(if (strong) Modifier.clip(finish.control).background(p.accent) else Modifier), enabled) {
-        Icon(icon, label, tint = (if (strong) p.onAccent else p.ink).copy(alpha = if (enabled) 1f else 0.5f))
+    val source = remember { MutableInteractionSource() }
+    IconButton(onClick, modifier.size(48.dp).springy(source).then(if (strong) Modifier.clip(finish.button).background(p.fill) else Modifier), enabled, interactionSource = source) {
+        Icon(icon, label, tint = (if (strong) p.onFill else p.ink).copy(alpha = if (enabled) 1f else 0.5f))
     }
 }
 
@@ -175,9 +184,14 @@ fun Title(text: String, modifier: Modifier = Modifier) =
 @Composable
 fun Muted(text: String, modifier: Modifier = Modifier) = Text(text, modifier, palette.muted, style = MaterialTheme.typography.bodyMedium)
 
+/** Where its red is also the accent, a mark goes with it. */
 @Composable
-fun Problem(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier, palette.alert, style = MaterialTheme.typography.bodyMedium, fontWeight = Medium)
+fun Problem(text: String, modifier: Modifier = Modifier) {
+    val red = palette.alert
+    val marked = if (finish.chart.kind != ChartKind.Dots) modifier
+    else modifier.drawBehind { drawCircle(red, 4.dp.toPx(), Offset(4.dp.toPx(), 10.5.sp.toPx())) }.padding(start = 14.dp)
+    Text(text, marked, red, style = MaterialTheme.typography.bodyMedium, fontWeight = Medium)
+}
 
 @Composable
 fun Rule(color: Color = palette.rule, thickness: Dp = 1.dp) = HorizontalDivider(thickness = thickness, color = color)
@@ -198,11 +212,32 @@ fun LineRow(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, icon: 
 }
 
 @Composable
-fun Sheet(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Column(
-    modifier.padding(horizontal = Edge).fillMaxWidth().card()
+fun Sheet(modifier: Modifier = Modifier, soft: Int = 0, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.padding(horizontal = Edge).fillMaxWidth().card(soft)
         .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(16.dp),
-    Arrangement.spacedBy(10.dp), content = content,
-)
+    Arrangement.spacedBy(10.dp),
+) { OnCard { content() } }
+
+/** What goes together on the page: in the themes with cards, it has its own. Its content keeps the margin of the screen. */
+@Composable
+fun Block(soft: Int, modifier: Modifier = Modifier, gap: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) {
+    if (finish.cards == Cards.Plain) return Column(modifier, Arrangement.spacedBy(gap), content = content)
+    Column(modifier.padding(horizontal = Edge).fillMaxWidth().card(soft).padding(vertical = 16.dp), Arrangement.spacedBy(gap)) { OnCard { content() } }
+}
+
+/** What is behind the content of a block. */
+@Composable
+fun blockColor(soft: Int) = if (finish.cards == Cards.Plain) palette.paper else cardColor(soft)
+
+/** One of a list, with a line above or, in the themes with cards, in its own. */
+@Composable
+fun Entry(index: Int, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    if (finish.cards != Cards.Plain) return Column(modifier.padding(start = Edge, end = Edge, bottom = 10.dp).fillMaxWidth().card(turnOf(index))) { OnCard { content() } }
+    Column(modifier) {
+        Column(Modifier.padding(horizontal = Edge)) { Rule() }
+        content()
+    }
+}
 
 /** Something to fill in, with its button always in sight. What cannot wait for a connection says so. */
 @Composable
@@ -224,9 +259,10 @@ fun FormPage(title: String, save: String, onBack: () -> Unit, onSave: () -> Unit
 
 /** How much of something there is, from 0 to 1. The words next to it say the same. */
 @Composable
-fun Gauge(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 6.dp, track: Color = palette.track) {
+fun Gauge(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 6.dp, track: Color = groove) {
     val drawn = rememberDrawing("gauge")
     val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(finish.time(650), easing = EaseOut), label = "gauge")
+    if (finish.chart.kind == ChartKind.Dots) return Canvas(modifier.fillMaxWidth().height(height)) { dots(shown * drawn(), color, track) }
     Canvas(modifier.fillMaxWidth().height(height).clip(CircleShape)) {
         drawRect(track)
         drawRoundRect(color, size = Size(size.width * shown * drawn(), size.height), cornerRadius = CornerRadius(size.height / 2))
@@ -237,10 +273,12 @@ fun Gauge(fraction: Float, color: Color, modifier: Modifier = Modifier, height: 
 @Composable
 fun Ring(fraction: Float, color: Color, modifier: Modifier = Modifier, size: Dp = 46.dp, content: @Composable () -> Unit) {
     val drawn = rememberDrawing("ring")
-    val track = palette.track
+    val track = groove
+    val inDots = finish.chart.kind == ChartKind.Dots
     val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(finish.time(650), easing = EaseOut), label = "ring")
     Box(modifier.size(size), Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
+            if (inDots) return@Canvas dotRing(shown * drawn(), color, track)
             val line = this.size.minDimension * 0.09f
             val box = Size(this.size.width - line, this.size.height - line)
             val start = Offset(line / 2, line / 2)
@@ -253,16 +291,23 @@ fun Ring(fraction: Float, color: Color, modifier: Modifier = Modifier, size: Dp 
 
 /** What each part takes of the whole, one next to the other. What is left has no color. */
 @Composable
-fun Portions(parts: List<Pair<Long, Color>>, whole: Long, modifier: Modifier = Modifier) {
+fun Portions(parts: List<Pair<Long, Tone>>, whole: Long, modifier: Modifier = Modifier) {
     if (whole <= 0) return
     val drawn = rememberDrawing("portions")
-    val track = palette.track
+    val track = groove
+    if (finish.chart.kind == ChartKind.Dots) return Canvas(modifier.fillMaxWidth().height(14.dp)) {
+        val ends = parts.runningFold(0L) { all, (cents, _) -> all + cents }.drop(1)
+        dots { i, count ->
+            val at = (i + 0.5) / count
+            parts.getOrNull(ends.indexOfFirst { at < it.toDouble() / whole }.takeIf { at < drawn() } ?: -1)?.second ?: Tone(track)
+        }
+    }
     Canvas(modifier.fillMaxWidth().height(14.dp).clip(CircleShape)) {
         drawRect(track)
         var x = 0f
-        parts.forEach { (cents, color) ->
+        parts.forEach { (cents, tone) ->
             val wide = (size.width * (cents.toDouble() / whole)).toFloat() * drawn()
-            drawRect(color, Offset(x, 0f), Size((wide - 2.dp.toPx()).coerceAtLeast(2f), size.height))
+            drawRect(tone.color, Offset(x, 0f), Size((wide - 2.dp.toPx()).coerceAtLeast(2f), size.height))
             x += wide
         }
     }
@@ -313,7 +358,7 @@ private fun Modifier.boxed(focused: Boolean, error: Boolean, minHeight: Dp = 50.
     val strong = focused || error
     return fillMaxWidth().heightIn(min = minHeight).clip(finish.control).background(p.sheet)
         .border(if (strong) 2.dp else finish.border, if (error) p.alert else if (focused) p.accent else p.border, finish.control)
-        .padding(horizontal = 12.dp, vertical = 10.dp)
+        .padding(horizontal = if (finish.corners.control > 12.dp) 16.dp else 12.dp, vertical = 10.dp)
 }
 
 @Composable
@@ -380,7 +425,7 @@ fun AmountEntry(
     if (state.text != value) state = TextFieldValue(value, TextRange(value.length))
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val base = if (large) MaterialTheme.typography.displayLarge.copy(fontSize = 38.sp) else MaterialTheme.typography.bodyLarge
+    val base = if (large) MaterialTheme.typography.displayLarge.copy(fontSize = 38.sp).leading() else MaterialTheme.typography.bodyLarge
     Labelled(label, modifier, help, error) {
         BasicTextField(
             value = state,
@@ -451,27 +496,35 @@ fun <T> Pick(label: String, options: List<Option<T>>, chosen: T, onPick: (T) -> 
 @Composable
 fun <T> Segment(options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit, modifier: Modifier = Modifier) {
     val p = palette
-    Row(modifier.fillMaxWidth().clip(finish.control).border(finish.border, p.border, finish.control).selectableGroup()) {
+    val f = finish
+    val soft = f.controls == Controls.Soft
+    // The rounder ones have the chosen option as another piece inside.
+    val inside = if (f.cards == Cards.Plain) RectangleShape else if (soft) RoundedCornerShape((f.corners.segment - 4.dp).coerceAtLeast(0.dp)) else f.segment
+    val around = if (soft) Modifier.background(p.track).padding(4.dp) else Modifier.border(f.border, p.border, f.segment)
+    Row(modifier.fillMaxWidth().clip(f.segment).then(around).selectableGroup()) {
         options.forEach { (value, name) ->
             val on = value == chosen
             Box(
-                Modifier.weight(if (name.length > 10) 1.4f else 1f).background(if (on) p.ink else Color.Transparent)
-                    .selectable(on, role = Role.RadioButton) { onChoose(value) }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
+                Modifier.weight(if (name.length > 10) 1.4f else 1f).clip(inside).background(if (on) chosenColor else Color.Transparent)
+                    .selectable(on, role = Role.RadioButton) { onChoose(value) }.heightIn(min = if (soft) 44.dp else 48.dp).padding(horizontal = 4.dp),
                 Alignment.Center,
-            ) { Text(name, color = if (on) p.paper else p.ink, fontWeight = if (on) Strong else FontWeight.Normal, maxLines = 1) }
+            ) { Text(name, color = if (on) onChosen else p.ink, fontWeight = if (on) Strong else FontWeight.Normal, maxLines = 1) }
         }
     }
 }
 
 @Composable
-fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, /** Its color, in the theme that has them. */ soft: Int? = null, onClick: () -> Unit) {
     val p = palette
-    val round = RoundedCornerShape(24.dp)
+    val f = finish
+    val isSoft = f.controls == Controls.Soft
+    val back = if (on) chosenColor else if (!isSoft) Color.Transparent else if (soft != null) cardColor(soft) else p.track
+    val source = remember { MutableInteractionSource() }
     Box(
-        modifier.clip(round).background(if (on) p.ink else Color.Transparent).border(finish.border, if (on) p.ink else p.border, round)
-            .toggleable(on, role = Role.Checkbox) { onClick() }.heightIn(min = 48.dp).padding(horizontal = 15.dp),
+        modifier.springy(source).clip(f.chip).background(back).then(if (isSoft) Modifier else Modifier.border(f.border, if (on) chosenColor else p.border, f.chip))
+            .toggleable(on, source, LocalIndication.current, role = Role.Checkbox) { onClick() }.heightIn(min = 48.dp).padding(horizontal = 15.dp),
         Alignment.Center,
-    ) { Text(text, color = if (on) p.paper else p.ink) }
+    ) { Text(text, color = if (on) onChosen else p.ink) }
 }
 
 @Composable

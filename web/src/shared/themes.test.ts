@@ -8,19 +8,23 @@ const MODES: Mode[] = ["light", "dark"];
 
 /** What does not reach its minimum, with the pair that fails. */
 function failures(p: Palette): string[] {
-  const surfaces = ["paper", "sheet", "track"] as const;
+  const pages = { paper: p.paper, sheet: p.sheet, ...Object.fromEntries(p.soft.map((c, i) => [`soft ${i}`, c])) };
   const bad: string[] = [];
   const check = (name: string, a: string, on: string, b: string, least: number) => {
     const c = contrast(a, b);
     if (c < least) bad.push(`${name} ${a} on ${on} ${b}: ${c.toFixed(2)}`);
   };
-  for (const s of surfaces) for (const k of ["ink", "muted", "accent", "alert", "inflow"] as const) check(k, p[k], s, p[s], TEXT);
-  for (const s of surfaces) for (const k of ["bar", "line"] as const) check(k, p[k], s, p[s], MARK);
-  for (const s of ["paper", "sheet"] as const) {
-    for (const k of ["border", "income", "spend"] as const) check(k, p[k], s, p[s], MARK);
-    p.hues.forEach((h, i) => check(`hue ${i}`, h, s, p[s], MARK));
+  for (const [on, c] of Object.entries({ ...pages, track: p.track })) {
+    for (const k of ["ink", "muted", "accent", "alert", "inflow"] as const) check(k, p[k], on, c, TEXT);
+    for (const k of ["bar", "line"] as const) check(k, p[k], on, c, MARK);
   }
+  for (const [on, c] of Object.entries(pages)) {
+    for (const k of ["income", "spend"] as const) check(k, p[k], on, c, MARK);
+    p.hues.forEach((h, i) => check(`hue ${i}`, h, on, c, MARK));
+  }
+  for (const s of ["paper", "sheet"] as const) check("border", p.border, s, p[s], MARK);
   check("onAccent", p.onAccent, "accent", p.accent, TEXT);
+  check("onFill", p.onFill, "fill", p.fill, TEXT);
   // The chosen option and the notices are written the other way around.
   check("paper", p.paper, "ink", p.ink, TEXT);
   return bad;
@@ -52,6 +56,8 @@ describe.each(THEMES)("$id", (theme) => {
   });
 
   test.each(MODES)("income, spending and alerts stay apart, %s", (mode) => {
+    // In dots, the income is only an outline: it does not depend on the color.
+    if (theme.style.chart.kind === "dots") return;
     // Each one also has its name next to it. As seen with each kind of color blindness: Machado and others, 2009, at full strength.
     const seen: Record<string, number[][]> = {
       all: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],

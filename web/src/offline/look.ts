@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { request } from "../api/client.ts";
 import type { Look } from "../api/types/Look";
 import type { LookPiece } from "../api/types/LookPiece";
-import { change, NO_LOOK, pending, receive, toSend, variablesOf, worn, type LookState } from "../shared/look.ts";
+import { change, marksOf, NO_LOOK, pending, receive, toSend, variablesOf, worn, type LookState } from "../shared/look.ts";
 import { paintPaper } from "../shared/store.ts";
 import { THEMES, type Colors } from "../shared/themes.ts";
 import { ownerId } from "./owner.ts";
@@ -33,7 +33,10 @@ function paint(theme: string, colors: Colors) {
   const now = JSON.stringify({ theme, colors });
   painted = now;
   const t = THEMES.find((x) => x.id === theme) ?? THEMES[0];
-  root.dataset.look = t.id;
+  for (const [name, value] of Object.entries(marksOf(t))) {
+    if (value) root.setAttribute(name, value);
+    else root.removeAttribute(name);
+  }
   for (const name of [...root.style]) if (name.startsWith("--")) root.style.removeProperty(name);
   for (const [name, value] of Object.entries(variablesOf(t, colors))) root.style.setProperty(name, value);
   paintPaper(t, colors);
@@ -73,6 +76,9 @@ export const useLook = () =>
     },
     () => state,
   );
+
+/** What the theme in use changes besides the colors, for what is not drawn with styles alone. */
+export const useStyle = () => worn(useLook()).theme.style;
 
 export function changeLook(pieces: Record<string, LookPiece | null>) {
   settle(change(state, pieces, Date.now()), true);

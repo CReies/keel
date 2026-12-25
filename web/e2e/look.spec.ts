@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { addPerson, PASSWORD, unique } from "./data.ts";
 
+/** All of them say whose they are: this is the one with that name. */
+const KEEL = /RegistrarKeel/;
 const NOBODY = { cookies: [], origins: [] };
 
 /** A browser of its own, as another device, with someone in. */
@@ -41,7 +43,7 @@ test("changes the colors of a theme, tried before it is used, on all the devices
   const two = await device(browser, baseURL!, person.name);
   const before = await accent(one);
 
-  await pick(one, /^.*Keel/, "Acento", "Petróleo");
+  await pick(one, KEEL, "Acento", "Petróleo");
   await expect(one.getByRole("dialog").getByText("Petróleo", { exact: true }).first()).toBeVisible();
   // Only the small screens change, and closing leaves everything as it was.
   expect(await accent(one)).toBe(before);
@@ -49,7 +51,7 @@ test("changes the colors of a theme, tried before it is used, on all the devices
   await expect(one.getByRole("dialog")).toHaveCount(0);
   expect(await accent(one)).toBe(before);
 
-  await pick(one, /^.*Keel/, "Acento", "Petróleo");
+  await pick(one, KEEL, "Acento", "Petróleo");
   await one.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect.poll(() => accent(one)).toContain("#0f5f6e");
   await expect.poll(async () => (await comeBack(two), accent(two))).toContain("#0f5f6e");
@@ -59,10 +61,38 @@ test("changes the colors of a theme, tried before it is used, on all the devices
   expect(await accent(two)).toContain("#0f5f6e");
 });
 
+test("each theme also changes the shapes, the charts and the figures, on all the devices", async ({ page, browser, playwright, baseURL }) => {
+  const person = await addPerson(page.request, playwright, baseURL!);
+  const one = await device(browser, baseURL!, person.name);
+  const two = await device(browser, baseURL!, person.name);
+  const worn = (p: Page) => p.evaluate(() => ({ ...document.documentElement.dataset }));
+  const use = async (name: RegExp) => {
+    await theme(one, name).click();
+    await one.getByRole("button", { name: "Usar este tema", exact: true }).click();
+    await expect(one.getByRole("dialog")).toHaveCount(0);
+  };
+  const keel = await worn(one);
+  await use(/Pastel/);
+  await expect.poll(() => worn(one)).toMatchObject({ look: "pastel", cards: "soft", chart: "round", feel: "bouncy" });
+  await use(/Puntos/);
+  await expect.poll(() => worn(one)).toMatchObject({ look: "dots", cards: "line", chart: "dots", feel: "dry" });
+  await expect.poll(async () => (await comeBack(two), (await worn(two)).look)).toBe("dots");
+  // The small font arrives: without it, the figures would not be in dots.
+  await one.goto("/");
+  await expect.poll(() => one.evaluate(async () => (await document.fonts.load('900 40px "Keel Dots"', "123")).length)).toBe(1);
+  // With their own color, and back to the first one, nothing is left of it.
+  await one.goto("/apariencia");
+  await pick(one, /Puntos/, "Acento", "Petróleo");
+  await one.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect.poll(() => accent(one)).toContain("#0f5f6e");
+  await use(KEEL);
+  await expect.poll(() => worn(one)).toEqual(keel);
+});
+
 test("saves a theme of their own with any color, renames it and removes it", async ({ page, browser, playwright, baseURL }) => {
   const person = await addPerson(page.request, playwright, baseURL!);
   const one = await device(browser, baseURL!, person.name);
-  await pick(one, /^.*Keel/, "Acento", "Otro color");
+  await pick(one, KEEL, "Acento", "Otro color");
   const sheet = one.getByRole("dialog");
   await sheet.getByLabel("Código de acento").fill("#ffe600");
   await one.emulateMedia({ colorScheme: "light" });
@@ -84,7 +114,7 @@ test("saves a theme of their own with any color, renames it and removes it", asy
   await expect(theme(one, /Mi morado/)).toHaveAttribute("aria-current", "true");
   await expect.poll(() => accent(one)).toContain("#7a1fa2");
   // The one of Keel stays as it was.
-  await theme(one, /De Keel/).click();
+  await theme(one, KEEL).click();
   await expect(sheet.getByRole("button", { name: "Restablecer" })).toHaveCount(0);
   await sheet.getByRole("button", { name: "Usar este tema" }).click();
   await expect.poll(() => accent(one)).not.toContain("#7a1fa2");
@@ -103,7 +133,7 @@ test("saves a theme of their own with any color, renames it and removes it", asy
   await expect(theme(one, /Uva/)).toHaveAttribute("aria-current", "true");
   await theme(one, /Uva/).click();
   await sheet.getByRole("button", { name: "Eliminar" }).click();
-  await expect(theme(one, /De Keel|En uso/)).toHaveAttribute("aria-current", "true");
+  await expect(theme(one, KEEL)).toHaveAttribute("aria-current", "true");
   await expect(async () => {
     await comeBack(two);
     await expect(theme(two, /Uva/)).toHaveCount(0, { timeout: 500 });
@@ -114,7 +144,7 @@ test("without a connection it changes at once, and it is sent later", async ({ p
   const person = await addPerson(page.request, playwright, baseURL!);
   const one = await device(browser, baseURL!, person.name);
   await one.context().setOffline(true);
-  await pick(one, /^.*Keel/, "Fondo", "Arena");
+  await pick(one, KEEL, "Fondo", "Arena");
   await one.getByRole("button", { name: "Guardar", exact: true }).click();
   const paper = () => one.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   await expect.poll(paper).toBe("rgb(245, 239, 228)");
@@ -131,10 +161,10 @@ test("a device may have its own, and the most recent change wins when it follows
   const two = await device(browser, baseURL!, person.name);
   await expect(sync(two)).toBeChecked();
   await sync(two).uncheck();
-  await pick(two, /^.*Keel/, "Acento", "Ciruela");
+  await pick(two, KEEL, "Acento", "Ciruela");
   await two.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect.poll(() => accent(two)).toContain("#86306f");
-  await pick(one, /^.*Keel/, "Acento", "Azul");
+  await pick(one, KEEL, "Acento", "Azul");
   await one.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect.poll(async () => (await (await person.api.get("/api/look")).json()).pieces.keel?.accent).toBe("blue");
   await two.reload();
@@ -151,7 +181,7 @@ test("two people on the same browser keep each one their own", async ({ page, br
   const first = await addPerson(page.request, playwright, baseURL!);
   const second = await addPerson(page.request, playwright, baseURL!);
   const p = await device(browser, baseURL!, first.name);
-  await pick(p, /^.*Keel/, "Acento", "Ciruela");
+  await pick(p, KEEL, "Acento", "Ciruela");
   await p.getByRole("button", { name: "Guardar como tema mío" }).click();
   const name = `Secreto ${unique()}`;
   await p.getByLabel("Nombre del tema").fill(name);
@@ -169,10 +199,10 @@ test("two people on the same browser keep each one their own", async ({ page, br
 
   await enter(p, second.name);
   await p.goto("/apariencia");
-  await expect(theme(p, /Keel/)).toHaveAttribute("aria-current", "true");
+  await expect(theme(p, KEEL)).toHaveAttribute("aria-current", "true");
   await expect(p.getByText(name)).toHaveCount(0);
   expect(await accent(p)).toContain("#3a3ca6");
-  await pick(p, /^.*Keel/, "Acento", "Azul");
+  await pick(p, KEEL, "Acento", "Azul");
   await p.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect.poll(() => accent(p)).toContain("#1f5a96");
 

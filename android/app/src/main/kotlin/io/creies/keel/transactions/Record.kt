@@ -70,6 +70,7 @@ import io.creies.keel.shared.Segment
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.format
 import io.creies.keel.shared.fromPesos
+import io.creies.keel.shared.marksOf
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.shortDate
 import io.creies.keel.shared.toInput
@@ -231,8 +232,9 @@ private fun ColumnScope.Fields(form: Form, onChange: (Form) -> Unit, read: Readi
     )
     if (read.isSplit) Splits(form.splits, { onChange(form.copy(splits = it)) }, read, said(read.splitsError))
     if (kind.hasCategory && !read.isSplit) {
+        val marks = remember(read.categories) { marksOf(read.categories) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            read.quick.forEach { c -> Chip(c.name, form.category == c.id) { onChange(form.copy(category = c.id.takeIf { it != form.category })) } }
+            read.quick.forEach { c -> Chip(c.name, form.category == c.id, soft = marks[c.id]?.soft) { onChange(form.copy(category = c.id.takeIf { it != form.category })) } }
         }
         Pick("Categoría", listOf(Option<String?>(null, "Sin categoría")) + categoryOptions(read.categories), form.category, { onChange(form.copy(category = it)) }, "category")
     }

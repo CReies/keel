@@ -8,8 +8,10 @@ import io.creies.keel.api.DayExpense
 import io.creies.keel.panel.Period
 import io.creies.keel.panel.accumulate
 import io.creies.keel.panel.breakdown
+import io.creies.keel.panel.dotsOf
 import io.creies.keel.panel.percentText
 import io.creies.keel.panel.percents
+import io.creies.keel.panel.ringOf
 import io.creies.keel.panel.scaleOf
 import io.creies.keel.panel.slicesOf
 import io.creies.keel.shared.compact
@@ -111,6 +113,17 @@ class PanelTest {
         assertEquals(1f, slices.last().to, 0.0001f)
         assertEquals(6, slices.map { it.hue }.toSet().size)
         assertTrue(slicesOf(breakdown(emptyList(), many)).isEmpty())
+    }
+
+    @Test
+    fun `the ring and the dots leave nothing out`() {
+        val slices = slicesOf(breakdown(listOf(spent("market", 9_960), spent("games", 30), spent("home", 10)), categories))
+        val dots = dotsOf(slices)
+        assertEquals(48, dots.size)
+        assertEquals(listOf(0, 1, 2), dots.distinct())
+        for (s in slices) ringOf(s).let { assertTrue(it.width in 0.05f..0.34f && it.from < it.to && it.to - it.from <= s.to - s.from) }
+        val alone = ringOf(slices.first(), alone = true)
+        assertEquals(1f, alone.to - alone.from, 0f)
     }
 
     @Test

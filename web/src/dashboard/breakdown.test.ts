@@ -1,10 +1,25 @@
 import { expect, test } from "vitest";
 import type { Category } from "../api/types/Category";
-import { breakdown, percents, percentText, readInside, slicePath, slicesOf, withInside } from "./breakdown.ts";
+import { breakdown, DOTS, dotOf, dotsOf, percents, percentText, readInside, ringOf, slicePath, slicesOf, withInside } from "./breakdown.ts";
+import { THEMES } from "../shared/themes.ts";
 
 const category = (id: string, parent_id: string | null = null): Category => ({ id, name: id.toUpperCase(), parent_id, kind: "expense", archived: false, system: false });
 const categories = [category("daily"), category("market", "daily"), category("taxi", "daily"), category("games"), category("arcade", "games"), category("home")];
 const spent = (category_id: string | null, total: number, previous = 0) => ({ category_id, total, previous });
+
+test("the ring and the dots leave nothing out", () => {
+  const slices = slicesOf(breakdown([spent("market", 9_960), spent("games", 30), spent("home", 10)], categories));
+  const dots = dotsOf(slices);
+  expect(dots).toHaveLength(DOTS);
+  // Two very small ones are next to each other, in order.
+  expect([...new Set(dots)]).toEqual(slices);
+  for (const s of slices) expect(ringOf(s).width).toBeGreaterThanOrEqual(0.05);
+  expect(ringOf(slices[0]!, true).path).toMatch(/Z$/);
+  expect(ringOf(slices[0]!).path).not.toMatch(/Z$/);
+  // Those with the same color have another shape.
+  const looks = THEMES.find((t) => t.id === "dots")!.light.hues.map((h, i) => `${h} ${dotOf(i)}`);
+  expect(new Set(looks).size).toBe(8);
+});
 
 test("the points always add up to 100", () => {
   expect(percents([1, 1, 1])).toEqual([34, 33, 33]);

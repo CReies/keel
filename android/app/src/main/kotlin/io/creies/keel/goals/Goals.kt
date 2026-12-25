@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,9 +40,11 @@ import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Badge
 import io.creies.keel.shared.BigFigure
+import io.creies.keel.shared.ChartKind
 import io.creies.keel.shared.DeleteAction
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
+import io.creies.keel.shared.Entry
 import io.creies.keel.shared.Fold
 import io.creies.keel.shared.Gauge
 import io.creies.keel.shared.Header
@@ -56,7 +59,9 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Ring
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.Tone
 import io.creies.keel.shared.Unseen
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.formatDecimal
 import io.creies.keel.shared.iconOf
 import io.creies.keel.shared.monthName
@@ -65,14 +70,20 @@ import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberAsked
 import io.creies.keel.shared.said
 import io.creies.keel.shared.shortDate
+import io.creies.keel.shared.toneOf
 import io.creies.keel.transactions.Buttons
 
 /** The color of each open goal, always the same while the list does not change. */
 @Composable
 fun colorOf(g: Goal, goals: List<Goal>): Color {
     val p = palette
+    // Where there is a single accent, it is not for this: a gauge in red would be an alert.
+    if (finish.chart.kind == ChartKind.Dots) return p.chart()
     return if (g.isDone) p.income else p.hues[goals.indexOfFirst { it.id == g.id }.coerceAtLeast(0) % p.hues.size]
 }
+
+@Composable
+private fun toneOf(g: Goal, goals: List<Goal>) = if (g.isDone) Tone(palette.income) else palette.toneOf(goals.indexOfFirst { it.id == g.id }.coerceAtLeast(0))
 
 private fun pictureOf(g: Goal): ImageVector = if (g.kind == GoalKind.Emergency) Pictures.Shield else Pictures.Savings
 
@@ -99,7 +110,7 @@ fun GoalsScreen() {
         used.forEach { t ->
             val own = goals.filter { it.currency == t.currency }
             item("total ${t.currency}") { Assigned(t, own, goals, Modifier.padding(bottom = 12.dp)) }
-            items(own, { it.id }) { GoalRow(it, colorOf(it, goals), Modifier.animateItem()) }
+            itemsIndexed(own, { _, it -> it.id }) { i, it -> GoalRow(it, i, colorOf(it, goals), Modifier.animateItem()) }
         }
         val accounts = all.accounts.filter { a -> used.any { it.currency == a.currency } }
         if (accounts.isNotEmpty()) item("free") {
@@ -122,7 +133,7 @@ private fun NoGoals(onAdd: () -> Unit) = Empty(
 /** What is saved for something, and what is still for nothing in particular. */
 @Composable
 private fun Assigned(t: GoalTotal, own: List<Goal>, goals: List<Goal>, modifier: Modifier) {
-    val parts = own.filter { it.saved > 0 }.map { it.saved to colorOf(it, goals) }
+    val parts = own.filter { it.saved > 0 }.map { it.saved to toneOf(it, goals) }
     val whole = parts.sumOf { it.first } + maxOf(0, t.free)
     Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
         BigFigure(t.assigned, t.currency)
@@ -132,10 +143,9 @@ private fun Assigned(t: GoalTotal, own: List<Goal>, goals: List<Goal>, modifier:
 }
 
 @Composable
-private fun GoalRow(g: Goal, color: Color, modifier: Modifier) {
+private fun GoalRow(g: Goal, index: Int, color: Color, modifier: Modifier) {
     val navigator = LocalNavigator.current
-    Column(modifier.testTag("goal")) {
-        Column(Modifier.padding(horizontal = Edge)) { Rule() }
+    Entry(index, modifier.testTag("goal")) {
         LineRow(onClick = { navigator.open(Place.GoalPage(g.id)) }, icon = { GoalRing(g, color) }, end = { Amount(g.saved, g.currency) }) {
             Text(g.name)
             GoalStatus(g)

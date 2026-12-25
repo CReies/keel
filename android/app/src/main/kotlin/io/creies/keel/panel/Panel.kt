@@ -45,6 +45,7 @@ import io.creies.keel.plans.PlansLines
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.BigFigure
+import io.creies.keel.shared.Block
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
 import io.creies.keel.shared.Header
@@ -59,7 +60,9 @@ import io.creies.keel.shared.Segment
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.addDays
+import io.creies.keel.shared.blockColor
 import io.creies.keel.shared.card
+import io.creies.keel.shared.cardColor
 import io.creies.keel.shared.daysBetween
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.palette
@@ -219,6 +222,9 @@ private fun Comparison(m: CurrencySummary, period: Period, s: Summary) {
     Muted(if (d == 0L) "Igual que en $pair$so." else "${said(abs(d), m.currency)} ${if (d > 0) "más" else "menos"} que en $pair$so.")
 }
 
+/** The soft color of what is about spending. */
+private const val SPENDING = 5
+
 /** How fast the money goes, against the other period. */
 @Composable
 private fun Pace(m: CurrencySummary, shown: Shown) {
@@ -230,6 +236,7 @@ private fun Pace(m: CurrencySummary, shown: Shown) {
     val count = maxOf(now.size, before.size)
     if (count < 2 || (m.days.isEmpty() && m.previousDays.isEmpty())) return
     val key = "${s.period.from} ${shown.period.isYear}"
+    val ground = blockColor(SPENDING)
     var chosen by rememberSaveable(key) { mutableStateOf<Int?>(null) }
     var table by rememberSaveable(key) { mutableStateOf(false) }
     val index = (chosen ?: now.lastIndex).coerceAtMost(count - 1)
@@ -245,22 +252,24 @@ private fun Pace(m: CurrencySummary, shown: Shown) {
     ).joinToString(" ") + "."
     fun open(date: String) = navigator.open(Place.Movements(Filter(from = date, to = date)))
     Column(Modifier.padding(top = 20.dp), Arrangement.spacedBy(12.dp)) {
-        ChartTitle("Gasto acumulado") {
-            Key(shown.period.title().capital(), p.spend)
-            if (before.isNotEmpty()) Key(shown.period.pair(s.previous).capital(), p.border)
-        }
-        Column(Modifier.padding(horizontal = Edge)) {
-            Plot(scale, count, index, { chosen = it }, "Día del gasto acumulado", text, shortDate(s.period.from), shortDate(addDays(s.period.from, count - 1L))) { a ->
-                line(a, before, p.border, drawn())
-                line(a, now, p.spend, drawn(), filled = true)
-                cross(a, index, p.muted)
-                if (drawn() >= 1f) {
-                    dot(a, index, earlier, p.border, p.paper)
-                    dot(a, index, value, p.spend, p.paper)
+        Block(SPENDING, gap = 12.dp) {
+            ChartTitle("Gasto acumulado") {
+                Key(shown.period.title().capital(), p.spend)
+                if (before.isNotEmpty()) Key(shown.period.pair(s.previous).capital(), p.border)
+            }
+            Column(Modifier.padding(horizontal = Edge)) {
+                Plot(scale, count, index, { chosen = it }, "Día del gasto acumulado", text, shortDate(s.period.from), shortDate(addDays(s.period.from, count - 1L))) { a ->
+                    line(a, before, p.border, drawn())
+                    line(a, now, p.spend, drawn(), filled = true)
+                    cross(a, index, p.muted)
+                    if (drawn() >= 1f) {
+                        dot(a, index, earlier, p.border, ground)
+                        dot(a, index, value, p.spend, ground)
+                    }
                 }
             }
+            Text(text, Modifier.padding(horizontal = Edge).testTag("pace"))
         }
-        Text(text, Modifier.padding(horizontal = Edge).testTag("pace"))
         if (ofDay != null) ReadRow("Ver ese día", ofDay.total, m.currency) { open(day) }
         else Muted("Sin gastos ese día.", Modifier.padding(horizontal = Edge))
         if (m.days.isNotEmpty()) {
@@ -337,8 +346,9 @@ fun MonthCard(modifier: Modifier = Modifier) {
     val scale = remember(now, before) { scaleOf(now + before) }
     val drawn = rememberDrawing("card ${period.from}")
     val chart = finish.chart
+    val ground = cardColor(SPENDING)
     Row(
-        modifier.padding(horizontal = Edge).fillMaxWidth().card()
+        modifier.padding(horizontal = Edge).fillMaxWidth().card(SPENDING)
             .clickable(onClickLabel = "Ver el panel", role = Role.Button) { navigator.tab(Place.Panel()) }.padding(16.dp).testTag("month"),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
@@ -351,7 +361,7 @@ fun MonthCard(modifier: Modifier = Modifier) {
             val a = Area(4.dp.toPx(), 4.dp.toPx(), size.width - 8.dp.toPx(), size.height - 8.dp.toPx(), scale, count, slots = false, chart)
             line(a, before, p.border, drawn())
             line(a, now, p.spend, drawn(), filled = true)
-            if (drawn() >= 1f) dot(a, now.lastIndex, now.last(), p.spend, p.sheet)
+            if (drawn() >= 1f) dot(a, now.lastIndex, now.last(), p.spend, ground)
         }
     }
 }

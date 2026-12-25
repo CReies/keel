@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +38,7 @@ import io.creies.keel.api.Currency
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Badge
 import io.creies.keel.shared.BigFigure
+import io.creies.keel.shared.ChartKind
 import io.creies.keel.shared.EaseOut
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
@@ -49,13 +50,16 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
+import io.creies.keel.shared.dots
 import io.creies.keel.shared.finish
+import io.creies.keel.shared.groove
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.relativeDay
 import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.rolling
 import io.creies.keel.shared.said
 import io.creies.keel.shared.shortDate
+import io.creies.keel.shared.turnOf
 
 /** One segment per card, as wide as its limit. The colored part is what is left. */
 @Composable
@@ -65,13 +69,16 @@ fun LimitBar(cards: List<CardSummary>, modifier: Modifier = Modifier, thin: Bool
     val p = palette
     val hidden = LocalHidden.current
     val drawn = rememberDrawing("limit")
+    val track = groove
+    val inDots = finish.chart.kind == ChartKind.Dots
     Row(modifier.fillMaxWidth().height(if (thin) 8.dp else 14.dp), Arrangement.spacedBy(3.dp)) {
         known.forEach { s ->
             val percent = percentLeft(s.available, s.limit)
             val left by animateFloatAsState(if (hidden) 0f else percent / 100f, tween(finish.time(650), easing = EaseOut), label = "left")
             val color = if (percent < LOW) p.alert else p.chart()
-            Canvas(Modifier.weight(s.limit.toFloat()).fillMaxHeight().clip(CircleShape)) {
-                drawRect(p.track)
+            if (inDots) Canvas(Modifier.weight(s.limit.toFloat()).fillMaxHeight()) { dots(1 - (1 - left) * drawn(), color, track) }
+            else Canvas(Modifier.weight(s.limit.toFloat()).fillMaxHeight().clip(CircleShape)) {
+                drawRect(track)
                 // It starts whole and shortens to what is left.
                 drawRect(color, size = Size(size.width * (1 - (1 - left) * drawn()), size.height))
             }
@@ -100,7 +107,7 @@ fun CardsScreen() {
     LazyColumn(Modifier.fillMaxSize().testTag("cards"), contentPadding = PaddingValues(bottom = 24.dp)) {
         totalsOf(list).forEach { t ->
             if (t.ready.isNotEmpty()) item("total ${t.currency}") { Total(t, Modifier.padding(bottom = 20.dp)) }
-            items(t.ready + t.pending, { it.accountId }) { CardRow(it, Modifier.padding(bottom = 12.dp).animateItem()) }
+            itemsIndexed(t.ready + t.pending, { _, it -> it.accountId }) { i, it -> CardRow(it, turnOf(i), Modifier.padding(bottom = 12.dp).animateItem()) }
         }
     }
 }
@@ -130,10 +137,10 @@ private fun ToPay(t: Totals) {
 }
 
 @Composable
-private fun CardRow(c: CardSummary, modifier: Modifier) {
+private fun CardRow(c: CardSummary, soft: Int, modifier: Modifier) {
     val navigator = LocalNavigator.current
     val s = c.status
-    Sheet(modifier.testTag("card"), onClick = { navigator.open(Place.CardPage(c.accountId)) }) {
+    Sheet(modifier.testTag("card"), soft, onClick = { navigator.open(Place.CardPage(c.accountId)) }) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Badge(Pictures.Card, palette.accent)
             Column(Modifier.weight(1f)) {

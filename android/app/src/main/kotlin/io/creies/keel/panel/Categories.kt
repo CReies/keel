@@ -36,6 +36,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -50,6 +53,8 @@ import io.creies.keel.api.Currency
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Badge
+import io.creies.keel.shared.ChartKind
+import io.creies.keel.shared.DotMark
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Icons
 import io.creies.keel.shared.LineRow
@@ -61,11 +66,16 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Segment
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.Tone
+import io.creies.keel.shared.dots
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.format
+import io.creies.keel.shared.groove
+import io.creies.keel.shared.mark
 import io.creies.keel.shared.marksOf
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberDrawing
+import io.creies.keel.shared.toneOf
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -119,7 +129,9 @@ private fun Name(part: Part, modifier: Modifier = Modifier) {
 private fun Bars(b: Breakdown, currency: Currency, categories: List<Category>, key: String, onOpen: (Part) -> Unit) {
     val p = palette
     val marks = remember(categories) { marksOf(categories) }
-    val drawn = rememberDrawing("bars $key")
+    val drawn = rememberDrawing("bars $key", lively = true)
+    val track = groove
+    val inDots = finish.chart.kind == ChartKind.Dots
     var all by rememberSaveable { mutableStateOf(false) }
     val largest = max(1, b.parts.maxOf { max(it.total, it.previous) })
     Column(Modifier.padding(top = 8.dp)) {
@@ -135,8 +147,9 @@ private fun Bars(b: Breakdown, currency: Currency, categories: List<Category>, k
                         Figures(part.total, part.percent, currency)
                     }
                     val share = part.total.toFloat() / largest
-                    Box(
-                        Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(p.track)
+                    if (inDots) Canvas(Modifier.fillMaxWidth().height(6.dp)) { dots(share * drawn(), p.spend, track) }
+                    else Box(
+                        Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(track)
                             .drawBehind { drawRoundRect(p.spend, size = Size(size.width * share * drawn(), size.height), cornerRadius = CornerRadius(size.height / 2)) },
                     )
                     if (part.previous > 0) {
@@ -166,6 +179,8 @@ private fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, ke
     val haptic = LocalHapticFeedback.current
     val measurer = rememberTextMeasurer()
     val figure = MaterialTheme.typography.titleMedium
+    val large = MaterialTheme.typography.headlineSmall
+    val kind = finish.chart.kind
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         // The list below has everything the drawing says.
         val alphas = slices.map { s -> animateFloatAsState(if (chosen == null || chosen == s.key) 1f else 0.35f, tween(finish.time(150)), label = s.key) }
@@ -183,6 +198,16 @@ private fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, ke
                 },
         ) {
             val progress = drawn()
+            if (kind != ChartKind.Bars) {
+                if (kind == ChartKind.Round) slices.forEachIndexed { i, s -> piece(ringOf(s, slices.size == 1), p.toneOf(s.hue).color, progress, alphas[i].value) }
+                else rings(slices, progress) { i -> p.toneOf(slices[i].hue) to alphas[i].value }
+                // What is thin has no room for its percentage.
+                slices.firstOrNull { it.key == chosen }?.let { s ->
+                    val text = measurer.measure(percentText(s.percent), large)
+                    drawText(text, p.ink, Offset(center.x - text.size.width / 2f, center.y - text.size.height / 2f))
+                }
+                return@Canvas
+            }
             val gap = 2.dp.toPx()
             slices.forEachIndexed { i, s ->
                 val color = s.hue?.let(p.hues::get) ?: p.border
@@ -208,12 +233,13 @@ private fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, ke
             val color = s.hue?.let(p.hues::get) ?: p.border
             val only = s.parts.first()
             Row(
-                Modifier.fillMaxWidth().background(if (on) p.track else p.paper)
+                Modifier.fillMaxWidth().background(if (on) p.track else Color.Transparent)
                     .clickable { if (s.hue == null) open = !open else onOpen(only) }
                     .heightIn(min = 54.dp).padding(horizontal = Edge, vertical = 6.dp),
                 Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
             ) {
-                Badge(if (s.hue == null) Pictures.Entries else marks[only.id]?.icon ?: Pictures.Tag, color, solid = true, size = 34.dp)
+                if (kind == ChartKind.Dots) Box(Modifier.size(34.dp), Alignment.Center) { DotMark(p.toneOf(s.hue), 14.dp) }
+                else Badge(if (s.hue == null) Pictures.Entries else marks[only.id]?.icon ?: Pictures.Tag, color, solid = true, size = 34.dp)
                 if (s.hue != null) Name(only, Modifier.weight(1f))
                 else Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(s.name)
@@ -242,5 +268,24 @@ private fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, ke
             val was = if (LocalHidden.current) "•••••" else format(picked.previous, currency)
             Text("${picked.name}: antes, $was.", Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 10.dp), fontWeight = Strong)
         }
+    }
+}
+
+/** Each slice is a piece with round ends, apart from the others. */
+private fun DrawScope.piece(piece: Piece, color: Color, progress: Float, alpha: Float) {
+    val radius = size.minDimension / 2 * RING_RADIUS
+    val around = Size(radius * 2, radius * 2)
+    val stroke = Stroke(size.minDimension / 2 * piece.width, cap = StrokeCap.Round)
+    drawArc(color, piece.from * 360 * progress - 90, (piece.to - piece.from) * 360 * progress, false, Offset(center.x - radius, center.y - radius), around, alpha, stroke)
+}
+
+/** Three rings of dots. */
+private fun DrawScope.rings(slices: List<Slice>, progress: Float, toneOf: (Int) -> Pair<Tone, Float>) {
+    val half = size.minDimension / 2
+    val owners = dotsOf(slices)
+    owners.take((owners.size * progress).toInt()).forEachIndexed { i, owner ->
+        val turn = (i + 0.5) / owners.size * 2 * PI
+        val (tone, alpha) = toneOf(owner)
+        for (r in listOf(0.95f, 0.81f, 0.67f)) mark(Offset(center.x + (sin(turn) * half * r).toFloat(), center.y - (cos(turn) * half * r).toFloat()), half * 0.04f, tone.color, tone.dot, alpha)
     }
 }

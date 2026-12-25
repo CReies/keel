@@ -28,12 +28,17 @@ import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarStatus
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
+import io.creies.keel.shared.Block
+import io.creies.keel.shared.ChartKind
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.addDays
+import io.creies.keel.shared.dotColumn
 import io.creies.keel.shared.finish
+import io.creies.keel.shared.groove
+import io.creies.keel.shared.mark
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.rolling
@@ -57,7 +62,7 @@ fun SoonBlock(modifier: Modifier = Modifier) {
     val schedules = list?.schedules.orEmpty()
     val items = remember(c) { soonItems(c) }
     val totals = c.totals.filter { it.toPay > 0 }
-    Column(modifier.testTag("soon"), Arrangement.spacedBy(8.dp)) {
+    Block(2, modifier.testTag("soon"), 8.dp) {
         Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(6.dp)) {
             Title("Debo pagar pronto")
             totals.forEach { Amount(rolling(it.toPay), it.currency, style = MaterialTheme.typography.headlineSmall) }
@@ -87,7 +92,7 @@ fun SoonBlock(modifier: Modifier = Modifier) {
 @Composable
 private fun DaysAhead(items: List<CalendarItem>, modifier: Modifier) {
     val p = palette
-    val drawn = rememberDrawing("soon")
+    val drawn = rememberDrawing("soon", lively = true)
     val now = today()
     // What is overdue weighs on today. Of several currencies, each counts against its own.
     val days = remember(items, now) {
@@ -100,7 +105,8 @@ private fun DaysAhead(items: List<CalendarItem>, modifier: Modifier) {
             if (here.isEmpty()) null else height to late
         }
     }
-    val corner = finish.chart.corner
+    val chart = finish.chart
+    val track = groove
     Column(modifier) {
         Canvas(Modifier.fillMaxWidth().height(44.dp)) {
             val slot = size.width / days.size
@@ -109,8 +115,12 @@ private fun DaysAhead(items: List<CalendarItem>, modifier: Modifier) {
             days.forEachIndexed { i, day ->
                 val x = slot * i + (slot - width) / 2
                 val height = if (day == null) dot else dot + (size.height - dot) * (0.25f + 0.75f * day.first) * drawn()
-                val color = if (day == null) p.track else if (day.second) p.alert else p.spend
-                drawRoundRect(color, Offset(x, size.height - height), Size(width, height), CornerRadius(corner.toPx()))
+                val color = if (day == null) track else if (day.second) p.alert else p.spend
+                when {
+                    chart.kind != ChartKind.Dots -> drawRoundRect(color, Offset(x, size.height - height), Size(width, height), CornerRadius(minOf(chart.corner.toPx(), width / 2, height / 2)))
+                    day == null -> mark(Offset(x + width / 2, size.height - 3.dp.toPx()), 3.dp.toPx(), color)
+                    else -> dotColumn(x + width / 2, size.height, size.height - height, 6.dp.toPx(), color)
+                }
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {

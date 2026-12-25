@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useTrends } from "../api/queries.ts";
 import type { CurrencyTrend } from "../api/types/CurrencyTrend";
 import type { MonthTrend } from "../api/types/MonthTrend";
 import { monthName } from "../shared/dates.ts";
 import { CURRENCY_NAME, format } from "../shared/money.ts";
+import { useStyle } from "../offline/look.ts";
 import { Link } from "../shared/route.tsx";
 import { useAmountVisibility } from "../shared/store.ts";
 import { Amount, Failure, Loading } from "../shared/ui.tsx";
@@ -46,6 +47,7 @@ function Trend({ trend: { currency, months } }: { trend: CurrencyTrend }) {
   // Both charts read the same month.
   const [chosen, setChosen] = useState<string | null>(null);
   const hidden = useAmountVisibility() === "hidden";
+  const inDots = useStyle().chart.kind === "dots";
   const found = months.findIndex((m) => m.from === chosen);
   const index = found < 0 ? months.length - 1 : found;
   const m = months[index]!;
@@ -55,8 +57,8 @@ function Trend({ trend: { currency, months } }: { trend: CurrencyTrend }) {
   const said = (v: number) => (hidden ? "monto oculto" : format(v, currency));
   const frame = { count: months.length, index, onIndex: (i: number) => setChosen(months[i]!.from), start: shortMonth(months[0]!.from), end: shortMonth(months.at(-1)!.from) };
   const bar = (value: number, className: string) => {
-    const [top, zero] = [heightOf(Math.max(0, value), flows), heightOf(Math.min(0, value), flows)];
-    return <span className={value < 0 ? `${className} down` : className} style={{ top: `${top}%`, height: `${zero - top}%` }} />;
+    const [top, bottom] = [heightOf(Math.max(0, value), flows), heightOf(Math.min(0, value), flows)];
+    return <span className={value < 0 ? `${className} down` : className} style={{ "--zero": `${100 - heightOf(0, flows)}%`, "--tall": `${bottom - top}%` } as CSSProperties} />;
   };
   return (
     <div className="trend">
@@ -67,6 +69,7 @@ function Trend({ trend: { currency, months } }: { trend: CurrencyTrend }) {
             <p className="keys">
               <Key className="income bar">Ingresos</Key>
               <Key className="spend bar">Gastos</Key>
+              {inDots && <Key className="now bar">Mes elegido</Key>}
             </p>
           </figcaption>
           <Plot {...frame} slots scale={flows} label="Mes de ingresos y gastos" text={`${monthName(m.from)}: ingresos ${said(m.income)}, gastos ${said(m.expenses)}`}>

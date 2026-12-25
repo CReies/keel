@@ -52,6 +52,8 @@ import io.creies.keel.schedules.changeOf
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.BigFigure
+import io.creies.keel.shared.Block
+import io.creies.keel.shared.Cards
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
 import io.creies.keel.shared.Gauge
@@ -67,6 +69,8 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.finish
+import io.creies.keel.shared.groove
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.relativeDay
@@ -150,7 +154,7 @@ private fun Pay(card: CardSummary, modifier: Modifier) {
     val queued by keel.outbox.list.collectAsState()
     val waiting = remember(queued, card) { changeOf(card.accountId, queued, today()).paid }
     val s = card.status ?: return
-    Sheet(modifier.testTag("pay")) {
+    Sheet(modifier.testTag("pay"), 3) {
         if (s.minimumPending > 0) {
             val due = s.due
             val until = due?.let { "${if (s.overdue) "Venció el" else "Hasta el"} ${shortDate(it)}, ${relativeDay(it)}" }.orEmpty()
@@ -195,12 +199,13 @@ private fun Cutoffs(id: String, detail: CardProgress, currency: Currency, modifi
     val index = cuts.indexOfFirst { it.cutoff == chosen }.takeIf { it >= 0 } ?: last
     val cut = cuts[index]
     val scale = remember(cuts) { scaleOf(cuts.map { it.minimum }) }
-    val drawn = rememberDrawing("cutoffs")
+    val drawn = rememberDrawing("cutoffs", lively = true)
     fun go(i: Int) {
         haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
         chosen = cuts[i].cutoff
     }
-    Column(modifier, Arrangement.spacedBy(12.dp)) {
+    val slot = if (finish.cards == Cards.Soft) groove else p.track
+    Block(0, modifier, 12.dp) {
         Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(4.dp)) {
             Title("Cortes")
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -215,7 +220,7 @@ private fun Cutoffs(id: String, detail: CardProgress, currency: Currency, modifi
                     scale, cuts.size, index, { chosen = cuts[it].cutoff }, "Mínimo de cada corte", "${shortDate(cut.cutoff)}: ${said(cut.minimum, currency)}",
                     shortMonth(cuts.first().cutoff), shortMonth(cuts.last().cutoff), slots = true,
                 ) { a ->
-                    drawRect(p.track, Offset(a.x(index) - a.slot / 2, a.top), Size(a.slot, a.height), alpha = 0.7f)
+                    drawRect(slot, Offset(a.x(index) - a.slot / 2, a.top), Size(a.slot, a.height), alpha = 0.7f)
                     cuts.forEachIndexed { i, c ->
                         bar(a, i, c.minimum, 0, if (c.closed != null) p.border else if (c.next != null) p.chart() else p.chart().copy(alpha = 0.4f), drawn())
                     }

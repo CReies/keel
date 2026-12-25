@@ -50,6 +50,7 @@ import io.creies.keel.shared.Portions
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.Tone
 import io.creies.keel.shared.Unseen
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
@@ -58,6 +59,7 @@ import io.creies.keel.shared.relativeDay
 import io.creies.keel.shared.rememberAsked
 import io.creies.keel.shared.said
 import io.creies.keel.shared.shortDate
+import io.creies.keel.shared.toneOf
 import io.creies.keel.transactions.Buttons
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -119,20 +121,19 @@ private fun Gain(gain: Long, value: Long, currency: Currency) {
 /** In what the money is, from what weighs the most to what weighs the least. */
 @Composable
 private fun Spread(accounts: List<InvestmentAccount>) {
-    val hues = palette.hues
-    val track = palette.border
+    val p = palette
     val held = accounts.flatMap { a -> a.cdts.filter { it.status != CdtStatus.Closed }.map { it.name to it.value } + a.assets.filter { it.isHeld }.map { it.name to it.value } }.filter { it.second > 0 }.sortedByDescending { it.second }
     val cash = accounts.sumOf { it.cash }.coerceAtLeast(0)
     val whole = held.sumOf { it.second } + cash
     if (held.size + (if (cash > 0) 1 else 0) < 2) return
     // The small ones together: there are as many as colors tell apart.
-    val shown = held.take(hues.size - 1)
+    val shown = held.take(p.hues.size - 1)
     val rest = held.drop(shown.size).sumOf { it.second }
-    val parts = shown.mapIndexed { i, (name, cents) -> Triple(name, cents, hues[i]) } +
-        listOfNotNull(Triple("Lo demás", rest, hues.last()).takeIf { rest > 0 }, Triple("Efectivo", cash, track).takeIf { cash > 0 })
+    val parts = shown.mapIndexed { i, (name, cents) -> Triple(name, cents, p.toneOf(i)) } +
+        listOfNotNull(Triple("Lo demás", rest, p.toneOf(p.hues.lastIndex)).takeIf { rest > 0 }, Triple("Efectivo", cash, Tone(p.border)).takeIf { cash > 0 })
     Portions(parts.map { it.second to it.third }, whole)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        parts.forEach { (name, cents, color) -> Key("$name ${percentText((cents * 100.0 / whole).roundToInt())}", color) }
+        parts.forEach { (name, cents, tone) -> Key("$name ${percentText((cents * 100.0 / whole).roundToInt())}", tone.color, dot = tone.dot) }
     }
 }
 

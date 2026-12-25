@@ -6,8 +6,17 @@
   font-weight: 100 1000;
   font-display: swap;
 }
+/* Only for the leading figures. Its weight goes from a trace of dots to full ones. */
+@font-face {
+  font-family: "Keel Dots";
+  src: url("./font/keel-dots.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 :root {
+  /* How tall each dot of a bar is, in the themes that draw them. */
+  --dot: 10px;
   color-scheme: light dark;
   --backdrop: rgb(8 18 14 / 0.45);
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
@@ -25,7 +34,7 @@
   box-sizing: border-box;
 }
 html {
-  background: var(--paper);
+  background: var(--grid), var(--paper);
   color: var(--ink);
   font: 400 1.0625rem / 1.4 "Keel Sans", Candara, system-ui, sans-serif;
   font-variant-numeric: tabular-nums lining-nums;
@@ -136,14 +145,14 @@ button:disabled {
   gap: 0.6rem;
   min-height: 44px;
   padding: 0 1rem;
-  border: var(--line-width) solid var(--border);
-  border-radius: var(--radius);
-  background: transparent;
+  border: var(--line-width) solid var(--control-line);
+  border-radius: var(--radius-button);
+  background-color: var(--control);
   color: var(--ink);
   font-weight: 550;
   text-decoration: none;
   white-space: nowrap;
-  transition: transform calc(120ms * var(--pace)) ease-out, background-color calc(120ms * var(--pace)) ease-out;
+  transition: transform calc(120ms * var(--pace)) var(--ease-lively), background-color calc(120ms * var(--pace)) ease-out;
 }
 .button:active:not(:disabled),
 .chip:active {
@@ -156,9 +165,9 @@ button:disabled {
   opacity: 0.55;
 }
 .button.strong {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-color: var(--fill);
+  background: var(--fill);
+  color: var(--on-fill);
   box-shadow: var(--glow);
 }
 .button.strong:disabled {
@@ -166,11 +175,13 @@ button:disabled {
 }
 .button.quiet {
   border-color: transparent;
+  background-color: transparent;
   color: var(--muted);
   padding: 0 0.6rem;
 }
 .button.danger {
   border-color: transparent;
+  background-color: transparent;
   color: var(--alert);
 }
 .link {
@@ -194,7 +205,7 @@ kbd {
     background-color: var(--track);
   }
   .button.strong:hover:not(:disabled) {
-    background-color: color-mix(in oklab, var(--accent) 88%, var(--ink));
+    background-color: color-mix(in oklab, var(--fill) 88%, var(--ink));
   }
   a.item:hover,
   button.item:hover {
@@ -273,8 +284,10 @@ input[type="checkbox"] {
 }
 .segment {
   display: flex;
-  border: var(--line-width) solid var(--border);
-  border-radius: var(--radius);
+  padding: var(--segment-pad);
+  border: var(--line-width) solid var(--control-line);
+  border-radius: var(--radius-segment);
+  background: var(--control);
 }
 .segment > legend {
   float: left;
@@ -282,7 +295,9 @@ input[type="checkbox"] {
 }
 .segment:has(> legend:not(.sr-only)) {
   flex-wrap: wrap;
+  padding: 0;
   border: 0;
+  background: none;
   gap: 0.3rem 0;
 }
 .segment label {
@@ -298,16 +313,17 @@ input[type="checkbox"] {
   place-items: center;
   min-height: 44px;
   padding: 0 0.75rem;
-  border-radius: calc(var(--radius) - 1px);
+  border-radius: calc(var(--radius-segment) - 1px - var(--segment-pad));
 }
 .segment:has(> legend:not(.sr-only)) span {
-  border: var(--line-width) solid var(--border);
-  border-radius: 0;
-  margin-left: -1px;
+  border: var(--line-width) solid var(--control-line);
+  border-radius: var(--segment-corner);
+  background: var(--control);
+  margin-left: var(--segment-gap);
 }
 .segment input:checked + span {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--chosen);
+  color: var(--on-chosen);
   font-weight: 600;
 }
 .segment input:focus-visible + span {
@@ -324,16 +340,16 @@ input[type="checkbox"] {
   min-height: 44px;
   max-width: 100%;
   padding: 0.25rem 0.9rem;
-  border: var(--line-width) solid var(--border);
-  border-radius: 22px;
-  background: transparent;
+  border: var(--line-width) solid var(--control-line);
+  border-radius: var(--radius-chip);
+  background: var(--tint, var(--control));
   overflow-wrap: anywhere;
-  transition: transform calc(120ms * var(--pace)) ease-out;
+  transition: transform calc(120ms * var(--pace)) var(--ease-lively);
 }
 .chip[aria-pressed="true"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
+  border-color: var(--chosen);
+  background: var(--chosen);
+  color: var(--on-chosen);
 }
 
 /* Shell: phone */
@@ -352,8 +368,9 @@ input[type="checkbox"] {
   align-items: center;
   padding: 0.4rem max(0.4rem, env(safe-area-inset-right)) calc(0.4rem + env(safe-area-inset-bottom))
     max(0.4rem, env(safe-area-inset-left));
-  border-top: var(--line-width) solid var(--rule);
-  background: var(--bar-surface);
+  border-top: var(--line-width) solid var(--nav-line);
+  border-radius: var(--radius-bar) var(--radius-bar) 0 0;
+  background: var(--nav);
   backdrop-filter: var(--behind);
   font-size: 0.875rem;
 }
@@ -412,6 +429,13 @@ input[type="checkbox"] {
 .big-figure .amount {
   font-size: min(var(--cap), calc(178cqi / var(--length)));
   font-family: var(--figures);
+  font-weight: var(--figure-weight);
+  animation: var(--figure-in) calc(700ms * var(--pace)) var(--ease-out);
+}
+@keyframes assemble {
+  from {
+    font-weight: 100;
+  }
 }
 .grand-total {
   --cap: 3.75rem;
@@ -517,15 +541,17 @@ summary.line {
 }
 .track {
   grid-column: 1 / -1;
-  height: 6px;
+  height: var(--gauge);
   border-radius: var(--bar-corner);
-  background: var(--track);
+  background: var(--groove);
+  mask: var(--gauge-mask);
   overflow: hidden;
 }
 .track span {
   display: block;
+  width: var(--part);
   height: 100%;
-  border-radius: 0 var(--bar-corner) var(--bar-corner) 0;
+  border-radius: var(--bar-start) var(--bar-corner) var(--bar-corner) var(--bar-start);
   background: var(--bar);
 }
 .track.over span {
@@ -634,6 +660,40 @@ summary.line {
 .slice[data-state="other"] {
   opacity: 0.35;
 }
+.slice.line {
+  fill: none;
+  stroke: var(--mark);
+  stroke-linecap: round;
+}
+.slice.touch {
+  fill: transparent;
+  stroke: none;
+  opacity: 1;
+}
+.pie .picked {
+  fill: var(--ink);
+  font-size: 0.3px;
+}
+/* In dots, eight categories come from three colors: full, only an outline or small. */
+circle.dotted {
+  fill: var(--mark);
+  stroke: none;
+}
+circle.dotted.ring {
+  fill: var(--paper);
+  stroke: var(--mark);
+  stroke-width: 0.024px;
+}
+.swatch.dotted {
+  border-radius: 50%;
+}
+.swatch.dotted.ring {
+  border: 2px solid var(--mark);
+  background: none;
+}
+.swatch.dotted.small {
+  transform: scale(0.55);
+}
 .pie text {
   fill: var(--on-hue);
   font-size: 0.15px;
@@ -719,7 +779,7 @@ summary.line {
 .key.bar::before {
   width: 0.65rem;
   height: 0.65rem;
-  border-radius: 2px;
+  border-radius: var(--key-corner);
   vertical-align: -0.02em;
 }
 .income {
@@ -776,6 +836,7 @@ summary.line {
   fill: none;
   stroke: var(--mark);
   stroke-width: var(--stroke);
+  stroke-dasharray: var(--dash);
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -792,7 +853,7 @@ summary.line {
   margin: -5px;
   border-radius: 50%;
   background: var(--mark);
-  box-shadow: 0 0 0 2px var(--paper);
+  box-shadow: 0 0 0 2px var(--block, var(--paper));
 }
 .slots {
   position: absolute;
@@ -809,16 +870,25 @@ summary.line {
 .slot > span {
   position: absolute;
   right: calc(50% + 1px);
+  bottom: var(--zero);
   width: min(36%, 20px);
-  border-radius: var(--bar-corner) var(--bar-corner) 0 0;
+  height: var(--tall);
+  border-radius: var(--bar-corner) var(--bar-corner) var(--bar-start) var(--bar-start);
   background: var(--mark);
+  mask: var(--bar-mask);
+}
+.slot > .income {
+  mask: var(--ring-mask);
 }
 .slot > .spend {
   right: auto;
   left: calc(50% + 1px);
 }
 .slot > .down {
-  border-radius: 0 0 var(--bar-corner) var(--bar-corner);
+  top: calc(100% - var(--zero));
+  bottom: auto;
+  border-radius: var(--bar-start) var(--bar-start) var(--bar-corner) var(--bar-corner);
+  mask-position: center top;
 }
 /* Only for the keyboard and screen readers: the pointer chooses on the area itself. */
 .plot-area > input.plot-keys {
@@ -1022,7 +1092,8 @@ summary.line {
   flex: 1 1 0;
   height: 18px;
   border-radius: var(--bar-corner);
-  background: var(--track);
+  background: var(--groove);
+  mask: var(--gauge-mask);
   overflow: hidden;
 }
 .limit-bar.thin span {
@@ -1030,6 +1101,7 @@ summary.line {
 }
 .limit-bar i {
   display: block;
+  width: var(--part);
   height: 100%;
   background: var(--bar);
   transition: width calc(350ms * var(--pace)) var(--ease-out);
@@ -1408,10 +1480,10 @@ input[type="file"]::file-selector-button {
   min-height: 40px;
   margin-right: 0.75rem;
   padding: 0 1rem;
-  border: var(--line-width) solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
+  border: var(--line-width) solid var(--fill);
+  border-radius: var(--radius-button);
+  background: var(--fill);
+  color: var(--on-fill);
   font: inherit;
   font-weight: 550;
 }
@@ -1663,7 +1735,7 @@ progress {
   width: 100%;
   max-height: calc(100dvh - env(safe-area-inset-top) - 8px);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  background: var(--bar-surface);
+  background: var(--grid), var(--bar-surface);
   backdrop-filter: var(--behind);
   outline: 0;
   transform: translateY(var(--drawer-swipe-movement-y, 0));
@@ -1726,8 +1798,9 @@ progress {
   width: 100%;
   min-height: 64px;
   padding: 0 0.75rem;
+  font-family: var(--figures);
   font-size: 2.25rem;
-  font-weight: 600;
+  font-weight: var(--figure-weight);
   letter-spacing: -0.01em;
 }
 .sheet-foot {
@@ -2080,7 +2153,7 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   padding: 0.75rem;
   border: 1px solid var(--rule);
   border-radius: var(--radius-card);
-  background: var(--paper);
+  background: var(--grid), var(--paper);
   color: var(--ink);
   font-size: 0.75rem;
   line-height: 1.2;
@@ -2091,7 +2164,7 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
 .mini-figure {
   font-family: var(--figures);
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: var(--figure-weight);
   white-space: nowrap;
 }
 .mini-card {
@@ -2102,6 +2175,18 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   background: var(--surface);
   box-shadow: var(--shadow);
 }
+.mini[data-chart="dots"] {
+  --dot: 6px;
+}
+.mini[data-chart="dots"] .mini-bars i {
+  height: round(var(--tall), 6px);
+}
+.mini[data-cards="line"] .mini-card {
+  border: 1px solid var(--rule);
+}
+.mini[data-cards="soft"] .mini-card {
+  background: var(--soft-0);
+}
 .mini-bars {
   display: flex;
   align-items: flex-end;
@@ -2110,8 +2195,13 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
 }
 .mini-bars i {
   flex: 1;
-  border-radius: var(--bar-corner) var(--bar-corner) 0 0;
+  height: var(--tall);
+  border-radius: var(--bar-corner) var(--bar-corner) var(--bar-start) var(--bar-start);
   background: var(--mark);
+  mask: var(--bar-mask);
+}
+.mini-bars .income {
+  mask: var(--ring-mask);
 }
 .mini svg {
   width: 100%;
@@ -2122,15 +2212,16 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   fill: none;
   stroke: var(--line);
   stroke-width: var(--stroke);
+  stroke-dasharray: var(--dash);
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 .mini-button {
   justify-self: start;
   padding: 0.35rem 0.6rem;
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-radius: var(--radius-button);
+  background: var(--fill);
+  color: var(--on-fill);
   box-shadow: var(--glow);
   font-weight: 550;
 }
@@ -2490,6 +2581,121 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
 @media (max-width: 1023px) {
   :root:has(.composer-place) .toasts {
     margin-bottom: 4rem;
+  }
+}
+
+/*
+ * Themes with cards. What goes together has its own piece, with a soft color or a thin line. Without cards
+ * nothing of this applies: things are only set apart by lines.
+ */
+:root[data-cards] {
+  :where(.chart, .soon, .simulator, .connection, .card-row, .agenda-row:has(> .track), .sum + .sum) {
+    padding: 1rem;
+    border: 0;
+    border-radius: var(--radius-card);
+    --block: var(--paper);
+    background: var(--block);
+  }
+  .chart + .chart,
+  li + li > .card-row,
+  li + li > .agenda-row:has(> .track),
+  .agenda-row:has(> .track) + .agenda-row:has(> .track) {
+    margin-top: 0.75rem;
+  }
+  .soon {
+    margin-top: 1.5rem;
+  }
+  .sum + .sum {
+    margin-bottom: 1rem;
+  }
+  .bottom-bar a[aria-current] {
+    box-shadow: none;
+  }
+  .segment > legend + label > span {
+    margin-left: 0;
+  }
+  .chat .notice {
+    border-left: 0;
+    border-radius: var(--radius);
+  }
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    padding-inline: 1rem;
+  }
+}
+:root[data-cards="line"] {
+  :where(.chart, .soon, .simulator, .connection, .card-row, .agenda-row:has(> .track), .sum + .sum) {
+    border: 1px solid var(--rule);
+  }
+}
+:root[data-cards="soft"] {
+  :where(.chart, .soon, .simulator, .connection, .card-row, .agenda-row:has(> .track), .sum + .sum) {
+    --block: var(--soft-0);
+    /* On a color, what separates and what is chosen are a little of the ink. */
+    --rule: color-mix(in srgb, var(--ink) 14%, transparent);
+    --track: color-mix(in srgb, var(--ink) 10%, transparent);
+    --control: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+  .soon,
+  .connection {
+    --block: var(--soft-2);
+  }
+  .month-figures > .chart {
+    --block: var(--soft-5);
+  }
+  .chart + .chart,
+  .sum + .sum {
+    --block: var(--soft-1);
+  }
+  li:nth-child(6n + 1) { --turn: var(--soft-3); }
+  li:nth-child(6n + 2) { --turn: var(--soft-1); }
+  li:nth-child(6n + 3) { --turn: var(--soft-5); }
+  li:nth-child(6n + 4) { --turn: var(--soft-0); }
+  li:nth-child(6n + 5) { --turn: var(--soft-2); }
+  li:nth-child(6n) { --turn: var(--soft-4); }
+  .card-row,
+  .agenda-row:has(> .track) {
+    --block: var(--turn, var(--soft-3));
+  }
+  .sheet-foot .error,
+  .chat .notice,
+  .change-notice {
+    padding: 0.75rem 1rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--soft-4);
+  }
+  .notices {
+    border: 0;
+    background: var(--surface);
+  }
+}
+/* The red of the alerts is also the accent: a mark goes with it. */
+:root[data-chart="dots"] {
+  .error::before {
+    content: "";
+    display: inline-block;
+    width: 0.6em;
+    height: 0.6em;
+    margin-right: 0.45em;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .key.income::before {
+    border: 2px solid var(--mark);
+    background: none;
+  }
+  :is(.track span, .limit-bar i) {
+    width: round(up, var(--part), 10px);
+  }
+  .slot > span {
+    width: min(36%, 10px);
+    height: round(up, var(--tall), 10px);
+  }
+  .slot.now > .spend,
+  .key.now {
+    --mark: var(--accent);
   }
 }
 

@@ -11,24 +11,21 @@ const ROOT = join(import.meta.dirname, "../..");
 const read = <T>(path: string): T => JSON.parse(readFileSync(join(ROOT, "themes", path), "utf8")) as T;
 
 /** In the order of the gallery. The first one is the one of whoever has not chosen. */
-const THEMES = ["keel"].map((id) => read<Theme>(`${id}.json`));
+const THEMES = ["keel", "pastel", "dots"].map((id) => read<Theme>(`${id}.json`));
 const SUGGESTIONS = read<Record<keyof Colors, Suggestion[]>>("suggestions.json");
 const FIRST = THEMES[0]!;
 const MODES = ["light", "dark"] as const;
 const NOTE = "Made by web/scripts/themes.ts from themes/. Change it there.";
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-const colorsOf = (p: Palette) => Object.entries(p).flatMap(([k, v]) => (Array.isArray(v) ? v.map((h: string, i) => [`hue-${i}`, h] as const) : [[kebab(k), v as string] as const]));
+const ONE = { hues: "hue", soft: "soft" };
+const colorsOf = (p: Palette) => Object.entries(p).flatMap(([k, v]) => (Array.isArray(v) ? v.map((c: string, i) => [`${ONE[k as "hues"]}-${i}`, c] as const) : [[kebab(k), v as string] as const]));
 
 function css({ id, light, dark, style }: Theme) {
   const night = Object.fromEntries(colorsOf(dark));
   const lines = [
     ...colorsOf(light).map(([k, v]) => `--${k}: light-dark(${v}, ${night[k]});`),
-    `--radius-small: ${style.corners.small}px;`,
-    `--radius: ${style.corners.control}px;`,
-    `--radius-bubble: ${style.corners.bubble}px;`,
-    `--radius-card: ${style.corners.card}px;`,
-    `--radius-sheet: ${style.corners.sheet}px;`,
+    ...Object.entries(style.corners).map(([k, v]) => `--radius${k === "control" ? "" : `-${k}`}: ${v}px;`),
     `--line-width: ${style.border}px;`,
     `--shadow: ${style.shadow ? `0 ${style.shadow / 4}px ${style.shadow}px rgb(0 0 0 / 0.14)` : "none"};`,
     // As it is when it is solid: mixing it would cost the browser a step.
@@ -36,14 +33,49 @@ function css({ id, light, dark, style }: Theme) {
     `--bar-surface: ${style.surface < 1 ? `color-mix(in srgb, var(--paper) ${style.surface * 100}%, transparent)` : "var(--paper)"};`,
     `--behind: ${style.blur ? `blur(${style.blur}px)` : "none"};`,
     `--glow: ${style.glow ? `0 0 ${style.glow}px color-mix(in srgb, var(--accent) 60%, transparent)` : "none"};`,
+    `--nav: ${style.corners.bar ? "var(--surface)" : "var(--bar-surface)"};`,
+    `--grid: ${style.grid ? `radial-gradient(color-mix(in srgb, var(--rule) 55%, var(--paper)) 1.1px, transparent 1.3px) 0 0 / ${style.grid}px ${style.grid}px` : "none"};`,
     `--pace: ${style.pace};`,
-    `--figures: ${FIGURES[style.figures]};`,
+    `--ease-lively: ${EASE[style.feel]};`,
+    ...FIGURES[style.figures],
+    ...CHOSEN[style.chosen],
+    ...CONTROLS[style.controls],
+    // What is still to be filled: on a colored card, a little of the ink.
+    ...(style.corners.segment > 10 ? ["--segment-corner: var(--radius-segment);", "--segment-gap: 6px;"] : ["--segment-corner: 0;", "--segment-gap: -1px;"]),
+    `--segment-pad: ${style.controls === "soft" ? 4 : 0}px;`,
+    `--nav-line: ${style.corners.bar ? "transparent" : "var(--rule)"};`,
+    `--groove: ${style.cards === "soft" ? "color-mix(in srgb, var(--ink) 14%, transparent)" : style.chart.kind === "dots" ? "var(--rule)" : "var(--track)"};`,
     `--stroke: ${style.chart.stroke}px;`,
     `--bar-corner: ${style.chart.corner}px;`,
+    ...CHART[style.chart.kind],
   ];
   return `${id === FIRST.id ? ":root,\n" : ""}[data-look="${id}"] {\n${lines.map((l) => `  ${l}\n`).join("")}}\n`;
 }
-const FIGURES = { sans: "inherit" };
+const EASE = { calm: "ease-out", bouncy: "cubic-bezier(0.34, 1.5, 0.5, 1)", dry: "cubic-bezier(0.2, 0, 0, 1)" };
+/** By name: `inherit` would take the ones of the theme that is around a sample. */
+const SANS = '"Keel Sans", Candara, system-ui, sans-serif';
+const FIGURES = {
+  sans: [`--figures: ${SANS};`, "--figure-weight: 600;", "--figure-in: none;"],
+  dots: [`--figures: "Keel Dots", ${SANS};`, "--figure-weight: 900;", "--figure-in: assemble;"],
+};
+const CHOSEN = { ink: ["--chosen: var(--ink);", "--on-chosen: var(--paper);"], fill: ["--chosen: var(--fill);", "--on-chosen: var(--on-fill);"] };
+const CONTROLS = { line: ["--control: transparent;", "--control-line: var(--border);"], soft: ["--control: var(--track);", "--control-line: transparent;"] };
+const FULL_BAR = ["--bar-start: 0;", "--bar-mask: none;", "--ring-mask: none;", "--gauge: 6px;", "--gauge-mask: none;", "--dash: none;", "--key-corner: 2px;"];
+/** In dots, a mask leaves them on what would be a bar: one more for each step, whole at the axis. */
+const DOTS = (from: string, step: string) => `radial-gradient(circle closest-side, ${from}) ${step}`;
+const CHART = {
+  bars: FULL_BAR,
+  round: ["--bar-start: var(--bar-corner);", ...FULL_BAR.slice(1, 3), "--gauge: 10px;", ...FULL_BAR.slice(4, 6), "--key-corner: 50%;"],
+  dots: [
+    "--bar-start: 0;",
+    `--bar-mask: ${DOTS("#000 82%, transparent 90%", "center bottom / 100% var(--dot) repeat-y")};`,
+    `--ring-mask: ${DOTS("transparent 48%, #000 56%, #000 82%, transparent 90%", "center bottom / 100% var(--dot) repeat-y")};`,
+    "--gauge: 8px;",
+    `--gauge-mask: ${DOTS("#000 74%, transparent 84%", "left center / 10px 100% repeat-x")};`,
+    "--dash: 0 8;",
+    "--key-corner: 50%;",
+  ],
+};
 
 const number = (n: number) => `${n}f`;
 const color = (hex: string) => `Color(0xff${hex.slice(1)})`;
@@ -55,11 +87,14 @@ const kotlinSuggestions = (list: Suggestion[]) => `listOf(\n${list.map((s) => ` 
 
 function kotlin() {
   const themes = THEMES.map((t) => {
-    const { corners: c, chart } = t.style;
+    const { corners, chart } = t.style;
+    const enumOf = (type: string, value: string) => `${type}.${value[0]!.toUpperCase()}${value.slice(1)}`;
     const style = [
-      `corners = Corners(small = ${c.small}.dp, control = ${c.control}.dp, bubble = ${c.bubble}.dp, card = ${c.card}.dp, sheet = ${c.sheet}.dp)`,
+      `corners = Corners(${Object.entries(corners).map(([k, v]) => `${k} = ${v}.dp`).join(", ")})`,
       `border = ${t.style.border}.dp`, `shadow = ${t.style.shadow}.dp`, `surface = ${number(t.style.surface)}`, `blur = ${t.style.blur}.dp`, `glow = ${t.style.glow}.dp`,
-      `pace = ${number(t.style.pace)}`, `figures = Figures.${t.style.figures[0]!.toUpperCase()}${t.style.figures.slice(1)}`, `chart = ChartStyle(stroke = ${chart.stroke}.dp, corner = ${chart.corner}.dp)`,
+      `pace = ${number(t.style.pace)}`, `feel = ${enumOf("Feel", t.style.feel)}`, `figures = ${enumOf("Figures", t.style.figures)}`, `chosen = ${enumOf("Chosen", t.style.chosen)}`,
+      `controls = ${enumOf("Controls", t.style.controls)}`, `cards = ${enumOf("Cards", t.style.cards)}`, `grid = ${t.style.grid}.dp`,
+      `chart = ChartStyle(${enumOf("ChartKind", chart.kind)}, stroke = ${chart.stroke}.dp, corner = ${chart.corner}.dp)`,
     ];
     return `    Theme(\n        id = "${t.id}", name = "${t.name}",\n        light = ${kotlinPalette(t.light, "        ")},\n        dark = ${kotlinPalette(t.dark, "        ")},\n        style = Style(\n${style.map((s) => `            ${s},\n`).join("")}        ),\n    ),\n`;
   });
@@ -105,15 +140,25 @@ export type Suggestion = { id: string; name: string; light: string; dark: string
 export type Palette = {
 ${Object.entries(FIRST.light).map(([k, v]) => `  ${k}: ${Array.isArray(v) ? "string[]" : "string"};\n`).join("")}};
 export type Style = {
-  corners: { small: number; control: number; bubble: number; card: number; sheet: number };
+  corners: { ${Object.keys(FIRST.style.corners).map((k) => `${k}: number`).join("; ")} };
   border: number;
   shadow: number;
   surface: number;
   blur: number;
   glow: number;
   pace: number;
-  figures: "sans";
-  chart: { stroke: number; corner: number };
+  /** How it moves and vibrates. */
+  feel: "calm" | "bouncy" | "dry";
+  figures: "sans" | "dots";
+  /** What the chosen option has behind. */
+  chosen: "ink" | "fill";
+  /** Whether what can be touched has an outline or a soft color. */
+  controls: "line" | "soft";
+  /** Whether what goes together is only separated, has an outline or a soft color. */
+  cards: "plain" | "line" | "soft";
+  /** Space between the dots of the background. */
+  grid: number;
+  chart: { kind: "bars" | "round" | "dots"; stroke: number; corner: number };
 };
 export type Theme = { id: string; name: string; light: Palette; dark: Palette; style: Style };
 

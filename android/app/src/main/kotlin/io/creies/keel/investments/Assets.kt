@@ -72,6 +72,7 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Unseen
+import io.creies.keel.shared.dashOf
 import io.creies.keel.shared.daysBetween
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.format
@@ -149,7 +150,8 @@ fun AssetScreen(id: String) {
 @Composable
 private fun PriceLine(d: AssetDetail, modifier: Modifier) {
     val color = palette.chart(palette.inflow)
-    val stroke = finish.chart.stroke * 1.25f
+    val chart = finish.chart
+    val stroke = chart.stroke * 1.25f
     val drawn = rememberDrawing("price ${d.asset.id}")
     val points = remember(d.prices) { d.prices.take(120).reversed().map { it.date to it.price.toDouble() } }
     val low = points.minOf { it.second }
@@ -158,13 +160,14 @@ private fun PriceLine(d: AssetDetail, modifier: Modifier) {
     Column(modifier, Arrangement.spacedBy(4.dp)) {
         Canvas(Modifier.fillMaxWidth().height(72.dp)) {
             val path = Path()
+            val dash = dashOf(chart, stroke)
             points.forEachIndexed { i, (date, price) ->
                 val x = size.width * daysBetween(points.first().first, date) / days * drawn()
                 val part = if (high > low) ((price - low) / (high - low)).toFloat() else 0.5f
                 val y = size.height - 4.dp.toPx() - (size.height - 8.dp.toPx()) * part
                 if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            drawPath(path, color, style = Stroke(stroke.toPx(), cap = StrokeCap.Round))
+            drawPath(path, color, style = Stroke(stroke.toPx(), cap = StrokeCap.Round, pathEffect = dash))
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             Muted(shortDate(points.first().first))
