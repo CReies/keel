@@ -36,9 +36,12 @@ export async function fill(url: string, code: string) {
   const foreign = await createStock(api, "World Broker", "World Index", "10", 1_500, "USD");
   const { accounts } = await (await api.get("/api/investments")).json();
   const investment = accounts.find((a: { name: string }) => a.name === "Broker").id;
+  const plain = await createCard(api, "Mastercard", 1_600_000);
+  await put(api, `/cards/${plain}/statements/${addDays(today(), -1)}`, { due: addDays(today(), 19), minimum: 155_200_000, total: 235_200_000, interest: 200_000, late_interest: 0 });
+  const bare = await createAccount(api, "Store Card", 0, "COP", false, "card");
   const session = await api.storageState();
   await api.dispose();
-  return { session, ids: { card, account, schedule, cdt, asset, goal, done, loan, lent, paused, matured, foreign, investment } };
+  return { session, ids: { card, account, schedule, cdt, asset, goal, done, loan, lent, paused, matured, foreign, investment, plain, bare } };
 }
 
 /** What this device keeps is painted at once: without it, what is seen is the wait. */
@@ -61,7 +64,7 @@ const inTurn = (...steps: ((page: Page) => Promise<unknown>)[]) => async (page: 
   for (const step of steps) await step(page);
 };
 
-export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | "asset" | "goal" | "done" | "loan" | "lent" | "paused" | "matured" | "foreign" | "investment", string>): Screen[] => [
+export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | "asset" | "goal" | "done" | "loan" | "lent" | "paused" | "matured" | "foreign" | "investment" | "plain" | "bare", string>): Screen[] => [
   { name: "categories", path: "/finanzas" },
   { name: "categories-new", path: "/finanzas", act: press("Agregar categoría") },
   { name: "categories-unnamed", path: "/finanzas", act: inTurn(press("Agregar categoría"), press("Guardar categoría")) },
@@ -82,7 +85,19 @@ export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | 
   { name: "account-new", path: "/cuentas", act: press("Agregar cuenta") },
   { name: "cards", path: "/tarjetas" },
   { name: "card", path: `/tarjeta?id=${ids.card}` },
+  { name: "cards-empty", path: "/tarjetas", prepare: answer("cards", []) },
   { name: "card-settings", path: `/tarjeta?id=${ids.card}`, act: press("Configurar") },
+  { name: "card-settings-errors", path: `/tarjeta?id=${ids.bare}`, act: inTurn(press("Configurar tarjeta"), press("Agregar tasa de compras"), press("Guardar tarjeta")) },
+  { name: "card-rules", path: `/tarjeta?id=${ids.card}`, act: inTurn(press("Configurar"), (page) => page.getByText("Reglas del banco").click()) },
+  { name: "card-statement", path: `/tarjeta?id=${ids.card}`, act: press("Escribir los valores del extracto") },
+  { name: "card-simulated", path: `/tarjeta?id=${ids.card}`, act: async (page) => {
+    await page.getByLabel("Si pago").fill("1950000");
+    await page.getByText("Cubre el mínimo.").waitFor();
+  } },
+  { name: "card-later", path: `/tarjeta?id=${ids.card}`, act: (page) => page.getByText(/^Los cortes siguientes/).click() },
+  { name: "card-real", path: `/tarjeta?id=${ids.plain}`, act: (page) => page.getByText("Comparar con lo calculado").first().click() },
+  { name: "card-bare", path: `/tarjeta?id=${ids.bare}` },
+  { name: "card-missing", path: "/tarjeta?id=none" },
   { name: "schedules", path: "/programados" },
   { name: "schedules-new", path: "/programados", act: press("Programar") },
   { name: "schedule", path: `/programado?id=${ids.schedule}` },
