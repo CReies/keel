@@ -50,7 +50,7 @@ import io.creies.keel.transactions.Buttons
 /** With the drawing of its category, like the transactions it records. */
 @Composable
 fun ScheduleBadge(s: Schedule) {
-    val categories by LocalSession.current.categories.collectAsState()
+    val categories by LocalSession.current.categories.all.collectAsState()
     val marks = remember(categories) { marksOf(categories.orEmpty()) }
     MarkBadge(
         marks[s.categoryId],

@@ -180,7 +180,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
 
 @Composable
 private fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: Boolean = false, date: String? = null, onClick: (() -> Unit)?) {
-    val categories by LocalSession.current.categories.collectAsState()
+    val categories by LocalSession.current.categories.all.collectAsState()
     val marks = remember(categories) { marksOf(categories.orEmpty()) }
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }

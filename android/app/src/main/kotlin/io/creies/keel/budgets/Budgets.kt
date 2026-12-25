@@ -126,7 +126,7 @@ private fun Used(spent: Long, limit: Long, color: Color, height: Dp, modifier: M
 @Composable
 private fun Lines(c: CurrencyBudget, month: String) {
     val navigator = LocalNavigator.current
-    val categories by LocalSession.current.categories.collectAsState()
+    val categories by LocalSession.current.categories.all.collectAsState()
     val marks = remember(categories) { marksOf(categories.orEmpty()) }
     val rows = remember(c, categories) { sortLines(c.lines, categories.orEmpty()) }
     Column {
