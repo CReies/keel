@@ -43,22 +43,6 @@ data class Account(
 )
 
 @Serializable
-enum class CategoryKind {
-    @SerialName("income") Income,
-    @SerialName("expense") Expense,
-}
-
-@Serializable
-data class Category(
-    val id: String,
-    val name: String,
-    val kind: CategoryKind,
-    @SerialName("parent_id") val parentId: String? = null,
-    val archived: Boolean,
-    val system: Boolean,
-)
-
-@Serializable
 enum class TransactionKind(val code: String, val label: String) {
     @SerialName("expense") Expense("expense", "Gasto"),
     @SerialName("income") Income("income", "Ingreso"),

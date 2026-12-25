@@ -1,7 +1,7 @@
 package io.creies.keel.categories.data
 
-import io.creies.keel.api.Category
-import io.creies.keel.api.CategoryKind
+import io.creies.keel.categories.domain.Category
+import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.json
 import kotlinx.serialization.builtins.ListSerializer

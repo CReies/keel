@@ -8,7 +8,6 @@ import io.creies.keel.session.Device
 import io.creies.keel.session.Session
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 
 class KeelApp : Application(), Configuration.Provider {
     val device by lazy { Device(this) }

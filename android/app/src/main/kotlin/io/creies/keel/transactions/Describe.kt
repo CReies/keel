@@ -1,10 +1,10 @@
 package io.creies.keel.transactions
 
 import io.creies.keel.api.Account
-import io.creies.keel.api.Category
 import io.creies.keel.api.EntryRole
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.format.Currency
 import kotlin.math.abs
 
@@ -50,10 +50,4 @@ fun describe(m: Transaction, accounts: Map<String, Account>, categories: Map<Str
     }
     val category = if (m.kind == TransactionKind.Expense && total > 0) "$name (devolución)" else name
     return Line(m.description.ifEmpty { category }, category, source?.name.orEmpty(), total, currency, signed = true, m.kind, first?.categoryId?.takeIf { main.size == 1 })
-}
-
-/** The main ones in order, each followed by its subcategories. */
-fun inOrder(categories: List<Category>): List<Category> {
-    val children = categories.groupBy { it.parentId }
-    return children[null].orEmpty().flatMap { listOf(it) + children[it.id].orEmpty() }
 }

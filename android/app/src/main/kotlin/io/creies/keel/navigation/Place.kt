@@ -2,9 +2,9 @@ package io.creies.keel.navigation
 
 import android.os.SystemClock
 import io.creies.keel.api.AccountKind
-import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.Filter
 import io.creies.keel.api.OperationKind
+import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.today

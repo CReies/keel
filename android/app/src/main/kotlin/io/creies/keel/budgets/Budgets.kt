@@ -27,9 +27,12 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.currenciesOf
 import io.creies.keel.api.BudgetInput
 import io.creies.keel.api.BudgetMonth
-import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.CurrencyBudget
 import io.creies.keel.cards.Fact
+import io.creies.keel.categories.domain.CategoryKind
+import io.creies.keel.categories.domain.inOrder
+import io.creies.keel.categories.ui.MarkBadge
+import io.creies.keel.categories.ui.marksOf
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
@@ -68,10 +71,7 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberSaving
-import io.creies.keel.shared.MarkBadge
-import io.creies.keel.shared.marksOf
 import io.creies.keel.transactions.categoryOptions
-import io.creies.keel.transactions.inOrder
 import kotlin.math.abs
 
 @Composable

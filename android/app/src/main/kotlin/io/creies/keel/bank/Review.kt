@@ -2,7 +2,6 @@ package io.creies.keel.bank
 
 import io.creies.keel.api.Account
 import io.creies.keel.api.AccountKind
-import io.creies.keel.api.Category
 import io.creies.keel.api.EntryRole
 import io.creies.keel.api.Proposal
 import io.creies.keel.api.ProposalStatus
@@ -10,6 +9,7 @@ import io.creies.keel.api.Suggestions
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.daysBetween
 import io.creies.keel.core.format.toInput

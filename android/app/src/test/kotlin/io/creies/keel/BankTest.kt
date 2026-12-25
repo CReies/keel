@@ -2,8 +2,6 @@ package io.creies.keel
 
 import io.creies.keel.api.Account
 import io.creies.keel.api.AccountKind
-import io.creies.keel.api.Category
-import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.Proposal
 import io.creies.keel.api.ProposalStatus
 import io.creies.keel.api.Split
@@ -28,6 +26,8 @@ import io.creies.keel.bank.formOf
 import io.creies.keel.bank.outcomeOf
 import io.creies.keel.bank.readNotice
 import io.creies.keel.bank.tidyPlace
+import io.creies.keel.categories.domain.Category
+import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail

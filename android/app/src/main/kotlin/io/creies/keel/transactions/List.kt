@@ -32,6 +32,8 @@ import io.creies.keel.api.Candidate
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.categories.ui.MarkBadge
+import io.creies.keel.categories.ui.marksOf
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Edge
@@ -66,8 +68,6 @@ import io.creies.keel.schedules.answer
 import io.creies.keel.schedules.linkTo
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
-import io.creies.keel.shared.MarkBadge
-import io.creies.keel.shared.marksOf
 import kotlinx.coroutines.delay
 
 private const val PAGE = 50

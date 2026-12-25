@@ -21,9 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.Category
 import io.creies.keel.api.Filter
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.categories.domain.Category
+import io.creies.keel.categories.domain.inOrder
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.DateEntry
 import io.creies.keel.core.design.components.Edge

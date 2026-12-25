@@ -15,9 +15,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.ChosenCategory
 import io.creies.keel.api.FoundCategory
+import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Check
 import io.creies.keel.core.design.components.Edge

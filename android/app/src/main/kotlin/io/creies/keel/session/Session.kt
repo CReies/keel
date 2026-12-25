@@ -2,7 +2,6 @@ package io.creies.keel.session
 
 import io.creies.keel.KeelApp
 import io.creies.keel.api.Account
-import io.creies.keel.api.Category
 import io.creies.keel.api.Client
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Person
@@ -14,6 +13,7 @@ import io.creies.keel.bank.Listener
 import io.creies.keel.bank.data.BankNotices
 import io.creies.keel.bank.untellAll
 import io.creies.keel.banker.forgetAttached
+import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.database.Kept
 import io.creies.keel.core.database.Store
 import io.creies.keel.core.format.today

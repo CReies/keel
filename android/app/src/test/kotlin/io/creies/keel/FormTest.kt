@@ -3,13 +3,13 @@ package io.creies.keel
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.CardDetail
 import io.creies.keel.api.CardNature
-import io.creies.keel.api.Category
-import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.Split
 import io.creies.keel.api.Suggestions
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.api.UsedDescription
+import io.creies.keel.categories.domain.Category
+import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.json
 import io.creies.keel.offline.asTransaction

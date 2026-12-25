@@ -45,6 +45,7 @@ import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.bank.NoticeText
+import io.creies.keel.categories.ui.marksOf
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.AmountEntry
 import io.creies.keel.core.design.components.Check
@@ -74,7 +75,6 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Session
-import io.creies.keel.shared.marksOf
 import kotlin.math.abs
 
 private val SAVED = mapOf(

@@ -19,6 +19,8 @@ import io.creies.keel.cards.CardScreen
 import io.creies.keel.cards.CardsScreen
 import io.creies.keel.cards.ConfigureScreen
 import io.creies.keel.cards.StatementScreen
+import io.creies.keel.categories.ui.CategoriesScreen
+import io.creies.keel.categories.ui.EditCategoryScreen
 import io.creies.keel.core.design.theme.Cards
 import io.creies.keel.goals.CloseGoalScreen
 import io.creies.keel.goals.EditGoalScreen
@@ -53,9 +55,7 @@ import io.creies.keel.schedules.NewPriceScreen
 import io.creies.keel.schedules.ScheduleScreen
 import io.creies.keel.schedules.SchedulesScreen
 import io.creies.keel.settings.BackupsScreen
-import io.creies.keel.settings.CategoriesScreen
 import io.creies.keel.settings.ChangePasswordScreen
-import io.creies.keel.settings.EditCategoryScreen
 import io.creies.keel.settings.EditLookScreen
 import io.creies.keel.settings.InviteScreen
 import io.creies.keel.settings.SettingsPageScreen

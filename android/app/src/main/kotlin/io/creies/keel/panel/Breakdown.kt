@@ -1,7 +1,7 @@
 package io.creies.keel.panel
 
-import io.creies.keel.api.Category
 import io.creies.keel.api.CategoryExpense
+import io.creies.keel.categories.domain.Category
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.max

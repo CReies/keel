@@ -17,12 +17,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.currenciesOf
 import io.creies.keel.api.AccountKind
-import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.Goal
 import io.creies.keel.api.GoalKind
 import io.creies.keel.api.Purchase
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.categories.domain.CategoryKind
+import io.creies.keel.categories.domain.inOrder
 import io.creies.keel.core.design.components.AmountEntry
 import io.creies.keel.core.design.components.DateEntry
 import io.creies.keel.core.design.components.Empty
@@ -48,7 +49,6 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.MovementPicker
 import io.creies.keel.transactions.categoryOptions
-import io.creies.keel.transactions.inOrder
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 

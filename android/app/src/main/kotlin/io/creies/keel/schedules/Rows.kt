@@ -22,6 +22,8 @@ import io.creies.keel.api.PriceIncrease
 import io.creies.keel.api.Resolution
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.categories.ui.MarkBadge
+import io.creies.keel.categories.ui.marksOf
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
@@ -43,8 +45,6 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
-import io.creies.keel.shared.MarkBadge
-import io.creies.keel.shared.marksOf
 import io.creies.keel.transactions.Buttons
 
 /** With the drawing of its category, like the transactions it records. */

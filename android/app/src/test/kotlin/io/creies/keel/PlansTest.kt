@@ -8,8 +8,6 @@ import io.creies.keel.api.AssetKind
 import io.creies.keel.api.AssetPrice
 import io.creies.keel.api.AverageExpense
 import io.creies.keel.api.BudgetLine
-import io.creies.keel.api.Category
-import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.Cdt
 import io.creies.keel.api.CdtInterest
 import io.creies.keel.api.CdtStatus
@@ -31,6 +29,8 @@ import io.creies.keel.api.TransactionKind
 import io.creies.keel.budgets.averageOf
 import io.creies.keel.budgets.perDay
 import io.creies.keel.budgets.sortLines
+import io.creies.keel.categories.domain.Category
+import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.formatDecimal
 import io.creies.keel.core.format.formatInput

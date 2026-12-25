@@ -1,10 +1,10 @@
 package io.creies.keel
 
-import io.creies.keel.api.Category
 import io.creies.keel.api.CategoryExpense
-import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.DateRange
 import io.creies.keel.api.DayExpense
+import io.creies.keel.categories.domain.Category
+import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.design.charts.scaleOf
 import io.creies.keel.core.format.compact
 import io.creies.keel.panel.Period
