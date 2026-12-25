@@ -38,7 +38,7 @@ class CategoryTest {
         val answer = """{"id":"a","name":"Aquarium","kind":"expense","parent_id":null,"archived":false,"system":false}"""
         MockWebServer().use { server ->
             server.start()
-            repeat(2) { server.enqueue(MockResponse.Builder().code(200).body(answer).build()) }
+            repeat(2) { server.enqueue(MockResponse.Builder().code(200).addHeader("Content-Type", "application/json").body(answer).build()) }
             val api = CategoriesApi(Http(object : Credentials {
                 override val address = server.url("/").toString().trimEnd('/')
                 override val token = "made-up"
