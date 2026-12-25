@@ -321,7 +321,7 @@ fun BankSettings() {
         if (allowed) session.scope.launch { runCatching { Listener.wake(context) } } else leave(Listener.settings(context))
     }
     if (allowed && reads) {
-        Text("Activado: Session lee los avisos de ${BankApp.entries.joinToString(" y ") { it.label }}.")
+        Text("Activado: Keel lee los avisos de ${BankApp.entries.joinToString(" y ") { it.label }}.")
         Muted("La primera vez de cada comercio te pregunta qué fue. Los que ya conoce los guarda solo y te cuenta.")
         if (!told) Text("Para guardar solo necesita poder avisarte. Mientras tanto, te pregunta siempre.", fontWeight = Strong)
         if (!told) Action("Permitir que me avise", look = Look.Strong) {
