@@ -45,6 +45,9 @@ fun readShares(drafts: Map<String, ShareDraft>): List<GoalShare>? {
 fun monthsText(tenths: Long): String =
     if (tenths % 10 != 0L) "${tenths / 10},${tenths % 10} meses" else pluralize((tenths / 10).toInt(), "mes", "meses")
 
+/** Open or already ended. */
+fun GoalList.find(id: String): Goal? = (goals + closed).find { it.id == id }
+
 /** How far along it is, from 0 to 1. */
 fun Goal.progress(): Float = if (target > 0) (saved.toDouble() / target).toFloat().coerceIn(0f, 1f) else 0f
 

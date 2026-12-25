@@ -39,15 +39,18 @@ import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.goals.domain.Goal
 import io.creies.keel.goals.domain.Share
+import io.creies.keel.goals.domain.find
 import io.creies.keel.goals.domain.monthsText
 import io.creies.keel.goals.domain.progress
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
+import io.creies.keel.session.DELETE
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
+import io.creies.keel.session.WhenEnded
 import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.screenModel
 
 /** What is left, by when and what does not add up. */
 @Composable
@@ -69,7 +72,9 @@ fun GoalScreen(id: String) {
     val list by session.goals.all.collectAsState()
     val accounts by session.accounts.collectAsState(null)
     val asked = rememberAsked { session.goals.refresh() }
-    val g = list?.run { goals + closed }?.find { it.id == id }
+    val model = screenModel { GoalViewModel(tools, goals::reopen, goals::delete) }
+    WhenEnded(model.tasks) { if (it == DELETE) navigator.leave(Place.GoalPage(id)) }
+    val g = list?.find(id)
     Header(g?.name.orEmpty(), onBack = navigator::back) {
         if (g != null && g.closing == null) Action("Editar", Modifier.testTag("edit-goal"), Look.Quiet) { navigator.open(Place.EditGoal(g.id, isNew = false, now())) }
     }
@@ -106,39 +111,26 @@ fun GoalScreen(id: String) {
                 }
             }
         }
-        item("actions") { GoalActions(g, canShare = all.accounts.any { it.currency == g.currency }) }
+        item("actions") { GoalActions(g, canShare = all.accounts.any { it.currency == g.currency }, model) }
     }
 }
 
 @Composable
-private fun GoalActions(g: Goal, canShare: Boolean) {
-    val session = LocalSession.current
+private fun GoalActions(g: Goal, canShare: Boolean, model: GoalViewModel) {
     val navigator = LocalNavigator.current
-    val connection by session.connection.state.collectAsState()
-    val doing = rememberDoing()
-    val enabled = !doing.busy && connection.online
+    val state by model.state.collectAsState()
+    val enabled = state.can(REOPEN, DELETE)
     Column(Modifier.padding(horizontal = Edge, vertical = 12.dp)) {
         Buttons {
             if (g.closing != null) {
-                Action("Volver a abrir", Modifier.testTag("reopen-goal"), enabled = enabled) {
-                    doing.run {
-                        session.goals.saw(session.client.goals.reopenGoal(g.id))
-                        session.notices.say("Objetivo abierto de nuevo")
-                    }
-                }
+                Action("Volver a abrir", Modifier.testTag("reopen-goal"), enabled = enabled) { model.reopen(g) }
             } else {
                 val isNew = g.places.isEmpty()
                 Action(if (isNew) "Asignar dinero" else "Cambiar el reparto", Modifier.testTag("share-goal"), if (isNew) Look.Strong else Look.Plain, canShare) { navigator.open(Place.ShareGoal(g.id, now())) }
                 Action("Terminar", Modifier.testTag("close-goal")) { navigator.open(Place.CloseGoal(g.id, now())) }
             }
-            DeleteAction(g.name, enabled) {
-                doing.run(then = { navigator.leave(Place.GoalPage(g.id)) }) {
-                    session.client.goals.deleteGoal(g)
-                    session.goals.forget(g)
-                    session.notices.say("${g.name} eliminado")
-                }
-            }
+            DeleteAction(g.name, enabled) { model.delete(g) }
         }
-        if (!connection.online) Muted("Para cambiarlo necesitas conexión con Keel.")
+        if (!state.isOnline) Muted("Para cambiarlo necesitas conexión con Keel.")
     }
 }
