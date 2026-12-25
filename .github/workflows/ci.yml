@@ -60,6 +60,7 @@ jobs:
         with:
           node-version: 24
       - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm lint
       - run: pnpm test
       - run: pnpm build:phone
       - run: pnpm build

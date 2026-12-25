@@ -3,8 +3,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startModel } from "../../web/e2e/model.ts";
-import { addDays, today } from "../../web/src/shared/dates.ts";
-import { newId } from "../../web/src/shared/id.ts";
+import { addDays, today } from "../../web/src/shared/lib/dates.ts";
+import { newId } from "../../web/src/shared/lib/id.ts";
 
 /**
  * A Keel with made-up data for the tests of the app: `node android/e2e/server.ts target/release/keel`.
