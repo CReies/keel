@@ -1,18 +1,25 @@
-import { request } from "../api/client.ts";
-import { accountsQuery, cardQuery, queryClient, usualQueries } from "../api/queries.ts";
-import type { SessionStatus } from "../api/types/SessionStatus";
-import { pluralize } from "../shared/lib/money.ts";
-import { notify } from "../shared/lib/toasts.ts";
+import { request, PATIENCE } from "../http/client.ts";
+import { queryClient } from "../query/client.ts";
+import type { SessionStatus } from "../../api/types/SessionStatus";
+import { pluralize } from "../../shared/lib/money.ts";
+import { notify } from "../../shared/lib/toasts.ts";
 import { isOnline, onConnection } from "./connection.ts";
-import { isLookWaiting, syncLook } from "./look.ts";
 import { flush, isSendable, onDrain, queued } from "./outbox.ts";
-import { watchOwner } from "./owner.ts";
-import { loadRecent, PATIENCE } from "./saved.ts";
+import { watchOwner } from "../storage/owner.ts";
 
 const EVERY = 15_000;
 const SETTLED = 4_000;
 /** A single lost answer does not mean the network is gone. */
 const SECOND_TRY = 500;
+
+/** What the features add to it. */
+type Parts = {
+  /** Keeps what is most used, to have it without a connection. */
+  keep: () => Promise<void>;
+  /** What each person chose for how Keel looks, that goes apart from the transactions. */
+  look: { isWaiting: () => boolean; sync: () => Promise<void> };
+};
+let parts: Parts;
 
 /** Sends what is waiting and then asks again for everything on screen: never the other way around, or it would count twice. */
 let busy: Promise<void> | undefined;
@@ -38,35 +45,24 @@ const ping = () => request<SessionStatus>("GET", "/session", undefined, PATIENCE
 function check() {
   if (document.visibilityState === "hidden") return;
   if (!isOnline()) return void ping();
-  if (isLookWaiting()) void syncLook();
+  if (parts.look.isWaiting()) void parts.look.sync();
   if (queued().some(isSendable)) void catchUp();
-}
-
-/** Keeps what is most used, seen or not, to have it without a connection. */
-async function keep() {
-  const active = queryClient.getQueryData<SessionStatus>(["session"])?.active;
-  if (!active || !isOnline() || document.visibilityState === "hidden") return;
-  const get = <T>(q: { queryKey: unknown[]; queryFn: () => Promise<T> }) => queryClient.fetchQuery({ ...q, staleTime: 30_000 }).catch(() => undefined);
-  // One at a time: the server may be a small machine.
-  const accounts = await get(accountsQuery());
-  for (const q of usualQueries()) await get<unknown>(q);
-  for (const a of accounts ?? []) if (a.kind === "card" && !a.archived) await get(cardQuery(a.id));
-  await get({ queryKey: ["recent"], queryFn: loadRecent });
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 function keepSoon() {
   clearTimeout(timer);
-  timer = setTimeout(() => void keep(), SETTLED);
+  timer = setTimeout(() => void parts.keep(), SETTLED);
 }
 
-export function startSync() {
+export function startSync(p: Parts) {
+  parts = p;
   watchOwner();
   onDrain(catchUp);
   onConnection((now, before) => {
     if (now.online && !before.online) {
       void catchUp().then(keepSoon);
-      void syncLook();
+      void parts.look.sync();
     }
     if (!now.online && before.online) setTimeout(check, SECOND_TRY);
   });
@@ -74,7 +70,7 @@ export function startSync() {
   document.addEventListener("visibilitychange", () => {
     check();
     // It may have changed on another device.
-    if (document.visibilityState === "visible" && isOnline()) void syncLook();
+    if (document.visibilityState === "visible" && isOnline()) void parts.look.sync();
   });
   setInterval(check, EVERY);
   // After any write everything is asked again; what is not on screen, a moment later.
@@ -85,7 +81,7 @@ export function startSync() {
     if (e.type !== "updated" || e.query.queryKey[0] !== "session") return;
     const now = (e.query.state.data as SessionStatus | undefined)?.active;
     if (now && !active) {
-      void syncLook();
+      void parts.look.sync();
       if (queued().some(isSendable)) void catchUp();
       keepSoon();
     }

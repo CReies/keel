@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { request } from "../api/client.ts";
-import { useAccounts, useLoans, useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useAccounts, useLoans } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { Loan } from "../api/types/Loan";
 import type { LoanEdit } from "../api/types/LoanEdit";
 import type { LoanMovement } from "../api/types/LoanMovement";

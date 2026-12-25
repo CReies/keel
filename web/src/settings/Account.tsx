@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../api/client.ts";
-import { useSession, useSessions, useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useSession, useSessions } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { Device } from "../api/types/Device";
 import type { PasswordInput } from "../api/types/PasswordInput";
 import type { Person } from "../api/types/Person";
 import type { SessionStatus } from "../api/types/SessionStatus";
 import type { UserInput } from "../api/types/UserInput";
-import { useOutbox } from "../offline/outbox.ts";
+import { useOutbox } from "../infrastructure/offline/outbox.ts";
 import { dayName, dayOf } from "../shared/lib/dates.ts";
 import { done, tick } from "../shared/lib/haptics.ts";
 import { BROWSER, Icon, PHONE } from "../shared/ui/elements/Icon.tsx";

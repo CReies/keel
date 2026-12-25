@@ -1,7 +1,10 @@
 import { reportOnline } from "../offline/connection.ts";
-import { ownerId } from "../offline/owner.ts";
-import { ApiError, errorText } from "../shared/lib/errors.ts";
-import type { ErrorCode } from "./types/ErrorCode";
+import { ownerId } from "../storage/owner.ts";
+import { ApiError, errorText } from "../../shared/lib/errors.ts";
+import type { ErrorCode } from "../../api/types/ErrorCode";
+
+/** Beyond this, in milliseconds, it is taken as out of reach. */
+export const PATIENCE = 8_000;
 
 function outOfReach() {
   reportOnline(false);

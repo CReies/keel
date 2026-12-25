@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../api/client.ts";
+import { request } from "../infrastructure/http/client.ts";
 import { useCategories, useAccounts } from "../api/queries.ts";
 import type { RowStatus } from "../api/types/RowStatus";
 import type { ReadRow } from "../api/types/ReadRow";

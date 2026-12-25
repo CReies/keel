@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, messageOf, errorText } from "../shared/lib/errors.ts";
-import { request } from "../api/client.ts";
-import { useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { AssistantStatus } from "../api/types/AssistantStatus";
 import type { ChatMessage } from "../api/types/ChatMessage";
 import type { ConversationSummary } from "../api/types/ConversationSummary";
-import { useConnection } from "../offline/connection.ts";
+import { useConnection } from "../infrastructure/offline/connection.ts";
 import { dayOf, shortDate, timeOf, today } from "../shared/lib/dates.ts";
 import { newId } from "../shared/lib/id.ts";
 import { Link } from "../shared/ui/elements/Link.tsx";

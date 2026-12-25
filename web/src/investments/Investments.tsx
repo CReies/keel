@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { request } from "../api/client.ts";
-import { useAccounts, useInvestments, useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useAccounts, useInvestments } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { InvestmentAccount } from "../api/types/InvestmentAccount";
 import type { Portfolio } from "../api/types/Portfolio";
 import { AccountSheet } from "../accounts/Accounts.tsx";

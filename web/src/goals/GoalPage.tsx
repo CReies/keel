@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { request } from "../api/client.ts";
-import { useAccounts, useGoals, useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useAccounts, useGoals } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { Goal } from "../api/types/Goal";
 import type { GoalAccount } from "../api/types/GoalAccount";
 import { accountPath } from "../accounts/model.ts";

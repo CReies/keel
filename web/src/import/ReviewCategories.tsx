@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../api/client.ts";
-import { useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { ChosenCategory } from "../api/types/ChosenCategory";
 import type { FoundCategory } from "../api/types/FoundCategory";
 import type { SavedCategories } from "../api/types/SavedCategories";

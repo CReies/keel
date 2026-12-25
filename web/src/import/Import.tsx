@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../api/client.ts";
-import { useWrite, useImports } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
+import { useImports } from "../api/queries.ts";
 import type { Undone } from "../api/types/Undone";
 import type { ParsedStatements } from "../api/types/ParsedStatements";
 import type { ImportRecord } from "../api/types/ImportRecord";

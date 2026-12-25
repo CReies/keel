@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../api/client.ts";
-import { useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { Schedule } from "../api/types/Schedule";
 import type { ScheduleDetail } from "../api/types/ScheduleDetail";
 import { today } from "../shared/lib/dates.ts";

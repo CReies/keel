@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { request } from "../api/client.ts";
-import { useAccounts, useAsset, useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useAccounts, useAsset } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { AssetDetail } from "../api/types/AssetDetail";
 import type { AssetPrice } from "../api/types/AssetPrice";
 import type { OperationKind } from "../api/types/OperationKind";

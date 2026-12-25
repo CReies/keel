@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { request } from "../api/client.ts";
-import { applyBatch, restore, useCategories, useReconciliation, useAccounts, useWrite, useTransactions } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { applyBatch, restore, useCategories, useReconciliation, useAccounts, useTransactions } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { Closing } from "../api/types/Closing";
 import type { Account } from "../api/types/Account";
 import type { TransactionInput } from "../api/types/TransactionInput";

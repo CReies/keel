@@ -1,15 +1,18 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { SessionStatus } from "../api/types/SessionStatus";
+import type { SessionStatus } from "../../api/types/SessionStatus";
 import { adoptOld, openOwn } from "./db.ts";
-import { openLook } from "./look.ts";
-import { watchOutbox } from "./outbox.ts";
+import { watchOutbox } from "../offline/outbox.ts";
 import { handOver, own, ownerId, remembered, startOver } from "./owner.ts";
 import { forgetOthers, forgetSaved, hydrate } from "./saved.ts";
+
+const openers: ((id: string) => void)[] = [];
+/** What each part keeps of a person on this device opens with them, before anything is painted. */
+export const onOpen = (f: (id: string) => void) => void openers.push(f);
 
 async function open(id: string) {
   own(id);
   openOwn(id);
-  openLook(id);
+  for (const f of openers) f(id);
   await watchOutbox();
 }
 

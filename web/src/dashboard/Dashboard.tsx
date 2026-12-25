@@ -4,7 +4,7 @@ import type { Currency } from "../api/types/Currency";
 import type { CurrencySummary } from "../api/types/CurrencySummary";
 import type { Summary } from "../api/types/Summary";
 import { isWaiting } from "../offline/entries.ts";
-import { useOutbox } from "../offline/outbox.ts";
+import { useOutbox } from "../infrastructure/offline/outbox.ts";
 import { today, monthOffset, shortDate } from "../shared/lib/dates.ts";
 import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
 import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";

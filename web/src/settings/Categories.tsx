@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../api/client.ts";
-import { useCategories, useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useCategories } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { Category } from "../api/types/Category";
 import type { CategoryKind } from "../api/types/CategoryKind";
 import { newId } from "../shared/lib/id.ts";

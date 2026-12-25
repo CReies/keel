@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../api/client.ts";
-import { useAccounts, useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useAccounts } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { Account } from "../api/types/Account";
 import type { Currency } from "../api/types/Currency";
 import type { TransactionPage } from "../api/types/TransactionPage";

@@ -1,5 +1,6 @@
-import { request } from "../api/client.ts";
-import { useAccounts, useCategories, useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useAccounts, useCategories } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { ProposalView } from "../api/types/ProposalView";
 import type { Transaction } from "../api/types/Transaction";
 import { asTransaction } from "../offline/entries.ts";

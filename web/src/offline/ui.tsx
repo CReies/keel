@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { messageOf, errorText } from "../shared/lib/errors.ts";
-import { useAccounts, useCategories, useWrite } from "../api/queries.ts";
+import { useAccounts, useCategories } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { Transaction } from "../api/types/Transaction";
 import { dayOf, shortDate, timeOf } from "../shared/lib/dates.ts";
 import { pluralize } from "../shared/lib/money.ts";
@@ -10,11 +11,11 @@ import { notify, notifyError } from "../shared/lib/toasts.ts";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { describe } from "../transactions/model.ts";
 import { useRecord } from "../transactions/RecordSheet.tsx";
-import { useConnection } from "./connection.ts";
-import type { Queued } from "./db.ts";
+import { useConnection } from "../infrastructure/offline/connection.ts";
+import type { Queued } from "../infrastructure/storage/db.ts";
 import { asTransaction } from "./entries.ts";
-import { discard, isSendable, keepMine, keepTheirs, useOutbox } from "./outbox.ts";
-import { update, useInstalled } from "./worker.ts";
+import { discard, isSendable, keepMine, keepTheirs, useOutbox } from "../infrastructure/offline/outbox.ts";
+import { update, useInstalled } from "../infrastructure/worker.ts";
 
 const useVisible = () => useOutbox().filter((q) => !q.discarded);
 

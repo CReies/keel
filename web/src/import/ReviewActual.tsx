@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../api/client.ts";
+import { request } from "../infrastructure/http/client.ts";
 import { useAccounts } from "../api/queries.ts";
 import type { ActualAccount } from "../api/types/ActualAccount";
 import type { AccountTarget } from "../api/types/AccountTarget";

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../api/client.ts";
-import { useSession, useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useSession } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { AssistantInput } from "../api/types/AssistantInput";
 import type { AssistantStatus } from "../api/types/AssistantStatus";
 import type { KeyState } from "../api/types/KeyState";

@@ -141,7 +141,6 @@
     "src/transactions/Transactions.tsx": 1
   },
   "react-hooks(rules-of-hooks)": {
-    "src/offline/db.ts": 1,
     "src/transactions/RecordSheet.tsx": 1
   }
 }

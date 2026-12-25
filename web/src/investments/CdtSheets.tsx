@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { request } from "../api/client.ts";
-import { useAccounts, useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useAccounts } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { CdtReceipt } from "../api/types/CdtReceipt";
 import type { CdtTerms } from "../api/types/CdtTerms";
 import type { CdtView } from "../api/types/CdtView";

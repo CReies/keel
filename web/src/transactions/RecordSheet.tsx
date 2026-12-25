@@ -1,7 +1,8 @@
 import { createContext, useContext, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../api/client.ts";
-import { applyBatch, restore, useCategories, useAccounts, useWrite, useRates, useSuggestions } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { applyBatch, restore, useCategories, useAccounts, useRates, useSuggestions } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { TransactionInput } from "../api/types/TransactionInput";
 import type { Transaction } from "../api/types/Transaction";
 import type { Split } from "../api/types/Split";
@@ -19,7 +20,7 @@ import { Link } from "../shared/ui/elements/Link.tsx";
 import { CardExtras, Installments } from "./CardFields.tsx";
 import { cardErrors, detailFor, draftOf, type CardUse } from "./card.ts";
 import { fromPesos, toPesos } from "../shared/lib/decimal.ts";
-import { discard, record, rewrite, takeBack } from "../offline/outbox.ts";
+import { discard, record, rewrite, takeBack } from "../infrastructure/offline/outbox.ts";
 import { KIND_NAME } from "./model.ts";
 
 /** Data a new transaction starts with. */

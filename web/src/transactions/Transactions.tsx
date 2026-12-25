@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useId, useState } from "react";
-import { applyBatch, restore, useCategories, useAccounts, useWrite, useTransactions, useSuggestions } from "../api/queries.ts";
+import { applyBatch, restore, useCategories, useAccounts, useTransactions, useSuggestions } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { BatchChange } from "../api/types/BatchChange";
 import type { Transaction } from "../api/types/Transaction";
 import { useWide } from "../shared/lib/media.ts";
@@ -11,8 +12,8 @@ import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { CategoryOptions } from "../shared/ui/blocks/CategoryOptions.tsx";
 import { navigate, useSearch } from "../shared/lib/route.ts";
-import { useConnection } from "../offline/connection.ts";
-import { RECENT } from "../offline/saved.ts";
+import { useConnection } from "../infrastructure/offline/connection.ts";
+import { RECENT } from "../infrastructure/storage/saved.ts";
 import { Waiting } from "../offline/ui.tsx";
 import { KIND_NAME, describe, exportPath, readFilter, transactionsPath, type FilterChange, type View } from "./model.ts";
 import { useRecord } from "./RecordSheet.tsx";
