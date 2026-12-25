@@ -46,6 +46,7 @@ import io.creies.keel.banker.Fact
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Check
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
@@ -71,12 +72,11 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.timeOf
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.offline.asTransaction
 import io.creies.keel.session.LocalSession
 import io.creies.keel.settings.SettingsPart
-import io.creies.keel.transactions.Buttons
-import io.creies.keel.transactions.Reading
-import io.creies.keel.transactions.record
+import io.creies.keel.transactions.domain.Reading
+import io.creies.keel.transactions.domain.asTransaction
+import io.creies.keel.transactions.ui.record
 import kotlinx.coroutines.launch
 
 private fun Desk?.open() = this?.notices.orEmpty().filter { !it.done }.sortedByDescending { it.at }.map { it to it.read() }

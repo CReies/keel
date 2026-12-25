@@ -22,9 +22,6 @@ import io.creies.keel.accounts.domain.Closing
 import io.creies.keel.accounts.domain.Explanation
 import io.creies.keel.accounts.domain.ExplanationReason
 import io.creies.keel.accounts.domain.amountIn
-import io.creies.keel.api.Transaction
-import io.creies.keel.api.TransactionKind
-import io.creies.keel.api.TransactionPage
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
@@ -49,9 +46,12 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
-import io.creies.keel.transactions.Form
-import io.creies.keel.transactions.formOf
-import io.creies.keel.transactions.rememberDescribe
+import io.creies.keel.transactions.domain.Form
+import io.creies.keel.transactions.domain.Transaction
+import io.creies.keel.transactions.domain.TransactionKind
+import io.creies.keel.transactions.domain.TransactionPage
+import io.creies.keel.transactions.domain.formOf
+import io.creies.keel.transactions.ui.rememberDescribe
 import kotlin.math.abs
 
 internal fun missing(a: Account, amount: Long, date: String, description: String = "", category: String? = null) =

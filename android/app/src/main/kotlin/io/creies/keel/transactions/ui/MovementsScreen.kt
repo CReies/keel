@@ -1,4 +1,4 @@
-package io.creies.keel.transactions
+package io.creies.keel.transactions.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -21,10 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.Filter
-import io.creies.keel.api.TransactionKind
-import io.creies.keel.categories.domain.Category
 import io.creies.keel.categories.domain.inOrder
+import io.creies.keel.categories.ui.categoryOptions
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.DateEntry
 import io.creies.keel.core.design.components.Edge
@@ -42,9 +40,8 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
 import io.creies.keel.settings.rememberDownload
 import io.creies.keel.transactions.data.exportPath
-
-/** Those of a list, with the subcategories under their main one. */
-fun categoryOptions(categories: List<Category>): List<Option<String?>> = categories.map { Option(it.id, it.name, indent = it.parentId != null) }
+import io.creies.keel.transactions.domain.Filter
+import io.creies.keel.transactions.domain.TransactionKind
 
 @Composable
 fun MovementsScreen(filter: Filter) {

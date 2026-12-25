@@ -14,6 +14,7 @@ import io.creies.keel.budgets.domain.BudgetInput
 import io.creies.keel.budgets.domain.averageOf
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.categories.domain.inOrder
+import io.creies.keel.categories.ui.categoryOptions
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.AmountEntry
 import io.creies.keel.core.design.components.FormPage
@@ -29,7 +30,6 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
-import io.creies.keel.transactions.categoryOptions
 
 @Composable
 fun EditBudgetScreen(place: Place.EditBudget) {

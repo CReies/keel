@@ -1,15 +1,7 @@
-package io.creies.keel.transactions
+package io.creies.keel.transactions.domain
 
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.CardDetail
-import io.creies.keel.api.CardNature
-import io.creies.keel.api.EntryRole
-import io.creies.keel.api.Split
-import io.creies.keel.api.Suggestions
-import io.creies.keel.api.Transaction
-import io.creies.keel.api.TransactionInput
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.categories.domain.inOrder

@@ -17,6 +17,7 @@ import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
 import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.DeleteAction
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Header
@@ -47,7 +48,6 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
-import io.creies.keel.transactions.Buttons
 
 /** With the price next to them they would tell the amount: they are hidden with it. */
 @Composable

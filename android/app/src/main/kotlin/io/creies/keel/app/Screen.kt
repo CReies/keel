@@ -62,8 +62,8 @@ import io.creies.keel.settings.SettingsScreen
 import io.creies.keel.settings.UserScreen
 import io.creies.keel.settings.UsersScreen
 import io.creies.keel.settings.WidgetScreen
-import io.creies.keel.transactions.MovementsScreen
-import io.creies.keel.transactions.RecordScreen
+import io.creies.keel.transactions.ui.MovementsScreen
+import io.creies.keel.transactions.ui.RecordScreen
 
 @Composable
 internal fun Screen(place: Place) {

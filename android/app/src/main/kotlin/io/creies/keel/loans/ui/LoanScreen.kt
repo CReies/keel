@@ -20,6 +20,7 @@ import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
 import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.DeleteAction
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
@@ -50,7 +51,6 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
-import io.creies.keel.transactions.Buttons
 
 @Composable
 fun LoanScreen(id: String) {

@@ -47,7 +47,7 @@ import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.navigation.Navigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.transactions.Form
+import io.creies.keel.transactions.domain.Form
 
 @Composable
 internal fun BottomBar(navigator: Navigator, behind: Behind?, modifier: Modifier) {

@@ -5,13 +5,13 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import io.creies.keel.api.Person
-import io.creies.keel.api.Transaction
-import io.creies.keel.api.TransactionInput
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.core.network.json
-import io.creies.keel.offline.Occurrence
-import io.creies.keel.offline.Queued
-import io.creies.keel.offline.Shelf
+import io.creies.keel.transactions.data.Shelf
+import io.creies.keel.transactions.domain.Occurrence
+import io.creies.keel.transactions.domain.Queued
+import io.creies.keel.transactions.domain.Transaction
+import io.creies.keel.transactions.domain.TransactionInput
 import kotlinx.serialization.KSerializer
 
 /** Of when the app had a single user, who was the administrator. It gets its identifier as soon as Keel tells it. */

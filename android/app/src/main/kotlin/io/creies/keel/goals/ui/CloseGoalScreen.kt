@@ -7,10 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.TransactionInput
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.categories.domain.inOrder
+import io.creies.keel.categories.ui.categoryOptions
 import io.creies.keel.core.design.components.AmountEntry
 import io.creies.keel.core.design.components.DateEntry
 import io.creies.keel.core.design.components.FormPage
@@ -27,8 +26,9 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
-import io.creies.keel.transactions.MovementPicker
-import io.creies.keel.transactions.categoryOptions
+import io.creies.keel.transactions.domain.TransactionInput
+import io.creies.keel.transactions.domain.TransactionKind
+import io.creies.keel.transactions.ui.MovementPicker
 
 private enum class How(val label: String) { New("Registrar la compra"), Existing("Ya la registré"), None("Sin compra") }
 

@@ -28,6 +28,7 @@ import io.creies.keel.core.design.charts.mark
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Block
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Problem
@@ -44,7 +45,6 @@ import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
-import io.creies.keel.transactions.Buttons
 import kotlin.math.abs
 
 /** The rest is a tap away: the first screen is to look at in a moment. */

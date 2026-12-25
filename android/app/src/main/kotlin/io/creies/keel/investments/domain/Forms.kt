@@ -12,7 +12,7 @@ import io.creies.keel.core.format.parseDecimal
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
 import io.creies.keel.core.format.unitsFor
-import io.creies.keel.transactions.parseRate
+import io.creies.keel.transactions.domain.parseRate
 import kotlinx.serialization.Serializable
 
 /** What is typed about where something is held. */

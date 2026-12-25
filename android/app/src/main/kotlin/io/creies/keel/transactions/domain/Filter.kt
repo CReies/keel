@@ -1,4 +1,4 @@
-package io.creies.keel.api
+package io.creies.keel.transactions.domain
 
 import kotlinx.serialization.Serializable
 
@@ -37,19 +37,4 @@ data class Filter(
     companion object {
         const val NO_CATEGORY = "none"
     }
-}
-
-/** The part of Keel the outbox needs. */
-interface TransactionsApi {
-    suspend fun create(d: TransactionInput): Transaction
-    suspend fun find(id: String): Transaction
-    suspend fun replace(d: TransactionInput, version: Long): Transaction
-    suspend fun delete(id: String, version: Long)
-}
-
-/** What the outbox needs to answer the dates of the schedules. */
-interface SchedulesApi {
-    suspend fun schedule(id: String): ScheduleDetail
-    suspend fun answer(id: String, date: String, r: Resolution): ScheduleDetail
-    suspend fun reopen(id: String, date: String): ScheduleDetail
 }

@@ -1,8 +1,5 @@
-package io.creies.keel.offline
+package io.creies.keel.transactions.domain
 
-import io.creies.keel.api.EntryRole
-import io.creies.keel.api.Filter
-import io.creies.keel.api.Transaction
 import io.creies.keel.categories.domain.Category
 import java.text.Normalizer
 

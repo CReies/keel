@@ -22,6 +22,7 @@ import io.creies.keel.core.design.charts.toneOf
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Fold
 import io.creies.keel.core.design.components.Icons
@@ -44,7 +45,6 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.panel.percentText
-import io.creies.keel.transactions.Buttons
 import kotlin.math.abs
 import kotlin.math.roundToInt
 

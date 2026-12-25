@@ -7,7 +7,6 @@ import io.creies.keel.api.ScheduleData
 import io.creies.keel.api.ScheduleDetail
 import io.creies.keel.api.ScheduleList
 import io.creies.keel.api.ScheduleStatus
-import io.creies.keel.api.SchedulesApi
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.fieldsOf
 import io.creies.keel.core.network.json

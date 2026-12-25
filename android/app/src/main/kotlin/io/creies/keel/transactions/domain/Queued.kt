@@ -1,12 +1,6 @@
-package io.creies.keel.offline
+package io.creies.keel.transactions.domain
 
-import io.creies.keel.accounts.domain.Account
 import io.creies.keel.api.Candidate
-import io.creies.keel.api.Entry
-import io.creies.keel.api.EntryRole
-import io.creies.keel.api.Transaction
-import io.creies.keel.api.TransactionInput
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.network.ErrorDetail
 import kotlinx.serialization.Serializable
 
@@ -73,15 +67,3 @@ fun asTransaction(d: TransactionInput) = Transaction(
     id = d.id, date = d.date, kind = d.kind, description = d.description, note = d.note, tags = d.tags,
     version = 0, entries = entriesOf(d), card = d.card,
 )
-
-/** The balances with what is still to be sent, up to today. */
-fun withQueued(accounts: List<Account>, queued: List<Queued>, today: String): List<Account> {
-    val change = HashMap<String, Long>()
-    for (q in queued.filter { it.isWaiting }) {
-        for (e in entriesOf(q.input)) {
-            if ((e.date ?: q.input.date) <= today) change.merge(e.accountId, e.amount, Long::plus)
-        }
-    }
-    if (change.isEmpty()) return accounts
-    return accounts.map { a -> change[a.id]?.let { a.copy(balance = a.balance + it, value = a.value + it) } ?: a }
-}

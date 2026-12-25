@@ -17,7 +17,7 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.toInput
-import io.creies.keel.transactions.parseRate
+import io.creies.keel.transactions.domain.parseRate
 import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 

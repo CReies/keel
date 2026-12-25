@@ -6,7 +6,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.design.components.Check
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Header
@@ -21,7 +20,8 @@ import io.creies.keel.loans.domain.Source
 import io.creies.keel.loans.domain.label
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.session.LocalSession
-import io.creies.keel.transactions.MovementPicker
+import io.creies.keel.transactions.domain.TransactionKind
+import io.creies.keel.transactions.ui.MovementPicker
 
 /** The money may already be in an account: then it is said whether it is the same. */
 internal const val ALREADY = "loan_money_recorded"

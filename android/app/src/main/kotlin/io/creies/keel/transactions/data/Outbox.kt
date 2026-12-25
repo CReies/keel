@@ -1,13 +1,9 @@
-package io.creies.keel.offline
+package io.creies.keel.transactions.data
 
 import io.creies.keel.api.Candidate
 import io.creies.keel.api.OccurrenceStatus
 import io.creies.keel.api.Resolution
 import io.creies.keel.api.ScheduleDetail
-import io.creies.keel.api.SchedulesApi
-import io.creies.keel.api.Transaction
-import io.creies.keel.api.TransactionInput
-import io.creies.keel.api.TransactionsApi
 import io.creies.keel.core.format.format
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.network.ApiError
@@ -16,6 +12,11 @@ import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.core.network.OFFLINE
 import io.creies.keel.core.network.RECORDED_OTHERWISE
 import io.creies.keel.core.network.SIMILAR
+import io.creies.keel.schedules.data.SchedulesApi
+import io.creies.keel.transactions.domain.Occurrence
+import io.creies.keel.transactions.domain.Queued
+import io.creies.keel.transactions.domain.Transaction
+import io.creies.keel.transactions.domain.TransactionInput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex

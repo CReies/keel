@@ -23,7 +23,6 @@ import io.creies.keel.api.Reading
 import io.creies.keel.api.ReadingResult
 import io.creies.keel.api.Readings
 import io.creies.keel.api.RowStatus
-import io.creies.keel.api.Transaction
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Loading
@@ -42,8 +41,9 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.session.rememberSaving
-import io.creies.keel.transactions.Line
-import io.creies.keel.transactions.rememberDescribe
+import io.creies.keel.transactions.domain.Line
+import io.creies.keel.transactions.domain.Transaction
+import io.creies.keel.transactions.ui.rememberDescribe
 import kotlin.math.abs
 
 private const val FEW = 20

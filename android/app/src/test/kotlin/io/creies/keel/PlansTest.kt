@@ -2,9 +2,6 @@ package io.creies.keel
 
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.Entry
-import io.creies.keel.api.Transaction
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.budgets.domain.AverageExpense
 import io.creies.keel.budgets.domain.BudgetLine
 import io.creies.keel.budgets.domain.averageOf
@@ -59,6 +56,10 @@ import io.creies.keel.loans.domain.MoneyForm
 import io.creies.keel.loans.domain.MoneyReading
 import io.creies.keel.loans.domain.Source
 import io.creies.keel.loans.domain.groupsOf
+import io.creies.keel.transactions.account
+import io.creies.keel.transactions.domain.Entry
+import io.creies.keel.transactions.domain.Transaction
+import io.creies.keel.transactions.domain.TransactionKind
 import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

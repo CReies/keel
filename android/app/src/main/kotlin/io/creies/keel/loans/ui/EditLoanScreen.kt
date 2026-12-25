@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import io.creies.keel.accounts.domain.currenciesOf
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.design.components.AmountEntry
 import io.creies.keel.core.design.components.DateEntry
 import io.creies.keel.core.design.components.FormPage
@@ -36,7 +35,8 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
-import io.creies.keel.transactions.parseRate
+import io.creies.keel.transactions.domain.TransactionKind
+import io.creies.keel.transactions.domain.parseRate
 
 @Composable
 fun EditLoanScreen(place: Place.EditLoan) {

@@ -32,9 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.creies.keel.api.CurrencySummary
 import io.creies.keel.api.CurrencyTrend
-import io.creies.keel.api.Filter
 import io.creies.keel.api.Summary
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.design.charts.Area
 import io.creies.keel.core.design.charts.Key
 import io.creies.keel.core.design.charts.Plot
@@ -80,6 +78,8 @@ import io.creies.keel.goals.ui.PlansLines
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
+import io.creies.keel.transactions.domain.Filter
+import io.creies.keel.transactions.domain.TransactionKind
 import kotlin.math.abs
 
 /** The figures of a period. While another one arrives, the last one that was seen. */

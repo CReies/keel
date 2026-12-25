@@ -9,7 +9,6 @@ import io.creies.keel.api.ChosenCategory
 import io.creies.keel.api.CsvOptions
 import io.creies.keel.api.DateFormat
 import io.creies.keel.api.DecimalMark
-import io.creies.keel.api.Filter
 import io.creies.keel.api.FoundCategory
 import io.creies.keel.api.FoundChild
 import io.creies.keel.api.KeyState
@@ -21,8 +20,6 @@ import io.creies.keel.api.Provider
 import io.creies.keel.api.Statement
 import io.creies.keel.api.StatementRow
 import io.creies.keel.api.Target
-import io.creies.keel.api.TransactionInput
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.banker.SetupReading
 import io.creies.keel.banker.formOf
 import io.creies.keel.banker.originOf
@@ -37,9 +34,12 @@ import io.creies.keel.importing.isCashew
 import io.creies.keel.importing.openingFor
 import io.creies.keel.importing.readingFor
 import io.creies.keel.importing.sort
-import io.creies.keel.offline.asTransaction
 import io.creies.keel.settings.megabytes
 import io.creies.keel.transactions.data.exportPath
+import io.creies.keel.transactions.domain.Filter
+import io.creies.keel.transactions.domain.TransactionInput
+import io.creies.keel.transactions.domain.TransactionKind
+import io.creies.keel.transactions.domain.asTransaction
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream

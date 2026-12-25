@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.creies.keel.BuildConfig
-import io.creies.keel.api.Filter
 import io.creies.keel.bank.BankSettings
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Badge
@@ -51,6 +50,7 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.session.mismatch
 import io.creies.keel.shared.worn
 import io.creies.keel.transactions.data.exportPath
+import io.creies.keel.transactions.domain.Filter
 import kotlinx.serialization.Serializable
 
 const val RELEASES = "https://github.com/CReies/keel/releases/latest"

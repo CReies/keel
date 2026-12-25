@@ -1,4 +1,4 @@
-package io.creies.keel.transactions
+package io.creies.keel.transactions.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,11 +25,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.EntryRole
-import io.creies.keel.api.Filter
-import io.creies.keel.api.Transaction
-import io.creies.keel.api.TransactionKind
-import io.creies.keel.api.TransactionPage
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
@@ -47,6 +42,13 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
+import io.creies.keel.transactions.domain.EntryRole
+import io.creies.keel.transactions.domain.Filter
+import io.creies.keel.transactions.domain.Line
+import io.creies.keel.transactions.domain.Transaction
+import io.creies.keel.transactions.domain.TransactionKind
+import io.creies.keel.transactions.domain.TransactionPage
+import io.creies.keel.transactions.domain.describe
 import kotlinx.coroutines.delay
 
 /** While typing in the search box. */

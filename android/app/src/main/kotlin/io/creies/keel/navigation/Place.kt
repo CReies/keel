@@ -2,7 +2,6 @@ package io.creies.keel.navigation
 
 import android.os.SystemClock
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.Filter
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.monthOffset
@@ -10,7 +9,8 @@ import io.creies.keel.core.format.today
 import io.creies.keel.investments.domain.OperationKind
 import io.creies.keel.panel.Period
 import io.creies.keel.settings.SettingsPart
-import io.creies.keel.transactions.Form as Typed
+import io.creies.keel.transactions.domain.Filter
+import io.creies.keel.transactions.domain.Form as Typed
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

@@ -30,6 +30,7 @@ import androidx.core.net.toUri
 import io.creies.keel.api.DiscordStatus
 import io.creies.keel.api.KeyState
 import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Header
 import io.creies.keel.core.design.components.Look
@@ -45,7 +46,6 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
-import io.creies.keel.transactions.Buttons
 import kotlinx.coroutines.delay
 
 /** How often it is looked at: what happens in Discord is seen here by itself. */

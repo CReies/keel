@@ -1,19 +1,19 @@
-package io.creies.keel
+package io.creies.keel.transactions
 
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.Filter
-import io.creies.keel.api.Split
-import io.creies.keel.api.TransactionInput
-import io.creies.keel.api.TransactionKind
+import io.creies.keel.accounts.domain.withQueued
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.Currency
-import io.creies.keel.offline.Queued
-import io.creies.keel.offline.asTransaction
-import io.creies.keel.offline.filterRecent
-import io.creies.keel.offline.gmfOf
-import io.creies.keel.offline.withQueued
+import io.creies.keel.transactions.domain.Filter
+import io.creies.keel.transactions.domain.Queued
+import io.creies.keel.transactions.domain.Split
+import io.creies.keel.transactions.domain.TransactionInput
+import io.creies.keel.transactions.domain.TransactionKind
+import io.creies.keel.transactions.domain.asTransaction
+import io.creies.keel.transactions.domain.filterRecent
+import io.creies.keel.transactions.domain.gmfOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

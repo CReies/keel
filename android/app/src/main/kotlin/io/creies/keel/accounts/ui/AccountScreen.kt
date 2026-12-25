@@ -8,9 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.Filter
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Header
@@ -20,8 +20,8 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.session.LocalSession
-import io.creies.keel.transactions.Buttons
-import io.creies.keel.transactions.TransactionList
+import io.creies.keel.transactions.domain.Filter
+import io.creies.keel.transactions.ui.TransactionList
 
 @Composable
 fun AccountScreen(id: String) {
