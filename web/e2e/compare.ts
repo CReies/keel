@@ -70,7 +70,8 @@ async function show(page: Page, s: Screen, still: boolean) {
   await s.prepare?.(page);
   await page.goto(ADDRESS + s.path);
   await page.locator("main h1, main p").first().waitFor();
-  if (s.name !== "categories-loading") await page.waitForLoadState("networkidle");
+  if (s.name === "categories-loading") await page.getByText("Cargando…").waitFor();
+  else await page.waitForLoadState("networkidle");
   if (s.name === "categories-failure") await page.getByRole("button", { name: "Reintentar" }).waitFor();
   await s.act?.(page);
   await page.evaluate(() => document.fonts.ready);
@@ -161,7 +162,7 @@ async function compare(name: string, pages: Page[], s: Screen, still: boolean) {
     const [a, b] = await Promise.all(pages.map((page) => show(page, s, still)));
     const d = a!.picture.equals(b!.picture) ? { count: 0, picture: "" } : await difference(blank, a!.picture, b!.picture);
     if ((d.count || a!.html !== b!.html) && tried < TRIES) continue;
-    if (tried > 1 && !d.count) tally.again++;
+    if (tried > 1 && !d.count && a!.html === b!.html) tally.again++;
     report(name, a!, b!, d);
     return;
   }

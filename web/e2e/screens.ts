@@ -30,6 +30,17 @@ export async function fill(url: string, code: string) {
   return { session, ids: { card, account, schedule, cdt, asset, goal, loan } };
 }
 
+/** What this device keeps is painted at once: without it, what is seen is the wait. */
+const forgetKept = (page: Page) =>
+  page.evaluate(async () => {
+    const done = <T>(r: IDBRequest<T>) => new Promise<T>((yes, no) => { r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
+    for (const { name } of await indexedDB.databases()) {
+      const db = await done(indexedDB.open(name!));
+      if (db.objectStoreNames.contains("saved")) await done(db.transaction("saved", "readwrite").objectStore("saved").clear());
+      db.close();
+    }
+  });
+
 const press = (name: string | RegExp) => (page: Page) => page.getByRole("button", { name, exact: typeof name === "string" }).first().click();
 const inTurn = (...steps: ((page: Page) => Promise<unknown>)[]) => async (page: Page) => {
   for (const step of steps) await step(page);
@@ -43,7 +54,10 @@ export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | 
   { name: "categories-moved", path: "/finanzas", act: inTurn(press("Mercado"), (page) => page.getByLabel("Dentro de").selectOption({ index: 0 })) },
   { name: "categories-parent", path: "/finanzas", act: press("Juegos de mesa") },
   { name: "categories-archived", path: "/finanzas", act: press(/^Sellos/) },
-  { name: "categories-loading", path: "/finanzas", prepare: (page) => page.route("**/api/categories", () => {}) },
+  { name: "categories-loading", path: "/finanzas", prepare: async (page) => {
+    await forgetKept(page);
+    await page.route("**/api/categories", () => {});
+  } },
   { name: "categories-failure", path: "/finanzas", prepare: (page) => page.route("**/api/categories", (r) => r.fulfill({ status: 500, json: { code: "internal" } })) },
   { name: "dashboard", path: "/" },
   { name: "transactions", path: "/movimientos" },
