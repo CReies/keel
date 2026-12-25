@@ -33,7 +33,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - No hay registro abierto. El administrador invita con un código, y es uno solo.
 - El límite de intentos es por usuario: los errores de uno no detienen a los demás.
 - El dispositivo dice de quién son los datos que muestra. Si la sesión es de otro, el servidor rechaza la petición. Un navegador que no lo diga solo puede escribir como administrador: así una pestaña vieja, de cuando había un solo usuario, no envía lo suyo a la cuenta de otro.
-- En la app, cada sesión tiene sus propias piezas de principio a fin y cada fila guardada tiene dueño. La lectura de notificaciones, el PIN y los recordatorios son de quien entró; el tema y el widget, del celular.
+- En la app, cada sesión tiene sus propias piezas de principio a fin y cada fila guardada tiene dueño. La lectura de notificaciones, el PIN, los recordatorios y el tema son de quien entró; el modo claro u oscuro y el widget, del celular.
 - En el navegador, cada persona tiene su propia base sin conexión. Una página muestra a una sola persona en toda su vida: si entra otra, empieza de cero, y las demás pestañas también. Lo pendiente de cada quien espera a que vuelva. Lo que había de cuando Keel tenía un solo usuario solo lo toma el administrador.
 - Cerrar sesión con movimientos por enviar ya no se bloquea: se avisa cuántos quedan esperando.
 - Los precios públicos se consultan una vez para todos.
@@ -175,6 +175,17 @@ El método de interés, el primer cobro, el redondeo de las cuotas y el destino 
 - El bot de Discord se conecta hacia afuera, sin abrir puertos ni pedir permisos especiales. Responde solo a la cuenta vinculada con un código de 15 minutos. Tras 6 horas de silencio empieza otra conversación, para no pagar por releer la anterior.
 - Las herramientas del asistente están en su propio módulo (`assistant/tools.rs`). No se usa OpenClaw: sería otro programa siempre encendido con acceso a las finanzas, y no añade nada a este flujo.
 
+## Apariencia: decisiones
+
+- Los valores de cada tema están una sola vez, en `themes/`. De ahí se generan las variables de la web, la paleta de la app y los colores con que arranca Android.
+- Un tema no es solo colores: también sus esquinas, bordes, sombras, ritmo de las animaciones, letra de las cifras y estilo de los gráficos.
+- Cada persona puede cambiar el acento, el fondo y el color principal de los gráficos, y guardar el resultado como un tema suyo, con nombre. Se elige un color y Keel calcula el de claro y el de oscuro.
+- Todo se lee: 4,5 de contraste en los textos y 3 en lo que se dibuja. Si el color elegido no alcanza, se ajusta y se avisa. Una prueba recorre los temas, los dos modos y los colores posibles.
+- El color de alerta, el de ingresos y el de gastos no se cambian: dicen algo. Si el acento se parece al de alerta, se avisa, pero se permite.
+- El tema se guarda en la base de cada persona y se aplica sin esperar a la red. Entre dos dispositivos manda el cambio más reciente, pieza por pieza; el dispositivo dice hace cuánto fue y no a qué hora, porque su reloj puede estar mal.
+- «Usar el mismo tema en todos mis dispositivos» viene encendido y se puede apagar en cada uno. El modo claro u oscuro siempre es de cada dispositivo.
+- La pantalla de entrada usa el último aspecto del dispositivo, sin decir de quién era.
+
 ## Exportar y copiar: decisiones
 
 - El CSV lleva una fila por partida, así que las filas de una cuenta suman su saldo. Con un filtro por cuenta salen solo las suyas.
@@ -220,3 +231,4 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
     - d: objetivos, presupuestos, préstamos, inversiones, cuentas y cuadre, importar, exportar y ajustes. Listo cuando dicen lo mismo que la web y un extracto con contraseña se lee y se importa sin que el archivo salga del celular.
     - Widget para registrar. Listo cuando abre el formulario de lo que dice cada botón con la app cerrada, y no muestra ningún monto.
 12. **Varios usuarios.** Por partes: servidor, web y app. Listo cuando una prueba recorre todas las rutas con dos usuarios y ninguna deja ver ni cambiar lo ajeno, cambiar de usuario en un dispositivo no muestra lo guardado ni envía lo pendiente del anterior, y la migración conserva cada saldo.
+13. **Temas.** Por partes: la base, y después cada tema nuevo. Listo cuando cada tema se lee bien en claro y oscuro en todas las pantallas, cambiarlo en la web cambia la app solo si se quiere, y dos personas en el mismo dispositivo conservan cada una el suyo.

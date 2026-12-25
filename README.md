@@ -15,6 +15,7 @@ Finanzas personales en tu propio servidor. Keel es un servicio autoalojable: un 
 - **Importación y cuadre.** Extractos en PDF, CSV, Actual Budget y categorías de Cashew.
 - **Sin conexión.** Registras sin red y se envía solo, una vez.
 - **Varios usuarios.** Cada persona con sus propias finanzas, en una base de datos aparte.
+- **Apariencia.** Modo claro u oscuro, y temas propios con tu acento, tu fondo y el color de tus gráficos, iguales en todos tus dispositivos si quieres.
 - **Asistente opcional.** El Banker arma movimientos a partir de texto, fotos o notas de voz, en Keel o en Discord.
 - **Tus datos.** Exportación a CSV y copias de seguridad automáticas.
 
@@ -105,6 +106,7 @@ flowchart LR
 | Servidor | `crates/server` | Axum, Tokio, SQLite (WAL) | API, sesiones, persistencia, tareas periódicas y entrega de la web |
 | Web | `web` | React, Vite, TypeScript, TanStack Query | Interfaz y uso sin conexión. Los tipos de la API se generan desde Rust |
 | Android | `android` | Kotlin, Jetpack Compose | App nativa sobre la misma API |
+| Temas | `themes` | JSON | Los valores de cada tema. De ahí salen los estilos de la web y los de la app |
 
 ### Principios
 
@@ -267,6 +269,7 @@ cd ../android && ./gradlew :app:assemblePreview
 El APK queda en `android/app/build/outputs/apk/preview/`.
 
 - `cargo test` genera los tipos de TypeScript de la API en `web/src/api/types`.
+- Los colores no se escriben en la web ni en la app: se cambian en `themes/` y se generan con `pnpm themes`, en `web`. Una prueba falla si algo quedó sin generar o si un tema no se lee bien.
 - `node e2e/volume.ts http://127.0.0.1:8080 CÓDIGO`, en `web`, llena un Keel vacío con datos inventados para medir. No lo uses en una instalación real.
 - Cada cambio de la app se compila en GitHub Actions, con sus pruebas unitarias. De ahí sale «Keel prueba», que se instala aparte de la app real.
 - Las pruebas en el emulador tardan más: corren al subir una etiqueta `v*` o al lanzarlas con `gh workflow run android.yml --ref main`. Hazlo antes de dar por terminado un cambio grande de la app.
