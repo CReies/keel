@@ -18,8 +18,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import io.creies.keel.api.TransactionKind
 import androidx.lifecycle.lifecycleScope
+import io.creies.keel.api.TransactionKind
 import io.creies.keel.bank.NOTICE
 import io.creies.keel.bank.OWNER
 import io.creies.keel.bank.REVIEW

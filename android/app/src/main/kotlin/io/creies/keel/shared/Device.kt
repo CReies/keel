@@ -7,8 +7,8 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.edit
 import io.creies.keel.WidgetStyle
+import io.creies.keel.api.Access
 import io.creies.keel.api.Credentials
-import io.creies.keel.api.Entry
 import io.creies.keel.api.Person
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -55,7 +55,7 @@ class Device(context: Context) {
     }
 
     /** With someone else, what was only of the last one starts over. How the phone looks stays. */
-    fun logIn(e: Entry): Pass {
+    fun logIn(e: Access): Pass {
         val sealed = Seal.close(e.token)
         val stays = isSamePerson(file.getString("last", null), file.contains("address"), e.person)
         file.edit(commit = true) {

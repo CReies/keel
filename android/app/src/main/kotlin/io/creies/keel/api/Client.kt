@@ -66,7 +66,7 @@ interface Credentials {
 }
 
 /** What Keel answers to who gets in. */
-class Entry(val address: String, val token: String, val person: Person)
+class Access(val address: String, val token: String, val person: Person)
 
 /** Beyond this it is taken as out of reach. */
 private const val PATIENCE = 8L
@@ -156,7 +156,7 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
     suspend fun session(address: String? = credentials.address): SessionStatus =
         decode(SessionStatus.serializer(), send("GET", "/session", address = address).body)
 
-    suspend fun login(address: String, name: String, password: String, device: String): Entry {
+    suspend fun login(address: String, name: String, password: String, device: String): Access {
         if (!session(address).configured) throw ApiError("password_not_set", "Ese Keel es nuevo. Ábrelo primero en el navegador para crear tu contraseña.")
         return enter(address, "/session", device) {
             put("name", name)
@@ -165,12 +165,12 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
     }
 
     /** The first time of who was invited, or of who forgot the password and was given another code. */
-    suspend fun setUp(address: String, code: String, password: String, device: String): Entry = enter(address, "/setup", device) {
+    suspend fun setUp(address: String, code: String, password: String, device: String): Access = enter(address, "/setup", device) {
         put("code", code)
         put("password", password)
     }
 
-    private suspend fun enter(address: String, path: String, device: String, fields: JsonObjectBuilder.() -> Unit): Entry {
+    private suspend fun enter(address: String, path: String, device: String, fields: JsonObjectBuilder.() -> Unit): Access {
         val body = buildJsonObject {
             fields()
             put("device", device)
@@ -179,7 +179,7 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
         val token = reply.token ?: throw ApiError(ErrorDetail("internal"))
         // A server from when there was a single user ignores the name: it would let anyone in as the owner.
         val person = decode(SessionStatus.serializer(), reply.body).user ?: throw ApiError("old_server", "Ese Keel tiene una versión anterior a la app. Actualiza primero el servidor.")
-        return Entry(address, token, person)
+        return Access(address, token, person)
     }
 
     suspend fun logout() {

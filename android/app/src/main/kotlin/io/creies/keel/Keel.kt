@@ -12,12 +12,12 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import io.creies.keel.api.Access
 import io.creies.keel.api.Account
 import io.creies.keel.api.ApiError
 import io.creies.keel.api.Category
 import io.creies.keel.api.Client
 import io.creies.keel.api.Credentials
-import io.creies.keel.api.Entry
 import io.creies.keel.api.ErrorDetail
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Person
@@ -119,7 +119,7 @@ class KeelApp : Application(), Configuration.Provider {
 
     /** `greeting` is told on the first screen. */
     @Synchronized
-    fun enter(e: Entry, greeting: String? = null) = replace(Keel(this, device.logIn(e), greeting))
+    fun enter(e: Access, greeting: String? = null) = replace(Keel(this, device.logIn(e), greeting))
 
     /** What was left running from a session that already ended does not close the next one. */
     @Synchronized
@@ -469,7 +469,7 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
 
     // Session.
 
-    fun enter(e: Entry, greeting: String?) = app.enter(e, greeting)
+    fun enter(e: Access, greeting: String?) = app.enter(e, greeting)
 
     /** Of anyone, for the first screen: each one waits for its owner. */
     fun waiting() = app.file.waiting()
