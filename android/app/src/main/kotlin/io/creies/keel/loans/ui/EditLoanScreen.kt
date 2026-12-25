@@ -4,10 +4,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import io.creies.keel.accounts.domain.currenciesOf
@@ -18,88 +14,58 @@ import io.creies.keel.core.design.components.Option
 import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.Segment
 import io.creies.keel.core.design.components.TextEntry
-import io.creies.keel.core.design.components.said
-import io.creies.keel.core.format.formatDecimal
-import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.today
-import io.creies.keel.core.network.ApiError
 import io.creies.keel.loans.domain.LoanDirection
-import io.creies.keel.loans.domain.LoanEdit
 import io.creies.keel.loans.domain.LoanForm
-import io.creies.keel.loans.domain.MoneyReading
-import io.creies.keel.loans.domain.NewLoan
-import io.creies.keel.loans.domain.Source
+import io.creies.keel.loans.domain.LoanReading
 import io.creies.keel.loans.domain.label
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.navigation.jsonSaver
-import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.FormState
+import io.creies.keel.session.WhenSaved
+import io.creies.keel.session.screenModel
 import io.creies.keel.transactions.domain.TransactionKind
-import io.creies.keel.transactions.domain.parseRate
 
 @Composable
 fun EditLoanScreen(place: Place.EditLoan) {
-    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val l = if (place.isNew) null else loanOf(place.id, "Editar préstamo") ?: return
-    val accounts by session.accounts.collectAsState(null)
-    val connection by session.connection.state.collectAsState()
-    val saving = rememberSaving()
-    var repeated by rememberSaveable { mutableStateOf(false) }
-    var form by rememberSaveable(stateSaver = jsonSaver(LoanForm.serializer())) {
-        mutableStateOf(if (l == null) LoanForm() else LoanForm(l.direction, l.name, l.currency, annual = l.annual?.let(::formatDecimal).orEmpty(), due = l.due))
-    }
-    val borrowed = form.direction == LoanDirection.Borrowed
-    val money = remember(form, accounts) { MoneyReading(form.money, accounts.orEmpty(), form.currency) }
-    val value = parseAmount(form.amount)?.takeIf { it > 0 }
-    val isBefore = form.money.source == Source.None
-    val nameError = (if (l != null) "Escribe un nombre." else if (borrowed) "Escribe a quién le debes." else "Escribe quién te debe.").takeIf { form.name.isBlank() }
-    val rateError = "Escribe la tasa, como 9,5.".takeIf { form.annual.isNotBlank() && parseRate(form.annual) == null }
-    val amountError = "Escribe cuánto.".takeIf { l == null && !money.isExisting && value == null }
-    // Without an account in that currency, the money has to come from somewhere else.
-    val moneyError = if (l != null || isBefore) null else money.error ?: "Elige de dónde salió el dinero.".takeIf { money.money == null }
-    val isReady = listOfNotNull(nameError, rateError, amountError, moneyError).isEmpty()
+    if (!place.isNew) loanOf(place.id, "Editar préstamo") ?: return
+    val model = screenModel { draft -> EditLoanViewModel(place, loans.all, accounts, tools, draft, loans::add, loans::change) }
+    val state by model.state.collectAsState()
+    WhenSaved(model.submit) { if (!place.isNew) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.LoanPage(place.id)) }
+    val form = state.form
+    val read = state.read
     FormPage(
-        if (l == null) "Agregar préstamo" else "Editar préstamo", "Guardar préstamo", navigator::back,
-        {
-            saving.save(isReady, { if (l != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.LoanPage(place.id)) }) {
-                val rate = parseRate(form.annual)
-                try {
-                    session.loans.saw(
-                        if (l != null) session.client.loans.changeLoan(l.id, LoanEdit(l.version, form.name.trim(), rate, form.due, l.archived))
-                        else session.client.loans.addLoan(NewLoan(place.id, form.name.trim(), form.direction, form.currency, if (money.isExisting) 0 else value!!, form.date, rate, form.due, money.money.takeIf { !isBefore })),
-                    )
-                } catch (e: ApiError) {
-                    if (e.code == ALREADY) repeated = true
-                    throw e
-                }
-                session.notices.say("Préstamo guardado")
-            }
-        },
-        saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
+        if (place.isNew) "Agregar préstamo" else "Editar préstamo", "Guardar préstamo", navigator::back, model::save,
+        state.attempt.busy, state.attempt.error, isIncomplete = state.attempt.submitted && !read.isReady, isOffline = !state.isOnline,
     ) {
-        if (l == null) Segment(LoanDirection.entries.reversed().map { it to it.label }, form.direction, { v -> form = form.copy(direction = v, money = form.money.copy(movement = null)) })
+        if (place.isNew) Segment(LoanDirection.entries.reversed().map { it to it.label }, form.direction, { v -> model.edit { copy(direction = v, money = money.copy(movement = null)) } })
         TextEntry(
-            if (l != null) "Nombre" else if (borrowed) "A quién" else "Quién", form.name, { v -> form = form.copy(name = v) }, "name",
-            error = saving.said(nameError), limit = 60, keyboard = KeyboardOptions(KeyboardCapitalization.Words),
+            if (!place.isNew) "Nombre" else if (read.isBorrowed) "A quién" else "Quién", form.name, { v -> model.edit { copy(name = v) } }, "name",
+            error = state.said(read.nameError), limit = 60, keyboard = KeyboardOptions(KeyboardCapitalization.Words),
         )
-        if (l == null) {
-            val currencies = currenciesOf(accounts.orEmpty())
-            if (currencies.size > 1) Pick("Moneda", currencies.map { Option(it, it.label) }, form.currency, { v -> form = form.copy(currency = v, money = form.money.copy(movement = null)) }, "currency")
-            MoneyFields(
-                money, { v -> form = form.copy(money = v) }, if (borrowed) "El dinero llegó a" else "El dinero salió de", form.currency, if (borrowed) TransactionKind.Income else TransactionKind.Expense,
-                saving.said(moneyError), repeated, none = "Es de antes: anotar solo lo que falta",
-            )
-            if (!money.isExisting) {
-                AmountEntry(if (isBefore) "Falta por pagar" else "Monto", form.amount, { v -> form = form.copy(amount = v) }, "amount", large = true, error = saving.said(amountError))
-                DateEntry(if (isBefore) "A la fecha" else "Fecha", form.date, { v -> form = form.copy(date = v) }, "date", last = today())
-            }
-        }
+        if (place.isNew) NewLoanFields(state, model)
         TextEntry(
-            "Tasa E.A. %", form.annual, { v -> form = form.copy(annual = v) }, "rate", help = "Vacía si no cobra intereses.", error = saving.said(rateError),
+            "Tasa E.A. %", form.annual, { v -> model.edit { copy(annual = v) } }, "rate", help = "Vacía si no cobra intereses.", error = state.said(read.rateError),
             placeholder = "9,5", limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
-        DateEntry("Se termina de pagar", form.due, { v -> form = form.copy(due = v) }, "due", help = "Déjalo sin elegir si no tiene fecha.", onClear = { form = form.copy(due = null) })
+        DateEntry("Se termina de pagar", form.due, { v -> model.edit { copy(due = v) } }, "due", help = "Déjalo sin elegir si no tiene fecha.", onClear = { model.edit { copy(due = null) } })
     }
+}
+
+/** What cannot be changed later. */
+@Composable
+private fun NewLoanFields(state: FormState<LoanForm, LoanReading>, model: EditLoanViewModel) {
+    val accounts by model.accounts.collectAsState()
+    val form = state.form
+    val read = state.read
+    val currencies = currenciesOf(accounts.orEmpty())
+    if (currencies.size > 1) Pick("Moneda", currencies.map { Option(it, it.label) }, form.currency, { v -> model.edit { copy(currency = v, money = money.copy(movement = null)) } }, "currency")
+    MoneyFields(
+        read.money, { v -> model.edit { copy(money = v) } }, if (read.isBorrowed) "El dinero llegó a" else "El dinero salió de", form.currency,
+        if (read.isBorrowed) TransactionKind.Income else TransactionKind.Expense, state.said(read.moneyError), form.isRepeated, none = "Es de antes: anotar solo lo que falta",
+    )
+    if (read.money.isExisting) return
+    AmountEntry(if (read.isBefore) "Falta por pagar" else "Monto", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, error = state.said(read.amountError))
+    DateEntry(if (read.isBefore) "A la fecha" else "Fecha", form.date, { v -> model.edit { copy(date = v) } }, "date", last = today())
 }

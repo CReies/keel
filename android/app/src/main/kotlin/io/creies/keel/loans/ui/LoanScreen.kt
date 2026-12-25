@@ -39,7 +39,6 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
 import io.creies.keel.loans.domain.Loan
 import io.creies.keel.loans.domain.LoanDirection
-import io.creies.keel.loans.domain.LoanEdit
 import io.creies.keel.loans.domain.LoanMovement
 import io.creies.keel.loans.domain.LoanMovementKind
 import io.creies.keel.loans.domain.label
@@ -47,10 +46,12 @@ import io.creies.keel.loans.domain.progress
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
+import io.creies.keel.session.DELETE
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
+import io.creies.keel.session.WhenEnded
 import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.screenModel
 
 @Composable
 fun LoanScreen(id: String) {
@@ -58,6 +59,8 @@ fun LoanScreen(id: String) {
     val navigator = LocalNavigator.current
     val loans by session.loans.all.collectAsState()
     val asked = rememberAsked { session.loans.refresh() }
+    val model = screenModel { LoanViewModel(tools, this.loans::change, this.loans::delete, this.loans::forgetPayment) }
+    WhenEnded(model.tasks) { if (it == DELETE) navigator.leave(Place.LoanPage(id)) }
     val l = loans?.find { it.id == id }
     Header(l?.name.orEmpty(), onBack = navigator::back) {
         if (l != null && !l.archived) Action("Editar", Modifier.testTag("edit-loan"), Look.Quiet) { navigator.open(Place.EditLoan(l.id, isNew = false, now())) }
@@ -77,7 +80,7 @@ fun LoanScreen(id: String) {
                 )
             }
         }
-        item("actions") { LoanActions(l) }
+        item("actions") { LoanActions(l, model) }
         item("figures") {
             Column(Modifier.padding(top = 8.dp)) {
                 Fact("Pagado", l.currency, l.repaid)
@@ -86,48 +89,34 @@ fun LoanScreen(id: String) {
             }
         }
         item("history") { Title("Movimientos", Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 10.dp)) }
-        items(l.movements, { it.transactionId }) { MovementRow(l, it, Modifier.animateItem()) }
+        items(l.movements, { it.transactionId }) { MovementRow(l, it, model, Modifier.animateItem()) }
     }
 }
 
 @Composable
-private fun LoanActions(l: Loan) {
-    val session = LocalSession.current
+private fun LoanActions(l: Loan, model: LoanViewModel) {
     val navigator = LocalNavigator.current
-    val connection by session.connection.state.collectAsState()
-    val doing = rememberDoing()
-    val enabled = !doing.busy && connection.online
-    fun archive(archived: Boolean) = doing.run {
-        session.loans.saw(session.client.loans.changeLoan(l.id, LoanEdit(l.version, l.name, l.annual, l.due, archived)))
-        session.notices.say(if (archived) "Préstamo archivado" else "Préstamo reactivado")
-    }
+    val state by model.state.collectAsState()
+    val enabled = state.can(ARCHIVE, DELETE)
     Column(Modifier.padding(horizontal = Edge, vertical = 8.dp)) {
         Buttons {
             when {
-                l.archived -> Action("Reactivar", enabled = enabled) { archive(false) }
+                l.archived -> Action("Reactivar", enabled = enabled) { model.archive(l, false) }
                 l.owed > 0 -> Action("Registrar abono", Modifier.testTag("pay-loan"), Look.Strong) { navigator.open(Place.PayLoan(l.id, now())) }
-                l.owed == 0L -> Action("Archivar", Modifier.testTag("archive-loan"), enabled = enabled) { archive(true) }
+                l.owed == 0L -> Action("Archivar", Modifier.testTag("archive-loan"), enabled = enabled) { model.archive(l, true) }
             }
             if (!l.archived) Action("Cuadrar", look = Look.Quiet) { navigator.open(Place.Reconcile(l.id)) }
-            if (l.untouched) DeleteAction(l.name, enabled) {
-                doing.run(then = { navigator.leave(Place.LoanPage(l.id)) }) {
-                    session.client.loans.deleteLoan(l)
-                    session.loans.forget(l)
-                    session.notices.say("${l.name} eliminado")
-                }
-            }
+            if (l.untouched) DeleteAction(l.name, enabled) { model.delete(l) }
         }
-        if (!connection.online) Muted("Para cambiarlo necesitas conexión con Keel.")
+        if (!state.isOnline) Muted("Para cambiarlo necesitas conexión con Keel.")
     }
 }
 
 @Composable
-private fun MovementRow(l: Loan, m: LoanMovement, modifier: Modifier) {
-    val session = LocalSession.current
+private fun MovementRow(l: Loan, m: LoanMovement, model: LoanViewModel, modifier: Modifier) {
     val navigator = LocalNavigator.current
-    val accounts by session.accounts.collectAsState(null)
-    val connection by session.connection.state.collectAsState()
-    val doing = rememberDoing()
+    val accounts by LocalSession.current.accounts.collectAsState(null)
+    val state by model.state.collectAsState()
     val color = if (m.kind == LoanMovementKind.Payment) palette.income else palette.muted
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
@@ -150,12 +139,7 @@ private fun MovementRow(l: Loan, m: LoanMovement, modifier: Modifier) {
         }
         if (m.kind == LoanMovementKind.Payment && !l.archived) Row(Modifier.padding(start = 60.dp, bottom = 6.dp)) {
             Action("Intereses", Modifier.testTag("interest"), Look.Quiet) { navigator.open(Place.LoanInterest(l.id, m.transactionId, now())) }
-            Action("Quitar", Modifier.testTag("forget-payment"), Look.Quiet, !doing.busy && connection.online) {
-                doing.run {
-                    session.loans.saw(session.client.loans.forgetPayment(l.id, m.transactionId))
-                    session.notices.say("Abono quitado")
-                }
-            }
+            Action("Quitar", Modifier.testTag("forget-payment"), Look.Quiet, state.can(m.transactionId)) { model.forget(l, m.transactionId) }
         }
     }
 }

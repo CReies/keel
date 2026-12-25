@@ -23,9 +23,6 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.domain.TransactionKind
 import io.creies.keel.transactions.ui.MovementPicker
 
-/** The money may already be in an account: then it is said whether it is the same. */
-internal const val ALREADY = "loan_money_recorded"
-
 @Composable
 internal fun loanOf(id: String, title: String): Loan? {
     val navigator = LocalNavigator.current
