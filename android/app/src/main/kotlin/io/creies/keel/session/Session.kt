@@ -13,7 +13,8 @@ import io.creies.keel.bank.Listener
 import io.creies.keel.bank.data.BankNotices
 import io.creies.keel.bank.untellAll
 import io.creies.keel.banker.forgetAttached
-import io.creies.keel.categories.domain.Category
+import io.creies.keel.categories.data.Categories
+import io.creies.keel.categories.data.CategoriesApi
 import io.creies.keel.core.database.Kept
 import io.creies.keel.core.database.Store
 import io.creies.keel.core.format.today
@@ -78,7 +79,8 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     val connection = Connection(app, scope, onBack = { sync.start() }, check = ::check)
     val writer = Writer(scope, notices, onFailure = ::forgetIfClosed, onDone = { sync.start() })
 
-    val client = Client(Http(pass ?: Nobody, onAnswer = connection::answered))
+    private val http = Http(pass ?: Nobody, onAnswer = connection::answered)
+    val client = Client(http)
     private val store = Store(app.file, pass?.person?.value)
     val outbox: Outbox = Outbox(client.transactions, client.schedules, store, isOnline = { connection.state.value.online }, onQueued = ::send, onSent = { agenda.arrived(it) })
 
@@ -87,10 +89,9 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     val dresser = Dresser(wardrobe, this)
 
     internal val keptAccounts = Kept(store, "accounts", ListSerializer(Account.serializer())) { client.accounts.accounts() }
-    internal val keptCategories = Kept(store, "categories", ListSerializer(Category.serializer())) { client.categories.categories() }
     internal val keptSuggestions = Kept(store, "suggestions", Suggestions.serializer()) { client.transactions.suggestions() }
     internal val keptRecent = Kept(store, "recent", ListSerializer(Transaction.serializer()), ::askRecent)
-    private val kept = listOf(keptAccounts, keptCategories, keptSuggestions, keptRecent)
+    val categories = Categories(store, CategoriesApi(http))
 
     val board = Board(store, client)
     val agenda: Agenda = Agenda(store, client, outbox.list, scope)
@@ -100,7 +101,6 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
 
     /** With what is still to be sent already in their balances. `null` while there is nothing to show. */
     val accounts: Flow<List<Account>?> = combine(keptAccounts.value, outbox.list) { list, queued -> list?.let { withQueued(it, queued, today()) } }
-    val categories: StateFlow<List<Category>?> = keptCategories.value
     val suggestions: StateFlow<Suggestions?> = keptSuggestions.value
     val recent: StateFlow<List<Transaction>?> = keptRecent.value
 
@@ -123,7 +123,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
             plans.restore()
             inbox.load()
             keptSuggestions.restore()
-            keptCategories.restore()
+            categories.restore()
             keptRecent.restore()
         }
     }
@@ -207,7 +207,10 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     fun close() {
         stop()
         scope.cancel()
-        kept.forEach { it.forget() }
+        keptAccounts.forget()
+        categories.forget()
+        keptSuggestions.forget()
+        keptRecent.forget()
         board.forget()
         agenda.forget()
         plans.forget()

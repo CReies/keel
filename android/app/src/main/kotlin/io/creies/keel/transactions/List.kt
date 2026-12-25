@@ -82,7 +82,7 @@ private class Pages(val filter: Filter, val list: List<Transaction>, val next: S
 fun rememberDescribe(): (Transaction) -> Line {
     val session = LocalSession.current
     val accounts by session.accounts.collectAsState(null)
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     return remember(accounts, categories) {
         val a = accounts.orEmpty().associateBy { it.id }
         val c = categories.orEmpty().associateBy { it.id };
@@ -98,7 +98,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
     val connection by session.connection.state.collectAsState()
     val changes by session.sync.changes.collectAsState()
     val recent by session.recent.collectAsState()
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     val queued by session.outbox.list.collectAsState()
     val describe = rememberDescribe()
     var pages by remember { mutableStateOf<Pages?>(null) }

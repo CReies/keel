@@ -93,7 +93,7 @@ fun RecordScreen(first: Form, openedAt: Long) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val accounts by session.accounts.collectAsState(null)
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     val suggestions by session.suggestions.collectAsState()
     var form by rememberSaveable(stateSaver = jsonSaver(Form.serializer())) { mutableStateOf(first) }
     var submitted by rememberSaveable { mutableStateOf(false) }

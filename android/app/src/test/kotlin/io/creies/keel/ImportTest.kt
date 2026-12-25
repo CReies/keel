@@ -26,9 +26,7 @@ import io.creies.keel.api.TransactionKind
 import io.creies.keel.banker.SetupReading
 import io.creies.keel.banker.formOf
 import io.creies.keel.banker.originOf
-import io.creies.keel.categories.domain.Category
 import io.creies.keel.categories.domain.CategoryKind
-import io.creies.keel.categories.domain.inTree
 import io.creies.keel.core.format.parseUsd
 import io.creies.keel.core.format.usdInput
 import io.creies.keel.core.network.json
@@ -136,12 +134,6 @@ class ImportTest {
         assertNull(balanceOf("", owes = true))
         val m = asTransaction(TransactionInput(id = "t", date = "2026-11-05", kind = TransactionKind.Transfer, accountId = "a", toAccountId = "b", amount = 9_000))
         assertEquals(listOf(-9_000L, 9_000L, 0L), listOf("a", "b", "c").map { amountIn(m, it) })
-    }
-
-    @Test
-    fun `each main category is followed by the ones inside`() {
-        fun c(id: String, parent: String? = null) = Category(id, id, CategoryKind.Expense, parent, archived = false, system = false)
-        assertEquals(listOf("home", "light", "gas", "trips"), inTree(listOf(c("light", "home"), c("home"), c("trips"), c("gas", "home"))).map { it.id })
     }
 
     @Test

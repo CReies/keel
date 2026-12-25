@@ -19,9 +19,6 @@ data class Category(
     val system: Boolean,
 )
 
-/** Each main one followed by those inside it. */
-fun inTree(list: List<Category>): List<Category> = list.filter { it.parentId == null }.flatMap { c -> listOf(c) + list.filter { it.parentId == c.id } }
-
 /** The main ones in order, each followed by its subcategories. */
 fun inOrder(categories: List<Category>): List<Category> {
     val children = categories.groupBy { it.parentId }

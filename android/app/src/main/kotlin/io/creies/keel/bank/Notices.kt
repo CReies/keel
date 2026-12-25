@@ -148,7 +148,7 @@ private fun Clear(n: Notice, m: Movement, accounts: List<Account>, memory: Memor
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val haptic = LocalHapticFeedback.current
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     val suggestions by session.suggestions.collectAsState()
     val recent by session.recent.collectAsState()
     val queued by session.outbox.list.collectAsState()
@@ -247,7 +247,7 @@ fun LearnedScreen() {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val desk by session.inbox.desk.collectAsState()
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     Header("Lo aprendido", onBack = navigator::back)
     val list = desk?.memory?.concepts.orEmpty().sortedBy { it.place }
     Page(Modifier.fillMaxSize(), 24.dp, sides = Edge, gap = 12.dp) {

@@ -162,7 +162,7 @@ fun EditBudgetScreen(place: Place.EditBudget) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val months by session.plans.budgets.collectAsState()
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     val accounts by session.accounts.collectAsState(null)
     val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()

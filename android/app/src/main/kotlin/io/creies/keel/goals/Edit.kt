@@ -154,7 +154,7 @@ fun CloseGoalScreen(place: Place.CloseGoal) {
     val navigator = LocalNavigator.current
     val g = goalOf(place.id, "Terminar objetivo") ?: return
     val accounts by session.accounts.collectAsState(null)
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     // Repeating it does not record the purchase twice.

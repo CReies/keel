@@ -52,7 +52,7 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val accounts by session.accounts.collectAsState(null)
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     var busy by remember(p.status) { mutableStateOf(false) }
     val d = p.data
     val account = accounts?.find { it.id == d.accountId }

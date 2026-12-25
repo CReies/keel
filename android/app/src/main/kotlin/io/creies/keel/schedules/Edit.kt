@@ -158,7 +158,7 @@ fun EditScheduleScreen(place: Place.EditSchedule) {
     val navigator = LocalNavigator.current
     val s = if (place.isNew) null else scheduleOf(place.id, "Editar programado") ?: return
     val accounts by session.accounts.collectAsState(null)
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     val suggestions by session.suggestions.collectAsState()
     val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()

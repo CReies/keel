@@ -10,9 +10,9 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 class CategoriesApi(private val http: Http) {
-    suspend fun categories() = http.get(ListSerializer(Category.serializer()), "/categories")
+    suspend fun all() = http.get(ListSerializer(Category.serializer()), "/categories")
 
-    suspend fun addCategory(name: String, kind: CategoryKind, parent: String?) = http.write(
+    suspend fun add(name: String, kind: CategoryKind, parent: String?) = http.write(
         Category.serializer(), "POST", "/categories",
         buildJsonObject {
             put("name", name)
@@ -21,7 +21,7 @@ class CategoriesApi(private val http: Http) {
         },
     )
 
-    suspend fun changeCategory(id: String, name: String, archived: Boolean, parent: String?) = http.write(
+    suspend fun change(id: String, name: String, archived: Boolean, parent: String?) = http.write(
         Category.serializer(), "PUT", "/categories/$id",
         buildJsonObject {
             put("name", name)

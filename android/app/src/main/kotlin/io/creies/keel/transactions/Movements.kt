@@ -73,7 +73,7 @@ fun MovementsScreen(filter: Filter) {
 private fun Filters(f: Filter, onChange: (Filter) -> Unit, onDone: () -> Unit) {
     val session = LocalSession.current
     val accounts by session.accounts.collectAsState(null)
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     val suggestions by session.suggestions.collectAsState()
     BackHandler(onBack = onDone)
     Header("Filtros", onBack = onDone, close = true)

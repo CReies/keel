@@ -59,7 +59,7 @@ class BankNotices(private val app: Context, private val session: Session) {
         }
         session.outbox.load()
         // Android may have just started the app for this.
-        val (list, kinds) = withTimeoutOrNull(5_000) { session.accounts.filterNotNull().first() to session.categories.filterNotNull().first() } ?: return null
+        val (list, kinds) = withTimeoutOrNull(5_000) { session.accounts.filterNotNull().first() to session.categories.all.filterNotNull().first() } ?: return null
         val known = session.recent.value.orEmpty() + session.outbox.list.value.filter { !it.discarded }.map { asTransaction(it.input) }
         val input = automaticOf(n, list, kinds, session.inbox.load().memory, known) ?: return null
         try {

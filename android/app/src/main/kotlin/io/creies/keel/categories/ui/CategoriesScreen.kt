@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.categories.domain.CategoryKind
-import io.creies.keel.categories.domain.inTree
+import io.creies.keel.categories.domain.inOrder
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Fold
 import io.creies.keel.core.design.components.Header
@@ -37,7 +37,7 @@ import io.creies.keel.session.LocalSession
 fun CategoriesScreen() {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     var kind by rememberSaveable { mutableStateOf(CategoryKind.Expense) }
     var showsArchived by rememberSaveable { mutableStateOf(false) }
     Header("Categorías", onBack = navigator::back) {
@@ -45,7 +45,7 @@ fun CategoriesScreen() {
     }
     val all = categories ?: return Loading()
     val marks = remember(all) { marksOf(all) }
-    val list = remember(all, kind) { inTree(all.filter { it.kind == kind }) }
+    val list = remember(all, kind) { inOrder(all.filter { it.kind == kind }) }
     val archived = list.count { it.archived }
     Page(Modifier.fillMaxSize().testTag("category-list"), 32.dp) {
         item("kind") { Segment(listOf(CategoryKind.Expense to "Gastos", CategoryKind.Income to "Ingresos"), kind, { kind = it }, Modifier.padding(start = Edge, end = Edge, bottom = 12.dp)) }

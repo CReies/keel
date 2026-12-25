@@ -54,7 +54,7 @@ class Sync(private val app: Context, private val session: Session) {
             session.dresser.dress()
             // One at a time: the server may be a small machine.
             session.keptSuggestions.refresh()
-            session.keptCategories.refresh()
+            session.categories.refresh()
             session.board.refresh(Period.monthOf())
             session.keptRecent.refresh()
             session.agenda.refreshRest()

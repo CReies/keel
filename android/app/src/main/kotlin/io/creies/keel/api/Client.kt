@@ -6,7 +6,6 @@ import io.creies.keel.banker.data.AssistantApi
 import io.creies.keel.banker.data.DiscordApi
 import io.creies.keel.budgets.data.BudgetsApi
 import io.creies.keel.cards.data.CardsApi
-import io.creies.keel.categories.data.CategoriesApi
 import io.creies.keel.core.network.Http
 import io.creies.keel.goals.data.GoalsApi
 import io.creies.keel.importing.data.ImportsApi
@@ -40,6 +39,5 @@ class Client(val http: Http) {
     val assistant = AssistantApi(http)
     val discord = DiscordApi(http)
     val imports = ImportsApi(http)
-    val categories = CategoriesApi(http)
     val backups = BackupsApi(http)
 }

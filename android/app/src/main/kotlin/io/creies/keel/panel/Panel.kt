@@ -122,7 +122,7 @@ fun PanelScreen(period: Period) {
     val changes by session.sync.changes.collectAsState()
     val connection by session.connection.state.collectAsState()
     val trends by session.board.trends.collectAsState()
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     val queued by session.outbox.list.collectAsState()
     LaunchedEffect(changes, connection.online) {
         if (!connection.online) return@LaunchedEffect
@@ -307,7 +307,7 @@ fun CategoryScreen(place: Place.CategoryPage) {
     val navigator = LocalNavigator.current
     val figures = rememberFigures(place.period)
     val connection by session.connection.state.collectAsState()
-    val categories by session.categories.collectAsState()
+    val categories by session.categories.all.collectAsState()
     val list = categories.orEmpty()
     Header(list.find { it.id == place.id }?.name ?: "Categoría", onBack = navigator::back)
     val shown = figures.shown
