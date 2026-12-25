@@ -16,7 +16,12 @@ class PeopleTest : Phone() {
     private fun hasMyLook(): Boolean {
         settings("Look")
         text("Keel")
-        return device.wait(Until.findObject(By.text(MY_LOOK)), 5_000) != null
+        return try {
+            downTo(By.text(MY_LOOK))
+            true
+        } catch (_: AssertionError) {
+            false
+        }
     }
 
     /** One of their own, to look for it later. */
