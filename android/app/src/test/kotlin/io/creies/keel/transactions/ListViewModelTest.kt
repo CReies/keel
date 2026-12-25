@@ -90,6 +90,16 @@ class ListViewModelTest {
         assertNull(model.state.value.error)
     }
 
+    // As it is today, and wrong: the list goes on as if the page were on its way, also without a session.
+    @Test
+    fun `if the next page fails nobody knows`() {
+        val model = list().watched()
+        answer = { throw ApiError("no_session", "Entra otra vez.") }
+        fake.scope.launch { model.readOn("next") }
+        assertEquals("next", model.state.value.next)
+        assertEquals(emptyList<String>(), fake.failures)
+    }
+
     @Test
     fun `what Keel already has does not wait anymore`() {
         val model = list()
@@ -116,5 +126,14 @@ class ListViewModelTest {
         assertEquals(listOf("mine x", "both x"), done)
         assertEquals(listOf("Quedó el de este celular"), fake.said)
         assertEquals(listOf("x"), fake.ends)
+    }
+
+    // As it is today, and wrong.
+    @Test
+    fun `it says that one was discarded before it is`() {
+        val door = CompletableDeferred<Unit>()
+        val model = QueuedViewModel(fake.tools, QueuedWriter({ door.await() }, {}, {}, {}) { _, _, _ -> })
+        model.discard(queued(input("x")))
+        assertEquals(listOf("Movimiento descartado"), fake.said)
     }
 }

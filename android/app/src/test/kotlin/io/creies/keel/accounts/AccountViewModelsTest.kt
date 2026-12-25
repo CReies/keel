@@ -94,6 +94,25 @@ class AccountViewModelsTest {
         assertEquals(listOf("no_session"), fake.failures)
     }
 
+    // As it is today, and wrong: it goes on saying that it compares.
+    @Test
+    fun `if it cannot be compared again it does not say why`() {
+        val model = watched()
+        compare = { throw ApiError("internal", "Keel falló.") }
+        model.type("100")
+        fake.wait()
+        assertTrue(model.state.value.isComparing)
+        assertNull(model.state.value.error)
+    }
+
+    // As it is today, and wrong.
+    @Test
+    fun `it does not notice that the session ended when it looks for the unverified ones`() {
+        unverified = { throw ApiError("no_session", "Entra otra vez.") }
+        watched()
+        assertEquals(emptyList<String>(), fake.failures)
+    }
+
     private fun edit(isNew: Boolean, sent: MutableList<Any>, opening: Transaction? = null): EditAccountViewModel {
         val a = accounts.value!!.first()
         val writer = AccountWriter({ d -> a.also { sent += d } }, { _, name, _, gmf, archived -> a.also { sent.add(listOf(name, gmf, archived)) } }) { opening }
