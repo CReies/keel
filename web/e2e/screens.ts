@@ -25,9 +25,12 @@ export async function fill(url: string, code: string) {
   const loan = await createLoan(api, "Credit", "borrowed", 1_500_000, { account, annual: "21,5", due: addDays(today(), 200) });
   await payLoan(api, loan, account, 280_000, 25_000);
   await createLoan(api, "Alice", "lent", 350_000, { due: addDays(today(), -2) });
+  const lent = await createLoan(api, "Bob", "lent", 200_000);
+  const done = await createGoal(api, "Bicycle", 900_000);
+  await put(api, `/goals/${done}/closing`, { date: today(), purchase: null });
   const session = await api.storageState();
   await api.dispose();
-  return { session, ids: { card, account, schedule, cdt, asset, goal, loan } };
+  return { session, ids: { card, account, schedule, cdt, asset, goal, done, loan, lent } };
 }
 
 /** What this device keeps is painted at once: without it, what is seen is the wait. */
@@ -42,11 +45,14 @@ const forgetKept = (page: Page) =>
   });
 
 const press = (name: string | RegExp) => (page: Page) => page.getByRole("button", { name, exact: typeof name === "string" }).first().click();
+const choose = (label: string, value: string) => (page: Page) => page.getByRole("dialog").getByLabel(label).selectOption(value);
+/** What Keel would say to one that has just begun. */
+const answer = (path: string, json: unknown) => (page: Page) => page.route(`**/api/${path}`, (r) => r.fulfill({ json }));
 const inTurn = (...steps: ((page: Page) => Promise<unknown>)[]) => async (page: Page) => {
   for (const step of steps) await step(page);
 };
 
-export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | "asset" | "goal" | "loan", string>): Screen[] => [
+export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | "asset" | "goal" | "done" | "loan" | "lent", string>): Screen[] => [
   { name: "categories", path: "/finanzas" },
   { name: "categories-new", path: "/finanzas", act: press("Agregar categoría") },
   { name: "categories-unnamed", path: "/finanzas", act: inTurn(press("Agregar categoría"), press("Guardar categoría")) },
@@ -80,11 +86,31 @@ export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | 
   { name: "goals-new", path: "/objetivos", act: press("Agregar objetivo") },
   { name: "goal", path: `/objetivo?id=${ids.goal}` },
   { name: "goal-delete", path: `/objetivo?id=${ids.goal}`, act: press("Eliminar") },
+  { name: "goals-emergency", path: "/objetivos", act: inTurn(press("Agregar objetivo"), (page) => page.getByText("Emergencias").click()) },
+  { name: "goals-unnamed", path: "/objetivos", act: inTurn(press("Agregar objetivo"), press("Guardar objetivo")) },
+  { name: "goals-empty", path: "/objetivos", prepare: answer("goals", { goals: [], closed: [], totals: [], accounts: [] }) },
+  { name: "goal-edit", path: `/objetivo?id=${ids.goal}`, act: press("Editar") },
+  { name: "goal-shares", path: `/objetivo?id=${ids.goal}`, act: press("Cambiar el reparto") },
+  { name: "goal-close", path: `/objetivo?id=${ids.goal}`, act: press("Terminar") },
+  { name: "goal-close-existing", path: `/objetivo?id=${ids.goal}`, act: inTurn(press("Terminar"), choose("¿Compraste algo con este ahorro?", "existing"), press("Terminar objetivo")) },
+  { name: "goal-closed", path: `/objetivo?id=${ids.done}` },
+  { name: "goal-missing", path: "/objetivo?id=none" },
   { name: "budgets", path: "/presupuestos" },
   { name: "budgets-new", path: "/presupuestos", act: press("Agregar presupuesto") },
+  { name: "budgets-unnamed", path: "/presupuestos", act: inTurn(press("Agregar presupuesto"), press("Guardar presupuesto")) },
+  { name: "budgets-edit", path: "/presupuestos", act: press(/^Editar el presupuesto/) },
+  { name: "budgets-empty", path: "/presupuestos?mes=2024-01" },
   { name: "loans", path: "/prestamos" },
   { name: "loan", path: `/prestamo?id=${ids.loan}` },
   { name: "loan-payment", path: `/prestamo?id=${ids.loan}`, act: press("Registrar abono") },
+  { name: "loans-new", path: "/prestamos", act: press("Agregar préstamo") },
+  { name: "loans-unnamed", path: "/prestamos", act: inTurn(press("Agregar préstamo"), press("Guardar préstamo")) },
+  { name: "loans-empty", path: "/prestamos", prepare: answer("loans", []) },
+  { name: "loan-lent", path: `/prestamo?id=${ids.lent}` },
+  { name: "loan-edit", path: `/prestamo?id=${ids.loan}`, act: press("Editar") },
+  { name: "loan-payment-existing", path: `/prestamo?id=${ids.loan}`, act: inTurn(press("Registrar abono"), choose("Pagaste desde", "existing"), press("Registrar abono")) },
+  { name: "loan-interest", path: `/prestamo?id=${ids.loan}`, act: press(/^Intereses del abono/) },
+  { name: "loan-missing", path: "/prestamo?id=none" },
   { name: "banker", path: "/banker" },
   { name: "import", path: "/importar" },
   { name: "settings", path: "/ajustes" },
