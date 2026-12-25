@@ -1,4 +1,4 @@
-package io.creies.keel.accounts
+package io.creies.keel.accounts.ui
 
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
@@ -21,14 +21,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.BuildConfig
-import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
-import io.creies.keel.api.Filter
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
+import io.creies.keel.accounts.domain.Section
+import io.creies.keel.accounts.domain.groupsOf
+import io.creies.keel.accounts.domain.sectionOf
 import io.creies.keel.bank.NoticesLine
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
-import io.creies.keel.core.design.components.BigFigure
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Header
@@ -47,11 +48,9 @@ import io.creies.keel.core.design.effects.Corner
 import io.creies.keel.core.design.effects.rolling
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
-import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.goals.ui.PlansBlock
-import io.creies.keel.loans.domain.LoanDirection
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -59,38 +58,6 @@ import io.creies.keel.panel.MonthCard
 import io.creies.keel.schedules.SoonBlock
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.mismatch
-import io.creies.keel.shared.iconOf
-import io.creies.keel.transactions.Buttons
-import io.creies.keel.transactions.TransactionList
-
-enum class Section(val title: String) {
-    Accounts(""), Investments("Inversiones"), Lent("Me deben"), Cards("Tarjetas"), Borrowed("Debo en préstamos")
-}
-
-fun sectionOf(a: Account): Section = when {
-    a.loan == LoanDirection.Lent -> Section.Lent
-    a.loan == LoanDirection.Borrowed -> Section.Borrowed
-    a.kind == AccountKind.Card -> Section.Cards
-    a.kind == AccountKind.Investment -> Section.Investments
-    else -> Section.Accounts
-}
-
-data class Group(val title: String, val currency: Currency, val accounts: List<Account>) {
-    val total get() = accounts.sumOf { it.value }
-}
-
-/** Pesos first and, within each currency, what is available, invested, lent and owed. */
-fun groupsOf(accounts: List<Account>): List<Group> = Currency.entries.flatMap { currency ->
-    Section.entries.mapNotNull { section ->
-        val list = accounts.filter { it.currency == currency && sectionOf(it) == section }
-        val title = when {
-            section == Section.Accounts -> currency.label
-            currency == Currency.COP -> section.title
-            else -> "${section.title} en ${currency.label.lowercase()}"
-        }
-        if (list.isEmpty()) null else Group(title, currency, list)
-    }
-}
 
 /** Each kind opens the page that says more about it. */
 fun pageOf(a: Account): Place = when (a.kind) {
@@ -99,10 +66,6 @@ fun pageOf(a: Account): Place = when (a.kind) {
     AccountKind.Investment -> Place.InvestmentPage(a.id)
     else -> Place.AccountPage(a.id)
 }
-
-/** Those in use, pesos first. */
-fun currenciesOf(accounts: List<Account>, chosen: Currency = Currency.COP): List<Currency> =
-    Currency.entries.filter { c -> c == chosen || accounts.any { it.currency == c && !it.archived } }
 
 @Composable
 fun AccountsScreen() {
@@ -179,31 +142,11 @@ private fun AccountRow(a: Account, modifier: Modifier = Modifier, onClick: () ->
 }
 
 @Composable
-private fun Reconciled(a: Account) {
+internal fun Reconciled(a: Account) {
     if (a.kind == AccountKind.Investment || a.kind == AccountKind.Loan) return
     when {
         a.closedUntil == null -> Muted("Sin cuadrar")
         a.closedChange == 0L -> Muted("Cuadrada al ${shortDate(a.closedUntil)}")
         else -> Problem("Cambió después de cuadrarla al ${shortDate(a.closedUntil)}")
-    }
-}
-
-@Composable
-fun AccountScreen(id: String) {
-    val session = LocalSession.current
-    val navigator = LocalNavigator.current
-    val accounts by session.accounts.collectAsState(null)
-    val account = accounts?.find { it.id == id }
-    Header(account?.name.orEmpty(), onBack = navigator::back)
-    if (account == null) return if (accounts == null) Loading() else Empty("Esa cuenta no existe.")
-    TransactionList(Filter(account = id)) {
-        Column(Modifier.padding(horizontal = Edge)) {
-            BigFigure(account.value, account.currency)
-            Reconciled(account)
-            Buttons {
-                Action("Cuadrar", Modifier.testTag("reconcile-link")) { navigator.open(Place.Reconcile(id)) }
-                if (account.kind != AccountKind.Loan) Action("Editar", Modifier.testTag("edit-account"), Look.Quiet) { navigator.open(Place.EditAccount(id, isNew = false, account.kind, now())) }
-            }
-        }
     }
 }

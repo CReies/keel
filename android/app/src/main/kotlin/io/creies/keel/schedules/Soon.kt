@@ -18,8 +18,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.accounts.Section
-import io.creies.keel.accounts.sectionOf
+import io.creies.keel.accounts.domain.Section
+import io.creies.keel.accounts.domain.sectionOf
 import io.creies.keel.api.CalendarFlow
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarStatus

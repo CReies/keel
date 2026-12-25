@@ -2,6 +2,7 @@
 
 package io.creies.keel.api
 
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.categories.domain.CategoryKind
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi

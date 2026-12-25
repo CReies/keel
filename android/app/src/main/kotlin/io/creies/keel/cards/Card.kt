@@ -27,7 +27,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.Bill
 import io.creies.keel.api.Breakdown
 import io.creies.keel.api.CardCutoff

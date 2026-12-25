@@ -1,6 +1,6 @@
 package io.creies.keel.offline
 
-import io.creies.keel.api.Account
+import io.creies.keel.accounts.domain.Account
 import io.creies.keel.api.Candidate
 import io.creies.keel.api.Entry
 import io.creies.keel.api.EntryRole

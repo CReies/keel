@@ -1,7 +1,7 @@
 package io.creies.keel.transactions
 
-import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.CardDetail
 import io.creies.keel.api.CardNature
 import io.creies.keel.api.EntryRole

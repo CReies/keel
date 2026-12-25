@@ -4,10 +4,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import io.creies.keel.accounts.AccountScreen
-import io.creies.keel.accounts.AccountsScreen
-import io.creies.keel.accounts.EditAccountScreen
-import io.creies.keel.accounts.ReconcileScreen
+import io.creies.keel.accounts.ui.AccountScreen
+import io.creies.keel.accounts.ui.AccountsScreen
+import io.creies.keel.accounts.ui.EditAccountScreen
+import io.creies.keel.accounts.ui.ReconcileScreen
 import io.creies.keel.bank.LearnedScreen
 import io.creies.keel.bank.NoticesScreen
 import io.creies.keel.banker.BankerScreen

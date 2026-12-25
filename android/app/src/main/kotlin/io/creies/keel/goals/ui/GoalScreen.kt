@@ -12,8 +12,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.accounts.pageOf
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.AccountKind
+import io.creies.keel.accounts.ui.iconOf
+import io.creies.keel.accounts.ui.pageOf
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
@@ -46,7 +47,6 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
-import io.creies.keel.shared.iconOf
 import io.creies.keel.transactions.Buttons
 
 /** What is left, by when and what does not add up. */

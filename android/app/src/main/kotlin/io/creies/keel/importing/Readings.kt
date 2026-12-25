@@ -15,9 +15,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.accounts.pageOf
-import io.creies.keel.api.AccountKind
-import io.creies.keel.api.NewAccount
+import io.creies.keel.accounts.domain.AccountKind
+import io.creies.keel.accounts.domain.NewAccount
+import io.creies.keel.accounts.ui.pageOf
 import io.creies.keel.api.ReadRow
 import io.creies.keel.api.Reading
 import io.creies.keel.api.ReadingResult

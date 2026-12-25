@@ -1,7 +1,7 @@
 package io.creies.keel
 
-import io.creies.keel.accounts.amountIn
-import io.creies.keel.accounts.balanceOf
+import io.creies.keel.accounts.domain.amountIn
+import io.creies.keel.accounts.domain.balanceOf
 import io.creies.keel.api.AmountColumns
 import io.creies.keel.api.AssistantInput
 import io.creies.keel.api.AssistantStatus

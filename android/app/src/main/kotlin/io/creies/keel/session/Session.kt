@@ -1,7 +1,7 @@
 package io.creies.keel.session
 
 import io.creies.keel.KeelApp
-import io.creies.keel.api.Account
+import io.creies.keel.accounts.domain.Account
 import io.creies.keel.api.Client
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Person

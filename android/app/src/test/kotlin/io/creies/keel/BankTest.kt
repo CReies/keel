@@ -1,7 +1,7 @@
 package io.creies.keel
 
-import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.Proposal
 import io.creies.keel.api.ProposalStatus
 import io.creies.keel.api.Split

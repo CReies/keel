@@ -1,4 +1,4 @@
-package io.creies.keel.accounts
+package io.creies.keel.accounts.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -13,9 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.AccountKind
+import io.creies.keel.accounts.domain.NewAccount
 import io.creies.keel.api.Filter
-import io.creies.keel.api.NewAccount
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.design.components.Action

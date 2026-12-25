@@ -1,7 +1,7 @@
 package io.creies.keel.schedules
 
-import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.FrequencyUnit
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleData

@@ -1,7 +1,7 @@
 package io.creies.keel.loans.domain
 
+import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.cashAccounts
-import io.creies.keel.api.Account
 import io.creies.keel.api.EntryRole
 import io.creies.keel.api.Transaction
 import io.creies.keel.core.format.Currency

@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import io.creies.keel.api.Account
+import io.creies.keel.accounts.domain.Account
 import io.creies.keel.app.LocalGate
 import io.creies.keel.banker.Fact
 import io.creies.keel.core.design.components.Action

@@ -37,7 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.CardNature
 import io.creies.keel.api.Suggestions
 import io.creies.keel.api.Transaction

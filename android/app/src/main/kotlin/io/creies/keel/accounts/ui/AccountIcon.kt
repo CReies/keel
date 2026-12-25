@@ -1,7 +1,7 @@
-package io.creies.keel.shared
+package io.creies.keel.accounts.ui
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.core.design.components.Pictures
 
 fun iconOf(kind: AccountKind): ImageVector = when (kind) {

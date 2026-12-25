@@ -1,7 +1,7 @@
 package io.creies.keel.navigation
 
 import android.os.SystemClock
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.Filter
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.Currency

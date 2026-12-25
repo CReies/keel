@@ -1,7 +1,7 @@
 package io.creies.keel.investments.domain
 
-import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.daysBetween

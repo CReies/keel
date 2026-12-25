@@ -1,7 +1,7 @@
 package io.creies.keel
 
-import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.Calendar
 import io.creies.keel.api.CalendarFlow
 import io.creies.keel.api.CalendarItem

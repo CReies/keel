@@ -26,8 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.accounts.Section
-import io.creies.keel.accounts.sectionOf
+import io.creies.keel.accounts.domain.Section
+import io.creies.keel.accounts.domain.sectionOf
 import io.creies.keel.api.CardSummary
 import io.creies.keel.core.design.charts.dots
 import io.creies.keel.core.design.components.Amount

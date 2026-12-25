@@ -10,7 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import io.creies.keel.accounts.currenciesOf
+import io.creies.keel.accounts.domain.currenciesOf
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.design.components.AmountEntry
 import io.creies.keel.core.design.components.DateEntry
