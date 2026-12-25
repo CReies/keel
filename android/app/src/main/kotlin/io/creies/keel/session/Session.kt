@@ -81,6 +81,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     val notices = Notices(greeting)
     val connection = Connection(app, scope, onBack = { sync.start() }, check = ::check)
     val writer = Writer(scope, notices, onFailure = ::forgetIfClosed, onDone = { sync.start() })
+    val tools = Tools(connection.state, writer, notices)
 
     private val http = Http(pass ?: Nobody, onAnswer = connection::answered)
     val client = Client(http)
