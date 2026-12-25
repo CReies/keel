@@ -461,7 +461,8 @@ class AppTest {
             device.findObject(what)?.takeIf { it.visibleBounds.bottom < device.displayHeight - 350 }?.let { return it }
             // The list may change while it moves, when what Keel answers arrives.
             try {
-                val screen = find(By.scrollable(true))
+                // If everything fits, there is nothing to go down through.
+                val screen = device.wait(Until.findObject(By.scrollable(true)), 3_000) ?: return find(what)
                 val found = screen.scrollUntil(Direction.DOWN, Until.findObject(what)) ?: continue
                 // Half hidden at the bottom, the tap would land on the bar.
                 if (found.visibleBounds.bottom < screen.visibleBounds.bottom - 150) return found
@@ -948,6 +949,10 @@ class AppTest {
         find(By.desc("Mostrar montos")).click()
         settings("Look")
         text("Automático").click()
+        back()
+        containing("Tema automático")
+        // The next test stops the app by force: what was chosen has to be written.
+        Thread.sleep(1_000)
     }
 
     @Test
@@ -1080,6 +1085,7 @@ class AppTest {
         assertNull("The transactions of someone else", device.findObject(By.textContains("por enviar")))
         text("Agregar cuenta").click()
         tag("name").text = "Guest savings"
+        downTo(By.res("amount")).text = "50000"
         tag("save").click()
         gone(By.res("save"))
         text("Guest savings")

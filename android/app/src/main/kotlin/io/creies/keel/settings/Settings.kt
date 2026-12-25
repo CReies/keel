@@ -149,7 +149,7 @@ private fun MoneySettings() {
 private fun BankerWays() {
     val navigator = LocalNavigator.current
     Column {
-        Way("Proveedor, clave y tope", "El asistente que registra lo que le cuentas, y cuánto guarda tus conversaciones", Pictures.Chat, "banker-settings") { navigator.open(Place.SetUpBanker(now())) }
+        Way("Proveedor, clave y tope", "El asistente que registra lo que le cuentas, y cuánto tiempo guarda tus conversaciones", Pictures.Chat, "banker-settings") { navigator.open(Place.SetUpBanker(now())) }
         Way("Discord", "Háblale por mensaje privado", Pictures.People, "discord") { navigator.open(Place.Discord) }
     }
 }
