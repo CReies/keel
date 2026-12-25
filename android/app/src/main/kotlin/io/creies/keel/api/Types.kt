@@ -3,6 +3,7 @@ package io.creies.keel.api
 import io.creies.keel.banker.Voice
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.ErrorDetail
+import io.creies.keel.goals.domain.Purchase
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

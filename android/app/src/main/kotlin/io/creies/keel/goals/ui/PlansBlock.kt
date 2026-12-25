@@ -1,4 +1,4 @@
-package io.creies.keel.plans
+package io.creies.keel.goals.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.creies.keel.api.BudgetMonth
-import io.creies.keel.api.GoalList
 import io.creies.keel.api.Loan
 import io.creies.keel.api.LoanDirection
 import io.creies.keel.api.Portfolio
@@ -51,6 +50,7 @@ import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.percentOf
 import io.creies.keel.core.format.today
+import io.creies.keel.goals.domain.GoalList
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.panel.ReadRow

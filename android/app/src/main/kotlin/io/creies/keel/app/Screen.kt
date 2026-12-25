@@ -21,11 +21,11 @@ import io.creies.keel.cards.ConfigureScreen
 import io.creies.keel.cards.StatementScreen
 import io.creies.keel.categories.ui.CategoriesScreen
 import io.creies.keel.categories.ui.EditCategoryScreen
-import io.creies.keel.goals.CloseGoalScreen
-import io.creies.keel.goals.EditGoalScreen
-import io.creies.keel.goals.GoalScreen
-import io.creies.keel.goals.GoalsScreen
-import io.creies.keel.goals.ShareGoalScreen
+import io.creies.keel.goals.ui.CloseGoalScreen
+import io.creies.keel.goals.ui.EditGoalScreen
+import io.creies.keel.goals.ui.GoalScreen
+import io.creies.keel.goals.ui.GoalsScreen
+import io.creies.keel.goals.ui.ShareGoalScreen
 import io.creies.keel.importing.ImportScreen
 import io.creies.keel.investments.AssetScreen
 import io.creies.keel.investments.CdtScreen

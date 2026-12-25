@@ -51,11 +51,11 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.goals.ui.PlansBlock
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.panel.MonthCard
-import io.creies.keel.plans.PlansBlock
 import io.creies.keel.schedules.SoonBlock
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.mismatch

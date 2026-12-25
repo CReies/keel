@@ -76,9 +76,9 @@ import io.creies.keel.core.format.daysBetween
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
+import io.creies.keel.goals.ui.PlansLines
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.plans.PlansLines
 import io.creies.keel.session.LocalSession
 import kotlin.math.abs
 

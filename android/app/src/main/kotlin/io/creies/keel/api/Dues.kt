@@ -1,6 +1,7 @@
 package io.creies.keel.api
 
 import io.creies.keel.core.format.Currency
+import io.creies.keel.goals.domain.Purchase
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
