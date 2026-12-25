@@ -8,9 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.design.components.AmountEntry
@@ -33,7 +30,10 @@ import io.creies.keel.core.format.parseDecimal
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
 import io.creies.keel.loans.cashAccounts
-import io.creies.keel.shared.rememberSaving
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.rememberSaving
 
 /** Something of an investment that may not be known yet, or no longer exist. */
 @Composable

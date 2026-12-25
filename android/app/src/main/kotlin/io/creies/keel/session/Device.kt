@@ -1,21 +1,14 @@
-package io.creies.keel.shared
+package io.creies.keel.session
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.util.Base64
 import androidx.core.content.edit
 import io.creies.keel.WidgetStyle
 import io.creies.keel.api.Person
-import io.creies.keel.core.network.Credentials
 import io.creies.keel.core.network.json
 import io.creies.keel.people.data.Access
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
+import io.creies.keel.shared.LookState
+import io.creies.keel.shared.anonymous
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -29,21 +22,6 @@ private const val UNKNOWN = "first"
 
 /** Wrong PINs in a row before Keel is closed on this phone. */
 private const val PIN_TRIES = 10
-
-/** What a session gets in with. Its key never changes: what one person started does not go on as another. */
-class Pass(override val address: String, person: Person?, open: () -> String?) : Credentials {
-    /** Opened once: the secure chip takes a moment. */
-    override val token: String? by lazy(open)
-
-    internal val known = MutableStateFlow(person)
-
-    /** `null` until Keel tells who it is, if the session comes from a version with a single user. */
-    val person: StateFlow<Person?> = known
-    override val user get() = known.value?.id
-}
-
-/** Whether who gets in is who was here before. The versions with a single user only had the administrator. */
-fun isSamePerson(last: String?, wasUsed: Boolean, now: Person): Boolean = if (last != null) last == now.id else wasUsed && now.admin
 
 /** Preferences of this phone, where Keel is and the key to get in. */
 class Device(context: Context) {
@@ -241,34 +219,5 @@ class Device(context: Context) {
     fun setRecordedIn(value: Long) {
         recording.value = value
         file.edit { putLong("recorded_in", value) }
-    }
-}
-
-/** Encrypts with a key that never leaves the secure hardware of the phone. */
-private object Seal {
-    private const val STORE = "AndroidKeyStore"
-    private const val NAME = "session"
-    private const val MODE = "AES/GCM/NoPadding"
-    private const val IV = 12
-
-    private fun key(): SecretKey {
-        val store = KeyStore.getInstance(STORE).apply { load(null) }
-        (store.getKey(NAME, null) as? SecretKey)?.let { return it }
-        val spec = KeyGenParameterSpec.Builder(NAME, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .build()
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, STORE).apply { init(spec) }.generateKey()
-    }
-
-    fun close(text: String): String {
-        val cipher = Cipher.getInstance(MODE).apply { init(Cipher.ENCRYPT_MODE, key()) }
-        return Base64.encodeToString(cipher.iv + cipher.doFinal(text.toByteArray()), Base64.NO_WRAP)
-    }
-
-    fun open(sealed: String): String {
-        val bytes = Base64.decode(sealed, Base64.NO_WRAP)
-        val cipher = Cipher.getInstance(MODE).apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, IV)) }
-        return String(cipher.doFinal(bytes, IV, bytes.size - IV))
     }
 }

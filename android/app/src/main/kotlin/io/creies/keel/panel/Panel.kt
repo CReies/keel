@@ -30,9 +30,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.CurrencySummary
 import io.creies.keel.api.CurrencyTrend
 import io.creies.keel.api.Filter
@@ -79,7 +76,10 @@ import io.creies.keel.core.format.daysBetween
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
 import io.creies.keel.plans.PlansLines
+import io.creies.keel.session.LocalKeel
 import kotlin.math.abs
 
 /** The figures of a period. While another one arrives, the last one that was seen. */

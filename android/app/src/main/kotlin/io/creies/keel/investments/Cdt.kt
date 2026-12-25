@@ -20,9 +20,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Cdt
 import io.creies.keel.api.CdtReceipt
 import io.creies.keel.api.CdtStatus
@@ -69,13 +66,16 @@ import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
-import io.creies.keel.jsonSaver
 import io.creies.keel.loans.cashAccounts
-import io.creies.keel.now
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.rememberAsked
-import io.creies.keel.shared.rememberSaving
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.jsonSaver
+import io.creies.keel.navigation.now
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.Buttons
 
 private fun Portfolio.find(cdt: String): Pair<InvestmentAccount, Cdt>? =

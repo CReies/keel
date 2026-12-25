@@ -15,8 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.Place
 import io.creies.keel.accounts.pageOf
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.NewAccount
@@ -40,8 +38,10 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.rememberSaving
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.Line
 import io.creies.keel.transactions.rememberDescribe
 import kotlin.math.abs

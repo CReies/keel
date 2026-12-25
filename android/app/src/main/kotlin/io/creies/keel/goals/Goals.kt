@@ -22,9 +22,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.accounts.pageOf
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.Goal
@@ -65,11 +62,14 @@ import io.creies.keel.core.format.formatDecimal
 import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
-import io.creies.keel.now
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Unseen
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberDoing
 import io.creies.keel.shared.iconOf
-import io.creies.keel.shared.rememberAsked
 import io.creies.keel.transactions.Buttons
 
 /** The color of each open goal, always the same while the list does not change. */

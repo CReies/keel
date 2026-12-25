@@ -31,6 +31,7 @@ import io.creies.keel.bank.tidyPlace
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail
+import io.creies.keel.navigation.now
 import io.creies.keel.offline.asTransaction
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

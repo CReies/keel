@@ -20,9 +20,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.BudgetMonth
 import io.creies.keel.api.GoalList
 import io.creies.keel.api.Loan
@@ -54,8 +51,11 @@ import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.percentOf
 import io.creies.keel.core.format.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
 import io.creies.keel.panel.ReadRow
-import io.creies.keel.shared.rememberAsked
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.rememberAsked
 import kotlin.math.abs
 
 /** What there is to say of a section in one look. */

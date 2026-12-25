@@ -40,11 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import io.creies.keel.LocalGate
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Account
+import io.creies.keel.app.LocalGate
 import io.creies.keel.banker.Fact
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
@@ -72,7 +69,10 @@ import io.creies.keel.core.format.format
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.timeOf
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
 import io.creies.keel.offline.asTransaction
+import io.creies.keel.session.LocalKeel
 import io.creies.keel.settings.SettingsPart
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.Reading

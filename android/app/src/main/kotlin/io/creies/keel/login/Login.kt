@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Check
 import io.creies.keel.core.design.components.Edge
@@ -48,6 +47,7 @@ import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.network.Address
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.readAddress
+import io.creies.keel.session.LocalKeel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

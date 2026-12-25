@@ -27,8 +27,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
 import io.creies.keel.api.DiscordStatus
 import io.creies.keel.api.KeyState
 import io.creies.keel.core.design.components.Action
@@ -42,9 +40,11 @@ import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.ends
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.network.ApiError
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.rememberAsked
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberDoing
 import io.creies.keel.transactions.Buttons
 import kotlinx.coroutines.delay
 

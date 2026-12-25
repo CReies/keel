@@ -20,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.AmountColumns
 import io.creies.keel.api.CsvOptions
@@ -40,6 +39,7 @@ import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.card
 import io.creies.keel.core.format.pluralize
+import io.creies.keel.session.LocalKeel
 
 private enum class Layout(val label: String) {
     Single("Con signo: menos es gasto"), Inverted("Con signo: más es gasto"), Split("En dos columnas")

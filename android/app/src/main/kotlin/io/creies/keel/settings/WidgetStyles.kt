@@ -30,8 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
 import io.creies.keel.WidgetStyle
 import io.creies.keel.canPlaceWidget
 import io.creies.keel.core.design.components.Action
@@ -44,8 +42,10 @@ import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.lookOf
+import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.placeWidget
 import io.creies.keel.restyleWidgets
+import io.creies.keel.session.LocalKeel
 
 /** How the widget looks. What is chosen changes at once on the home screen. */
 @Composable

@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
 import io.creies.keel.api.CardProgress
 import io.creies.keel.api.Simulation
 import io.creies.keel.core.design.charts.Gauge
@@ -46,6 +45,7 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
+import io.creies.keel.session.LocalKeel
 import io.creies.keel.transactions.Buttons
 import kotlinx.coroutines.delay
 

@@ -47,7 +47,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
 import io.creies.keel.api.Category
 import io.creies.keel.core.design.charts.DotMark
 import io.creies.keel.core.design.charts.Tone
@@ -77,6 +76,7 @@ import io.creies.keel.core.design.theme.groove
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.format
+import io.creies.keel.session.LocalKeel
 import io.creies.keel.shared.MarkBadge
 import io.creies.keel.shared.marksOf
 import kotlin.math.PI

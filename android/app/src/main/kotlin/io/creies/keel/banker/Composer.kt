@@ -38,7 +38,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import io.creies.keel.LocalGate
+import io.creies.keel.app.LocalGate
 import io.creies.keel.banker.data.Attached
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.IconAction

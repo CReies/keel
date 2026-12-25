@@ -15,9 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.accounts.currenciesOf
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.CategoryKind
@@ -44,8 +41,11 @@ import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
-import io.creies.keel.jsonSaver
-import io.creies.keel.shared.rememberSaving
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.jsonSaver
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.MovementPicker
 import io.creies.keel.transactions.categoryOptions
 import io.creies.keel.transactions.inOrder

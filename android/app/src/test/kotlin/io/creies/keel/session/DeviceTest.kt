@@ -1,7 +1,6 @@
-package io.creies.keel
+package io.creies.keel.session
 
 import io.creies.keel.api.Person
-import io.creies.keel.shared.isSamePerson
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

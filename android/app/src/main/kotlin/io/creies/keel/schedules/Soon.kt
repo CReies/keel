@@ -18,9 +18,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.accounts.Section
 import io.creies.keel.accounts.sectionOf
 import io.creies.keel.api.CalendarFlow
@@ -44,6 +41,9 @@ import io.creies.keel.core.design.theme.groove
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalKeel
 import io.creies.keel.transactions.Buttons
 import kotlin.math.abs
 

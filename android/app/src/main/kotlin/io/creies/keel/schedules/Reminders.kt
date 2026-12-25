@@ -28,13 +28,11 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.creies.keel.KeelApp
-import io.creies.keel.LocalGate
-import io.creies.keel.LocalKeel
 import io.creies.keel.MainActivity
-import io.creies.keel.Place
 import io.creies.keel.R
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarSource
+import io.creies.keel.app.LocalGate
 import io.creies.keel.bank.OWNER
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Check
@@ -42,6 +40,8 @@ import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.format.format
 import io.creies.keel.core.format.untilHour
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalKeel
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
 

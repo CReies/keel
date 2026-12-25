@@ -20,9 +20,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.OccurrenceStatus
 import io.creies.keel.api.PastOccurrence
 import io.creies.keel.api.Resolution
@@ -54,6 +51,10 @@ import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.shortMonth
 import io.creies.keel.core.network.ApiError
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.rememberDoing
 import io.creies.keel.transactions.Buttons
 
 @Composable

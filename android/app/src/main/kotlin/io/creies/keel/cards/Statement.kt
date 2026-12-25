@@ -9,9 +9,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.StatementInput
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.AmountEntry
@@ -24,7 +21,10 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
-import io.creies.keel.shared.rememberSaving
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.rememberSaving
 
 /** What the bank charged in a cutoff, typed by hand. It rules over what Keel calculates. */
 @Composable

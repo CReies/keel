@@ -18,9 +18,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.DueRule
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.AmountEntry
@@ -35,7 +32,10 @@ import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.format.today
-import io.creies.keel.jsonSaver
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.jsonSaver
+import io.creies.keel.session.LocalKeel
 
 private val NUMBER = KeyboardOptions(keyboardType = KeyboardType.Number)
 

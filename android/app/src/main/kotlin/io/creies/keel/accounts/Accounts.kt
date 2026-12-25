@@ -21,9 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.BuildConfig
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Account
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.Filter
@@ -55,10 +52,13 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.mismatch
-import io.creies.keel.now
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
 import io.creies.keel.panel.MonthCard
 import io.creies.keel.plans.PlansBlock
 import io.creies.keel.schedules.SoonBlock
+import io.creies.keel.session.LocalKeel
 import io.creies.keel.shared.iconOf
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.TransactionList

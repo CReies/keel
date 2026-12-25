@@ -16,9 +16,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.AssistantInput
 import io.creies.keel.api.AssistantSettings
 import io.creies.keel.api.AssistantStatus
@@ -43,10 +40,13 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.parseUsd
 import io.creies.keel.core.format.usdInput
-import io.creies.keel.jsonSaver
-import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.rememberAsked
-import io.creies.keel.shared.rememberSaving
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.jsonSaver
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberSaving
 import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull

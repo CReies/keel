@@ -24,9 +24,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.core.design.components.Check
 import io.creies.keel.core.design.components.LocalHidden
 import io.creies.keel.core.design.components.Muted
@@ -41,10 +38,13 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.design.theme.sceneOf
 import io.creies.keel.core.design.theme.seasonOf
 import io.creies.keel.core.format.today
-import io.creies.keel.now
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.ThemeChoice
 import io.creies.keel.shared.ADORNMENTS
 import io.creies.keel.shared.Outfit
-import io.creies.keel.shared.ThemeChoice
 import io.creies.keel.shared.WITH_ADORNMENTS
 import io.creies.keel.shared.gallery
 import io.creies.keel.shared.isAdorned

@@ -32,12 +32,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalGate
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Invitation
 import io.creies.keel.api.User
+import io.creies.keel.app.LocalGate
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Badge
 import io.creies.keel.core.design.components.Edge
@@ -56,11 +53,14 @@ import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail
-import io.creies.keel.now
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.rememberAsked
-import io.creies.keel.shared.rememberSaving
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.Buttons
 
 private fun stateOf(u: User) = when {

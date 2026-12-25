@@ -18,9 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleGroup
 import io.creies.keel.api.ScheduleTotal
@@ -46,6 +43,9 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalKeel
 
 private val GROUPS = listOf<Pair<String, (Schedule) -> Boolean>>(
     "Suscripciones" to { it.subscription },

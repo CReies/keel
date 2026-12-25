@@ -8,19 +8,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.Keel
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.CalendarFlow
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarSource
@@ -48,6 +39,10 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.rememberDoing
 import io.creies.keel.shared.MarkBadge
 import io.creies.keel.shared.marksOf
 import io.creies.keel.transactions.Buttons
@@ -65,28 +60,6 @@ fun ScheduleBadge(s: Schedule) {
             else -> if (s.subscription) Pictures.Repeat else Pictures.Receipt
         },
     )
-}
-
-/** Runs one thing at a time, with the phone saying how it went. */
-class Doing(private val keel: Keel, private val haptic: HapticFeedback) {
-    var busy by mutableStateOf(false)
-        private set
-
-    fun run(then: () -> Unit = {}, f: suspend () -> Unit) {
-        busy = true
-        keel.act(done = { why ->
-            busy = false
-            haptic.performHapticFeedback(if (why == null) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
-            if (why == null) then()
-        }, f)
-    }
-}
-
-@Composable
-fun rememberDoing(): Doing {
-    val keel = LocalKeel.current
-    val haptic = LocalHapticFeedback.current
-    return remember { Doing(keel, haptic) }
 }
 
 /** A date that arrived and waits for an answer. */

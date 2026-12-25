@@ -24,9 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Comparison
 import io.creies.keel.api.StatementRow
 import io.creies.keel.core.design.components.Action
@@ -48,6 +45,9 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.network.ApiError
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalKeel
 
 /** What Keel would do, asked again with each change. Meanwhile, the last answer stays. */
 class Preview<T>(val value: T?, val error: ApiError?, val isStale: Boolean, val retry: () -> Unit)

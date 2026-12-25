@@ -41,8 +41,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
 import io.creies.keel.api.CalendarFlow
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarSource
@@ -79,7 +77,9 @@ import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
+import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.panel.capital
+import io.creies.keel.session.LocalKeel
 
 private val DAYS = listOf("L", "M", "M", "J", "V", "S", "D")
 

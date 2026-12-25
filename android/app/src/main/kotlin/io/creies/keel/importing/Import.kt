@@ -29,8 +29,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
 import io.creies.keel.api.ImportRecord
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.Action
@@ -52,9 +50,11 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.rememberAsked
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberDoing
 import io.creies.keel.transactions.Buttons
 
 @Composable

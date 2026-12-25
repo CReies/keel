@@ -14,8 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.Place
 import io.creies.keel.api.Account
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.AccountTarget
@@ -35,7 +33,9 @@ import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
-import io.creies.keel.shared.rememberSaving
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.rememberSaving
 
 @Composable
 fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNext: Boolean, onDone: () -> Unit) {

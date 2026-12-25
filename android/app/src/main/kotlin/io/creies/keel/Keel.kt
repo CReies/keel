@@ -64,8 +64,8 @@ import io.creies.keel.schedules.remindLater
 import io.creies.keel.schedules.stopReminding
 import io.creies.keel.schedules.tellDues
 import io.creies.keel.schedules.untellPaid
-import io.creies.keel.shared.Device
-import io.creies.keel.shared.Pass
+import io.creies.keel.session.Device
+import io.creies.keel.session.Pass
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

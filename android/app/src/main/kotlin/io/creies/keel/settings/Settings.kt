@@ -24,9 +24,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.creies.keel.BuildConfig
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Filter
 import io.creies.keel.bank.BankSettings
 import io.creies.keel.core.design.components.Action
@@ -47,8 +44,11 @@ import io.creies.keel.login.ChangePin
 import io.creies.keel.login.askFingerprint
 import io.creies.keel.login.hasFingerprint
 import io.creies.keel.mismatch
-import io.creies.keel.now
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
 import io.creies.keel.schedules.ReminderSettings
+import io.creies.keel.session.LocalKeel
 import io.creies.keel.shared.worn
 import io.creies.keel.transactions.data.exportPath
 import kotlinx.serialization.Serializable

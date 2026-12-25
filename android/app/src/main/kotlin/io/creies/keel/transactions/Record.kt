@@ -38,9 +38,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.creies.keel.Keel
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.CardNature
 import io.creies.keel.api.ExchangeRate
@@ -73,7 +70,10 @@ import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.toPesos
-import io.creies.keel.jsonSaver
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.jsonSaver
+import io.creies.keel.session.LocalKeel
 import io.creies.keel.shared.marksOf
 import kotlin.math.abs
 

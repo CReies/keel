@@ -21,9 +21,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Device
 import io.creies.keel.api.Person
 import io.creies.keel.core.design.components.Action
@@ -44,11 +41,14 @@ import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.login.MIN_PASSWORD
 import io.creies.keel.login.PasswordEntry
-import io.creies.keel.now
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.rememberAsked
-import io.creies.keel.shared.rememberSaving
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.rememberSaving
 
 /** Who is in: the name, the password and where else the account is open. */
 @Composable

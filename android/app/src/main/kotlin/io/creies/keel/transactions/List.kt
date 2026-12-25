@@ -28,9 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Candidate
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Transaction
@@ -58,6 +55,8 @@ import io.creies.keel.core.format.dayName
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.errorText
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
 import io.creies.keel.offline.Occurrence
 import io.creies.keel.offline.Queued
 import io.creies.keel.offline.RECENT
@@ -65,7 +64,8 @@ import io.creies.keel.offline.asTransaction
 import io.creies.keel.offline.filterRecent
 import io.creies.keel.schedules.answer
 import io.creies.keel.schedules.linkTo
-import io.creies.keel.schedules.rememberDoing
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.rememberDoing
 import io.creies.keel.shared.MarkBadge
 import io.creies.keel.shared.marksOf
 import kotlinx.coroutines.delay

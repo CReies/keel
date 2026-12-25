@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.EntryRole
 import io.creies.keel.api.Filter
@@ -46,7 +45,8 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.network.ApiError
-import io.creies.keel.schedules.rememberDoing
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.rememberDoing
 import kotlinx.coroutines.delay
 
 /** While typing in the search box. */

@@ -1,0 +1,134 @@
+package io.creies.keel.app
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import io.creies.keel.accounts.AccountScreen
+import io.creies.keel.accounts.AccountsScreen
+import io.creies.keel.accounts.EditAccountScreen
+import io.creies.keel.accounts.ReconcileScreen
+import io.creies.keel.bank.LearnedScreen
+import io.creies.keel.bank.NoticesScreen
+import io.creies.keel.banker.BankerScreen
+import io.creies.keel.banker.DiscordScreen
+import io.creies.keel.banker.SetUpBankerScreen
+import io.creies.keel.budgets.BudgetsScreen
+import io.creies.keel.budgets.EditBudgetScreen
+import io.creies.keel.cards.CardScreen
+import io.creies.keel.cards.CardsScreen
+import io.creies.keel.cards.ConfigureScreen
+import io.creies.keel.cards.StatementScreen
+import io.creies.keel.core.design.theme.Cards
+import io.creies.keel.goals.CloseGoalScreen
+import io.creies.keel.goals.EditGoalScreen
+import io.creies.keel.goals.GoalScreen
+import io.creies.keel.goals.GoalsScreen
+import io.creies.keel.goals.ShareGoalScreen
+import io.creies.keel.importing.ImportScreen
+import io.creies.keel.investments.AssetScreen
+import io.creies.keel.investments.CdtScreen
+import io.creies.keel.investments.CorrectCashScreen
+import io.creies.keel.investments.EditAssetScreen
+import io.creies.keel.investments.EditCdtScreen
+import io.creies.keel.investments.InvestmentScreen
+import io.creies.keel.investments.InvestmentsScreen
+import io.creies.keel.investments.OperateScreen
+import io.creies.keel.investments.ReceiveCdtScreen
+import io.creies.keel.investments.WritePriceScreen
+import io.creies.keel.investments.WriteRateScreen
+import io.creies.keel.loans.EditLoanScreen
+import io.creies.keel.loans.LoanInterestScreen
+import io.creies.keel.loans.LoanScreen
+import io.creies.keel.loans.LoansScreen
+import io.creies.keel.loans.PayLoanScreen
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.isForm
+import io.creies.keel.panel.CategoryScreen
+import io.creies.keel.panel.PanelScreen
+import io.creies.keel.schedules.CalendarScreen
+import io.creies.keel.schedules.ConfirmScreen
+import io.creies.keel.schedules.EditScheduleScreen
+import io.creies.keel.schedules.NewPriceScreen
+import io.creies.keel.schedules.ScheduleScreen
+import io.creies.keel.schedules.SchedulesScreen
+import io.creies.keel.settings.BackupsScreen
+import io.creies.keel.settings.CategoriesScreen
+import io.creies.keel.settings.ChangePasswordScreen
+import io.creies.keel.settings.EditCategoryScreen
+import io.creies.keel.settings.EditLookScreen
+import io.creies.keel.settings.InviteScreen
+import io.creies.keel.settings.SettingsPageScreen
+import io.creies.keel.settings.SettingsScreen
+import io.creies.keel.settings.UserScreen
+import io.creies.keel.settings.UsersScreen
+import io.creies.keel.settings.WidgetScreen
+import io.creies.keel.transactions.MovementsScreen
+import io.creies.keel.transactions.RecordScreen
+
+@Composable
+internal fun Screen(place: Place) {
+    Column(Modifier.fillMaxSize()) {
+        if (!place.isForm) ConnectionNotice(place)
+        when (place) {
+            Place.Accounts -> AccountsScreen()
+            is Place.AccountPage -> AccountScreen(place.id)
+            is Place.EditAccount -> EditAccountScreen(place)
+            is Place.Reconcile -> ReconcileScreen(place.id)
+            Place.Categories -> CategoriesScreen()
+            is Place.EditCategory -> EditCategoryScreen(place)
+            Place.Backups -> BackupsScreen()
+            Place.WidgetStyles -> WidgetScreen()
+            is Place.EditLook -> EditLookScreen(place)
+            Place.Import -> ImportScreen()
+            is Place.SetUpBanker -> SetUpBankerScreen(place)
+            Place.Discord -> DiscordScreen()
+            is Place.Statement -> StatementScreen(place)
+            is Place.Movements -> MovementsScreen(place.filter)
+            is Place.Panel -> PanelScreen(place.period)
+            is Place.CategoryPage -> CategoryScreen(place)
+            is Place.Banker -> BankerScreen(place.conversation, place.notice)
+            Place.Settings -> SettingsScreen()
+            is Place.SettingsPage -> SettingsPageScreen(place.part)
+            is Place.ChangePassword -> ChangePasswordScreen(place)
+            Place.Users -> UsersScreen()
+            is Place.UserPage -> UserScreen(place.id)
+            is Place.Invite -> InviteScreen(place)
+            Place.Notices -> NoticesScreen()
+            Place.Learned -> LearnedScreen()
+            is Place.Record -> RecordScreen(place.form, place.openedAt)
+            Place.Cards -> CardsScreen()
+            is Place.CardPage -> CardScreen(place.id)
+            is Place.Configure -> ConfigureScreen(place)
+            Place.Schedules -> SchedulesScreen()
+            is Place.SchedulePage -> ScheduleScreen(place.id)
+            is Place.Confirm -> ConfirmScreen(place)
+            is Place.NewPrice -> NewPriceScreen(place)
+            is Place.EditSchedule -> EditScheduleScreen(place)
+            Place.Calendar -> CalendarScreen()
+            Place.Goals -> GoalsScreen()
+            is Place.GoalPage -> GoalScreen(place.id)
+            is Place.EditGoal -> EditGoalScreen(place)
+            is Place.ShareGoal -> ShareGoalScreen(place)
+            is Place.CloseGoal -> CloseGoalScreen(place)
+            is Place.Budgets -> BudgetsScreen(place.month)
+            is Place.EditBudget -> EditBudgetScreen(place)
+            Place.Loans -> LoansScreen()
+            is Place.LoanPage -> LoanScreen(place.id)
+            is Place.EditLoan -> EditLoanScreen(place)
+            is Place.PayLoan -> PayLoanScreen(place)
+            is Place.LoanInterest -> LoanInterestScreen(place)
+            Place.Investments -> InvestmentsScreen()
+            is Place.InvestmentPage -> InvestmentScreen(place.account)
+            is Place.CdtPage -> CdtScreen(place.id)
+            is Place.EditCdt -> EditCdtScreen(place)
+            is Place.ReceiveCdt -> ReceiveCdtScreen(place)
+            is Place.AssetPage -> AssetScreen(place.id)
+            is Place.EditAsset -> EditAssetScreen(place)
+            is Place.Operate -> OperateScreen(place)
+            is Place.WritePrice -> WritePriceScreen(place)
+            is Place.WriteRate -> WriteRateScreen(place)
+            is Place.CorrectCash -> CorrectCashScreen(place)
+        }
+    }
+}

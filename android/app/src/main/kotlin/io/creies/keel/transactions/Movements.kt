@@ -21,9 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Category
 import io.creies.keel.api.Filter
 import io.creies.keel.api.TransactionKind
@@ -39,6 +36,9 @@ import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.effects.below
 import io.creies.keel.core.format.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalKeel
 import io.creies.keel.settings.rememberDownload
 import io.creies.keel.transactions.data.exportPath
 

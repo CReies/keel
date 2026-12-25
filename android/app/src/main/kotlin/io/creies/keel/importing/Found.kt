@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
 import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.ChosenCategory
 import io.creies.keel.api.FoundCategory
@@ -30,7 +29,8 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.format.pluralize
-import io.creies.keel.shared.rememberSaving
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.rememberSaving
 
 private fun FoundCategory.key(child: String = "") = "$kind\u0000$name\u0000$child"
 

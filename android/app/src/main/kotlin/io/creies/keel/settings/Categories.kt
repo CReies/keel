@@ -17,9 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Category
 import io.creies.keel.api.CategoryKind
 import io.creies.keel.core.design.components.Action
@@ -41,10 +38,13 @@ import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.design.components.Segment
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.said
-import io.creies.keel.now
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
+import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.rememberSaving
 import io.creies.keel.shared.MarkBadge
 import io.creies.keel.shared.marksOf
-import io.creies.keel.shared.rememberSaving
 
 @Composable
 fun CategoriesScreen() {

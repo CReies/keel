@@ -26,9 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.accounts.Section
 import io.creies.keel.accounts.sectionOf
 import io.creies.keel.api.CardSummary
@@ -59,6 +56,9 @@ import io.creies.keel.core.design.theme.turnOf
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalKeel
 
 /** One segment per card, as wide as its limit. The colored part is what is left. */
 @Composable
