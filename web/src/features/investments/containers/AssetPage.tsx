@@ -22,8 +22,8 @@ import { PriceSheet } from "./ValueSheets.tsx";
 export function AssetPage() {
   const id = new URLSearchParams(useSearch()).get("id") ?? "";
   const q = useAsset(id);
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Inversión" />;
+  if (q.isError) return <Failure title="Inversión" error={q.error} onRetry={() => void q.refetch()} />;
   return <Page key={id} detail={q.data} />;
 }
 

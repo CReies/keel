@@ -4,6 +4,7 @@ import type { ReceivedInterest } from "../../../api/types/ReceivedInterest";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useDeleteReceipt } from "../facades/cdts.ts";
 
 /** An interest payment that arrived. */
@@ -11,7 +12,7 @@ export function Received({ cdt, received: r, currency }: { cdt: CdtView; receive
   const forget = useDeleteReceipt(cdt.id, r.date);
   return (
     <li>
-      <span>{shortDate(r.received_on)}</span>
+      <Day date={r.received_on} />
       <Amount value={r.amount} currency={currency} />
       {!cdt.closing && (
         <button

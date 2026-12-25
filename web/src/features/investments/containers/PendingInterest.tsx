@@ -3,6 +3,7 @@ import type { CdtView } from "../../../api/types/CdtView";
 import type { Currency } from "../../../api/types/Currency";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import type { DuePayment } from "../model/investments.ts";
 import { ReceiptSheet } from "./ReceiptSheet.tsx";
 
@@ -18,7 +19,9 @@ export function Pending({ cdt, currency }: { cdt: CdtView; currency: Currency })
           <ul>
             {cdt.pending.map((p) => (
               <li key={p.date} className="agenda-row">
-                <div>{shortDate(p.date)}</div>
+                <div>
+                  <Day date={p.date} />
+                </div>
                 <Amount value={p.interest.net} currency={currency} signed />
                 <div className="row-actions">
                   <button

@@ -3,8 +3,9 @@ import type { AssetView } from "../../../api/types/AssetView";
 import type { CdtView } from "../../../api/types/CdtView";
 import type { Currency } from "../../../api/types/Currency";
 import type { InvestmentAccount } from "../../../api/types/InvestmentAccount";
-import { relativeDay, shortDate, today } from "../../../shared/lib/dates.ts";
+import { relativeDay, today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { assetPath, cdtPath } from "../model/investments.ts";
 
@@ -35,7 +36,7 @@ export function Holdings({ account: a }: { account: InvestmentAccount }) {
           <ul>
             {closed.map((c) => (
               <HoldingRow key={c.id} name={c.name} href={cdtPath(c.id)} value={c.earned.net} currency={a.currency} signed>
-                <p className="muted">Terminó el {shortDate(c.closing!.date)}</p>
+                <p className="muted">Terminó el <Day date={c.closing!.date} /></p>
               </HoldingRow>
             ))}
             {sold.map((x) => (
@@ -65,7 +66,7 @@ const HoldingRow = ({ name, href, value, currency, signed = false, children }: R
 const CdtRow = ({ cdt: c, currency }: { cdt: CdtView; currency: Currency }) => (
   <HoldingRow name={c.name} href={cdtPath(c.id)} value={c.value} currency={currency}>
     <p className="muted">
-      CDT al {c.terms.annual.replace(".", ",")} %. {c.status === "matured" ? "Venció" : "Vence"} el {shortDate(c.terms.maturity)}, {relativeDay(c.terms.maturity, today())}
+      CDT al {c.terms.annual.replace(".", ",")} %. {c.status === "matured" ? "Venció" : "Vence"} el <Day date={c.terms.maturity} />, {relativeDay(c.terms.maturity, today())}
     </p>
     {c.pending.length > 0 && <p className="muted">Tiene intereses por registrar</p>}
   </HoldingRow>
@@ -81,6 +82,10 @@ const AssetRow = ({ asset: x }: { asset: AssetView }) => (
 const Standing = ({ asset: x }: { asset: AssetView }) => (
   <>
     {x.gain < 0 ? "Pierde" : "Gana"} <Amount value={Math.abs(x.gain)} currency={x.currency} />
-    {x.price && `. Precio del ${shortDate(x.price.date)}`}
+    {x.price && (
+      <>
+        . Precio del <Day date={x.price.date} />
+      </>
+    )}
   </>
 );

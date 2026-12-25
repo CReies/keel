@@ -1,7 +1,7 @@
 import type { AssetView } from "../../../api/types/AssetView";
 import type { OperationView } from "../../../api/types/OperationView";
-import { shortDate } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { OPERATION_NAME } from "../model/investments.ts";
 import { Units } from "./Units.tsx";
 
@@ -16,7 +16,7 @@ export const Operations = ({ asset: a, list, onEdit }: Props) => (
           <li key={o.id}>
             <span>
               <button type="button" className="link" onClick={() => onEdit(o)}>
-                {OPERATION_NAME[a.kind][o.kind]}, {shortDate(o.date)}
+                {OPERATION_NAME[a.kind][o.kind]}, <Day date={o.date} />
               </button>
               {o.kind !== "dividend" && <span className="muted"> <Units count={o.units} /></span>}
             </span>

@@ -1,7 +1,7 @@
 import type { Portfolio } from "../../../api/types/Portfolio";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
-import { investmentPath } from "../model/investments.ts";
+import { inCurrency, investmentPath } from "../model/investments.ts";
 import { AddButtons, type Add } from "../ui/AddButtons.tsx";
 import { Gain } from "../ui/Gain.tsx";
 import { Holdings } from "../ui/Holdings.tsx";
@@ -15,10 +15,10 @@ export function PortfolioView({ portfolio, onAdd }: { portfolio: Portfolio; onAd
         <h1>Inversiones</h1>
       </header>
       {portfolio.totals.map((t) => (
-        <div key={t.currency} className="invested">
+        <section key={t.currency} className="invested" aria-label={`Total en ${inCurrency(t.currency)}`}>
           <BigFigure className="grand-total" value={t.value} currency={t.currency} />
           <Gain gain={t.gain} value={t.value} currency={t.currency} />
-        </div>
+        </section>
       ))}
       <AddButtons onAdd={onAdd} />
       {portfolio.accounts.map((a) => (

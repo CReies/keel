@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { CdtView } from "../../../api/types/CdtView";
 import type { InvestmentAccount } from "../../../api/types/InvestmentAccount";
 import { useSearch } from "../../../shared/lib/route.ts";
-import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { Failure, Loading, Missing } from "../../../shared/ui/blocks/states.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useInvestments } from "../facades/investments.ts";
 import { cdtPath, investmentPath } from "../model/investments.ts";
@@ -16,19 +16,12 @@ import { Received } from "./Received.tsx";
 export function CdtPage() {
   const id = new URLSearchParams(useSearch()).get("id");
   const q = useInvestments();
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="CDT" />;
+  if (q.isError) return <Failure title="CDT" error={q.error} onRetry={() => void q.refetch()} />;
   const account = q.data.accounts.find((a) => a.cdts.some((c) => c.id === id));
   const cdt = account?.cdts.find((c) => c.id === id);
   if (!account || !cdt) {
-    return (
-      <div className="empty">
-        <p>Ese CDT no existe.</p>
-        <Link className="button" href="/inversiones">
-          Ver inversiones
-        </Link>
-      </div>
-    );
+    return <Missing title="CDT" text="Ese CDT no existe." href="/inversiones" back="Ver inversiones" />;
   }
   return <Page key={cdt.id} cdt={cdt} account={account} />;
 }

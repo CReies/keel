@@ -1,7 +1,7 @@
 import type { AssetPrice } from "../../../api/types/AssetPrice";
 import type { AssetView } from "../../../api/types/AssetView";
-import { shortDate } from "../../../shared/lib/dates.ts";
 import { formatDecimal } from "../../../shared/lib/decimal.ts";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { SYMBOL } from "../model/investments.ts";
 import { Line } from "./Line.tsx";
 import { Units } from "./Units.tsx";
@@ -14,7 +14,14 @@ export const PriceNote = ({ asset: a }: { asset: AssetView }) => (
     {a.units !== "0" && (
       <p>
         <Units count={a.units} />
-        {a.price ? ` a ${SYMBOL[a.currency]}\u00a0${formatDecimal(a.price.price)}, ${SOURCE[a.price.source]} el ${shortDate(a.price.date)}.` : ". Sin precio: se muestra lo que costó."}
+        {a.price ? (
+          <>
+            {` a ${SYMBOL[a.currency]}\u00a0${formatDecimal(a.price.price)}, ${SOURCE[a.price.source]} el `}
+            <Day date={a.price.date} />.
+          </>
+        ) : (
+          ". Sin precio: se muestra lo que costó."
+        )}
       </p>
     )}
     {a.stale && <p className="stale muted">La fuente no respondió la última vez. Se conserva el último valor.</p>}
@@ -25,21 +32,21 @@ export const PriceNote = ({ asset: a }: { asset: AssetView }) => (
 export const AssetFigures = ({ asset: a }: { asset: AssetView }) => (
   <section aria-labelledby="t-gain">
     <h2 id="t-gain">Ganancia</h2>
-    <ul className="breakdown">
+    <dl className="breakdown">
       <Line name="Lo que tienes costó" value={a.cost} currency={a.currency} />
       <Line name="Ganas si vendes hoy" value={a.unrealized} currency={a.currency} signed />
       {a.realized !== 0 && <Line name={a.kind === "fund" ? "De lo que retiraste" : "De lo que vendiste"} value={a.realized} currency={a.currency} signed />}
       {a.dividends !== 0 && <Line name={a.kind === "fund" ? "Rendimientos" : "Dividendos"} value={a.dividends} currency={a.currency} signed />}
       <Line name="En total" value={a.gain} currency={a.currency} strong signed />
-    </ul>
+    </dl>
     {a.local && (
       <>
         <h3>En pesos</h3>
-        <ul className="breakdown">
+        <dl className="breakdown">
           <Line name="Por la inversión" value={a.local.asset} currency="COP" signed />
           <Line name={a.currency === "USD" ? "Por el dólar" : "Por el euro"} value={a.local.currency} currency="COP" signed />
           <Line name="En total" value={a.local.asset + a.local.currency} currency="COP" strong signed />
-        </ul>
+        </dl>
       </>
     )}
   </section>

@@ -15,8 +15,8 @@ export function Investments() {
   const id = new URLSearchParams(useSearch()).get("id");
   const q = useInvestments();
   const [adding, setAdding] = useState<"cdt" | "asset" | null>(null);
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Inversiones" />;
+  if (q.isError) return <Failure title="Inversiones" error={q.error} onRetry={() => void q.refetch()} />;
   const one = q.data.accounts.find((a) => a.id === id);
   // The forms stay in the same place when the first one is saved: if they moved, they would start over.
   return (
