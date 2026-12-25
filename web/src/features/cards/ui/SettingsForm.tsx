@@ -58,7 +58,7 @@ export function SettingsForm({ currency, settings, pending, error, onSubmit }: P
           {(a) => <input {...a} value={draft.payment} inputMode="numeric" maxLength={2} autoComplete="off" onChange={(e) => change({ payment: e.target.value })} />}
         </Field>
       </div>
-      <Field label="Cuota de manejo mensual" help="Vacía si no cobra.">
+      <Field label="Cuota de manejo mensual" help="Vacía si no cobra." error={show(errors.fee)}>
         {(a) => <AmountInput {...a} value={draft.fee} onChange={(fee) => change({ fee })} placeholder="0" />}
       </Field>
       {KINDS.slice(0, 2).map((k) => (

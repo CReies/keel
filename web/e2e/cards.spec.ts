@@ -194,3 +194,30 @@ test("editing a purchase keeps its installments", async ({ page }) => {
   const list = await (await page.request.get(`/api/transactions?account_id=${id}&kind=expense`)).json();
   expect(list.transactions[0]).toMatchObject({ description: `Blue lamp ${m}`, card: { installments: 6, with_interest: false } });
 });
+
+test("an amount that cannot be read is said instead of saved as zero", async ({ page }) => {
+  const name = `Huge ${unique()}`;
+  const id = await createCard(page.request, name, 5_000_000);
+  const huge = "9".repeat(20);
+  const sheet = page.getByRole("dialog");
+  await page.goto(`/tarjeta?id=${id}`);
+  await last(page).getByRole("button", { name: "Escribir los valores del extracto" }).click();
+  await sheet.getByLabel("Pago mínimo").fill("1552000");
+  await sheet.getByLabel("Pago total").fill("2352000");
+  await sheet.getByLabel("Intereses corrientes").fill(huge);
+  await sheet.getByLabel("Intereses de mora").fill(huge);
+  await sheet.getByRole("button", { name: "Guardar valores" }).click();
+  await expect(sheet.getByText("Ese monto no se puede leer.")).toHaveCount(2);
+  await sheet.getByLabel("Intereses de mora").fill("");
+  await sheet.getByLabel("Intereses corrientes").fill("2000");
+  await sheet.getByRole("button", { name: "Guardar valores" }).click();
+  await expect(last(page)).toContainText("Valores del extracto.");
+
+  await page.getByRole("button", { name: "Configurar" }).click();
+  await sheet.getByLabel("Cuota de manejo mensual").fill(huge);
+  await sheet.getByRole("button", { name: "Guardar tarjeta" }).click();
+  await expect(sheet.getByText("Ese monto no se puede leer.")).toBeVisible();
+  await sheet.getByLabel("Cuota de manejo mensual").fill("");
+  await sheet.getByRole("button", { name: "Guardar tarjeta" }).click();
+  await expect(page.getByText("Tarjeta guardada")).toBeVisible();
+});

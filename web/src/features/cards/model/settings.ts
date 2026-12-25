@@ -56,6 +56,7 @@ const whole = (text: string, min: number, max: number) => {
 const valuesOf = (d: SettingsDraft) => ({
   limit: parseAmount(d.limit),
   cutoff: whole(d.cutoff, 1, 31),
+  fee: d.fee ? parseAmount(d.fee) : 0,
   payment: whole(d.payment, 1, d.rule === "day_of_month" ? 31 : 60),
   alternative: d.alternative ? whole(d.alternative, 1, 100) : null,
 });
@@ -68,6 +69,7 @@ export function settingsErrors(d: SettingsDraft) {
     last4: /^(\d{4})?$/.test(d.last4) ? undefined : "Solo los últimos 4 dígitos.",
     cutoff: v.cutoff === null ? "Un día entre 1 y 31." : undefined,
     payment: v.payment === null ? payment : undefined,
+    fee: v.fee === null ? "Ese monto no se puede leer." : undefined,
     alternative: d.alternative && v.alternative === null ? "Entre 1 y 100." : undefined,
     rates: KINDS.some((k) => d.rates[k].some((r) => parseRate(r.annual) === null)) || undefined,
   };
@@ -80,7 +82,7 @@ export function settingsOf(d: SettingsDraft): Omit<CardInput, "version"> {
   return {
     credit_limit: v.limit!,
     last4: d.last4,
-    terms: { ...d.bank, cutoff_day: v.cutoff!, payment: { rule: d.rule, value: v.payment! }, monthly_fee: parseAmount(d.fee) ?? 0, alternative_percent: v.alternative },
+    terms: { ...d.bank, cutoff_day: v.cutoff!, payment: { rule: d.rule, value: v.payment! }, monthly_fee: v.fee!, alternative_percent: v.alternative },
     rates: { purchase: dated("purchase"), advance: dated("advance"), late: dated("late") },
   };
 }

@@ -8,6 +8,9 @@ import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 
+/** Empty, there was none. */
+const optional = (text: string) => (text ? parseAmount(text) : 0);
+
 type Props = { bill: Bill; real: RealStatement | null; pending: boolean; error: unknown; onSubmit: (d: StatementInput & { cutoff: string }) => void };
 
 export function StatementForm({ bill, real, pending, error, onSubmit }: Props) {
@@ -19,13 +22,14 @@ export function StatementForm({ bill, real, pending, error, onSubmit }: Props) {
   const [late, setLate] = useState(real?.late_interest ? toInput(real.late_interest) : "");
   const [submitted, setSubmitted] = useState(false);
   const wrong = (text: string) => (submitted && parseAmount(text) === null ? "Escribe el monto." : undefined);
+  const unreadable = (text: string) => (submitted && optional(text) === null ? "Ese monto no se puede leer." : undefined);
 
   function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    const [m, t] = [parseAmount(minimum), parseAmount(total)];
-    if (m === null || t === null) return;
-    onSubmit({ cutoff, due, minimum: m, total: t, interest: parseAmount(interest) ?? 0, late_interest: parseAmount(late) ?? 0 });
+    const [m, t, i, l] = [parseAmount(minimum), parseAmount(total), optional(interest), optional(late)];
+    if (m === null || t === null || i === null || l === null) return;
+    onSubmit({ cutoff, due, minimum: m, total: t, interest: i, late_interest: l });
   }
 
   return (
@@ -45,10 +49,10 @@ export function StatementForm({ bill, real, pending, error, onSubmit }: Props) {
         {(a) => <AmountInput {...a} value={total} onChange={setTotal} signed placeholder="0" />}
       </Field>
       <div className="pair">
-        <Field label="Intereses corrientes">
+        <Field label="Intereses corrientes" error={unreadable(interest)}>
           {(a) => <AmountInput {...a} value={interest} onChange={setInterest} placeholder="0" />}
         </Field>
-        <Field label="Intereses de mora">
+        <Field label="Intereses de mora" error={unreadable(late)}>
           {(a) => <AmountInput {...a} value={late} onChange={setLate} placeholder="0" />}
         </Field>
       </div>
