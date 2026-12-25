@@ -13,13 +13,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -63,10 +61,10 @@ import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.OnCard
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.below
 import io.creies.keel.shared.card
 import io.creies.keel.shared.dayName
 import io.creies.keel.shared.dayOf
@@ -124,7 +122,7 @@ fun NoticesScreen() {
     // Seen here, their notifications are no longer needed.
     LaunchedEffect(open) { open.forEach { untell(context, it.first.id) } }
     val (clear, unclear) = open.partition { it.second is Told.Moved }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Edge, end = Edge, bottom = 24.dp + below), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Page(Modifier.fillMaxSize(), 24.dp, sides = Edge, gap = 12.dp) {
         if (open.isEmpty()) {
             item("empty") {
                 if (reads && Listener.isAllowed(context)) Muted("No hay nada por revisar. Cuando ${BANKS} te avise de una compra, aparecerá aquí.")
@@ -252,7 +250,7 @@ fun LearnedScreen() {
     val categories by keel.categories.collectAsState()
     Header("Lo aprendido", onBack = navigator::back)
     val list = desk?.memory?.concepts.orEmpty().sortedBy { it.place }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Edge, end = Edge, bottom = 24.dp + below), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Page(Modifier.fillMaxSize(), 24.dp, sides = Edge, gap = 12.dp) {
         item("why") {
             Muted(
                 if (list.isEmpty()) "Todavía nada. Cuando expliques un pago, Keel recordará qué es ese comercio."

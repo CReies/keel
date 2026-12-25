@@ -1,6 +1,7 @@
 package io.creies.keel.shared
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -197,7 +198,10 @@ private val groundRoom: Dp @Composable get() = if (scenery?.scene?.ground == tru
 
 /** A page that goes down. It ends with the ground, if there is one: below what there is to read, and never behind it. */
 @Composable
-fun Page(modifier: Modifier, bottom: Dp, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
+fun Page(
+    modifier: Modifier, bottom: Dp, state: LazyListState = rememberLazyListState(), sides: Dp = 0.dp, gap: Dp = 0.dp,
+    content: LazyListScope.() -> Unit,
+) {
     val s = scenery
     val moves = LocalEffects.current
     val under = below
@@ -210,7 +214,7 @@ fun Page(modifier: Modifier, bottom: Dp, state: LazyListState = rememberLazyList
         val y = end - (under + TALL.dp).toPx()
         if (y < size.height) clipRect { ground(s.drawing.ground ?: return@clipRect, y, s, moves) }
     }
-    LazyColumn(drawn, state, PaddingValues(bottom = bottom + under + groundRoom), content = content)
+    LazyColumn(drawn, state, PaddingValues(sides, 0.dp, sides, bottom + under + groundRoom), verticalArrangement = Arrangement.spacedBy(gap), content = content)
 }
 
 /** The same, for the content of a page that is all there from the start. After `verticalScroll`. */

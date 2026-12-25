@@ -8,7 +8,6 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
@@ -50,6 +49,8 @@ class SeasonsTest : Looks() {
 
     private fun use(look: String) {
         settings("Look")
+        // It is still where it was left.
+        toTheTop()
         downTo(By.res(look)).click()
         tag("save").click()
         text("En uso")
@@ -93,13 +94,16 @@ class SeasonsTest : Looks() {
         return !picture().sameAs(before)
     }
 
+    /** What was changed may take a moment to arrive, and the battery saver also puts the phone in dark. */
+    private fun stops() = (1..6).any { !moves() }
+
     @Test
     fun c_overAnyThemeAndStill() {
         setDay("2026-12-24")
         animations(true)
         open()
         text("Wallet")
-        assertFalse("Nothing moves without adornments", moves())
+        assertTrue("Nothing moves without adornments", stops())
         settings("Look")
         downTo(By.res("adornments")).click()
         assertTrue("The adornments move", moves())
@@ -107,17 +111,17 @@ class SeasonsTest : Looks() {
         // The battery saver only stops them if it is left as it comes.
         shell("cmd battery unplug")
         shell("settings put global low_power 1")
-        assertFalse("They stop with the battery saver", moves())
+        assertTrue("They stop with the battery saver", stops())
         downTo(By.res("effects-saver")).click()
         assertTrue("They go on with the battery saver", moves())
         downTo(By.res("effects-saver")).click()
         shell("settings put global low_power 0")
         assertTrue("They come back after the battery saver", moves())
         animations(false)
-        assertFalse("They stop when the phone removes the animations", moves())
+        assertTrue("They stop when the phone removes the animations", stops())
         animations(true)
         downTo(By.res("effects")).click()
-        assertFalse("They stop when they are turned off", moves())
+        assertTrue("They stop when they are turned off", stops())
         downTo(By.res("effects")).click()
         for (theme in listOf("pastel", "dots", "neon", "glass")) {
             tab("Cuentas")
@@ -129,6 +133,6 @@ class SeasonsTest : Looks() {
         use("look-keel")
         toTheTop()
         downTo(By.res("adornments")).click()
-        assertFalse("Nothing is left", moves())
+        assertTrue("Nothing is left", stops())
     }
 }
