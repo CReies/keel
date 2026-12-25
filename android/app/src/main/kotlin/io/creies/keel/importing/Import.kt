@@ -112,7 +112,7 @@ private fun Choose(error: String?) {
                 if (error != null) Problem(error)
                 // By name: each app calls the type of a CSV in its own way.
                 Action("Elegir archivos", Modifier.testTag("choose-files"), Look.Strong, connection.online) { picker.launch(arrayOf("*/*")) }
-                Muted(if (connection.online) "Verás qué entra antes de guardar nada. Los PDF se abren en este celular y no salen de él: Session solo recibe su texto." else "Para importar necesitas conexión con Keel.")
+                Muted(if (connection.online) "Verás qué entra antes de guardar nada. Los PDF se abren en este celular y no salen de él: Keel solo recibe su texto." else "Para importar necesitas conexión con Keel.")
             }
         }
         val list = history

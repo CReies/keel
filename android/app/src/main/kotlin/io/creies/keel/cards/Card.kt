@@ -339,15 +339,15 @@ private fun Difference(bill: Bill, real: RealStatement, currency: Currency) {
         if (rows.all { it.second == it.third }) Text("Lo calculado coincide con el extracto.", margin, color = palette.inflow)
         else {
             Column {
-                rows.forEach { (name, bank, session) ->
+                rows.forEach { (name, bank, keel) ->
                     Column(margin) { Rule() }
-                    LineRow(end = { if (bank == session) Muted("Igual") else Amount(bank - session, currency, signed = true) }) {
+                    LineRow(end = { if (bank == keel) Muted("Igual") else Amount(bank - keel, currency, signed = true) }) {
                         Text(name)
-                        Muted("Banco ${said(bank, currency)}, Keel ${said(session, currency)}")
+                        Muted("Banco ${said(bank, currency)}, Keel ${said(keel, currency)}")
                     }
                 }
             }
-            if (real.followsGap) Muted("Falta el extracto anterior: Session no conoce todas las compras que siguen en cuotas.", margin)
+            if (real.followsGap) Muted("Falta el extracto anterior: Keel no conoce todas las compras que siguen en cuotas.", margin)
             missingText(bill.missingRates)?.let { Muted(it, margin) }
             Muted("Desde este corte se sigue con los valores del banco.", margin)
         }

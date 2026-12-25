@@ -94,7 +94,7 @@ class Outbox(
         val similar = schedules.schedule(o.schedule).schedule.pending.find { it.date == o.due }?.candidate
         if (similar != null && similar.transactionId !in o.others) throw Repeated(similar)
         val saved = schedules.answer(o.schedule, o.due, Resolution.Record(d.date, d.amount, o.updatePrice))
-        // Answered before with another amount, here or elsewhere: Session keeps the first one and says nothing.
+        // Answered before with another amount, here or elsewhere: Keel keeps the first one and says nothing.
         val there = saved.history.find { it.date == o.due }?.amount
         if (there != null && there != d.amount) {
             val currency = saved.schedule.currency

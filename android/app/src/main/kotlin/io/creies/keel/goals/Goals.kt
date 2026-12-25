@@ -125,7 +125,7 @@ fun GoalsScreen() {
 
 @Composable
 private fun NoGoals(onAdd: () -> Unit) = Empty(
-    "Di para qué ahorras y qué parte de tus cuentas es para eso. El dinero no se mueve: Session solo cuida que no lo cuentes dos veces.",
+    "Di para qué ahorras y qué parte de tus cuentas es para eso. El dinero no se mueve: Keel solo cuida que no lo cuentes dos veces.",
     action = "Agregar objetivo", look = Look.Strong, onClick = onAdd,
 )
 
