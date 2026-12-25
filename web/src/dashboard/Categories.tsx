@@ -7,7 +7,7 @@ import { Link, useSearch } from "../shared/route.tsx";
 import { createPreference } from "../shared/store.ts";
 import { Amount } from "../shared/ui.tsx";
 import { transactionsPath } from "../transactions/model.ts";
-import { breakdown, DOTS, dotOf, dotsOf, percentText, readInside, ringOf, slicePath, slicesOf, spread, withInside, type Breakdown, type Part, type Slice } from "./breakdown.ts";
+import { arcOf, breakdown, DOTS, dotOf, dotsOf, percentText, readInside, ringOf, slicePath, slicesOf, spread, withInside, type Breakdown, type Part, type Slice } from "./breakdown.ts";
 
 const VIEWS = ["bars", "pie"] as const;
 const VIEW_NAME = { bars: "Barras", pie: "Torta" };
@@ -153,7 +153,7 @@ const LABELED = 7;
 
 function Pie({ b, currency, pathOf }: ListProps) {
   const { kind } = useStyle().chart;
-  const slices = kind === "round" ? spread(slicesOf(b)) : slicesOf(b);
+  const slices = kind === "round" || kind === "lit" || kind === "glass" ? spread(slicesOf(b)) : slicesOf(b);
   const [chosen, setChosen] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const picked = slices.find((s) => s.key === chosen);
@@ -168,7 +168,7 @@ function Pie({ b, currency, pathOf }: ListProps) {
           <Slices slices={slices} state={state} onChoose={setChosen} />
         ) : (
           <>
-            {kind === "round" ? <Ring slices={slices} state={state} /> : <Dots slices={slices} state={state} />}
+            {kind === "round" ? <Ring slices={slices} state={state} /> : kind === "dots" ? <Dots slices={slices} state={state} /> : <Arcs slices={slices} state={state} layers={LAYERS[kind]} />}
             {/* What is drawn is thin: the whole slice can be touched. */}
             {slices.map((s) => (
               <path key={s.key} d={slicePath(s)} className="slice touch" onPointerEnter={() => setChosen(s.key)} onClick={() => setChosen(s.key)} />
@@ -250,6 +250,16 @@ const Ring = ({ slices, state }: DrawnProps) =>
     const { path, width } = ringOf(s, slices.length === 1);
     return <path key={s.key} d={path} className={`slice line hue-${s.hue ?? "rest"}`} style={{ strokeWidth: `${width}px` }} data-state={state(s)} />;
   });
+
+/** Lit, a thin tube over its own light; of glass, a pane with a bright edge. */
+const LAYERS = {
+  lit: [{ look: "halo", radius: 0.83, width: 0.2 }, { look: "arc", radius: 0.83, width: 0.08 }],
+  glass: [{ look: "arc pane", radius: 0.78, width: 0.3 }, { look: "arc", radius: 0.955, width: 0.05 }],
+};
+const Arcs = ({ slices, state, layers }: DrawnProps & { layers: (typeof LAYERS)["lit"] }) =>
+  layers.map(({ look, radius, width }) =>
+    slices.map((s) => <path key={look + s.key} d={arcOf(s, radius, slices.length === 1)} className={`slice line ${look} hue-${s.hue ?? "rest"}`} style={{ strokeWidth: `${width}px` }} data-state={state(s)} />),
+  );
 
 /** Three rings of dots. */
 function Dots({ slices, state }: DrawnProps) {

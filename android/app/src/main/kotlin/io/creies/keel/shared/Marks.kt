@@ -84,10 +84,11 @@ fun iconOf(kind: AccountKind): ImageVector = when (kind) {
 fun Badge(icon: ImageVector, color: Color, modifier: Modifier = Modifier, solid: Boolean = false, size: Dp = 38.dp) {
     val p = palette
     val f = finish
-    val shape = if (f.cards == Cards.Soft) RoundedCornerShape(minOf(f.corners.badge, size * 0.36f)) else CircleShape
+    val shape = if (f.cards == Cards.Plain || f.cards == Cards.Line) CircleShape else RoundedCornerShape(minOf(f.corners.badge, size * 0.36f))
+    val lit = f.cards == Cards.Lit && !solid
     // With a single accent, a list is not full of it.
     val outlined = f.cards == Cards.Line && !solid
-    Box(modifier.size(size).then(if (outlined) Modifier.border(f.border, p.border, shape) else Modifier.background(if (solid) color else color.copy(alpha = 0.15f), shape)), Alignment.Center) {
+    Box(modifier.size(size).then(if (lit) Modifier.border(f.border, color, shape) else if (outlined) Modifier.border(f.border, p.border, shape) else Modifier.background(if (solid) color else color.copy(alpha = 0.15f), shape)), Alignment.Center) {
         Icon(icon, null, Modifier.size(size * 0.54f), if (solid) p.onHue else if (outlined && color != p.muted) p.ink else color)
     }
 }

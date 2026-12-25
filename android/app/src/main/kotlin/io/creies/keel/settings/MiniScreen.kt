@@ -24,19 +24,26 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.creies.keel.panel.paneOf
 import io.creies.keel.shared.ChartKind
+import io.creies.keel.shared.Cards
 import io.creies.keel.shared.Colors
 import io.creies.keel.shared.Dot
 import io.creies.keel.shared.KeelTheme
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Theme
 import io.creies.keel.shared.card
+import io.creies.keel.shared.chartLight
 import io.creies.keel.shared.dashOf
 import io.creies.keel.shared.dotColumn
 import io.creies.keel.shared.dots
 import io.creies.keel.shared.finish
+import io.creies.keel.shared.glowRect
+import io.creies.keel.shared.glowing
 import io.creies.keel.shared.grid
 import io.creies.keel.shared.groove
+import io.creies.keel.shared.halo
+import io.creies.keel.shared.haloAlpha
 import io.creies.keel.shared.leading
 import io.creies.keel.shared.palette
 
@@ -50,6 +57,7 @@ fun MiniScreen(theme: Theme, colors: Colors, dark: Boolean, modifier: Modifier =
     val f = finish
     val track = groove
     val inDots = f.chart.kind == ChartKind.Dots
+    val light = chartLight
     val small = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp)
     Column(
         modifier.fillMaxWidth().clip(f.card).background(p.paper).grid().border(1.dp, p.rule, f.card).padding(12.dp).clearAndSetSemantics {},
@@ -57,14 +65,23 @@ fun MiniScreen(theme: Theme, colors: Colors, dark: Boolean, modifier: Modifier =
     ) {
         Text("Tengo", color = p.muted, style = small)
         Text("$ 2.480.000", color = p.ink, style = small.copy(fontSize = 17.sp, fontWeight = Strong).leading(), maxLines = 1, softWrap = false)
-        Column(Modifier.fillMaxWidth().card().padding(8.dp), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().card(if (f.cards == Cards.Lit) 1 else 0).padding(8.dp), Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.fillMaxWidth().height(32.dp)) {
                 val gap = 3.dp.toPx()
                 val width = (size.width - gap * (BARS.size - 1)) / BARS.size
                 BARS.forEachIndexed { i, part ->
                     val color = if (i % 2 == 0) p.income else p.spend
                     if (inDots) return@forEachIndexed dotColumn(i * (width + gap) + width / 2, size.height, size.height * (1 - part), 5.dp.toPx(), color, if (i % 2 == 0) Dot.Ring else Dot.Solid)
-                    drawRoundRect(color, Offset(i * (width + gap), size.height * (1 - part)), Size(width, size.height * part), CornerRadius(minOf(f.chart.corner.toPx(), width / 2)))
+                    val round = CornerRadius(minOf(f.chart.corner.toPx(), width / 2))
+                    val at = Offset(i * (width + gap), size.height * (1 - part))
+                    val tall = Size(width, size.height * part)
+                    val line = 1.5.dp.toPx()
+                    fun outline() = drawRoundRect(color, Offset(at.x + line / 2, at.y + line / 2), Size(tall.width - line, tall.height - line), round, Stroke(line))
+                    if (light > 0) glowRect(color, at, tall, round.x, light)
+                    if (light > 0 && i % 2 == 0) return@forEachIndexed outline()
+                    if (f.chart.kind != ChartKind.Glass) return@forEachIndexed drawRoundRect(color, at, tall, round)
+                    drawRoundRect(paneOf(color, at.y, size.height), at, tall, round)
+                    outline()
                 }
             }
             Canvas(Modifier.fillMaxWidth().height(18.dp)) {
@@ -73,6 +90,7 @@ fun MiniScreen(theme: Theme, colors: Colors, dark: Boolean, modifier: Modifier =
                     val x = size.width * i / (LINE.size - 1)
                     if (i == 0) path.moveTo(x, size.height * part) else path.lineTo(x, size.height * part)
                 }
+                if (light > 0) glowing(light) { wider, alpha -> drawPath(path, p.chart(), alpha, Stroke(f.chart.stroke.toPx() * wider * 0.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
                 drawPath(path, p.chart(), style = Stroke(f.chart.stroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dashOf(f.chart)))
             }
             Canvas(Modifier.fillMaxWidth().height(5.dp)) {
@@ -82,7 +100,7 @@ fun MiniScreen(theme: Theme, colors: Colors, dark: Boolean, modifier: Modifier =
                 drawRoundRect(p.chart(), size = Size(size.width * 0.62f, size.height), cornerRadius = round)
             }
         }
-        Box(Modifier.clip(f.button).background(p.fill).padding(horizontal = 10.dp, vertical = 5.dp)) {
+        Box(Modifier.halo(p.fill.copy(alpha = haloAlpha), f.glow * 0.4f, f.corners.button).clip(f.button).background(p.fill).padding(horizontal = 10.dp, vertical = 5.dp)) {
             Text("Registrar", color = p.onFill, style = small, fontWeight = Strong)
         }
     }

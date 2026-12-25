@@ -9,6 +9,10 @@ import { startWorker } from "./offline/worker.ts";
 import { Toasts } from "./shared/toasts.tsx";
 import "./styles.css";
 
+const root = document.documentElement;
+// Some themes greet, once: what arrives later no longer moves.
+root.dataset.opening = "";
+setTimeout(() => delete root.dataset.opening, 1500);
 await resume(queryClient);
 startSync();
 createRoot(document.getElementById("root")!).render(

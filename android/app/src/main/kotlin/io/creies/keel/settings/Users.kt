@@ -55,6 +55,7 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Unseen
+import io.creies.keel.shared.below
 import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberAsked
@@ -78,7 +79,7 @@ fun UsersScreen() {
     val asked = rememberAsked { list = keel.client.users() }
     Header("Usuarios", onBack = navigator::back)
     val all = list ?: return Unseen(asked)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp + below)) {
         Column(Modifier.padding(start = Edge, end = Edge, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
             Muted("Cada persona tiene su propio Keel: sus cuentas, su Banker y su clave. Aquí no ves nada de eso, aunque quien administra el servidor sí puede leer sus archivos.")
             Action("Invitar a alguien", Modifier.fillMaxWidth().testTag("invite"), Look.Strong) { navigator.open(Place.Invite(now())) }
@@ -133,7 +134,7 @@ fun UserScreen(id: String) {
     Header(u?.name ?: "Usuario", onBack = navigator::back)
     if (u == null) return Unseen(asked)
     val enabled = !doing.busy && connection.online
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp), Arrangement.spacedBy(28.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp + below), Arrangement.spacedBy(28.dp)) {
         Muted(stateOf(u), Modifier.padding(horizontal = Edge))
         if (u.active) Part("Dar un código nuevo") {
             Muted(if (u.invited) "El código anterior deja de servir." else "Si olvidó su contraseña. La actual deja de servir y se cierran sus sesiones; sus finanzas quedan igual.")
@@ -162,7 +163,7 @@ private fun Code(i: Invitation, onDone: () -> Unit) {
     val until = shortDate(dayOf(i.expiresAt))
     val message = "Entra a Keel en $address, toca «Tengo un código» y escribe ${i.code}. Tu usuario es «${i.user.name}». El código sirve una vez, hasta el $until."
     Header(i.user.name)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp), Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp + below), Arrangement.spacedBy(16.dp)) {
         Text("Pásale este código a ${i.user.name}. No se vuelve a mostrar.", Modifier.padding(horizontal = Edge))
         Sheet {
             // In two halves it is easier to dictate. The spaces do not matter when it is typed.

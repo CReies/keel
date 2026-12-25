@@ -2671,6 +2671,295 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
     background: var(--surface);
   }
 }
+/* Lit: each piece has an edge of a color, with its light around, and its titles are written with it. */
+:root[data-cards="lit"] {
+  :where(.chart, .soon, .simulator, .connection, .card-row, .agenda-row:has(> .track), .sum + .sum),
+  .proposal,
+  .notices {
+    --edge: var(--tube-0);
+    border: var(--line-width) solid var(--edge);
+    background: var(--sheet);
+    --block: var(--sheet);
+    box-shadow: 0 0 14px light-dark(color-mix(in srgb, var(--edge) 30%, transparent), color-mix(in srgb, var(--edge) 62%, transparent));
+  }
+  :where(.chart, .soon, .simulator, .connection, .card-row, .agenda-row:has(> .track), .sum + .sum) :is(h2, h3) {
+    color: var(--edge);
+  }
+  .month-figures > .chart {
+    --edge: var(--tube-1);
+  }
+  .chart + .chart,
+  .sum + .sum {
+    --edge: var(--tube-2);
+  }
+  li:nth-child(4n + 1) { --turn: var(--tube-2); }
+  li:nth-child(4n + 2) { --turn: var(--tube-0); }
+  li:nth-child(4n + 3) { --turn: var(--tube-1); }
+  li:nth-child(4n) { --turn: var(--tube-3); }
+  .card-row,
+  .agenda-row:has(> .track) {
+    --edge: var(--turn, var(--tube-0));
+  }
+  .chip {
+    border-color: var(--edge, var(--control-line));
+    background: var(--sheet);
+  }
+  .chip[aria-pressed="true"] {
+    border-color: var(--chosen);
+    background: var(--chosen);
+  }
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus {
+    border-color: var(--accent);
+    outline-width: 1px;
+    outline-offset: 0;
+    box-shadow: 0 0 16px light-dark(color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 62%, transparent));
+  }
+  .button.strong {
+    transition-property: transform, background-color, box-shadow;
+  }
+  .button.strong:active:not(:disabled) {
+    background: var(--fill);
+    box-shadow: 0 0 34px 2px light-dark(color-mix(in srgb, var(--fill) 30%, transparent), color-mix(in srgb, var(--fill) 62%, transparent));
+  }
+  .bottom-bar {
+    box-shadow: 0 0 16px light-dark(color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 62%, transparent));
+  }
+  .change-notice,
+  .chat .notice {
+    border: var(--line-width) solid var(--alert);
+    background: var(--sheet);
+  }
+}
+.mini[data-cards="lit"] .mini-card {
+  border: 1.5px solid var(--tube-1);
+  box-shadow: 0 0 10px light-dark(color-mix(in srgb, var(--tube-1) 30%, transparent), color-mix(in srgb, var(--tube-1) 62%, transparent));
+}
+.mini[data-chart="lit"] :is(.mini-bars i, .track span),
+:root[data-chart="lit"] :is(.track span, .limit-bar i, .slot > span):not(.mini *) {
+  box-shadow: 0 0 8px light-dark(color-mix(in srgb, var(--mark, var(--bar)) 30%, transparent), color-mix(in srgb, var(--mark, var(--bar)) 62%, transparent));
+}
+.mini[data-chart="lit"] .mini-bars .income,
+:root[data-chart="lit"] .slot > .income {
+  border: 2px solid var(--mark);
+  background: none;
+}
+.mini[data-chart="lit"] svg,
+:root[data-chart="lit"] .plot-line:not(.before) {
+  filter: drop-shadow(0 0 4px light-dark(color-mix(in srgb, var(--mark, var(--line)) 30%, transparent), color-mix(in srgb, var(--mark, var(--line)) 62%, transparent)));
+}
+.mini[data-chart="lit"] .track {
+  overflow: visible;
+}
+:root[data-chart="lit"] {
+  .track:not(.mini *) {
+    overflow: visible;
+  }
+  .month .track {
+    --mark: var(--spend);
+  }
+  .key.income::before {
+    border: 2px solid var(--mark);
+    background: none;
+  }
+  .dot {
+    box-shadow: 0 0 0 2px var(--block, var(--paper)), 0 0 14px 4px light-dark(color-mix(in srgb, var(--mark) 30%, transparent), color-mix(in srgb, var(--mark) 62%, transparent));
+    transition: transform calc(160ms * var(--pace)) var(--ease-lively);
+  }
+  .plot-area:active .dot {
+    transform: scale(1.4);
+  }
+}
+.slice.halo {
+  filter: blur(0.045px);
+  stroke-linecap: butt;
+  opacity: 0.35;
+}
+:root[data-chart="lit"] .slice[data-state="other"].halo {
+  opacity: 0.1;
+}
+.slice.arc {
+  stroke-linecap: butt;
+}
+.slice.pane {
+  opacity: 0.5;
+}
+.slice.pane[data-state="other"] {
+  opacity: 0.2;
+}
+/* Like a tube when it is turned on, only when Keel opens. It never waits: what is there can be read and touched. */
+:root[data-opening][data-feel="spark"] :is(.big-figure, .chart, .soon, .login h1) {
+  animation: turn-on 620ms linear backwards;
+}
+@keyframes turn-on {
+  0% { opacity: 0.35; }
+  12% { opacity: 1; }
+  24% { opacity: 0.5; }
+  45% { opacity: 1; }
+  60% { opacity: 0.8; }
+  100% { opacity: 1; }
+}
+
+/*
+ * Glass: over the colors of the background, pieces that let them through. Nothing moves behind the pieces of the
+ * page, so they need no blur, which is expensive: only what stays while the page goes by has it.
+ */
+:root[data-cards="glass"] {
+  --shine: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.3));
+  background: var(--paper);
+  body::before {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    background: var(--grid), var(--paper);
+  }
+  :where(.chart, .soon, .simulator, .connection, .card-row, .agenda-row:has(> .track), .sum + .sum),
+  .by-category,
+  .sum > ul,
+  .item-list,
+  .proposal,
+  .notices {
+    border: 1px solid var(--shine);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    --block: var(--sheet);
+    --rule: color-mix(in srgb, var(--ink) 14%, transparent);
+    --track: color-mix(in srgb, var(--ink) 10%, transparent);
+    box-shadow: var(--shadow);
+  }
+  .by-category {
+    padding: 1rem;
+  }
+  .sum > ul {
+    margin-block: 0.6rem;
+    + .total {
+      border-top: 0;
+    }
+  }
+  .settings-menu .item[aria-current] {
+    border-radius: var(--radius);
+  }
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus {
+    border-color: var(--accent);
+    outline-width: 1px;
+    outline-offset: 0;
+  }
+  :is(.sum > ul, .item-list) {
+    padding: 0 1rem;
+    > li:first-child > :is(.line, .item),
+    > .item:first-child {
+      border-top: 0;
+    }
+  }
+  .sum + .sum > ul,
+  .sum-group > ul {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* The reflection of the edge goes along it while the page moves. */
+  :is(.chart, .soon, .by-category, .card-row) {
+    position: relative;
+  }
+  .chip:not([aria-pressed="true"]) {
+    background: var(--control);
+  }
+  .button.strong {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
+  }
+  .bottom-bar {
+    inset: auto 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+    max-width: 44rem;
+    margin-inline: auto;
+    padding: 0.4rem;
+    border: 1px solid var(--shine);
+    border-radius: var(--radius-bar);
+    box-shadow: var(--shadow);
+  }
+  .bottom-bar a {
+    color: var(--ink);
+  }
+  .toasts {
+    bottom: calc(6.2rem + env(safe-area-inset-bottom));
+  }
+  /* What stays over what goes by. */
+  :is(.sheet-foot, .import-foot, .composer-place, .mini-pair) {
+    background: color-mix(in srgb, var(--sheet) 90%, transparent);
+  }
+  .day h2 {
+    top: calc(0.4rem + env(safe-area-inset-top));
+    width: fit-content;
+    margin: 0.75rem 0 0.4rem;
+    padding: 0.2rem 0.85rem;
+    border: 1px solid var(--shine);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--sheet) 90%, transparent);
+  }
+  .day h2 + ul > li:first-child > .row {
+    border-top: 0;
+  }
+  :is(.import-foot, .composer-place, .mini-pair) {
+    padding-inline: 0.75rem;
+    border: 1px solid var(--shine);
+    border-radius: var(--radius);
+  }
+  :is(.sheet-foot, .composer-place, .import-foot) {
+    backdrop-filter: var(--behind);
+  }
+  .change-notice,
+  .chat .notice {
+    border: 1px solid var(--shine);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+}
+/* Whoever asks for it, or a browser that cannot blur, has solid pieces. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-cards="glass"] {
+    --surface: var(--sheet);
+    --bar-surface: var(--sheet);
+    --nav: var(--sheet);
+    --behind: none;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :root[data-cards="glass"] {
+    --bar-surface: var(--sheet);
+    --nav: var(--sheet);
+  }
+}
+@supports (animation-timeline: view()) {
+  :root[data-cards="glass"] :is(.chart, .soon, .by-category, .card-row)::before {
+    content: "";
+    position: absolute;
+    inset: -1px calc(var(--radius-card) / 2) auto;
+    height: 1px;
+    background: linear-gradient(to right, transparent, light-dark(#fff, rgb(255 255 255 / 0.9)), transparent) no-repeat 0 0 / 40% 100%;
+    animation: gleam linear both;
+    animation-timeline: view();
+    pointer-events: none;
+  }
+  @keyframes gleam {
+    to {
+      background-position: 100% 0;
+    }
+  }
+}
+.mini[data-cards="glass"] .mini-card {
+  border: 1px solid light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.3));
+}
+.plot-line .area {
+  stroke: none;
+}
+.mini[data-chart="glass"] .mini-bars i,
+:root[data-chart="glass"] .slot > span {
+  border: 1.5px solid var(--mark);
+  background: linear-gradient(color-mix(in srgb, var(--mark) 55%, transparent), color-mix(in srgb, var(--mark) 18%, transparent));
+}
+:root[data-chart="glass"] .slot > .down {
+  background: linear-gradient(to top, color-mix(in srgb, var(--mark) 55%, transparent), color-mix(in srgb, var(--mark) 18%, transparent));
+}
 /* The red of the alerts is also the accent: a mark goes with it. */
 :root[data-chart="dots"] {
   .error::before {

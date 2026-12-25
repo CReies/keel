@@ -60,17 +60,21 @@ import io.creies.keel.shared.Segment
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.addDays
+import io.creies.keel.shared.below
 import io.creies.keel.shared.blockColor
 import io.creies.keel.shared.card
 import io.creies.keel.shared.cardColor
+import io.creies.keel.shared.chartLight
 import io.creies.keel.shared.daysBetween
 import io.creies.keel.shared.finish
+import io.creies.keel.shared.gleam
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.rolling
 import io.creies.keel.shared.said
 import io.creies.keel.shared.shortDate
 import io.creies.keel.shared.today
+import io.creies.keel.shared.turningOn
 import kotlin.math.abs
 
 /** The figures of a period. While another one arrives, the last one that was seen. */
@@ -134,7 +138,7 @@ fun PanelScreen(period: Period) {
     }
     val shown = figures.shown
     val known = trends?.filter { it.months.size > 1 }.orEmpty()
-    LazyColumn(Modifier.fillMaxSize().testTag("panel"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("panel"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         item("period") { Stepper(period) { navigator.replace(Place.Panel(it)) } }
         when {
             shown == null -> item("empty") { Waiting(figures, connection.online) }
@@ -259,7 +263,7 @@ private fun Pace(m: CurrencySummary, shown: Shown) {
             }
             Column(Modifier.padding(horizontal = Edge)) {
                 Plot(scale, count, index, { chosen = it }, "Día del gasto acumulado", text, shortDate(s.period.from), shortDate(addDays(s.period.from, count - 1L))) { a ->
-                    line(a, before, p.border, drawn())
+                    line(a, before, p.border, drawn(), compared = true)
                     line(a, now, p.spend, drawn(), filled = true)
                     cross(a, index, p.muted)
                     if (drawn() >= 1f) {
@@ -302,7 +306,7 @@ fun CategoryScreen(place: Place.CategoryPage) {
     val list = categories.orEmpty()
     Header(list.find { it.id == place.id }?.name ?: "Categoría", onBack = navigator::back)
     val shown = figures.shown
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         item("period") { Stepper(place.period) { navigator.replace(place.copy(period = it)) } }
         if (shown == null) {
             item("empty") { Waiting(figures, connection.online) }
@@ -346,9 +350,10 @@ fun MonthCard(modifier: Modifier = Modifier) {
     val scale = remember(now, before) { scaleOf(now + before) }
     val drawn = rememberDrawing("card ${period.from}")
     val chart = finish.chart
+    val light = chartLight
     val ground = cardColor(SPENDING)
     Row(
-        modifier.padding(horizontal = Edge).fillMaxWidth().card(SPENDING)
+        modifier.padding(horizontal = Edge).fillMaxWidth().turningOn().card(SPENDING).gleam()
             .clickable(onClickLabel = "Ver el panel", role = Role.Button) { navigator.tab(Place.Panel()) }.padding(16.dp).testTag("month"),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
@@ -358,8 +363,8 @@ fun MonthCard(modifier: Modifier = Modifier) {
             Comparison(m, period, s)
         }
         Canvas(Modifier.weight(1f).height(56.dp)) {
-            val a = Area(4.dp.toPx(), 4.dp.toPx(), size.width - 8.dp.toPx(), size.height - 8.dp.toPx(), scale, count, slots = false, chart)
-            line(a, before, p.border, drawn())
+            val a = Area(4.dp.toPx(), 4.dp.toPx(), size.width - 8.dp.toPx(), size.height - 8.dp.toPx(), scale, count, slots = false, chart, light)
+            line(a, before, p.border, drawn(), compared = true)
             line(a, now, p.spend, drawn(), filled = true)
             if (drawn() >= 1f) dot(a, now.lastIndex, now.last(), p.spend, ground)
         }

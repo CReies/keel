@@ -42,6 +42,7 @@ import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.below
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pluralize
@@ -73,7 +74,7 @@ fun SchedulesScreen() {
     }
     val (live, rest) = schedules.partition { it.isLive }
     val pending = schedules.flatMap { s -> s.pending.map { s to it } }.sortedBy { it.second.date }
-    LazyColumn(Modifier.fillMaxSize().testTag("schedule-list"), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("schedule-list"), contentPadding = PaddingValues(bottom = 24.dp + below)) {
         if (totals.isNotEmpty()) item("totals") { Totals(totals, Modifier.padding(bottom = 20.dp)) }
         item("notices") { PriceNotices(schedules, Modifier.padding(bottom = 20.dp)) }
         if (pending.isNotEmpty()) {

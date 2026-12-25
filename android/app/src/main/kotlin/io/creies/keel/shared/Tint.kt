@@ -137,7 +137,7 @@ private fun Palette.on(chosen: Color, dark: Boolean): Palette {
     val everywhere = pages + newTrack
     return copy(
         paper = newPaper, sheet = newSheet, track = newTrack, soft = newSoft, rule = surface(rule, 0.34),
-        ink = moved(ink, 1.0), line = moved(line, 1.0),
+        ink = moved(ink, 1.0), line = readable(moved(line, 1.0), everywhere, MARK, dark),
         border = readable(moved(border, 1.5), listOf(newPaper, newSheet), MARK, dark),
         muted = readable(moved(muted, 1.5), everywhere, TEXT, dark),
         alert = readable(alert, everywhere, TEXT, dark),
@@ -146,6 +146,8 @@ private fun Palette.on(chosen: Color, dark: Boolean): Palette {
         income = readable(income, pages, MARK, dark),
         spend = readable(spend, pages, MARK, dark),
         hues = hues.map { readable(it, pages, MARK, dark) },
+        // Titles are written with them.
+        tubes = tubes.map { readable(it, everywhere, TEXT, dark) },
     )
 }
 
@@ -170,7 +172,7 @@ fun Theme.palette(chosen: Colors, dark: Boolean): Palette {
         fun textOn(own: Color, on: Color) = listOf(own, Color.White, Color(0xff101614)).maxBy { contrast(it, on) }
         val stays = accent == null && contrast(base.onAccent, used) >= TEXT
         val onUsed = if (stays) base.onAccent else textOn(base.onAccent, used)
-        p = p.copy(accent = used, onAccent = onUsed, hues = p.hues.mapIndexed { i, h -> if (base.hues[i] == base.accent) used else h })
+        p = p.copy(accent = used, onAccent = onUsed, hues = p.hues.mapIndexed { i, h -> if (base.hues[i] == base.accent) used else h }, tubes = p.tubes.mapIndexed { i, t -> if (base.tubes[i] == base.accent) used else t })
         // The buttons have the accent or, if the theme makes them softer, its hue.
         if (base.fill == base.accent) p = p.copy(fill = used, onFill = onUsed)
         else if (accent != null) {

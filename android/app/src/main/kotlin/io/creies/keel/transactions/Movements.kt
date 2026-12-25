@@ -32,6 +32,7 @@ import io.creies.keel.settings.rememberDownload
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.DateEntry
 import io.creies.keel.shared.Edge
+import io.creies.keel.shared.below
 import io.creies.keel.shared.Header
 import io.creies.keel.shared.IconAction
 import io.creies.keel.shared.Look
@@ -75,7 +76,7 @@ private fun Filters(f: Filter, onChange: (Filter) -> Unit, onDone: () -> Unit) {
     val suggestions by keel.suggestions.collectAsState()
     BackHandler(onBack = onDone)
     Header("Filtros", onBack = onDone, close = true)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 8.dp), Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 8.dp).padding(bottom = below), Arrangement.spacedBy(16.dp)) {
         Pick("Cuenta", listOf(Option<String?>(null, "Todas")) + accounts.orEmpty().map { Option(it.id, it.name) }, f.account, { onChange(f.copy(account = it)) }, "filter-account")
         Pick(
             "Categoría",

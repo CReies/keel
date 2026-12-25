@@ -43,6 +43,7 @@ import io.creies.keel.shared.Header
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Strong
+import io.creies.keel.shared.below
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.palette
 
@@ -56,7 +57,7 @@ fun WidgetScreen() {
     val corner = RoundedCornerShape(finish.corners.card + 4.dp)
     val chosen by keel.device.widgetStyle.collectAsState()
     Header("Widget", onBack = navigator::back)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = Edge, end = Edge, bottom = 32.dp), Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = Edge, end = Edge, bottom = 32.dp + below), Arrangement.spacedBy(14.dp)) {
         Muted("Registra desde la pantalla de inicio, sin buscar la app. No muestra tus saldos.")
         if (remember { canPlaceWidget(context) }) Action("Poner el widget", Modifier.testTag("place-widget"), Look.Strong) { placeWidget(context) }
         Column(Modifier.selectableGroup(), Arrangement.spacedBy(14.dp)) {

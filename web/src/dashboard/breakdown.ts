@@ -153,6 +153,15 @@ export function ringOf({ from, to }: Pick<Slice, "from" | "to">, alone = false):
   return { path: `M${at(middle - half)}A${radius} ${radius} 0 ${half > 0.25 ? 1 : 0} 1 ${at(middle + half)}`, width };
 }
 
+/** A slice as a piece of a thinner ring, cut straight. */
+export function arcOf({ from, to }: Pick<Slice, "from" | "to">, radius: number, alone = false): string {
+  if (alone) return `M0 ${-radius}A${radius} ${radius} 0 1 1 0 ${radius}A${radius} ${radius} 0 1 1 0 ${-radius}Z`;
+  const gap = RING.gap / (2 * Math.PI * radius);
+  const [start, end] = [from + gap / 2, Math.max(from + gap / 2 + 0.002, to - gap / 2)];
+  const at = (f: number) => `${(Math.sin(f * 2 * Math.PI) * radius).toFixed(5)} ${(-Math.cos(f * 2 * Math.PI) * radius).toFixed(5)}`;
+  return `M${at(start)}A${radius} ${radius} 0 ${end - start > 0.5 ? 1 : 0} 1 ${at(end)}`;
+}
+
 /** In dots: how many fit in each ring. */
 export const DOTS = 48;
 

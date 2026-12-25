@@ -43,7 +43,6 @@ import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.api.TransactionPage
-import io.creies.keel.transactions.formOf
 import io.creies.keel.cards.Fact
 import io.creies.keel.now
 import io.creies.keel.schedules.rememberDoing
@@ -66,6 +65,7 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.below
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.parseAmount
@@ -77,6 +77,7 @@ import io.creies.keel.shared.toInput
 import io.creies.keel.shared.today
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.Form
+import io.creies.keel.transactions.formOf
 import io.creies.keel.transactions.rememberDescribe
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -138,7 +139,7 @@ fun ReconcileScreen(id: String) {
     val matches = !comparing && difference == 0L
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(matches) { if (matches) haptic.performHapticFeedback(HapticFeedbackType.Confirm) }
-    LazyColumn(Modifier.fillMaxSize().imePadding().testTag("reconcile"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().imePadding().testTag("reconcile"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         r.closings.firstOrNull()?.takeIf { it.change != 0L }?.let { last ->
             item("changed") {
                 Changed(last, a) {

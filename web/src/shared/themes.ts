@@ -24,6 +24,7 @@ export type Palette = {
   hues: string[];
   onHue: string;
   soft: string[];
+  tubes: string[];
 };
 export type Style = {
   corners: { small: number; control: number; button: number; segment: number; chip: number; badge: number; bubble: number; card: number; sheet: number; bar: number };
@@ -34,17 +35,17 @@ export type Style = {
   glow: number;
   pace: number;
   /** How it moves and vibrates. */
-  feel: "calm" | "bouncy" | "dry";
+  feel: "calm" | "bouncy" | "dry" | "spark" | "smooth";
   figures: "sans" | "dots";
   /** What the chosen option has behind. */
-  chosen: "ink" | "fill";
-  /** Whether what can be touched has an outline or a soft color. */
-  controls: "line" | "soft";
-  /** Whether what goes together is only separated, has an outline or a soft color. */
-  cards: "plain" | "line" | "soft";
+  chosen: "ink" | "fill" | "tube";
+  /** Whether what can be touched has an outline, a soft color or is glass. */
+  controls: "line" | "soft" | "glass";
+  /** Whether what goes together is only separated, or has an outline, a soft color, a lit edge or is glass. */
+  cards: "plain" | "line" | "soft" | "lit" | "glass";
   /** Space between the dots of the background. */
   grid: number;
-  chart: { kind: "bars" | "round" | "dots"; stroke: number; corner: number };
+  chart: { kind: "bars" | "round" | "dots" | "lit" | "glass"; stroke: number; corner: number };
 };
 export type Theme = { id: string; name: string; light: Palette; dark: Palette; style: Style };
 
@@ -82,7 +83,8 @@ export const THEMES: [Theme, ...Theme[]] = [
         "#d93a3c"
       ],
       "onHue": "#ffffff",
-      "soft": []
+      "soft": [],
+      "tubes": []
     },
     "dark": {
       "paper": "#1c2f28",
@@ -113,7 +115,8 @@ export const THEMES: [Theme, ...Theme[]] = [
         "#eb6263"
       ],
       "onHue": "#13241d",
-      "soft": []
+      "soft": [],
+      "tubes": []
     },
     "style": {
       "corners": {
@@ -186,7 +189,8 @@ export const THEMES: [Theme, ...Theme[]] = [
         "#d5e7f9",
         "#fbdde4",
         "#fde2d1"
-      ]
+      ],
+      "tubes": []
     },
     "dark": {
       "paper": "#211d2a",
@@ -224,7 +228,8 @@ export const THEMES: [Theme, ...Theme[]] = [
         "#2a3a4e",
         "#472f3b",
         "#46332c"
-      ]
+      ],
+      "tubes": []
     },
     "style": {
       "corners": {
@@ -290,7 +295,8 @@ export const THEMES: [Theme, ...Theme[]] = [
         "#c4122c"
       ],
       "onHue": "#ffffff",
-      "soft": []
+      "soft": [],
+      "tubes": []
     },
     "dark": {
       "paper": "#000000",
@@ -321,7 +327,8 @@ export const THEMES: [Theme, ...Theme[]] = [
         "#ff5257"
       ],
       "onHue": "#000000",
-      "soft": []
+      "soft": [],
+      "tubes": []
     },
     "style": {
       "corners": {
@@ -352,6 +359,224 @@ export const THEMES: [Theme, ...Theme[]] = [
         "kind": "dots",
         "stroke": 4,
         "corner": 0
+      }
+    }
+  },
+  {
+    "id": "neon",
+    "name": "Neón",
+    "light": {
+      "paper": "#fbfbff",
+      "sheet": "#ffffff",
+      "ink": "#15151f",
+      "muted": "#575a70",
+      "rule": "#dcdde8",
+      "border": "#74788f",
+      "track": "#ececf5",
+      "accent": "#00738a",
+      "onAccent": "#ffffff",
+      "fill": "#00738a",
+      "onFill": "#ffffff",
+      "alert": "#b2351b",
+      "inflow": "#3f6b00",
+      "bar": "#00738a",
+      "line": "#00738a",
+      "income": "#4a7a00",
+      "spend": "#c1108c",
+      "hues": [
+        "#c1108c",
+        "#00738a",
+        "#4a7a00",
+        "#6a3de8",
+        "#a35a00",
+        "#1a6bd0",
+        "#c9382f",
+        "#0b7f5f"
+      ],
+      "onHue": "#ffffff",
+      "soft": [],
+      "tubes": [
+        "#00738a",
+        "#c1108c",
+        "#447100",
+        "#6a3de8"
+      ]
+    },
+    "dark": {
+      "paper": "#0c0c15",
+      "sheet": "#11111d",
+      "ink": "#f3f4fb",
+      "muted": "#abaec4",
+      "rule": "#2c2d3f",
+      "border": "#74788f",
+      "track": "#1f2032",
+      "accent": "#2ee6ea",
+      "onAccent": "#04191b",
+      "fill": "#2ee6ea",
+      "onFill": "#04191b",
+      "alert": "#ff9166",
+      "inflow": "#b9f53f",
+      "bar": "#2ee6ea",
+      "line": "#2ee6ea",
+      "income": "#b9f53f",
+      "spend": "#ff5bd9",
+      "hues": [
+        "#ff5bd9",
+        "#2ee6ea",
+        "#b9f53f",
+        "#a58bff",
+        "#ffb347",
+        "#5ab0ff",
+        "#ff7d6e",
+        "#3df0a5"
+      ],
+      "onHue": "#0c0c15",
+      "soft": [],
+      "tubes": [
+        "#2ee6ea",
+        "#ff5bd9",
+        "#b9f53f",
+        "#a58bff"
+      ]
+    },
+    "style": {
+      "corners": {
+        "small": 5,
+        "control": 14,
+        "button": 14,
+        "segment": 14,
+        "chip": 12,
+        "badge": 12,
+        "bubble": 16,
+        "card": 16,
+        "sheet": 20,
+        "bar": 0
+      },
+      "border": 1.5,
+      "shadow": 0,
+      "surface": 1,
+      "blur": 0,
+      "glow": 14,
+      "pace": 0.85,
+      "feel": "spark",
+      "figures": "sans",
+      "chosen": "tube",
+      "controls": "line",
+      "cards": "lit",
+      "grid": 0,
+      "chart": {
+        "kind": "lit",
+        "stroke": 2.5,
+        "corner": 4
+      }
+    }
+  },
+  {
+    "id": "glass",
+    "name": "Cristal",
+    "light": {
+      "paper": "#edf1fb",
+      "sheet": "#ffffff",
+      "ink": "#191d30",
+      "muted": "#474d69",
+      "rule": "#cdd4e8",
+      "border": "#676e8d",
+      "track": "#dde4f6",
+      "accent": "#3141b8",
+      "onAccent": "#ffffff",
+      "fill": "#3a4bc9",
+      "onFill": "#ffffff",
+      "alert": "#96220f",
+      "inflow": "#0c5843",
+      "bar": "#3a4bc9",
+      "line": "#3a4bc9",
+      "income": "#13735a",
+      "spend": "#b5402f",
+      "hues": [
+        "#3a4bc9",
+        "#b03a75",
+        "#13735a",
+        "#8a5a00",
+        "#6b3fc0",
+        "#0a6f94",
+        "#ad4520",
+        "#4f6b14"
+      ],
+      "onHue": "#ffffff",
+      "soft": [
+        "#a9c9ff",
+        "#ffc4de",
+        "#b4ecd8",
+        "#d9c6ff"
+      ],
+      "tubes": []
+    },
+    "dark": {
+      "paper": "#0f1220",
+      "sheet": "#12152a",
+      "ink": "#f5f7ff",
+      "muted": "#cfd4e8",
+      "rule": "#343a58",
+      "border": "#a0a6c4",
+      "track": "#262c48",
+      "accent": "#b3c0ff",
+      "onAccent": "#12163a",
+      "fill": "#b3c0ff",
+      "onFill": "#12163a",
+      "alert": "#ffb1a3",
+      "inflow": "#8fe8c8",
+      "bar": "#b3c0ff",
+      "line": "#b3c0ff",
+      "income": "#8debca",
+      "spend": "#ff947b",
+      "hues": [
+        "#b3c0ff",
+        "#ff9fcb",
+        "#7fe0bd",
+        "#f0c674",
+        "#c9a8ff",
+        "#8bd3f5",
+        "#ffb08f",
+        "#c3dc83"
+      ],
+      "onHue": "#12163a",
+      "soft": [
+        "#20407f",
+        "#5f255a",
+        "#10514d",
+        "#3a2c82"
+      ],
+      "tubes": []
+    },
+    "style": {
+      "corners": {
+        "small": 8,
+        "control": 18,
+        "button": 20,
+        "segment": 20,
+        "chip": 18,
+        "badge": 14,
+        "bubble": 22,
+        "card": 24,
+        "sheet": 28,
+        "bar": 26
+      },
+      "border": 1,
+      "shadow": 24,
+      "surface": 0.62,
+      "blur": 18,
+      "glow": 0,
+      "pace": 1,
+      "feel": "smooth",
+      "figures": "sans",
+      "chosen": "fill",
+      "controls": "glass",
+      "cards": "glass",
+      "grid": 0,
+      "chart": {
+        "kind": "glass",
+        "stroke": 2.5,
+        "corner": 6
       }
     }
   }

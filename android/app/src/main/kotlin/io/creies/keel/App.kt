@@ -56,7 +56,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -129,10 +136,13 @@ import io.creies.keel.settings.SettingsScreen
 import io.creies.keel.settings.UserScreen
 import io.creies.keel.settings.UsersScreen
 import io.creies.keel.settings.WidgetScreen
+import io.creies.keel.shared.Behind
+import io.creies.keel.shared.Cards
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Felt
 import io.creies.keel.shared.IconAction
 import io.creies.keel.shared.KeelTheme
+import io.creies.keel.shared.LocalBelow
 import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Move
 import io.creies.keel.shared.Muted
@@ -140,11 +150,16 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.ThemeChoice
+import io.creies.keel.shared.below
 import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.grid
+import io.creies.keel.shared.haloAlpha
 import io.creies.keel.shared.palette
+import io.creies.keel.shared.pane
 import io.creies.keel.shared.pluralize
+import io.creies.keel.shared.rememberBehind
+import io.creies.keel.shared.seenBehind
 import io.creies.keel.shared.shortDate
 import io.creies.keel.shared.timeOf
 import io.creies.keel.shared.today
@@ -262,11 +277,19 @@ private fun Shell() {
     BackHandler(navigator.canGoBack) { navigator.back() }
     val screens = rememberSaveableStateHolder()
     CompositionLocalProvider(LocalNavigator provides navigator) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding()) {
-            Box(Modifier.weight(1f)) {
-                val style = finish
+        val style = finish
+        // In the theme of glass the page goes on behind the bar.
+        val floats = style.cards == Cards.Glass
+        val hasBar = !navigator.here.isForm && !WindowInsets.isImeVisible
+        val behind = rememberBehind(navigator.here)
+        val density = LocalDensity.current
+        var covered by remember { mutableStateOf(0.dp) }
+        Stacked(floats, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding()) {
+            CompositionLocalProvider(LocalBelow provides if (floats && hasBar) covered else 0.dp) {
+            Box(Modifier.fillMaxSize()) {
                 AnimatedContent(
                     navigator.places,
+                    Modifier.fillMaxSize().seenBehind(behind.takeIf { hasBar }),
                     transitionSpec = { transitionOf(moveBetween(initialState, targetState), style) },
                     contentKey = { it.size to it.last()::class },
                     label = "screen",
@@ -274,10 +297,24 @@ private fun Shell() {
                     val here = places.last()
                     screens.SaveableStateProvider("${places.size} ${here::class.simpleName} ${here.opening}") { Screen(here) }
                 }
-                SnackbarHost(bar, Modifier.align(Alignment.BottomCenter))
+                SnackbarHost(bar, Modifier.align(Alignment.BottomCenter).padding(bottom = below))
             }
-            if (!navigator.here.isForm && !WindowInsets.isImeVisible) BottomBar(navigator)
+            }
+            if (hasBar) BottomBar(navigator, behind, Modifier.onSizeChanged { covered = with(density) { it.height.toDp() } })
         }
+    }
+}
+
+/** The page and, below it or over its end, the bar. */
+@Composable
+private fun Stacked(over: Boolean, modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { parts, limits ->
+    val wide = limits.copy(minWidth = 0, minHeight = 0)
+    val bar = parts.getOrNull(1)?.measure(wide)
+    val rest = if (over) limits.maxHeight else limits.maxHeight - (bar?.height ?: 0)
+    val page = parts[0].measure(wide.copy(maxHeight = rest.coerceAtLeast(0)))
+    layout(limits.maxWidth, limits.maxHeight) {
+        page.place(0, 0)
+        bar?.place(0, limits.maxHeight - bar.height)
     }
 }
 
@@ -362,13 +399,23 @@ private fun moveBetween(from: List<Place>, to: List<Place>): Move {
 }
 
 @Composable
-private fun BottomBar(navigator: Navigator) {
+private fun BottomBar(navigator: Navigator, behind: Behind?, modifier: Modifier) {
     val root = navigator.places.getOrNull(1) ?: Place.Accounts
     val haptic = LocalHapticFeedback.current
     val round = finish.corners.bar
-    val around = if (round == 0.dp) Modifier else Modifier.clip(RoundedCornerShape(topStart = round, topEnd = round)).background(palette.sheet)
-    Column(around.navigationBarsPadding()) {
-        if (round == 0.dp) Rule()
+    val cards = finish.cards
+    val around = when {
+        cards == Cards.Glass -> Modifier.navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 8.dp).pane(behind, round)
+        round == 0.dp -> Modifier.navigationBarsPadding()
+        else -> Modifier.clip(RoundedCornerShape(topStart = round, topEnd = round)).background(palette.sheet).navigationBarsPadding()
+    }
+    val lit = cards == Cards.Lit
+    val light = palette.accent.copy(alpha = haloAlpha * 0.6f)
+    Column(modifier.then(around)) {
+        // The light of the line falls on the page, above it.
+        if (lit) Rule(palette.accent, finish.border)
+        if (lit) Box(Modifier.fillMaxWidth().drawBehind { val up = 14.dp.toPx(); drawRect(Brush.verticalGradient(listOf(light.copy(alpha = 0f), light), -up, 0f), Offset(0f, -up), Size(size.width, up)) })
+        if (round == 0.dp && !lit) Rule()
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Tab("Cuentas", Pictures.Wallet, root !is Place.Movements && root !is Place.Panel && root !is Place.Banker) { navigator.tab(Place.Accounts) }
             Tab("Movimientos", Pictures.Entries, root is Place.Movements) { navigator.tab(Place.Movements()) }

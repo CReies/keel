@@ -66,6 +66,7 @@ import io.creies.keel.shared.OnCard
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.below
 import io.creies.keel.shared.card
 import io.creies.keel.shared.dayName
 import io.creies.keel.shared.dayOf
@@ -123,7 +124,7 @@ fun NoticesScreen() {
     // Seen here, their notifications are no longer needed.
     LaunchedEffect(open) { open.forEach { untell(context, it.first.id) } }
     val (clear, unclear) = open.partition { it.second is Told.Moved }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Edge, end = Edge, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Edge, end = Edge, bottom = 24.dp + below), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (open.isEmpty()) {
             item("empty") {
                 if (reads && Listener.isAllowed(context)) Muted("No hay nada por revisar. Cuando ${BANKS} te avise de una compra, aparecerá aquí.")
@@ -142,7 +143,7 @@ private val BANKS = BankApp.entries.joinToString(" o ") { it.label }
 
 @Composable
 private fun Card(modifier: Modifier, tag: String = "notice", content: @Composable () -> Unit) =
-    Column(modifier.fillMaxWidth().card(2).then(if (finish.cards == Cards.Soft) Modifier else Modifier.border(finish.border, palette.border, finish.card)).padding(14.dp).testTag(tag), Arrangement.spacedBy(6.dp)) { OnCard { content() } }
+    Column(modifier.fillMaxWidth().card(2).then(if (finish.cards != Cards.Plain && finish.cards != Cards.Line) Modifier else Modifier.border(finish.border, palette.border, finish.card)).padding(14.dp).testTag(tag), Arrangement.spacedBy(6.dp)) { OnCard(2) { content() } }
 
 @Composable
 private fun Clear(n: Notice, m: Movement, accounts: List<Account>, memory: Memory, modifier: Modifier) {
@@ -251,7 +252,7 @@ fun LearnedScreen() {
     val categories by keel.categories.collectAsState()
     Header("Lo aprendido", onBack = navigator::back)
     val list = desk?.memory?.concepts.orEmpty().sortedBy { it.place }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Edge, end = Edge, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Edge, end = Edge, bottom = 24.dp + below), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item("why") {
             Muted(
                 if (list.isEmpty()) "Todavía nada. Cuando expliques un pago, Keel recordará qué es ese comercio."

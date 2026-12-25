@@ -59,6 +59,7 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Unseen
+import io.creies.keel.shared.below
 import io.creies.keel.shared.card
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.marksOf
@@ -94,7 +95,7 @@ fun BudgetsScreen(month: String) {
     }
     if (b == null) return Unseen(asked)
     if (b.currencies.isEmpty()) return Empty("Pon cuánto quieres gastar al mes en una categoría y mira cuánto te queda.", action = "Agregar presupuesto", look = Look.Strong) { add() }
-    LazyColumn(Modifier.fillMaxSize().testTag("budget-list"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("budget-list"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         b.currencies.forEach { c ->
             item("head ${c.currency}") { Head(c, b, Modifier.padding(bottom = 16.dp)) }
             item("lines ${c.currency}") { Lines(c, month) }

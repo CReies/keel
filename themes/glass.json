@@ -1,0 +1,34 @@
+{
+  "id": "glass",
+  "name": "Cristal",
+  "light": {
+    "paper": "#edf1fb", "sheet": "#ffffff", "ink": "#191d30", "muted": "#474d69", "rule": "#cdd4e8", "border": "#676e8d", "track": "#dde4f6",
+    "accent": "#3141b8", "onAccent": "#ffffff", "fill": "#3a4bc9", "onFill": "#ffffff", "alert": "#96220f", "inflow": "#0c5843",
+    "bar": "#3a4bc9", "line": "#3a4bc9", "income": "#13735a", "spend": "#b5402f",
+    "hues": ["#3a4bc9", "#b03a75", "#13735a", "#8a5a00", "#6b3fc0", "#0a6f94", "#ad4520", "#4f6b14"], "onHue": "#ffffff",
+    "soft": ["#a9c9ff", "#ffc4de", "#b4ecd8", "#d9c6ff"], "tubes": []
+  },
+  "dark": {
+    "paper": "#0f1220", "sheet": "#12152a", "ink": "#f5f7ff", "muted": "#cfd4e8", "rule": "#343a58", "border": "#a0a6c4", "track": "#262c48",
+    "accent": "#b3c0ff", "onAccent": "#12163a", "fill": "#b3c0ff", "onFill": "#12163a", "alert": "#ffb1a3", "inflow": "#8fe8c8",
+    "bar": "#b3c0ff", "line": "#b3c0ff", "income": "#8debca", "spend": "#ff947b",
+    "hues": ["#b3c0ff", "#ff9fcb", "#7fe0bd", "#f0c674", "#c9a8ff", "#8bd3f5", "#ffb08f", "#c3dc83"], "onHue": "#12163a",
+    "soft": ["#20407f", "#5f255a", "#10514d", "#3a2c82"], "tubes": []
+  },
+  "style": {
+    "corners": { "small": 8, "control": 18, "button": 20, "segment": 20, "chip": 18, "badge": 14, "bubble": 22, "card": 24, "sheet": 28, "bar": 26 },
+    "border": 1,
+    "shadow": 24,
+    "surface": 0.62,
+    "blur": 18,
+    "glow": 0,
+    "pace": 1,
+    "feel": "smooth",
+    "figures": "sans",
+    "chosen": "fill",
+    "controls": "glass",
+    "cards": "glass",
+    "grid": 0,
+    "chart": { "kind": "glass", "stroke": 2.5, "corner": 6 }
+  }
+}

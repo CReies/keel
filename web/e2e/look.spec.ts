@@ -65,7 +65,8 @@ test("each theme also changes the shapes, the charts and the figures, on all the
   const person = await addPerson(page.request, playwright, baseURL!);
   const one = await device(browser, baseURL!, person.name);
   const two = await device(browser, baseURL!, person.name);
-  const worn = (p: Page) => p.evaluate(() => ({ ...document.documentElement.dataset }));
+  // Without the mark of having just been opened.
+  const worn = (p: Page) => p.evaluate(() => { const { opening: _, ...rest } = document.documentElement.dataset; return rest; });
   const use = async (name: RegExp) => {
     await theme(one, name).click();
     await one.getByRole("button", { name: "Usar este tema", exact: true }).click();
@@ -77,6 +78,18 @@ test("each theme also changes the shapes, the charts and the figures, on all the
   await use(/Puntos/);
   await expect.poll(() => worn(one)).toMatchObject({ look: "dots", cards: "line", chart: "dots", feel: "dry" });
   await expect.poll(async () => (await comeBack(two), (await worn(two)).look)).toBe("dots");
+  await use(/Neón/);
+  await expect.poll(() => worn(one)).toMatchObject({ look: "neon", cards: "lit", chart: "lit", feel: "spark" });
+  // The glass is only solid for whoever asks for it.
+  await use(/Cristal/);
+  await expect.poll(() => worn(one)).toMatchObject({ look: "glass", cards: "glass", chart: "glass", feel: "smooth" });
+  const blur = () => one.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--behind").trim());
+  expect(await blur()).toContain("blur");
+  const session = await one.context().newCDPSession(one);
+  await session.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
+  expect(await blur()).toBe("none");
+  await session.send("Emulation.setEmulatedMedia", { features: [] });
+  await use(/Puntos/);
   // The small font arrives: without it, the figures would not be in dots.
   await one.goto("/");
   await expect.poll(() => one.evaluate(async () => (await document.fonts.load('900 40px "Keel Dots"', "123")).length)).toBe(1);

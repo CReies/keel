@@ -123,9 +123,15 @@ class ThemesTest : Phone() {
     @Test
     fun d_dots() = looksGood("dots")
 
+    @Test
+    fun e_neon() = looksGood("neon")
+
+    @Test
+    fun f_glass() = looksGood("glass")
+
     /** The last one: just started, the emulator is slower. */
     @Test
-    fun e_startsFast() {
+    fun g_startsFast() {
         open()
         text("Wallet")
         startsFast("Cold start")

@@ -43,6 +43,7 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Segment
 import io.creies.keel.shared.TextEntry
+import io.creies.keel.shared.below
 import io.creies.keel.shared.marksOf
 import io.creies.keel.shared.rememberSaving
 import io.creies.keel.shared.said
@@ -61,7 +62,7 @@ fun CategoriesScreen() {
     val marks = remember(all) { marksOf(all) }
     val list = remember(all, kind) { inTree(all.filter { it.kind == kind }) }
     val archived = list.count { it.archived }
-    LazyColumn(Modifier.fillMaxSize().testTag("category-list"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("category-list"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         item("kind") { Segment(listOf(CategoryKind.Expense to "Gastos", CategoryKind.Income to "Ingresos"), kind, { kind = it }, Modifier.padding(start = Edge, end = Edge, bottom = 12.dp)) }
         items(list.filter { showsArchived || !it.archived }, { it.id }) { c ->
             Column(Modifier.animateItem().padding(start = if (c.parentId != null) 28.dp else 0.dp)) {

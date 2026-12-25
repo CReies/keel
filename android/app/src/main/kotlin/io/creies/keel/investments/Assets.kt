@@ -72,11 +72,14 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Unseen
+import io.creies.keel.shared.below
+import io.creies.keel.shared.chartLight
 import io.creies.keel.shared.dashOf
 import io.creies.keel.shared.daysBetween
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.format
 import io.creies.keel.shared.formatDecimal
+import io.creies.keel.shared.glowing
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.priceOf
@@ -108,7 +111,7 @@ fun AssetScreen(id: String) {
     }
     if (a == null) return Unseen(asked)
     val typed = d?.prices.orEmpty().filter { it.source == PriceSource.Manual }
-    LazyColumn(Modifier.fillMaxSize().testTag("asset-page"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("asset-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         item("head") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
                 BigFigure(a.value, a.currency)
@@ -152,6 +155,7 @@ private fun PriceLine(d: AssetDetail, modifier: Modifier) {
     val color = palette.chart(palette.inflow)
     val chart = finish.chart
     val stroke = chart.stroke * 1.25f
+    val light = chartLight
     val drawn = rememberDrawing("price ${d.asset.id}")
     val points = remember(d.prices) { d.prices.take(120).reversed().map { it.date to it.price.toDouble() } }
     val low = points.minOf { it.second }
@@ -167,6 +171,7 @@ private fun PriceLine(d: AssetDetail, modifier: Modifier) {
                 val y = size.height - 4.dp.toPx() - (size.height - 8.dp.toPx()) * part
                 if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
+            if (light > 0) glowing(light) { wider, alpha -> drawPath(path, color, alpha, Stroke(stroke.toPx() * wider, cap = StrokeCap.Round)) }
             drawPath(path, color, style = Stroke(stroke.toPx(), cap = StrokeCap.Round, pathEffect = dash))
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {

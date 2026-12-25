@@ -47,6 +47,7 @@ import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.below
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.today
 import io.creies.keel.shared.worn
@@ -88,7 +89,7 @@ fun SettingsScreen() {
         SettingsPart.System -> if (person?.admin == true) "Usuarios, versión y tiempos" else "Versión y tiempos"
     }
     Header("Ajustes", onBack = navigator::back)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp + below)) {
         SettingsPart.entries.forEach { part ->
             Way(part.label, about(part), iconOf(part), "settings-${part.name}") { navigator.open(Place.SettingsPage(part)) }
         }
@@ -108,7 +109,7 @@ fun SettingsPageScreen(part: SettingsPart) {
         }
     }
     Header(part.label, onBack = navigator::back)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp), Arrangement.spacedBy(28.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 32.dp + below), Arrangement.spacedBy(28.dp)) {
         when (part) {
             SettingsPart.Account -> AccountSettings()
             SettingsPart.Look -> LookSettings()

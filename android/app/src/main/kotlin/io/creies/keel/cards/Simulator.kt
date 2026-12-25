@@ -75,7 +75,7 @@ fun Simulator(id: String, currency: Currency, detail: CardProgress, minimum: Lon
     }
     val around = if (finish.cards == Cards.Plain) modifier.padding(horizontal = Edge) else modifier.padding(horizontal = Edge).fillMaxWidth().card(1).padding(16.dp)
     Column(around, Arrangement.spacedBy(12.dp)) {
-        OnCard {
+        OnCard(1) {
             Title("Simular un pago")
             if (!connection.online) return@OnCard Muted("Para simular necesitas conexión con Keel.")
             AmountEntry("Si pago", text, { text = it }, "simulate")

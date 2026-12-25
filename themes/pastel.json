@@ -6,14 +6,14 @@
     "accent": "#6a489f", "onAccent": "#ffffff", "fill": "#d3c1f7", "onFill": "#2f2738", "alert": "#a3261b", "inflow": "#1f6446",
     "bar": "#6a489f", "line": "#6a489f", "income": "#2f8a63", "spend": "#bb6034",
     "hues": ["#c2663a", "#7f66c4", "#2f87a3", "#a27418", "#c75a80", "#2f8a63", "#4f78c4", "#c25450"], "onHue": "#ffffff",
-    "soft": ["#e6defa", "#d3eee0", "#faecc0", "#d5e7f9", "#fbdde4", "#fde2d1"]
+    "soft": ["#e6defa", "#d3eee0", "#faecc0", "#d5e7f9", "#fbdde4", "#fde2d1"], "tubes": []
   },
   "dark": {
     "paper": "#211d2a", "sheet": "#2c2737", "ink": "#f5eff8", "muted": "#bdb1c8", "rule": "#3e374b", "border": "#8d8199", "track": "#3a3152",
     "accent": "#d3c1f7", "onAccent": "#2a2036", "fill": "#cdb8f5", "onFill": "#2a2036", "alert": "#ffb3a6", "inflow": "#9fd4bb",
     "bar": "#d3c1f7", "line": "#d3c1f7", "income": "#5fc8aa", "spend": "#eb9f78",
     "hues": ["#eb9f78", "#b09bea", "#76bdd6", "#d9b05c", "#ea93b0", "#6cc79d", "#8fb0ec", "#ea918c"], "onHue": "#211d2a",
-    "soft": ["#3a3152", "#29403a", "#423a26", "#2a3a4e", "#472f3b", "#46332c"]
+    "soft": ["#3a3152", "#29403a", "#423a26", "#2a3a4e", "#472f3b", "#46332c"], "tubes": []
   },
   "style": {
     "corners": { "small": 8, "control": 20, "button": 26, "segment": 22, "chip": 24, "badge": 16, "bubble": 22, "card": 28, "sheet": 28, "bar": 28 },

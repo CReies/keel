@@ -103,9 +103,10 @@ fun DrawScope.dashOf(style: ChartStyle, width: Dp = style.stroke): PathEffect? =
 @Composable
 fun DotMark(tone: Tone, size: Dp, modifier: Modifier = Modifier) = Canvas(modifier.size(size)) { mark(center, this.size.minDimension / 2, tone.color, tone.dot) }
 
-/** The page of the theme that has a grid. It is a small picture that repeats: drawing it costs the same as a color. */
+/** The page of the theme that has a grid, or the colors behind the glass. It is a small picture that repeats: drawing it costs the same as a color. */
 @Composable
 fun Modifier.grid(): Modifier {
+    if (finish.cards == Cards.Glass) return stains()
     val every = finish.grid
     if (every == 0.dp) return this
     val dotColor = palette.rule.copy(alpha = 0.55f).compositeOver(palette.paper)

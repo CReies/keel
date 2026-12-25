@@ -43,6 +43,7 @@ import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.said
 import io.creies.keel.shared.shortMonth
+import io.creies.keel.shared.titleColor
 import kotlin.math.abs
 
 fun String.capital() = replaceFirstChar { it.uppercase() }
@@ -68,8 +69,9 @@ fun Trend(trend: CurrencyTrend) {
     val line = rememberDrawing("worth")
     var table by rememberSaveable { mutableStateOf(false) }
     val inDots = finish.chart.kind == ChartKind.Dots
-    val slot = if (finish.cards == Cards.Soft) groove else p.track
-    val ground = blockColor(WORTH)
+    val slot = if (finish.cards == Cards.Soft || finish.cards == Cards.Glass) groove else p.track
+    val worthAt = if (finish.cards == Cards.Lit) 2 else WORTH
+    val ground = blockColor(worthAt)
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (months.any { it.income != 0L || it.expenses != 0L }) {
@@ -93,7 +95,7 @@ fun Trend(trend: CurrencyTrend) {
                 }
             }
         }
-        Block(WORTH, gap = 14.dp) {
+        Block(worthAt, gap = 14.dp) {
             ChartTitle("Patrimonio al final de cada mes")
             Column(Modifier.padding(horizontal = Edge)) {
                 Plot(worth, months.size, index, pick, "Mes del patrimonio", "${monthName(m.from)}: ${said(m.worth, currency)}", start, end) { a ->
@@ -143,7 +145,7 @@ fun ReadRow(name: String, cents: Long, currency: Currency, signed: Boolean = fal
 @Composable
 fun ChartTitle(text: String, keys: @Composable (() -> Unit)? = null) {
     Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(4.dp)) {
-        Text(text, fontWeight = Strong)
+        Text(text, color = titleColor, fontWeight = Strong)
         if (keys != null) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { keys() }
     }
 }

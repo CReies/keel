@@ -45,6 +45,7 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.below
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.said
@@ -75,7 +76,7 @@ fun <T> rememberPreview(key: Any?, ask: suspend () -> T): Preview<T> {
 @Composable
 fun ReviewPage(footer: @Composable (() -> Unit)?, content: LazyListScope.() -> Unit) {
     Column(Modifier.fillMaxSize().imePadding()) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("review"), contentPadding = PaddingValues(bottom = 24.dp), content = content)
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("review"), contentPadding = PaddingValues(bottom = 24.dp + below), content = content)
         if (footer != null) {
             Rule()
             Column(Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(6.dp)) { footer() }

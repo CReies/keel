@@ -61,6 +61,7 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Tone
 import io.creies.keel.shared.Unseen
+import io.creies.keel.shared.below
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.formatDecimal
 import io.creies.keel.shared.iconOf
@@ -105,7 +106,7 @@ fun GoalsScreen() {
     val (goals, closed) = all
     if (goals.isEmpty() && closed.isEmpty()) return NoGoals(::add)
     val used = all.totals.filter { t -> goals.any { it.currency == t.currency } }
-    LazyColumn(Modifier.fillMaxSize().testTag("goal-list"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("goal-list"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         if (goals.isEmpty()) item("none") { NoGoals(::add) }
         used.forEach { t ->
             val own = goals.filter { it.currency == t.currency }
@@ -193,7 +194,7 @@ fun GoalScreen(id: String) {
     val all = list ?: return Unseen(asked)
     if (g == null) return Empty("Ese objetivo no existe.")
     val color = colorOf(g, all.goals)
-    LazyColumn(Modifier.fillMaxSize().testTag("goal-page"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("goal-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         item("head") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
                 val closing = g.closing

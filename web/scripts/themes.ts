@@ -11,14 +11,14 @@ const ROOT = join(import.meta.dirname, "../..");
 const read = <T>(path: string): T => JSON.parse(readFileSync(join(ROOT, "themes", path), "utf8")) as T;
 
 /** In the order of the gallery. The first one is the one of whoever has not chosen. */
-const THEMES = ["keel", "pastel", "dots"].map((id) => read<Theme>(`${id}.json`));
+const THEMES = ["keel", "pastel", "dots", "neon", "glass"].map((id) => read<Theme>(`${id}.json`));
 const SUGGESTIONS = read<Record<keyof Colors, Suggestion[]>>("suggestions.json");
 const FIRST = THEMES[0]!;
 const MODES = ["light", "dark"] as const;
 const NOTE = "Made by web/scripts/themes.ts from themes/. Change it there.";
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-const ONE = { hues: "hue", soft: "soft" };
+const ONE = { hues: "hue", soft: "soft", tubes: "tube" };
 const colorsOf = (p: Palette) => Object.entries(p).flatMap(([k, v]) => (Array.isArray(v) ? v.map((c: string, i) => [`${ONE[k as "hues"]}-${i}`, c] as const) : [[kebab(k), v as string] as const]));
 
 function css({ id, light, dark, style }: Theme) {
@@ -32,9 +32,10 @@ function css({ id, light, dark, style }: Theme) {
     `--surface: ${style.surface < 1 ? `color-mix(in srgb, var(--sheet) ${style.surface * 100}%, transparent)` : "var(--sheet)"};`,
     `--bar-surface: ${style.surface < 1 ? `color-mix(in srgb, var(--paper) ${style.surface * 100}%, transparent)` : "var(--paper)"};`,
     `--behind: ${style.blur ? `blur(${style.blur}px)` : "none"};`,
-    `--glow: ${style.glow ? `0 0 ${style.glow}px color-mix(in srgb, var(--accent) 60%, transparent)` : "none"};`,
-    `--nav: ${style.corners.bar ? "var(--surface)" : "var(--bar-surface)"};`,
-    `--grid: ${style.grid ? `radial-gradient(color-mix(in srgb, var(--rule) 55%, var(--paper)) 1.1px, transparent 1.3px) 0 0 / ${style.grid}px ${style.grid}px` : "none"};`,
+    `--glow: ${style.glow ? `0 0 ${style.glow * 1.4}px ${HALO("--fill")}` : "none"};`,
+    // Over what moves: what is written on it is read whatever goes by behind.
+    `--nav: ${style.surface < 1 ? "color-mix(in srgb, var(--sheet) 84%, transparent)" : style.corners.bar ? "var(--surface)" : "var(--bar-surface)"};`,
+    `--grid: ${style.grid ? `radial-gradient(color-mix(in srgb, var(--rule) 55%, var(--paper)) 1.1px, transparent 1.3px) 0 0 / ${style.grid}px ${style.grid}px` : style.cards === "glass" ? STAINS : "none"};`,
     `--pace: ${style.pace};`,
     `--ease-lively: ${EASE[style.feel]};`,
     ...FIGURES[style.figures],
@@ -42,30 +43,38 @@ function css({ id, light, dark, style }: Theme) {
     ...CONTROLS[style.controls],
     // What is still to be filled: on a colored card, a little of the ink.
     ...(style.corners.segment > 10 ? ["--segment-corner: var(--radius-segment);", "--segment-gap: 6px;"] : ["--segment-corner: 0;", "--segment-gap: -1px;"]),
-    `--segment-pad: ${style.controls === "soft" ? 4 : 0}px;`,
-    `--nav-line: ${style.corners.bar ? "transparent" : "var(--rule)"};`,
-    `--groove: ${style.cards === "soft" ? "color-mix(in srgb, var(--ink) 14%, transparent)" : style.chart.kind === "dots" ? "var(--rule)" : "var(--track)"};`,
+    `--segment-pad: ${style.controls === "line" ? 0 : 4}px;`,
+    `--nav-line: ${{ plain: "var(--rule)", line: "var(--rule)", soft: "transparent", lit: "var(--accent)", glass: SHINE }[style.cards]};`,
+    `--groove: ${style.cards === "soft" || style.cards === "glass" ? "color-mix(in srgb, var(--ink) 14%, transparent)" : style.chart.kind === "dots" ? "var(--rule)" : "var(--track)"};`,
     `--stroke: ${style.chart.stroke}px;`,
     `--bar-corner: ${style.chart.corner}px;`,
     ...CHART[style.chart.kind],
   ];
   return `${id === FIRST.id ? ":root,\n" : ""}[data-look="${id}"] {\n${lines.map((l) => `  ${l}\n`).join("")}}\n`;
 }
-const EASE = { calm: "ease-out", bouncy: "cubic-bezier(0.34, 1.5, 0.5, 1)", dry: "cubic-bezier(0.2, 0, 0, 1)" };
+const EASE = { calm: "ease-out", bouncy: "cubic-bezier(0.34, 1.5, 0.5, 1)", dry: "cubic-bezier(0.2, 0, 0, 1)", spark: "cubic-bezier(0.2, 0.9, 0.3, 1)", smooth: "cubic-bezier(0.22, 1, 0.36, 1)" };
+/** The light around a color: by day it is only a trace. */
+const HALO = (color: string) => `light-dark(color-mix(in srgb, var(${color}) 30%, transparent), color-mix(in srgb, var(${color}) 62%, transparent))`;
+/** The edge of a piece of glass. */
+const SHINE = "light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.3))";
+/** Colors that fade into each other, behind everything. */
+const STAINS = [["12% 8%", 42], ["95% 26%", 44], ["8% 62%", 44], ["92% 88%", 46]].map(([at, size], i) => `radial-gradient(circle at ${at}, var(--soft-${i}) 0, transparent ${size}%)`).join(", ");
 /** By name: `inherit` would take the ones of the theme that is around a sample. */
 const SANS = '"Keel Sans", Candara, system-ui, sans-serif';
 const FIGURES = {
   sans: [`--figures: ${SANS};`, "--figure-weight: 600;", "--figure-in: none;"],
   dots: [`--figures: "Keel Dots", ${SANS};`, "--figure-weight: 900;", "--figure-in: assemble;"],
 };
-const CHOSEN = { ink: ["--chosen: var(--ink);", "--on-chosen: var(--paper);"], fill: ["--chosen: var(--fill);", "--on-chosen: var(--on-fill);"] };
-const CONTROLS = { line: ["--control: transparent;", "--control-line: var(--border);"], soft: ["--control: var(--track);", "--control-line: transparent;"] };
+const CHOSEN = { ink: ["--chosen: var(--ink);", "--on-chosen: var(--paper);"], fill: ["--chosen: var(--fill);", "--on-chosen: var(--on-fill);"], tube: ["--chosen: var(--tube-1);", "--on-chosen: var(--paper);"] };
+const CONTROLS = { line: ["--control: transparent;", "--control-line: var(--border);"], soft: ["--control: var(--track);", "--control-line: transparent;"], glass: ["--control: var(--surface);", `--control-line: ${SHINE};`] };
 const FULL_BAR = ["--bar-start: 0;", "--bar-mask: none;", "--ring-mask: none;", "--gauge: 6px;", "--gauge-mask: none;", "--dash: none;", "--key-corner: 2px;"];
 /** In dots, a mask leaves them on what would be a bar: one more for each step, whole at the axis. */
 const DOTS = (from: string, step: string) => `radial-gradient(circle closest-side, ${from}) ${step}`;
 const CHART = {
   bars: FULL_BAR,
   round: ["--bar-start: var(--bar-corner);", ...FULL_BAR.slice(1, 3), "--gauge: 10px;", ...FULL_BAR.slice(4, 6), "--key-corner: 50%;"],
+  lit: [...FULL_BAR.slice(0, -1), "--key-corner: 50%;"],
+  glass: ["--bar-start: 2px;", ...FULL_BAR.slice(1, 3), "--gauge: 8px;", ...FULL_BAR.slice(4, 6), "--key-corner: 50%;"],
   dots: [
     "--bar-start: 0;",
     `--bar-mask: ${DOTS("#000 82%, transparent 90%", "center bottom / 100% var(--dot) repeat-y")};`,
@@ -148,17 +157,17 @@ export type Style = {
   glow: number;
   pace: number;
   /** How it moves and vibrates. */
-  feel: "calm" | "bouncy" | "dry";
+  feel: "calm" | "bouncy" | "dry" | "spark" | "smooth";
   figures: "sans" | "dots";
   /** What the chosen option has behind. */
-  chosen: "ink" | "fill";
-  /** Whether what can be touched has an outline or a soft color. */
-  controls: "line" | "soft";
-  /** Whether what goes together is only separated, has an outline or a soft color. */
-  cards: "plain" | "line" | "soft";
+  chosen: "ink" | "fill" | "tube";
+  /** Whether what can be touched has an outline, a soft color or is glass. */
+  controls: "line" | "soft" | "glass";
+  /** Whether what goes together is only separated, or has an outline, a soft color, a lit edge or is glass. */
+  cards: "plain" | "line" | "soft" | "lit" | "glass";
   /** Space between the dots of the background. */
   grid: number;
-  chart: { kind: "bars" | "round" | "dots"; stroke: number; corner: number };
+  chart: { kind: "bars" | "round" | "dots" | "lit" | "glass"; stroke: number; corner: number };
 };
 export type Theme = { id: string; name: string; light: Palette; dark: Palette; style: Style };
 

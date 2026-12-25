@@ -3,6 +3,7 @@
 package io.creies.keel.shared
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -13,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,7 +70,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -120,7 +121,7 @@ fun BigFigure(cents: Long, currency: Currency, modifier: Modifier = Modifier) {
     val assembled = if (finish.figures == Figures.Dots) rememberDrawing("figure") else null
     BasicText(
         text = if (hidden) "•••••" else format(rolling(cents), currency),
-        modifier = modifier.fillMaxWidth().semantics { if (hidden) contentDescription = "Monto oculto" },
+        modifier = modifier.turningOn().fillMaxWidth().semantics { if (hidden) contentDescription = "Monto oculto" },
         style = MaterialTheme.typography.displayLarge.copy(color = palette.ink).leading(assembled?.invoke() ?: 1f),
         maxLines = 1,
         softWrap = false,
@@ -135,21 +136,22 @@ fun Action(text: String, modifier: Modifier = Modifier, look: Look = Look.Plain,
     val p = palette
     val f = finish
     val quiet = look == Look.Quiet || look == Look.Danger
+    val glass = look == Look.Plain && f.controls == Controls.Glass
     val soft = look == Look.Plain && f.controls == Controls.Soft
     val source = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        modifier = (if (look == Look.Strong) modifier.shadow(f.glow, f.button, ambientColor = p.accent, spotColor = p.accent) else modifier).springy(source).defaultMinSize(minHeight = 48.dp).semantics { role = Role.Button },
+        modifier = (if (look == Look.Strong && enabled) modifier.glow(source) else modifier).springy(source).defaultMinSize(minHeight = 48.dp).semantics { role = Role.Button },
         enabled = enabled,
         shape = f.button,
-        color = if (look == Look.Strong) p.fill.copy(alpha = if (enabled) 1f else 0.6f) else if (soft) p.track else Color.Transparent,
+        color = if (look == Look.Strong) p.fill.copy(alpha = if (enabled) 1f else 0.6f) else if (soft) p.track else if (glass) p.sheet.copy(alpha = f.surface) else Color.Transparent,
         contentColor = when (look) {
             Look.Strong -> p.onFill
             Look.Plain -> p.ink
             Look.Quiet -> p.muted
             Look.Danger -> p.alert
         }.let { if (enabled || look == Look.Strong) it else p.muted.copy(alpha = 0.6f) },
-        border = if (quiet || soft || look == Look.Strong) null else BorderStroke(f.border, if (enabled) p.border else p.rule),
+        border = if (quiet || soft || look == Look.Strong) null else BorderStroke(f.border, if (glass) shine else if (enabled) p.border else p.rule),
         interactionSource = source,
     ) {
         Box(Modifier.padding(horizontal = if (quiet) 10.dp else 16.dp, vertical = 8.dp), Alignment.Center) {
@@ -158,11 +160,21 @@ fun Action(text: String, modifier: Modifier = Modifier, look: Look = Look.Plain,
     }
 }
 
+/** In the theme that is lit, a strong button shines, and more under the finger. */
+@Composable
+private fun Modifier.glow(source: MutableInteractionSource): Modifier {
+    val f = finish
+    if (f.glow == 0.dp) return this
+    val pressed by source.collectIsPressedAsState()
+    val radius by animateDpAsState(if (pressed) f.glow * 1.4f else f.glow * 0.7f, tween(f.time(140)), label = "glow")
+    return halo(palette.fill.copy(alpha = if (pressed) 0.85f else haloAlpha), radius, f.corners.button)
+}
+
 @Composable
 fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, strong: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val p = palette
     val source = remember { MutableInteractionSource() }
-    IconButton(onClick, modifier.size(48.dp).springy(source).then(if (strong) Modifier.clip(finish.button).background(p.fill) else Modifier), enabled, interactionSource = source) {
+    IconButton(onClick, modifier.size(48.dp).springy(source).then(if (strong) Modifier.glow(source).clip(finish.button).background(p.fill) else Modifier), enabled, interactionSource = source) {
         Icon(icon, label, tint = (if (strong) p.onFill else p.ink).copy(alpha = if (enabled) 1f else 0.5f))
     }
 }
@@ -179,7 +191,7 @@ fun Header(title: String, onBack: (() -> Unit)? = null, close: Boolean = false, 
 
 @Composable
 fun Title(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    Text(text, modifier.semantics { heading() }, titleColor, style = MaterialTheme.typography.titleLarge)
 
 @Composable
 fun Muted(text: String, modifier: Modifier = Modifier) = Text(text, modifier, palette.muted, style = MaterialTheme.typography.bodyMedium)
@@ -213,16 +225,16 @@ fun LineRow(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, icon: 
 
 @Composable
 fun Sheet(modifier: Modifier = Modifier, soft: Int = 0, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Column(
-    modifier.padding(horizontal = Edge).fillMaxWidth().card(soft)
+    modifier.padding(horizontal = Edge).fillMaxWidth().turningOn().card(soft).gleam()
         .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(16.dp),
     Arrangement.spacedBy(10.dp),
-) { OnCard { content() } }
+) { OnCard(soft) { content() } }
 
 /** What goes together on the page: in the themes with cards, it has its own. Its content keeps the margin of the screen. */
 @Composable
 fun Block(soft: Int, modifier: Modifier = Modifier, gap: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) {
     if (finish.cards == Cards.Plain) return Column(modifier, Arrangement.spacedBy(gap), content = content)
-    Column(modifier.padding(horizontal = Edge).fillMaxWidth().card(soft).padding(vertical = 16.dp), Arrangement.spacedBy(gap)) { OnCard { content() } }
+    Column(modifier.padding(horizontal = Edge).fillMaxWidth().turningOn().card(soft).gleam().padding(vertical = 16.dp), Arrangement.spacedBy(gap)) { OnCard(soft) { content() } }
 }
 
 /** What is behind the content of a block. */
@@ -232,7 +244,7 @@ fun blockColor(soft: Int) = if (finish.cards == Cards.Plain) palette.paper else 
 /** One of a list, with a line above or, in the themes with cards, in its own. */
 @Composable
 fun Entry(index: Int, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    if (finish.cards != Cards.Plain) return Column(modifier.padding(start = Edge, end = Edge, bottom = 10.dp).fillMaxWidth().card(turnOf(index))) { OnCard { content() } }
+    if (finish.cards != Cards.Plain) return Column(modifier.padding(start = Edge, end = Edge, bottom = 10.dp).fillMaxWidth().card(turnOf(index))) { OnCard(turnOf(index)) { content() } }
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
         content()
@@ -263,6 +275,14 @@ fun Gauge(fraction: Float, color: Color, modifier: Modifier = Modifier, height: 
     val drawn = rememberDrawing("gauge")
     val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(finish.time(650), easing = EaseOut), label = "gauge")
     if (finish.chart.kind == ChartKind.Dots) return Canvas(modifier.fillMaxWidth().height(height)) { dots(shown * drawn(), color, track) }
+    val light = chartLight
+    if (light > 0) return Canvas(modifier.fillMaxWidth().height(height)) {
+        val round = size.height / 2
+        val full = Size(size.width * shown * drawn(), size.height)
+        drawRoundRect(track, cornerRadius = CornerRadius(round))
+        glowRect(color, Offset.Zero, full, round, light)
+        drawRoundRect(color, size = full, cornerRadius = CornerRadius(round))
+    }
     Canvas(modifier.fillMaxWidth().height(height).clip(CircleShape)) {
         drawRect(track)
         drawRoundRect(color, size = Size(size.width * shown * drawn(), size.height), cornerRadius = CornerRadius(size.height / 2))
@@ -275,6 +295,7 @@ fun Ring(fraction: Float, color: Color, modifier: Modifier = Modifier, size: Dp 
     val drawn = rememberDrawing("ring")
     val track = groove
     val inDots = finish.chart.kind == ChartKind.Dots
+    val light = chartLight
     val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(finish.time(650), easing = EaseOut), label = "ring")
     Box(modifier.size(size), Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -283,6 +304,7 @@ fun Ring(fraction: Float, color: Color, modifier: Modifier = Modifier, size: Dp 
             val box = Size(this.size.width - line, this.size.height - line)
             val start = Offset(line / 2, line / 2)
             drawArc(track, 0f, 360f, false, start, box, style = Stroke(line))
+            if (shown > 0 && light > 0) glowing(light) { wider, alpha -> drawArc(color, -90f, 360f * shown * drawn(), false, start, box, alpha, Stroke(line * wider * 0.7f, cap = StrokeCap.Round)) }
             if (shown > 0) drawArc(color, -90f, 360f * shown * drawn(), false, start, box, style = Stroke(line, cap = StrokeCap.Round))
         }
         content()
@@ -356,7 +378,8 @@ fun Labelled(label: String?, modifier: Modifier = Modifier, help: String? = null
 private fun Modifier.boxed(focused: Boolean, error: Boolean, minHeight: Dp = 50.dp): Modifier {
     val p = palette
     val strong = focused || error
-    return fillMaxWidth().heightIn(min = minHeight).clip(finish.control).background(p.sheet)
+    val light = if (focused && !error) Modifier.halo(p.accent.copy(alpha = haloAlpha), finish.glow * 0.7f, finish.corners.control) else Modifier
+    return fillMaxWidth().heightIn(min = minHeight).then(light).clip(finish.control).background(p.sheet.copy(alpha = finish.surface))
         .border(if (strong) 2.dp else finish.border, if (error) p.alert else if (focused) p.accent else p.border, finish.control)
         .padding(horizontal = if (finish.corners.control > 12.dp) 16.dp else 12.dp, vertical = 10.dp)
 }
@@ -497,10 +520,11 @@ fun <T> Pick(label: String, options: List<Option<T>>, chosen: T, onPick: (T) -> 
 fun <T> Segment(options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit, modifier: Modifier = Modifier) {
     val p = palette
     val f = finish
-    val soft = f.controls == Controls.Soft
+    val glass = f.controls == Controls.Glass
+    val soft = f.controls == Controls.Soft || glass
     // The rounder ones have the chosen option as another piece inside.
     val inside = if (f.cards == Cards.Plain) RectangleShape else if (soft) RoundedCornerShape((f.corners.segment - 4.dp).coerceAtLeast(0.dp)) else f.segment
-    val around = if (soft) Modifier.background(p.track).padding(4.dp) else Modifier.border(f.border, p.border, f.segment)
+    val around = if (glass) Modifier.background(p.sheet.copy(alpha = f.surface)).border(1.dp, shine, f.segment).padding(4.dp) else if (soft) Modifier.background(p.track).padding(4.dp) else Modifier.border(f.border, p.border, f.segment)
     Row(modifier.fillMaxWidth().clip(f.segment).then(around).selectableGroup()) {
         options.forEach { (value, name) ->
             val on = value == chosen
@@ -518,10 +542,11 @@ fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, /** Its color
     val p = palette
     val f = finish
     val isSoft = f.controls == Controls.Soft
-    val back = if (on) chosenColor else if (!isSoft) Color.Transparent else if (soft != null) cardColor(soft) else p.track
+    val edge = if (on) chosenColor else if (f.controls == Controls.Glass) shine else if (f.cards == Cards.Lit && soft != null) edgeOf(soft) else p.border
+    val back = if (on) chosenColor else if (f.controls == Controls.Glass) p.sheet.copy(alpha = f.surface) else if (!isSoft) Color.Transparent else if (soft != null) cardColor(soft) else p.track
     val source = remember { MutableInteractionSource() }
     Box(
-        modifier.springy(source).clip(f.chip).background(back).then(if (isSoft) Modifier else Modifier.border(f.border, if (on) chosenColor else p.border, f.chip))
+        modifier.springy(source).clip(f.chip).background(back).then(if (isSoft) Modifier else Modifier.border(f.border, edge, f.chip))
             .toggleable(on, source, LocalIndication.current, role = Role.Checkbox) { onClick() }.heightIn(min = 48.dp).padding(horizontal = 15.dp),
         Alignment.Center,
     ) { Text(text, color = if (on) onChosen else p.ink) }

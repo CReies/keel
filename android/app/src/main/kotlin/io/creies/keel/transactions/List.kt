@@ -5,7 +5,9 @@ package io.creies.keel.transactions
 import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -46,6 +48,7 @@ import io.creies.keel.schedules.answer
 import io.creies.keel.schedules.linkTo
 import io.creies.keel.schedules.rememberDoing
 import io.creies.keel.shared.Action
+import io.creies.keel.shared.Cards
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
@@ -59,10 +62,13 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.below
 import io.creies.keel.shared.dayName
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.marksOf
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.said
+import io.creies.keel.shared.shine
 import io.creies.keel.shared.shortDate
 import kotlinx.coroutines.delay
 
@@ -140,7 +146,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
     }
 
     fun open(m: Transaction) = navigator.open(Place.Record(formOf(m), SystemClock.elapsedRealtime()))
-    LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(bottom = 24.dp + below)) {
         item("header") { header() }
         if (waiting.isNotEmpty()) {
             item("waiting") { Title("Por enviar", Modifier.padding(start = Edge, end = Edge, top = 16.dp, bottom = 6.dp)) }
@@ -157,7 +163,10 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
         if (!connection.online) item("old") { Muted("Sin conexión solo están tus $RECENT movimientos más recientes.", Modifier.padding(horizontal = Edge, vertical = 12.dp)) }
         days.forEach { (date, list) ->
             stickyHeader("day $date") {
-                Text(dayName(date), Modifier.fillMaxWidth().background(palette.paper).padding(start = Edge, end = Edge, top = 18.dp, bottom = 6.dp), palette.muted, fontWeight = Strong)
+                // Over glass there is no color of the page to cover what goes by: the date has its own piece.
+                if (finish.cards == Cards.Glass) Box(Modifier.padding(start = Edge - 6.dp, top = 10.dp, bottom = 6.dp)) {
+                    Text(dayName(date), Modifier.background(palette.sheet.copy(alpha = 0.92f), finish.chip).border(1.dp, shine, finish.chip).padding(horizontal = 14.dp, vertical = 5.dp), palette.muted, fontWeight = Strong)
+                } else Text(dayName(date), Modifier.fillMaxWidth().background(palette.paper).padding(start = Edge, end = Edge, top = 18.dp, bottom = 6.dp), palette.muted, fontWeight = Strong)
             }
             items(list, { it.id }) { TransactionRow(describe(it), Modifier.animateItem(), it.assistant) { open(it) } }
         }

@@ -52,6 +52,7 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Tone
 import io.creies.keel.shared.Unseen
+import io.creies.keel.shared.below
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.percentOf
@@ -72,7 +73,7 @@ fun InvestmentsScreen() {
     val asked = rememberAsked { keel.plans.refreshPortfolio() }
     Header("Inversiones", onBack = navigator::back)
     val p = portfolio ?: return Unseen(asked)
-    LazyColumn(Modifier.fillMaxSize().testTag("portfolio"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("portfolio"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         if (p.accounts.isEmpty()) item("none") { Text("Agrega tus CDT, fondos y acciones para ver cuánto valen hoy y cuánto han ganado.", Modifier.padding(horizontal = Edge, vertical = 16.dp)) }
         p.totals.forEach { t ->
             item("total ${t.currency}") {
@@ -219,7 +220,7 @@ fun InvestmentScreen(id: String) {
     }
     if (portfolio == null) return Unseen(asked)
     if (a == null) return Empty("Esta cuenta no tiene inversiones activas.")
-    LazyColumn(Modifier.fillMaxSize().testTag("investment-page"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("investment-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         item("head") {
             Column(Modifier.padding(start = Edge, end = Edge, bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
                 BigFigure(a.value, a.currency)

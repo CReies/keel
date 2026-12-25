@@ -50,6 +50,7 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
+import io.creies.keel.shared.below
 import io.creies.keel.shared.dots
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.groove
@@ -104,7 +105,7 @@ fun CardsScreen() {
     Header("Tarjetas", onBack = navigator::back)
     val list = cards ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { keel.sync() } } ?: Loading()
     if (list.isEmpty()) return Empty("Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos desde Ajustes.")
-    LazyColumn(Modifier.fillMaxSize().testTag("cards"), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("cards"), contentPadding = PaddingValues(bottom = 24.dp + below)) {
         totalsOf(list).forEach { t ->
             if (t.ready.isNotEmpty()) item("total ${t.currency}") { Total(t, Modifier.padding(bottom = 20.dp)) }
             itemsIndexed(t.ready + t.pending, { _, it -> it.accountId }) { i, it -> CardRow(it, turnOf(i), Modifier.padding(bottom = 12.dp).animateItem()) }

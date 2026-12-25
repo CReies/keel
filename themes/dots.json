@@ -6,14 +6,14 @@
     "accent": "#c4122c", "onAccent": "#ffffff", "fill": "#c4122c", "onFill": "#ffffff", "alert": "#c4122c", "inflow": "#0b0b0b",
     "bar": "#0b0b0b", "line": "#0b0b0b", "income": "#0b0b0b", "spend": "#0b0b0b",
     "hues": ["#c4122c", "#0b0b0b", "#0b0b0b", "#7a7a7a", "#7a7a7a", "#c4122c", "#0b0b0b", "#c4122c"], "onHue": "#ffffff",
-    "soft": []
+    "soft": [], "tubes": []
   },
   "dark": {
     "paper": "#000000", "sheet": "#000000", "ink": "#ffffff", "muted": "#adadad", "rule": "#333333", "border": "#8a8a8a", "track": "#1f1f1f",
     "accent": "#ff5257", "onAccent": "#000000", "fill": "#ff5257", "onFill": "#000000", "alert": "#ff5257", "inflow": "#ffffff",
     "bar": "#ffffff", "line": "#ffffff", "income": "#ffffff", "spend": "#ffffff",
     "hues": ["#ff5257", "#ffffff", "#ffffff", "#8a8a8a", "#8a8a8a", "#ff5257", "#ffffff", "#ff5257"], "onHue": "#000000",
-    "soft": []
+    "soft": [], "tubes": []
   },
   "style": {
     "corners": { "small": 6, "control": 26, "button": 99, "segment": 99, "chip": 24, "badge": 99, "bubble": 18, "card": 18, "sheet": 26, "bar": 0 },

@@ -64,6 +64,7 @@ import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Unseen
 import io.creies.keel.shared.addDays
+import io.creies.keel.shared.below
 import io.creies.keel.shared.daysBetween
 import io.creies.keel.shared.formatDecimal
 import io.creies.keel.shared.newId
@@ -95,7 +96,7 @@ fun CdtScreen(id: String) {
     if (portfolio == null) return Unseen(asked)
     if (a == null || c == null) return Empty("Ese CDT no existe.")
     val closing = c.closing
-    LazyColumn(Modifier.fillMaxSize().testTag("cdt-page"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("cdt-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         item("head") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
                 BigFigure(closing?.amount ?: c.value, a.currency)

@@ -91,9 +91,10 @@ fun rolling(target: Long): Long {
 /** It gives way under the finger and springs back, in the theme that is like that. What it does never waits for it. */
 @Composable
 fun Modifier.springy(source: InteractionSource): Modifier {
-    if (finish.feel != Feel.Bouncy) return this
+    val smooth = finish.feel == Feel.Smooth
+    if (finish.feel != Feel.Bouncy && !smooth) return this
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.95f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "press")
+    val scale by animateFloatAsState(if (!pressed) 1f else if (smooth) 0.97f else 0.95f, spring(if (smooth) Spring.DampingRatioNoBouncy else Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "press")
     return graphicsLayer {
         scaleX = scale
         scaleY = scale

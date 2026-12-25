@@ -17,7 +17,8 @@ async function prepare(page: Page, info: TestInfo, theme: string) {
     await expect(page.locator(`:root[data-look="${look}"]`)).toBeAttached();
   }
   return async (name: string) => {
-    await page.waitForTimeout(450);
+    // Neón also greets when it opens.
+    await page.waitForTimeout(look === "neon" ? 900 : 450);
     await page.screenshot({ path: `${folderOf(info)}/${info.project.name}-${theme}-${name}.png` });
     const width = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(width, `${name} overflows`).toBe(0);

@@ -17,6 +17,7 @@ function failures(p: Palette): string[] {
   for (const [on, c] of Object.entries({ ...pages, track: p.track })) {
     for (const k of ["ink", "muted", "accent", "alert", "inflow"] as const) check(k, p[k], on, c, TEXT);
     for (const k of ["bar", "line"] as const) check(k, p[k], on, c, MARK);
+    p.tubes.forEach((t, i) => check(`tube ${i}`, t, on, c, TEXT));
   }
   for (const [on, c] of Object.entries(pages)) {
     for (const k of ["income", "spend"] as const) check(k, p[k], on, c, MARK);

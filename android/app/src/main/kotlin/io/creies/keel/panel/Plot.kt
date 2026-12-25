@@ -2,6 +2,7 @@ package io.creies.keel.panel
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -24,12 +25,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -50,10 +53,13 @@ import io.creies.keel.shared.DotMark
 import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Tone
+import io.creies.keel.shared.chartLight
 import io.creies.keel.shared.compact
 import io.creies.keel.shared.dashOf
 import io.creies.keel.shared.dotColumn
 import io.creies.keel.shared.finish
+import io.creies.keel.shared.glowRect
+import io.creies.keel.shared.glowing
 import io.creies.keel.shared.palette
 import kotlin.math.abs
 import kotlin.math.floor
@@ -65,7 +71,7 @@ import kotlin.math.roundToInt
 private const val INSET = 14f
 
 /** Where the values fall inside a chart. */
-class Area(val left: Float, val top: Float, val width: Float, val height: Float, private val scale: Scale, val count: Int, private val slots: Boolean, val style: ChartStyle) {
+class Area(val left: Float, val top: Float, val width: Float, val height: Float, private val scale: Scale, val count: Int, private val slots: Boolean, val style: ChartStyle, /** How strong the light around what is drawn is. */ val light: Float = 0f) {
     val right get() = left + width
     val bottom get() = top + height
     val slot get() = width / count
@@ -101,6 +107,7 @@ fun Plot(
     val hidden = LocalHidden.current
     val haptic = LocalHapticFeedback.current
     val chart = finish.chart
+    val light = chartLight
     val measurer = rememberTextMeasurer()
     val small = MaterialTheme.typography.labelSmall.copy(color = p.muted)
     val marks = remember(scale, hidden, small) { scale.marks.map { measurer.measure(if (hidden) "•••" else compact(it), small) } }
@@ -129,7 +136,7 @@ fun Plot(
     ) {
         val lineHeight = from.size.height
         left[0] = marks.maxOf { it.size.width } + 10.dp.toPx()
-        val area = Area(left[0], lineHeight / 2f, size.width - left[0] - INSET, size.height - lineHeight * 1.5f - 8.dp.toPx(), scale, count, slots, chart)
+        val area = Area(left[0], lineHeight / 2f, size.width - left[0] - INSET, size.height - lineHeight * 1.5f - 8.dp.toPx(), scale, count, slots, chart, light)
         scale.marks.forEachIndexed { i, v ->
             val y = area.y(v)
             drawLine(if (v == 0L) p.border else p.rule, Offset(area.left, y), Offset(area.right, y), 1.dp.toPx())
@@ -142,23 +149,26 @@ fun Plot(
     }
 }
 
-/** A line that ends where its values end, even if another one goes further. `progress` is how much of it is drawn. */
-fun DrawScope.line(area: Area, values: List<Long>, color: Color, progress: Float, filled: Boolean = false) {
+/** A line that ends where its values end, even if another one goes further. `progress` is how much of it is drawn. What it is compared with is only a line. */
+fun DrawScope.line(area: Area, values: List<Long>, color: Color, progress: Float, filled: Boolean = false, compared: Boolean = false) {
     if (values.isEmpty()) return
     val path = Path().apply {
         values.forEachIndexed { i, v -> if (i == 0) moveTo(area.x(i), area.y(v)) else lineTo(area.x(i), area.y(v)) }
     }
     val margin = 6.dp.toPx()
     clipRect(area.left - margin, 0f, area.left - margin + (area.width + margin * 2) * progress, size.height) {
-        if (filled && area.style.kind != ChartKind.Dots) {
+        val glass = area.style.kind == ChartKind.Glass && !compared && values.size > 1
+        if (glass || (filled && area.style.kind != ChartKind.Dots)) {
             val under = Path().apply {
                 addPath(path)
                 lineTo(area.x(values.lastIndex), area.bottom)
                 lineTo(area.x(0), area.bottom)
                 close()
             }
-            drawPath(under, color.copy(alpha = 0.12f))
+            if (glass) drawPath(under, Brush.verticalGradient(listOf(color.copy(alpha = 0.42f), color.copy(alpha = 0f)), area.top, area.bottom))
+            else drawPath(under, color.copy(alpha = 0.12f))
         }
+        if (area.light > 0 && !compared) glowing(area.light) { wider, alpha -> drawPath(path, color, alpha, Stroke(area.style.stroke.toPx() * wider, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
         drawPath(path, color, style = Stroke(area.style.stroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dashOf(area.style)))
     }
 }
@@ -168,8 +178,15 @@ fun DrawScope.cross(area: Area, index: Int, color: Color) =
 
 fun DrawScope.dot(area: Area, index: Int, value: Long?, color: Color, paper: Color) {
     val at = Offset(area.x(index), area.y(value ?: return))
+    if (area.light > 0) for (r in listOf(13, 10)) drawCircle(color, r.dp.toPx(), at, area.light * 0.35f)
     drawCircle(paper, 7.dp.toPx(), at)
     drawCircle(color, 5.dp.toPx(), at)
+}
+
+/** A piece of colored glass, clearer toward the axis. */
+fun paneOf(color: Color, top: Float, bottom: Float, up: Boolean = true): Brush {
+    val ends = listOf(color.copy(alpha = color.alpha * 0.55f), color.copy(alpha = color.alpha * 0.18f))
+    return Brush.verticalGradient(if (up) ends else ends.reversed(), top, max(top + 1, bottom))
 }
 
 /** From zero, rounded only at its end. `side` is -1 on the left of the slot, 1 on the right and 0 for one that has it all. */
@@ -189,14 +206,28 @@ fun DrawScope.bar(area: Area, index: Int, value: Long, side: Int, color: Color, 
         topLeft = if (up) round else none, topRight = if (up) round else none,
         bottomRight = if (up) none else round, bottomLeft = if (up) none else round,
     )
-    drawPath(Path().apply { addRoundRect(shape) }, color)
+    val piece = Path().apply { addRoundRect(shape) }
+    val line = if (area.style.kind == ChartKind.Lit) 2.dp.toPx() else 1.5.dp.toPx()
+    when (area.style.kind) {
+        ChartKind.Lit -> {
+            glowRect(color, Offset(shape.left, shape.top), Size(shape.width, shape.height), area.style.corner.toPx(), area.light * color.alpha)
+            // What comes in is only an outline: it is told apart without its color.
+            if (dot == Dot.Ring) clipPath(piece) { drawPath(piece, color, style = Stroke(line * 2)) } else drawPath(piece, color)
+        }
+        ChartKind.Glass -> {
+            drawPath(piece, paneOf(color, min(zero, end), max(zero, end), up))
+            clipPath(piece) { drawPath(piece, color, style = Stroke(line * 2)) }
+        }
+        else -> drawPath(piece, color)
+    }
 }
 
 @Composable
 fun Key(name: String, color: Color, bar: Boolean = false, dot: Dot = Dot.Solid) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (finish.chart.kind == ChartKind.Dots) DotMark(Tone(color, dot), 10.dp)
-        else Box(if (bar) Modifier.size(10.dp).background(color, if (finish.chart.kind == ChartKind.Round) CircleShape else RoundedCornerShape(2.dp)) else Modifier.size(16.dp, 3.dp).background(color, CircleShape))
+        else if (bar && dot == Dot.Ring && finish.chart.kind == ChartKind.Lit) Box(Modifier.size(10.dp).border(2.dp, color, CircleShape))
+        else Box(if (bar) Modifier.size(10.dp).background(color, if (finish.chart.kind == ChartKind.Bars) RoundedCornerShape(2.dp) else CircleShape) else Modifier.size(16.dp, 3.dp).background(color, CircleShape))
         Muted(name)
     }
 }

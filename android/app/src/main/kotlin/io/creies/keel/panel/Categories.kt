@@ -67,9 +67,13 @@ import io.creies.keel.shared.Segment
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Tone
+import io.creies.keel.shared.below
+import io.creies.keel.shared.chartLight
 import io.creies.keel.shared.dots
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.format
+import io.creies.keel.shared.glowRect
+import io.creies.keel.shared.glowing
 import io.creies.keel.shared.groove
 import io.creies.keel.shared.mark
 import io.creies.keel.shared.marksOf
@@ -132,6 +136,7 @@ private fun Bars(b: Breakdown, currency: Currency, categories: List<Category>, k
     val drawn = rememberDrawing("bars $key", lively = true)
     val track = groove
     val inDots = finish.chart.kind == ChartKind.Dots
+    val light = chartLight
     var all by rememberSaveable { mutableStateOf(false) }
     val largest = max(1, b.parts.maxOf { max(it.total, it.previous) })
     Column(Modifier.padding(top = 8.dp)) {
@@ -148,6 +153,13 @@ private fun Bars(b: Breakdown, currency: Currency, categories: List<Category>, k
                     }
                     val share = part.total.toFloat() / largest
                     if (inDots) Canvas(Modifier.fillMaxWidth().height(6.dp)) { dots(share * drawn(), p.spend, track) }
+                    else if (light > 0) Canvas(Modifier.fillMaxWidth().height(6.dp)) {
+                        val full = Size(size.width * share * drawn(), size.height)
+                        val round = CornerRadius(size.height / 2)
+                        drawRoundRect(track, cornerRadius = round)
+                        glowRect(p.spend, Offset.Zero, full, round.x, light)
+                        drawRoundRect(p.spend, size = full, cornerRadius = round)
+                    }
                     else Box(
                         Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(track)
                             .drawBehind { drawRoundRect(p.spend, size = Size(size.width * share * drawn(), size.height), cornerRadius = CornerRadius(size.height / 2)) },
@@ -172,7 +184,8 @@ private const val LABELED = 7
 private fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, key: String, onOpen: (Part) -> Unit) {
     val p = palette
     val kind = finish.chart.kind
-    val slices = remember(b, kind) { slicesOf(b).let { if (kind == ChartKind.Round) it.spread() else it } }
+    val slices = remember(b, kind) { slicesOf(b).let { if (kind == ChartKind.Bars || kind == ChartKind.Dots) it else it.spread() } }
+    val light = chartLight
     val marks = remember(categories) { marksOf(categories) }
     val drawn = rememberDrawing("pie $key")
     var chosen by rememberSaveable(key) { mutableStateOf<String?>(null) }
@@ -200,6 +213,16 @@ private fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, ke
             val progress = drawn()
             if (kind != ChartKind.Bars) {
                 if (kind == ChartKind.Round) slices.forEachIndexed { i, s -> piece(ringOf(s, slices.size == 1), p.toneOf(s.hue).color, progress, alphas[i].value) }
+                else if (kind == ChartKind.Lit) slices.forEachIndexed { i, s ->
+                    val color = p.toneOf(s.hue).color
+                    glowing(light) { wider, alpha -> arc(s, color, progress, alpha * alphas[i].value, 0.83f, 0.08f * wider * 0.8f, slices.size == 1) }
+                    arc(s, color, progress, alphas[i].value, 0.83f, 0.08f, slices.size == 1)
+                }
+                else if (kind == ChartKind.Glass) slices.forEachIndexed { i, s ->
+                    val color = p.toneOf(s.hue).color
+                    arc(s, color, progress, alphas[i].value * 0.5f, 0.78f, 0.3f, slices.size == 1)
+                    arc(s, color, progress, alphas[i].value, 0.955f, 0.05f, slices.size == 1)
+                }
                 else rings(slices, progress) { i -> p.toneOf(slices[i].hue) to alphas[i].value }
                 // What is thin has no room for its percentage.
                 slices.firstOrNull { it.key == chosen }?.let { s ->
@@ -278,6 +301,16 @@ private fun DrawScope.piece(piece: Piece, color: Color, progress: Float, alpha: 
     val stroke = Stroke(size.minDimension / 2 * piece.width, cap = StrokeCap.Round)
     drawArc(color, piece.from * 360 * progress - 90, (piece.to - piece.from) * 360 * progress, false, Offset(center.x - radius, center.y - radius), around, alpha, stroke)
 }
+
+/** A slice as a piece of a ring, cut straight. */
+private fun DrawScope.arc(s: Slice, color: Color, progress: Float, alpha: Float, at: Float, width: Float, alone: Boolean) {
+    val radius = size.minDimension / 2 * at
+    val gap = if (alone) 0f else ARC_GAP / (2 * PI * at).toFloat()
+    val from = s.from + gap / 2
+    val share = max(0.002f, s.to - s.from - gap)
+    drawArc(color, from * 360 * progress - 90, share * 360 * progress, false, Offset(center.x - radius, center.y - radius), Size(radius * 2, radius * 2), alpha, Stroke(size.minDimension / 2 * width))
+}
+private const val ARC_GAP = 0.045f
 
 /** Three rings of dots. */
 private fun DrawScope.rings(slices: List<Slice>, progress: Float, toneOf: (Int) -> Pair<Tone, Float>) {

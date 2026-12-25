@@ -1,4 +1,5 @@
-import type { PointerEvent, ReactNode } from "react";
+import { useId, type PointerEvent, type ReactNode } from "react";
+import { useStyle } from "../offline/look.ts";
 import { useAmountVisibility } from "../shared/store.ts";
 import { compact } from "../shared/money.ts";
 import { heightOf, type Scale } from "./series.ts";
@@ -66,9 +67,21 @@ const across = (i: number, count: number) => (count > 1 ? (i / (count - 1)) * 10
 
 /** A line that ends where its values end, even if another one goes further. */
 export function Line({ values, count, scale, className }: { values: number[]; count: number; scale: Scale; className: string }) {
+  const id = useId();
+  // What came before is only a line: it is what the other one is compared with.
+  const filled = useStyle().chart.kind === "glass" && className !== "before" && values.length > 1;
   const d = values.map((v, i) => `${i ? "L" : "M"}${across(i, count).toFixed(2)} ${heightOf(v, scale).toFixed(2)}`).join("");
   return (
     <svg className={`plot-line ${className}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {filled && (
+        <>
+          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--mark)" stopOpacity="0.42" />
+            <stop offset="1" stopColor="var(--mark)" stopOpacity="0" />
+          </linearGradient>
+          <path className="area" d={`${d}L${across(values.length - 1, count).toFixed(2)} 100L0 100Z`} style={{ fill: `url(#${id})` }} />
+        </>
+      )}
       <path d={d} vectorEffect="non-scaling-stroke" />
     </svg>
   );

@@ -69,6 +69,7 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Tone
+import io.creies.keel.shared.below
 import io.creies.keel.shared.chosenColor
 import io.creies.keel.shared.dayAndMonth
 import io.creies.keel.shared.dayName
@@ -125,7 +126,7 @@ fun CalendarScreen() {
     fun of(i: CalendarItem): Schedule? = if (i.source == CalendarSource.Schedule) schedules.find { it.id == i.id } else null
     val days = remember(c, day) { c?.items.orEmpty().filter { day == null || it.date == day }.groupBy { it.date }.toList() }
     val style = finish
-    LazyColumn(Modifier.fillMaxSize().testTag("calendar-page"), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("calendar-page"), contentPadding = PaddingValues(bottom = 24.dp + below)) {
         item("month") {
             AnimatedContent(month, transitionSpec = { transitionOf(if (targetState > initialState) Move.Deeper else Move.Back, style) }, label = "month") { m ->
                 Month(m, months[m]?.items.orEmpty(), day, onMove = { go(monthOffset(month, it)) }) {

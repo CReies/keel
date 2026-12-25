@@ -54,6 +54,7 @@ import io.creies.keel.shared.Ring
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Unseen
+import io.creies.keel.shared.below
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.relativeDay
@@ -75,7 +76,7 @@ fun LoansScreen() {
     val list = loans ?: return Unseen(asked)
     val groups = remember(list) { groupsOf(list) }
     val archived = list.filter { it.archived }
-    LazyColumn(Modifier.fillMaxSize().testTag("loan-list"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("loan-list"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         if (groups.isEmpty()) item("none") {
             Empty("Anota lo que debes y lo que te deben. Los abonos no son gastos ni ingresos: solo los intereses.", action = "Agregar préstamo", look = Look.Strong) { add() }
         }
@@ -137,7 +138,7 @@ fun LoanScreen(id: String) {
     }
     if (loans == null) return Unseen(asked)
     if (l == null) return Empty("Ese préstamo no existe.")
-    LazyColumn(Modifier.fillMaxSize().testTag("loan-page"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("loan-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         item("head") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
                 BigFigure(l.owed, l.currency)

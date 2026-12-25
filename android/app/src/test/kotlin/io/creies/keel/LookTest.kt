@@ -48,15 +48,15 @@ class LookTest {
     @Serializable
     class Shown(
         val paper: String, val sheet: String, val ink: String, val muted: String, val rule: String, val border: String, val track: String, val accent: String, val onAccent: String, val fill: String, val onFill: String,
-        val alert: String, val inflow: String, val bar: String, val line: String, val income: String, val spend: String, val hues: List<String>, val onHue: String, val soft: List<String>,
+        val alert: String, val inflow: String, val bar: String, val line: String, val income: String, val spend: String, val hues: List<String>, val onHue: String, val soft: List<String>, val tubes: List<String>,
     ) {
-        val all get() = listOf(paper, sheet, ink, muted, rule, border, track, accent, onAccent, fill, onFill, alert, inflow, bar, line, income, spend) + hues + onHue + soft
+        val all get() = listOf(paper, sheet, ink, muted, rule, border, track, accent, onAccent, fill, onFill, alert, inflow, bar, line, income, spend) + hues + onHue + soft + tubes
     }
 
     @Serializable
     class Vector(val theme: String, val mode: String, val colors: Chosen, val palette: Shown)
 
-    private val Palette.all get() = listOf(paper, sheet, ink, muted, rule, border, track, accent, onAccent, fill, onFill, alert, inflow, bar, line, income, spend) + hues + onHue + soft
+    private val Palette.all get() = listOf(paper, sheet, ink, muted, rule, border, track, accent, onAccent, fill, onFill, alert, inflow, bar, line, income, spend) + hues + onHue + soft + tubes
 
     /** Rounding may differ by one between the two. */
     private fun isSame(a: Color, b: Color) = listOf(0, 8, 16).all { abs((a.toArgb() shr it and 0xff) - (b.toArgb() shr it and 0xff)) <= 1 }
@@ -95,7 +95,7 @@ class LookTest {
     fun eachThemeHasItsTouch() {
         val types = listOf(HapticFeedbackType.Confirm, HapticFeedbackType.SegmentTick, HapticFeedbackType.ContextClick, HapticFeedbackType.ToggleOn, HapticFeedbackType.Reject)
         assertEquals(types, types.map { feltAs(it, Feel.Calm) })
-        for (feel in listOf(Feel.Bouncy, Feel.Dry)) {
+        for (feel in Feel.entries - Feel.Calm) {
             assertFalse(types == types.map { feltAs(it, feel) })
             // What goes wrong is felt the same.
             assertEquals(HapticFeedbackType.Reject, feltAs(HapticFeedbackType.Reject, feel))

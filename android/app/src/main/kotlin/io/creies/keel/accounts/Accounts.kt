@@ -55,6 +55,7 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.below
 import io.creies.keel.shared.iconOf
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
@@ -126,7 +127,7 @@ fun AccountsScreen() {
     val archived = remember(list) { list.filter { it.archived } }
     var showsArchived by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditAccount(newId(), isNew = true, AccountKind.Bank, now()))
-    LazyColumn(Modifier.fillMaxSize().testTag("account-list"), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("account-list"), contentPadding = PaddingValues(bottom = 24.dp + below)) {
         mismatch(BuildConfig.KEEL_VERSION, server)?.let { item("version") { Muted(it, Modifier.padding(horizontal = Edge, vertical = 8.dp)) } }
         item("month") { MonthCard(Modifier.padding(top = 4.dp, bottom = 24.dp)) }
         item("notices") { NoticesLine(Modifier.padding(bottom = 24.dp)) }

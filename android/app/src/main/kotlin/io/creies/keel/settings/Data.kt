@@ -37,6 +37,7 @@ import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Unseen
+import io.creies.keel.shared.below
 import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberAsked
@@ -90,7 +91,7 @@ fun BackupsScreen() {
     val asked = rememberAsked { list = keel.client.backups() }
     Header("Copias de seguridad", onBack = navigator::back)
     val all = list ?: return Unseen(asked)
-    LazyColumn(Modifier.fillMaxSize().testTag("backup-list"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("backup-list"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         item("head") {
             Column(Modifier.padding(start = Edge, end = Edge, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
                 Text("Cada copia tiene todo lo que hay en Keel y sirve para restaurarlo en otra instalación. Se guarda una cada día y otra antes de cada importación.")

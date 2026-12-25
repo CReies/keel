@@ -69,6 +69,7 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.below
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.groove
 import io.creies.keel.shared.palette
@@ -111,7 +112,7 @@ fun CardScreen(id: String) {
     }
     val detail = view?.detail
     var all by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize().testTag("card-page"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("card-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         item("limit") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
                 Muted("Cupo disponible${if (status.last4.isEmpty()) "" else ", termina en ${status.last4}"}")
@@ -204,7 +205,7 @@ private fun Cutoffs(id: String, detail: CardProgress, currency: Currency, modifi
         haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
         chosen = cuts[i].cutoff
     }
-    val slot = if (finish.cards == Cards.Soft) groove else p.track
+    val slot = if (finish.cards == Cards.Soft || finish.cards == Cards.Glass) groove else p.track
     Block(0, modifier, 12.dp) {
         Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(4.dp)) {
             Title("Cortes")

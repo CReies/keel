@@ -21,6 +21,17 @@ fun feltAs(type: HapticFeedbackType, feel: Feel): HapticFeedbackType = when (fee
         HapticFeedbackType.Confirm -> HapticFeedbackType.LongPress
         else -> type
     }
+    // Short and quick, as a spark.
+    Feel.Spark -> when (type) {
+        HapticFeedbackType.SegmentTick -> HapticFeedbackType.KeyboardTap
+        HapticFeedbackType.ToggleOn, HapticFeedbackType.ToggleOff, HapticFeedbackType.ContextClick -> HapticFeedbackType.GestureThresholdActivate
+        else -> type
+    }
+    Feel.Smooth -> when (type) {
+        HapticFeedbackType.SegmentTick, HapticFeedbackType.ToggleOn, HapticFeedbackType.ToggleOff -> HapticFeedbackType.SegmentFrequentTick
+        HapticFeedbackType.ContextClick -> HapticFeedbackType.GestureEnd
+        else -> type
+    }
 }
 
 private class Touch(private val plain: HapticFeedback, private val feel: Feel) : HapticFeedback {

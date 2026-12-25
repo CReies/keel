@@ -116,7 +116,7 @@ function withPaper(base: Palette, chosen: string, mode: Mode): Palette {
     return hexOf([Math.max(l + x - from[0], mode === "dark" ? SURFACES.soft : 0), y, own]);
   });
   p.ink = moved(base.ink, 1);
-  p.line = moved(base.line, 1);
+  p.line = readable(moved(base.line, 1), [p.paper, p.sheet, ...p.soft, p.track], MARK, mode);
   p.border = readable(moved(base.border, 1.5), [p.paper, p.sheet], MARK, mode);
   const pages = [p.paper, p.sheet, ...p.soft];
   const everywhere = [...pages, p.track];
@@ -127,6 +127,8 @@ function withPaper(base: Palette, chosen: string, mode: Mode): Palette {
   p.income = readable(base.income, pages, MARK, mode);
   p.spend = readable(base.spend, pages, MARK, mode);
   p.hues = base.hues.map((h) => readable(h, pages, MARK, mode));
+  // Titles are written with them.
+  p.tubes = base.tubes.map((t) => readable(t, everywhere, TEXT, mode));
   return p;
 }
 
@@ -158,6 +160,7 @@ export function tint(base: Palette, colors: Colors, suggestions: Record<keyof Co
       if (contrast(base.onFill, p.fill) < TEXT) p.onFill = textOn(base.onFill, p.fill);
     }
     p.hues = p.hues.map((h, i) => (base.hues[i] === base.accent ? p.accent : h));
+    p.tubes = p.tubes.map((t, i) => (base.tubes[i] === base.accent ? p.accent : t));
   }
   if (chart) p.bar = p.line = readable(chart, everywhere, MARK, mode);
   return p;

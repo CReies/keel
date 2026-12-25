@@ -51,6 +51,7 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Unseen
+import io.creies.keel.shared.below
 import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pluralize
@@ -106,7 +107,7 @@ private fun Choose(error: String?) {
     var history by remember { mutableStateOf<List<ImportRecord>?>(null) }
     val asked = rememberAsked { history = keel.client.imports() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { keel.importing.choose(context, it) }
-    LazyColumn(Modifier.fillMaxSize().testTag("imports"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("imports"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         item("choose") {
             Column(Modifier.padding(start = Edge, end = Edge, bottom = 20.dp), Arrangement.spacedBy(12.dp)) {
                 Text("Extractos en PDF, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y archivos CSV. Del CSV de Cashew entran las categorías.")

@@ -42,7 +42,6 @@ import io.creies.keel.Keel
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
-import io.creies.keel.now
 import io.creies.keel.api.ApiError
 import io.creies.keel.api.AssistantStatus
 import io.creies.keel.api.Attached
@@ -57,6 +56,7 @@ import io.creies.keel.bank.Memory
 import io.creies.keel.bank.ToExplain
 import io.creies.keel.bank.about
 import io.creies.keel.bank.accountOf
+import io.creies.keel.now
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
@@ -69,6 +69,7 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.below
 import io.creies.keel.shared.breathing
 import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.finish
@@ -217,7 +218,7 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
         }
         if (!missing) {
             Rule()
-            Column(Modifier.padding(horizontal = Edge, vertical = 10.dp)) {
+            Column(Modifier.padding(horizontal = Edge, vertical = 10.dp).padding(bottom = below)) {
                 val settings = status.settings
                 notice?.takeIf { !it.done }?.let { ToExplain(it) }
                 when {

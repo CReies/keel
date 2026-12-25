@@ -49,6 +49,7 @@ import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.below
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.relativeDay
 import io.creies.keel.shared.rememberDrawing
@@ -83,7 +84,7 @@ fun ScheduleScreen(id: String) {
     val detail = details[id]
     val history = detail?.history.orEmpty()
     fun nameOf(account: String?) = accounts?.find { it.id == account }?.name.orEmpty()
-    LazyColumn(Modifier.fillMaxSize().testTag("schedule-page"), contentPadding = PaddingValues(bottom = 32.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("schedule-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
         item("head") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(4.dp)) {
                 BigFigure(s.amount, s.currency)

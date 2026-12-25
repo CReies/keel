@@ -40,15 +40,19 @@ export function Accounts() {
           </Link>
         </div>
       )}
-      {active.length > 0 && !active.some((c) => c.kind === "investment") && (
-        <Link className="button wrap" href="/inversiones">
-          Agregar un CDT, un fondo o acciones
-        </Link>
-      )}
-      {active.length > 0 && !active.some((c) => c.kind === "loan") && (
-        <Link className="button wrap" href="/prestamos">
-          Agregar un préstamo
-        </Link>
+      {active.length > 0 && (
+        <div className="actions">
+          {!active.some((c) => c.kind === "investment") && (
+            <Link className="button wrap" href="/inversiones">
+              Agregar un CDT, un fondo o acciones
+            </Link>
+          )}
+          {!active.some((c) => c.kind === "loan") && (
+            <Link className="button wrap" href="/prestamos">
+              Agregar un préstamo
+            </Link>
+          )}
+        </div>
       )}
       {archived.length > 0 && (
         <details className="archived">

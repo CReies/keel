@@ -41,7 +41,8 @@ data class Palette(
     val alert: Color, val inflow: Color,
     /** For the charts: they stay apart with any color vision. */
     val bar: Color, val line: Color, val income: Color, val spend: Color, val hues: List<Color>, val onHue: Color,
-    /** For the cards of the theme that gives each one its color. */ val soft: List<Color>,
+    /** For the cards of the theme that gives each one its color, or what is behind the glass. */ val soft: List<Color>,
+    /** For the edges and titles of the theme that is lit. */ val tubes: List<Color>,
     /** Whether whoever uses it chose the color of the charts. */
     val hasOwnChart: Boolean = false,
 ) {
@@ -55,19 +56,19 @@ class Corners(
     val bubble: Dp, val card: Dp, val sheet: Dp, /** Of the bar at the bottom. */ val bar: Dp,
 )
 
-enum class ChartKind { Bars, Round, Dots }
+enum class ChartKind { Bars, Round, Dots, Lit, Glass }
 
 @Immutable
 class ChartStyle(val kind: ChartKind, val stroke: Dp, val corner: Dp)
 
 /** How it moves and how it vibrates. */
-enum class Feel { Calm, Bouncy, Dry }
+enum class Feel { Calm, Bouncy, Dry, Spark, Smooth }
 enum class Figures { Sans, Dots }
-/** What is chosen is filled with the ink or as the strong buttons. */
-enum class Chosen { Ink, Fill }
-enum class Controls { Line, Soft }
+/** What is chosen is filled with the ink, as the strong buttons or with the color of a tube. */
+enum class Chosen { Ink, Fill, Tube }
+enum class Controls { Line, Soft, Glass }
 /** `Plain` only sets apart a few things. The others have a card for each chart and each thing with its own progress. */
-enum class Cards { Plain, Line, Soft }
+enum class Cards { Plain, Line, Soft, Lit, Glass }
 
 /** What a theme changes besides the colors. */
 @Immutable
@@ -110,18 +111,35 @@ fun cardColor(soft: Int = 0): Color {
 private val TURNS = listOf(3, 1, 5, 0, 2, 4)
 fun turnOf(index: Int) = TURNS[index % TURNS.size]
 
+/** The color around a card that is lit. */
+@Composable
+fun edgeOf(soft: Int): Color = palette.tubes.let { if (it.isEmpty()) palette.accent else it[soft % it.size] }
+
 /** Things that go together, apart from the page. */
 @Composable
 fun Modifier.card(soft: Int = 0): Modifier {
     val f = finish
-    val piece = shadow(f.shadow, f.card).clip(f.card).background(cardColor(soft).copy(alpha = f.surface))
-    return if (f.cards == Cards.Line) piece.border(1.dp, palette.rule, f.card) else piece
+    val p = palette
+    val under = when (f.cards) {
+        Cards.Lit -> halo(edgeOf(soft).copy(alpha = haloAlpha), f.glow * 0.6f, f.corners.card)
+        Cards.Glass -> halo(p.ink.copy(alpha = if (isDark) 0f else 0.1f), 10.dp, f.corners.card, 5.dp)
+        else -> shadow(f.shadow, f.card)
+    }
+    val piece = under.clip(f.card).background(cardColor(soft).copy(alpha = f.surface))
+    return when (f.cards) {
+        Cards.Line -> piece.border(1.dp, p.rule, f.card)
+        Cards.Lit -> piece.border(f.border, edgeOf(soft), f.card)
+        Cards.Glass -> piece.border(1.dp, shine, f.card)
+        else -> piece
+    }
 }
 
-/** On a color, what separates things and what is behind them are a little of the ink. */
+/** On a color, what separates things and what is behind them are a little of the ink. In what is lit, its titles have the color of its edge. */
 @Composable
-fun OnCard(content: @Composable () -> Unit) {
-    if (finish.cards != Cards.Soft) return content()
+fun OnCard(soft: Int = 0, content: @Composable () -> Unit) {
+    val cards = finish.cards
+    if (cards == Cards.Lit) return CompositionLocalProvider(LocalEdge provides edgeOf(soft), content = content)
+    if (cards != Cards.Soft && cards != Cards.Glass) return content()
     val p = palette
     val own = remember(p) { p.copy(rule = p.ink.copy(alpha = 0.14f), track = p.ink.copy(alpha = 0.1f)) }
     CompositionLocalProvider(LocalPalette provides own, LocalOnCard provides true, content = content)
@@ -129,12 +147,16 @@ fun OnCard(content: @Composable () -> Unit) {
 
 /** What a gauge has still to fill. */
 val groove: Color @Composable get() = when {
-    finish.cards == Cards.Soft -> palette.ink.copy(alpha = 0.14f)
+    finish.cards == Cards.Soft || finish.cards == Cards.Glass -> palette.ink.copy(alpha = 0.14f)
     finish.chart.kind == ChartKind.Dots -> palette.rule
     else -> palette.track
 }
 
-val chosenColor: Color @Composable get() = if (finish.chosen == Chosen.Fill) palette.fill else palette.ink
+val chosenColor: Color @Composable get() = when (finish.chosen) {
+    Chosen.Ink -> palette.ink
+    Chosen.Fill -> palette.fill
+    Chosen.Tube -> edgeOf(1)
+}
 val onChosen: Color @Composable get() = if (finish.chosen == Chosen.Fill) palette.onFill else palette.paper
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
@@ -192,7 +214,7 @@ fun KeelTheme(theme: Theme, chosen: Colors, dark: Boolean, content: @Composable 
         inverseSurface = p.ink, inverseOnSurface = p.paper, inversePrimary = opposite,
         error = p.alert, onError = p.paper, outline = p.border, outlineVariant = p.rule,
     )
-    CompositionLocalProvider(LocalPalette provides p, LocalStyle provides f, LocalDark provides dark, LocalOnCard provides false) {
+    CompositionLocalProvider(LocalPalette provides p, LocalStyle provides f, LocalDark provides dark, LocalOnCard provides false, LocalEdge provides Color.Unspecified) {
         MaterialTheme(colors, Shapes(RoundedCornerShape(minOf(f.corners.control, 16.dp)), f.control, f.control, f.bubble, f.card), TYPE, content)
     }
 }
