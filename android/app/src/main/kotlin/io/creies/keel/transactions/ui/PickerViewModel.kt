@@ -27,7 +27,7 @@ class PickerViewModel(tools: Tools, private val ask: suspend (Filter, before: St
     private val tries = MutableStateFlow(0)
 
     /** While that is what is looked for. */
-    suspend fun look(filter: Filter) = tries.collectLatest {
+    suspend fun look(filter: Filter): Unit = tries.collectLatest {
         if (current.value.page != null) delay(PAUSE)
         try {
             current.value = Found(ask(filter, null))
