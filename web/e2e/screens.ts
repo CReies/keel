@@ -28,9 +28,13 @@ export async function fill(url: string, code: string) {
   const lent = await createLoan(api, "Bob", "lent", 200_000);
   const done = await createGoal(api, "Bicycle", 900_000);
   await put(api, `/goals/${done}/closing`, { date: today(), purchase: null });
+  const paused = await createSchedule(api, account, "Club", 80_000, { subscription: true, start: addDays(today(), 9) });
+  await put(api, `/schedules/${paused}/status`, { version: 1, status: "paused" });
+  await createSchedule(api, account, "Salary", 5_200_000, { kind: "income", start: addDays(today(), 4) });
+  await createSchedule(api, card, "Cloud", 12_900, { subscription: true, start: addDays(today(), 3) });
   const session = await api.storageState();
   await api.dispose();
-  return { session, ids: { card, account, schedule, cdt, asset, goal, done, loan, lent } };
+  return { session, ids: { card, account, schedule, cdt, asset, goal, done, loan, lent, paused } };
 }
 
 /** What this device keeps is painted at once: without it, what is seen is the wait. */
@@ -44,7 +48,8 @@ const forgetKept = (page: Page) =>
     }
   });
 
-const press = (name: string | RegExp) => (page: Page) => page.getByRole("button", { name, exact: typeof name === "string" }).first().click();
+/** With `inside`, the one of the open sheet. */
+const press = (name: string | RegExp, inside = false) => (page: Page) => (inside ? page.locator(".sheet") : page).getByRole("button", { name, exact: typeof name === "string" }).first().click();
 const choose = (label: string, value: string) => (page: Page) => page.getByRole("dialog").getByLabel(label).selectOption(value);
 /** What Keel would say to one that has just begun. */
 const answer = (path: string, json: unknown) => (page: Page) => page.route(`**/api/${path}`, (r) => r.fulfill({ json }));
@@ -52,7 +57,7 @@ const inTurn = (...steps: ((page: Page) => Promise<unknown>)[]) => async (page: 
   for (const step of steps) await step(page);
 };
 
-export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | "asset" | "goal" | "done" | "loan" | "lent", string>): Screen[] => [
+export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | "asset" | "goal" | "done" | "loan" | "lent" | "paused", string>): Screen[] => [
   { name: "categories", path: "/finanzas" },
   { name: "categories-new", path: "/finanzas", act: press("Agregar categoría") },
   { name: "categories-unnamed", path: "/finanzas", act: inTurn(press("Agregar categoría"), press("Guardar categoría")) },
@@ -77,7 +82,16 @@ export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | 
   { name: "schedules", path: "/programados" },
   { name: "schedules-new", path: "/programados", act: press("Programar") },
   { name: "schedule", path: `/programado?id=${ids.schedule}` },
+  { name: "schedules-transfer", path: "/programados", act: inTurn(press("Programar"), (page) => page.getByText("Transferencia", { exact: true }).click()) },
+  { name: "schedules-unnamed", path: "/programados", act: inTurn(press("Programar"), press(/^Programar$/, true)) },
+  { name: "schedules-empty", path: "/programados", prepare: answer("schedules", { schedules: [], totals: [] }) },
+  { name: "schedule-edit", path: `/programado?id=${ids.schedule}`, act: press("Editar") },
+  { name: "schedule-price", path: `/programado?id=${ids.schedule}`, act: press("Cambiar monto") },
+  { name: "schedule-confirm", path: `/programado?id=${ids.schedule}`, act: press(/^Confirmar/) },
+  { name: "schedule-paused", path: `/programado?id=${ids.paused}` },
+  { name: "schedule-missing", path: "/programado?id=none" },
   { name: "calendar", path: "/calendario" },
+  { name: "calendar-next", path: "/calendario", act: press("Mes siguiente") },
   { name: "investments", path: "/inversiones" },
   { name: "cdt", path: `/cdt?id=${ids.cdt}` },
   { name: "cdt-new", path: "/inversiones", act: press("Agregar CDT") },
