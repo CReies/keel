@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -66,7 +67,7 @@ fun Modifier.halo(color: Color, radius: Dp, corner: Dp, down: Dp = 0.dp): Modifi
         val piece = Path().apply { addRoundRect(RoundRect(size.toRect(), CornerRadius(round))) }
         val paint = Paint().apply {
             this.color = color
-            asFrameworkPaint().maskFilter = BlurMaskFilter(radius.toPx(), BlurMaskFilter.Blur.NORMAL)
+            nativePaint.maskFilter = BlurMaskFilter(radius.toPx(), BlurMaskFilter.Blur.NORMAL)
         }
         val shift = down.toPx()
         onDrawBehind {
