@@ -32,9 +32,13 @@ export async function fill(url: string, code: string) {
   await put(api, `/schedules/${paused}/status`, { version: 1, status: "paused" });
   await createSchedule(api, account, "Salary", 5_200_000, { kind: "income", start: addDays(today(), 4) });
   await createSchedule(api, card, "Cloud", 12_900, { subscription: true, start: addDays(today(), 3) });
+  const matured = await createCdt(api, "West Bank", "CDT 3 meses", 2_000_000, addDays(today(), -95), addDays(today(), -5));
+  const foreign = await createStock(api, "World Broker", "World Index", "10", 1_500, "USD");
+  const { accounts } = await (await api.get("/api/investments")).json();
+  const investment = accounts.find((a: { name: string }) => a.name === "Broker").id;
   const session = await api.storageState();
   await api.dispose();
-  return { session, ids: { card, account, schedule, cdt, asset, goal, done, loan, lent, paused } };
+  return { session, ids: { card, account, schedule, cdt, asset, goal, done, loan, lent, paused, matured, foreign, investment } };
 }
 
 /** What this device keeps is painted at once: without it, what is seen is the wait. */
@@ -57,7 +61,7 @@ const inTurn = (...steps: ((page: Page) => Promise<unknown>)[]) => async (page: 
   for (const step of steps) await step(page);
 };
 
-export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | "asset" | "goal" | "done" | "loan" | "lent" | "paused", string>): Screen[] => [
+export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | "asset" | "goal" | "done" | "loan" | "lent" | "paused" | "matured" | "foreign" | "investment", string>): Screen[] => [
   { name: "categories", path: "/finanzas" },
   { name: "categories-new", path: "/finanzas", act: press("Agregar categoría") },
   { name: "categories-unnamed", path: "/finanzas", act: inTurn(press("Agregar categoría"), press("Guardar categoría")) },
@@ -95,7 +99,25 @@ export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | 
   { name: "investments", path: "/inversiones" },
   { name: "cdt", path: `/cdt?id=${ids.cdt}` },
   { name: "cdt-new", path: "/inversiones", act: press("Agregar CDT") },
+  { name: "investments-rate", path: "/inversiones", act: press("Escribir la del dólar") },
+  { name: "investments-empty", path: "/inversiones", prepare: answer("investments", { accounts: [], totals: [], rates: [] }) },
+  { name: "investment-account", path: `/inversiones?id=${ids.investment}` },
+  { name: "investment-cash", path: `/inversiones?id=${ids.investment}`, act: press("Corregir el efectivo") },
+  { name: "cdt-edit", path: `/cdt?id=${ids.cdt}`, act: press("Editar") },
+  { name: "cdt-receipt", path: `/cdt?id=${ids.cdt}`, act: press(/^Registrar intereses del/) },
+  { name: "cdt-matured", path: `/cdt?id=${ids.matured}` },
+  { name: "cdt-renew", path: `/cdt?id=${ids.matured}`, act: press("Lo renové") },
+  { name: "cdt-close", path: `/cdt?id=${ids.matured}`, act: press("Lo recibí") },
+  { name: "cdt-delete", path: `/cdt?id=${ids.matured}`, act: press("Eliminar") },
+  { name: "cdt-missing", path: "/cdt?id=none" },
   { name: "asset", path: `/activo?id=${ids.asset}` },
+  { name: "asset-foreign", path: `/activo?id=${ids.foreign}` },
+  { name: "asset-new", path: "/inversiones", act: press("Agregar fondo o acción") },
+  { name: "asset-new-errors", path: "/inversiones", act: inTurn(press("Agregar fondo o acción"), press("Guardar", true)) },
+  { name: "asset-edit", path: `/activo?id=${ids.asset}`, act: press("Editar") },
+  { name: "asset-price", path: `/activo?id=${ids.asset}`, act: press("Escribir precio") },
+  { name: "asset-buy", path: `/activo?id=${ids.foreign}`, act: press("Compra") },
+  { name: "asset-operation", path: `/activo?id=${ids.asset}`, act: press(/^Compra, /) },
   { name: "goals", path: "/objetivos" },
   { name: "goals-new", path: "/objetivos", act: press("Agregar objetivo") },
   { name: "goal", path: `/objetivo?id=${ids.goal}` },
