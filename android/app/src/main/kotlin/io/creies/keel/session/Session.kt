@@ -102,7 +102,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     val goals = Goals(store, client.goals)
     val loans = Loans(store, client.loans)
     val budgets = Budgets(store, client.budgets)
-    val investments = Investments(store, client.investments)
+    val investments = Investments(store, client.investments, client.rates)
     val importing = Importing(client, scope)
     val inbox = Inbox(read = { store.read("desk", Desk.serializer())?.first }, write = { store.write("desk", Desk.serializer(), it, System.currentTimeMillis()) })
 

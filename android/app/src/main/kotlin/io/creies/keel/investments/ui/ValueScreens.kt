@@ -3,42 +3,32 @@ package io.creies.keel.investments.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.creies.keel.core.design.components.DateEntry
 import io.creies.keel.core.design.components.FormPage
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.format.Currency
-import io.creies.keel.core.format.parseDecimal
 import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.WhenSaved
+import io.creies.keel.session.screenModel
 
 /** A value and the day it applies from. */
 @Composable
-private fun ValueForm(title: String, label: String, help: String?, place: Place, send: suspend (date: String, value: String) -> Unit) {
-    val session = LocalSession.current
+private fun ValuePage(title: String, label: String, help: String?, place: Place, send: suspend (date: String, value: String) -> Unit) {
     val navigator = LocalNavigator.current
-    val connection by session.connection.state.collectAsState()
-    val saving = rememberSaving()
-    var text by rememberSaveable { mutableStateOf("") }
-    var date by rememberSaveable { mutableStateOf(today()) }
-    val value = parseDecimal(text)?.takeIf { it != "0" }
+    val model = screenModel { draft -> ValueViewModel(tools, draft, send) }
+    val state by model.state.collectAsState()
+    WhenSaved(model.submit) { navigator.leave(place) }
+    val form = state.form
     FormPage(
-        title, "Guardar", navigator::back,
-        {
-            saving.save(value != null, { navigator.leave(place) }) {
-                send(date, value!!)
-                session.notices.say("Guardado")
-            }
-        },
-        saving.busy, saving.error, isIncomplete = saving.submitted && value == null, isOffline = !connection.online,
+        title, "Guardar", navigator::back, model::save,
+        state.attempt.busy, state.attempt.error, isIncomplete = state.attempt.submitted && state.read == null, isOffline = !state.isOnline,
     ) {
-        DecimalEntry(label, text, { text = it }, "value", help, saving.said("Escribe un valor mayor que cero.".takeIf { value == null }), large = true)
-        DateEntry("Fecha", date, { date = it }, "date", last = today())
+        DecimalEntry(label, form.text, { v -> model.edit { copy(text = v) } }, "value", help, state.said("Escribe un valor mayor que cero.".takeIf { state.read == null }), large = true)
+        DateEntry("Fecha", form.date, { v -> model.edit { copy(date = v) } }, "date", last = today())
     }
 }
 
@@ -47,8 +37,8 @@ fun WritePriceScreen(place: Place.WritePrice) {
     val session = LocalSession.current
     val assets by session.investments.assets.collectAsState()
     val asset = assets[place.asset]?.asset ?: return MissingForm("Escribir precio", isKnown = false)
-    ValueForm("Escribir precio", "Valor de la unidad en ${asset.currency.label.lowercase()}", "Vale desde esa fecha, hasta que haya uno más nuevo.", place) { date, price ->
-        session.investments.saw(session.client.investments.setPrice(asset.id, date, price))
+    ValuePage("Escribir precio", "Valor de la unidad en ${asset.currency.label.lowercase()}", "Vale desde esa fecha, hasta que haya uno más nuevo.", place) { date, price ->
+        session.investments.setPrice(asset.id, date, price)
     }
 }
 
@@ -56,8 +46,7 @@ fun WritePriceScreen(place: Place.WritePrice) {
 fun WriteRateScreen(place: Place.WriteRate) {
     val session = LocalSession.current
     val isDollar = place.currency == Currency.USD
-    ValueForm("Escribir tasa", "Pesos por ${if (isDollar) "dólar" else "euro"}", if (isDollar) "Reemplaza la TRM de ese día." else null, place) { date, rate ->
-        session.client.rates.setRate(place.currency, date, rate)
-        session.investments.refreshPortfolio()
+    ValuePage("Escribir tasa", "Pesos por ${if (isDollar) "dólar" else "euro"}", if (isDollar) "Reemplaza la TRM de ese día." else null, place) { date, rate ->
+        session.investments.setRate(place.currency, date, rate)
     }
 }

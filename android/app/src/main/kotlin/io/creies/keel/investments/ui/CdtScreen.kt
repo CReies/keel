@@ -48,10 +48,12 @@ import io.creies.keel.investments.domain.find
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
+import io.creies.keel.session.DELETE
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
+import io.creies.keel.session.WhenEnded
 import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.screenModel
 
 @Composable
 fun CdtScreen(id: String) {
@@ -59,6 +61,8 @@ fun CdtScreen(id: String) {
     val navigator = LocalNavigator.current
     val portfolio by session.investments.portfolio.collectAsState()
     val asked = rememberAsked { session.investments.refreshPortfolio() }
+    val model = screenModel { CdtViewModel(tools, investments::forgetReceipt, investments::delete) }
+    WhenEnded(model.tasks) { if (it == DELETE) navigator.leave(Place.CdtPage(id)) }
     val (a, c) = portfolio?.find(id) ?: (null to null)
     Header(c?.name.orEmpty(), onBack = navigator::back) {
         if (c != null && c.closing == null) Action("Editar", Modifier.testTag("edit-cdt"), Look.Quiet) { navigator.open(Place.EditCdt(c.id, c.id, null, now())) }
@@ -82,7 +86,7 @@ fun CdtScreen(id: String) {
             }
         }
         if (c.pending.isNotEmpty()) item("pending") { Pending(c, a.currency) }
-        item("actions") { CdtActions(c) }
+        item("actions") { CdtActions(c, model) }
         item("earned") {
             Column(Modifier.padding(top = 20.dp)) {
                 Title(if (closing != null) "Lo que fue" else "Ganancia", Modifier.padding(start = Edge, end = Edge, bottom = 10.dp))
@@ -107,7 +111,7 @@ fun CdtScreen(id: String) {
         }
         if (c.received.isNotEmpty()) {
             item("received") { Title("Intereses recibidos", Modifier.padding(start = Edge, end = Edge, top = 28.dp, bottom = 10.dp)) }
-            items(c.received, { it.date }) { Received(c, it, a.currency, Modifier.animateItem()) }
+            items(c.received, { it.date }) { Received(c, it, a.currency, model, Modifier.animateItem()) }
         }
     }
 }
@@ -135,12 +139,10 @@ private fun Pending(c: Cdt, currency: Currency) {
 }
 
 @Composable
-private fun CdtActions(c: Cdt) {
-    val session = LocalSession.current
+private fun CdtActions(c: Cdt, model: CdtViewModel) {
     val navigator = LocalNavigator.current
-    val connection by session.connection.state.collectAsState()
-    val doing = rememberDoing()
-    val enabled = !doing.busy && connection.online
+    val state by model.state.collectAsState()
+    val enabled = state.can(OPEN_AGAIN, DELETE)
     // The order matters: what is pending has a place in the account before the end does.
     val waiting = c.pending.isNotEmpty()
     val closing = c.closing
@@ -151,38 +153,20 @@ private fun CdtActions(c: Cdt) {
                 Action("Lo renové", Modifier.testTag("renew-cdt"), enabled = !waiting) { navigator.open(Place.EditCdt(newId(), c.id, null, now())) }
             }
             if (c.status == CdtStatus.Active) Action("Terminó antes", Modifier.testTag("close-cdt"), enabled = !waiting) { navigator.open(Place.ReceiveCdt(c.id, null, now())) }
-            if (closing != null && closing.renewedInto == null) Action("Deshacer el cierre", enabled = enabled) {
-                doing.run {
-                    session.investments.saw(session.client.investments.forgetReceipt(c.id, null))
-                    session.notices.say("Cierre deshecho")
-                }
-            }
-            if (closing?.renewedInto == null) DeleteAction(c.name, enabled) {
-                doing.run(then = { navigator.leave(Place.CdtPage(c.id)) }) {
-                    session.client.investments.deleteCdt(c)
-                    session.investments.forget(c)
-                    session.notices.say("${c.name} eliminado")
-                }
-            }
+            if (closing != null && closing.renewedInto == null) Action("Deshacer el cierre", enabled = enabled) { model.openAgain(c) }
+            if (closing?.renewedInto == null) DeleteAction(c.name, enabled) { model.delete(c) }
         }
         if (waiting && closing == null) Muted("Registra primero los intereses pendientes.")
-        if (!connection.online) Muted("Para cambiarlo necesitas conexión con Keel.")
+        if (!state.isOnline) Muted("Para cambiarlo necesitas conexión con Keel.")
     }
 }
 
 @Composable
-private fun Received(c: Cdt, r: ReceivedInterest, currency: Currency, modifier: Modifier) {
-    val session = LocalSession.current
-    val connection by session.connection.state.collectAsState()
-    val doing = rememberDoing()
+private fun Received(c: Cdt, r: ReceivedInterest, currency: Currency, model: CdtViewModel, modifier: Modifier) {
+    val state by model.state.collectAsState()
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
         LineRow(icon = { Badge(Icons.Check, palette.muted) }, end = { Amount(r.amount, currency) }) { Text(shortDate(r.receivedOn)) }
-        if (c.closing == null) Action("Quitar", Modifier.padding(start = 60.dp, bottom = 6.dp), Look.Quiet, !doing.busy && connection.online) {
-            doing.run {
-                session.investments.saw(session.client.investments.forgetReceipt(c.id, r.date))
-                session.notices.say("Intereses quitados")
-            }
-        }
+        if (c.closing == null) Action("Quitar", Modifier.padding(start = 60.dp, bottom = 6.dp), Look.Quiet, state.can(r.date)) { model.forget(c, r.date) }
     }
 }

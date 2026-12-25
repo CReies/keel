@@ -43,6 +43,9 @@ class FakeTools : TestWatcher() {
     fun watch(submit: Submit) = scope.launch { submit.outcomes.collect { ends += it.name } }
     fun watch(tasks: Tasks) = scope.launch { tasks.ends.collect { ends += if (it.isDone) it.task else "not ${it.task}" } }
 
+    /** What waits a little, as while typing. */
+    fun wait() = main.scheduler.advanceUntilIdle()
+
     /** Whoever tapped «Deshacer». */
     fun undo(text: String) = writer.act { told.last { it.text == text }.undo!!() }
 }

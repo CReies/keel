@@ -59,6 +59,8 @@ data class CdtForm(
     val hasSource: Boolean = false,
     /** The account the money left from. Empty: it was already in the investment one. */
     val source: String? = null,
+    /** Repeating the request with it does not move the money twice. */
+    val transaction: String = newId(),
 )
 
 fun formOf(c: Cdt?, renewing: Boolean, account: String?, today: String): CdtForm {
@@ -101,7 +103,7 @@ class CdtReading(val form: CdtForm, isNew: Boolean, renewing: Boolean, val holde
 
 /** What is typed about a purchase, a sale or a dividend. */
 @Serializable
-data class OperationForm(val date: String = today(), val amount: String = "", val units: String = "", val fee: String = "", val fx: String = "")
+data class OperationForm(val date: String = today(), val amount: String = "", val units: String = "", val fee: String = "", val fx: String = "", val id: String = newId())
 
 fun formOf(o: Operation?): OperationForm =
     if (o == null) OperationForm()
