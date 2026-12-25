@@ -1,12 +1,9 @@
 package io.creies.keel
 
-import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.Proposal
 import io.creies.keel.api.ProposalStatus
-import io.creies.keel.api.Split
-import io.creies.keel.api.TransactionInput
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.bank.BankApp
 import io.creies.keel.bank.Concept
 import io.creies.keel.bank.Desk
@@ -32,7 +29,11 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.navigation.now
-import io.creies.keel.offline.asTransaction
+import io.creies.keel.transactions.account
+import io.creies.keel.transactions.domain.Split
+import io.creies.keel.transactions.domain.TransactionInput
+import io.creies.keel.transactions.domain.TransactionKind
+import io.creies.keel.transactions.domain.asTransaction
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

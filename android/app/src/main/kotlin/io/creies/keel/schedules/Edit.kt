@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.api.Candidate
 import io.creies.keel.api.FrequencyUnit
 import io.creies.keel.api.Schedule
-import io.creies.keel.api.TransactionKind
+import io.creies.keel.categories.ui.categoryOptions
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.AmountEntry
 import io.creies.keel.core.design.components.Check
@@ -47,7 +47,7 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
-import io.creies.keel.transactions.categoryOptions
+import io.creies.keel.transactions.domain.TransactionKind
 import kotlin.math.abs
 
 /** The one a form is about, or what to show meanwhile. */

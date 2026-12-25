@@ -1,10 +1,10 @@
 package io.creies.keel.loans.data
 
-import io.creies.keel.api.Loan
-import io.creies.keel.api.LoanEdit
-import io.creies.keel.api.LoanPayment
-import io.creies.keel.api.NewLoan
 import io.creies.keel.core.network.Http
+import io.creies.keel.loans.domain.Loan
+import io.creies.keel.loans.domain.LoanEdit
+import io.creies.keel.loans.domain.LoanPayment
+import io.creies.keel.loans.domain.NewLoan
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put

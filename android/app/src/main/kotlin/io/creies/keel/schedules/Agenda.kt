@@ -13,7 +13,7 @@ import io.creies.keel.core.database.Store
 import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.today
-import io.creies.keel.offline.Queued
+import io.creies.keel.transactions.domain.Queued
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

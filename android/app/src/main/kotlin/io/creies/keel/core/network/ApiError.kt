@@ -1,7 +1,7 @@
 package io.creies.keel.core.network
 
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.transactions.domain.TransactionKind
 import kotlinx.serialization.Serializable
 
 /** What Keel answers when something fails: a code and, for some, its data. */

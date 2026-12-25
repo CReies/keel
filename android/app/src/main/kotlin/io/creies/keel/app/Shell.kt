@@ -56,7 +56,7 @@ import io.creies.keel.navigation.entry
 import io.creies.keel.navigation.isForm
 import io.creies.keel.session.LocalScreenStore
 import io.creies.keel.session.LocalSession
-import io.creies.keel.transactions.Form
+import io.creies.keel.transactions.domain.Form
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first

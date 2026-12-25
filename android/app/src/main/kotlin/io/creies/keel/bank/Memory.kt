@@ -1,6 +1,6 @@
 package io.creies.keel.bank
 
-import io.creies.keel.api.TransactionKind
+import io.creies.keel.transactions.domain.TransactionKind
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

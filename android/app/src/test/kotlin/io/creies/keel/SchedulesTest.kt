@@ -1,7 +1,7 @@
 package io.creies.keel
 
-import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.Calendar
 import io.creies.keel.api.CalendarFlow
 import io.creies.keel.api.CalendarItem
@@ -17,13 +17,9 @@ import io.creies.keel.api.Recurrence
 import io.creies.keel.api.Resolution
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleStatus
-import io.creies.keel.api.TransactionInput
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.network.json
-import io.creies.keel.offline.Occurrence
-import io.creies.keel.offline.Queued
 import io.creies.keel.schedules.DatesForm
 import io.creies.keel.schedules.ScheduleForm
 import io.creies.keel.schedules.ScheduleReading
@@ -41,6 +37,11 @@ import io.creies.keel.schedules.rounded
 import io.creies.keel.schedules.soonItems
 import io.creies.keel.schedules.weeksOf
 import io.creies.keel.schedules.withQueued
+import io.creies.keel.transactions.account
+import io.creies.keel.transactions.domain.Occurrence
+import io.creies.keel.transactions.domain.Queued
+import io.creies.keel.transactions.domain.TransactionInput
+import io.creies.keel.transactions.domain.TransactionKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

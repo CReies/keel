@@ -1,14 +1,14 @@
 package io.creies.keel.goals.data
 
-import io.creies.keel.api.Goal
-import io.creies.keel.api.GoalData
-import io.creies.keel.api.GoalList
-import io.creies.keel.api.GoalShare
-import io.creies.keel.api.Purchase
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.fieldsOf
 import io.creies.keel.core.network.json
+import io.creies.keel.goals.domain.Goal
+import io.creies.keel.goals.domain.GoalData
+import io.creies.keel.goals.domain.GoalList
+import io.creies.keel.goals.domain.GoalShare
+import io.creies.keel.goals.domain.Purchase
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive

@@ -37,6 +37,7 @@ import io.creies.keel.api.User
 import io.creies.keel.app.LocalGate
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.FormPage
 import io.creies.keel.core.design.components.Header
@@ -61,7 +62,6 @@ import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.session.rememberSaving
-import io.creies.keel.transactions.Buttons
 
 private fun stateOf(u: User) = when {
     u.admin -> "Administra este Keel"

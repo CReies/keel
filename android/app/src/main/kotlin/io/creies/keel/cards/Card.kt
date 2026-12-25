@@ -27,16 +27,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.Bill
 import io.creies.keel.api.Breakdown
 import io.creies.keel.api.CardCutoff
 import io.creies.keel.api.CardProgress
 import io.creies.keel.api.CardSummary
-import io.creies.keel.api.Filter
 import io.creies.keel.api.PendingPurchase
 import io.creies.keel.api.RealStatement
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.charts.Key
 import io.creies.keel.core.design.charts.Plot
@@ -46,6 +44,7 @@ import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.BigFigure
 import io.creies.keel.core.design.components.Block
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Header
@@ -80,8 +79,9 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.schedules.changeOf
 import io.creies.keel.session.LocalSession
-import io.creies.keel.transactions.Buttons
-import io.creies.keel.transactions.Form
+import io.creies.keel.transactions.domain.Filter
+import io.creies.keel.transactions.domain.Form
+import io.creies.keel.transactions.domain.TransactionKind
 
 @Composable
 fun CardScreen(id: String) {

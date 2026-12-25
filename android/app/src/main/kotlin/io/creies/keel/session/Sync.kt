@@ -58,7 +58,10 @@ class Sync(private val app: Context, private val session: Session) {
             session.board.refresh(Period.monthOf())
             session.keptRecent.refresh()
             session.agenda.refreshRest()
-            session.plans.refresh()
+            session.goals.refresh()
+            session.loans.refresh()
+            session.budgets.refresh()
+            session.investments.refresh()
             apart { session.inbox.sync(session.client.memory::memory) }
             checkSession()
         } catch (e: ApiError) {

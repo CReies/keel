@@ -14,8 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.AccountTarget
 import io.creies.keel.api.ActualAccount
 import io.creies.keel.api.ActualImport

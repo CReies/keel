@@ -7,7 +7,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -104,3 +107,8 @@ fun DeleteAction(name: String, enabled: Boolean, onConfirm: () -> Unit) {
 @Composable
 fun Fold(name: String, count: Int, open: Boolean, onChange: (Boolean) -> Unit) =
     Action("${if (open) "Ocultar" else "Ver"} $name ($count)", Modifier.padding(start = 10.dp, top = 20.dp), Look.Quiet) { onChange(!open) }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Buttons(content: @Composable () -> Unit) =
+    FlowRow(Modifier.padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { content() }

@@ -2,7 +2,6 @@ package io.creies.keel.bank.data
 
 import android.content.Context
 import io.creies.keel.api.Proposal
-import io.creies.keel.api.TransactionInput
 import io.creies.keel.bank.BankApp
 import io.creies.keel.bank.Movement
 import io.creies.keel.bank.Notice
@@ -15,8 +14,9 @@ import io.creies.keel.bank.tellSaved
 import io.creies.keel.bank.tidyPlace
 import io.creies.keel.bank.untell
 import io.creies.keel.core.network.ApiError
-import io.creies.keel.offline.asTransaction
 import io.creies.keel.session.Session
+import io.creies.keel.transactions.domain.TransactionInput
+import io.creies.keel.transactions.domain.asTransaction
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch

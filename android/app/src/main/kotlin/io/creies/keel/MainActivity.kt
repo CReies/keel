@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.lifecycleScope
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.app.App
 import io.creies.keel.app.Gate
 import io.creies.keel.app.ToRecord
@@ -31,6 +30,7 @@ import io.creies.keel.core.format.today
 import io.creies.keel.schedules.DUE
 import io.creies.keel.schedules.placeOf
 import io.creies.keel.session.ThemeChoice
+import io.creies.keel.transactions.domain.TransactionKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

@@ -20,7 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.AmountColumns
 import io.creies.keel.api.CsvOptions
 import io.creies.keel.api.Cutoff

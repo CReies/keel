@@ -17,9 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import io.creies.keel.api.CurrencyTrend
-import io.creies.keel.api.Filter
 import io.creies.keel.api.MonthTrend
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.design.charts.Dot
 import io.creies.keel.core.design.charts.Key
 import io.creies.keel.core.design.charts.Plot
@@ -51,6 +49,8 @@ import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.shortMonth
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
+import io.creies.keel.transactions.domain.Filter
+import io.creies.keel.transactions.domain.TransactionKind
 import kotlin.math.abs
 
 fun String.capital() = replaceFirstChar { it.uppercase() }

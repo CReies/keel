@@ -33,6 +33,7 @@ import io.creies.keel.api.ImportRecord
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Header
 import io.creies.keel.core.design.components.LineRow
@@ -55,7 +56,6 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
-import io.creies.keel.transactions.Buttons
 
 @Composable
 fun ImportScreen() {

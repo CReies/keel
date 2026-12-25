@@ -1,0 +1,24 @@
+package io.creies.keel.investments.domain
+
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.daysBetween
+import io.creies.keel.core.format.formatDecimal
+
+/** The same rules as `web/src/investments/model.ts`. */
+
+/** The last one known on a date, if it is close enough to be the one of a purchase. */
+fun priceOn(prices: List<AssetPrice>, date: String): AssetPrice? = prices.find { it.date <= date && daysBetween(it.date, date) <= 7 }
+
+/** `Dólar a $ 4.012,34` */
+fun rateName(r: ExchangeRate) = "${if (r.currency == Currency.USD) "Dólar" else "Euro"} a $\u00a0${formatDecimal(r.rate)}"
+
+fun nameOf(kind: OperationKind, asset: AssetKind): String = when (kind) {
+    OperationKind.Buy -> if (asset == AssetKind.Fund) "Aporte" else "Compra"
+    OperationKind.Sell -> if (asset == AssetKind.Fund) "Retiro" else "Venta"
+    OperationKind.Dividend -> if (asset == AssetKind.Fund) "Rendimiento" else "Dividendo"
+}
+
+private val FORMAL = Regex("""^FONDO DE INVERSI[OÓ]N COLECTIVA( ABIERTO| CERRADO)?( CON PACTO DE PERMANENCIA)?( DENOMINADO)? """, RegexOption.IGNORE_CASE)
+
+/** How the user knows the fund. */
+fun tidy(fund: String): String = fund.replace(FORMAL, "")

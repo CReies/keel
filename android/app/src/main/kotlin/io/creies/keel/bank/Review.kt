@@ -1,20 +1,20 @@
 package io.creies.keel.bank
 
-import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
-import io.creies.keel.api.EntryRole
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.Proposal
 import io.creies.keel.api.ProposalStatus
-import io.creies.keel.api.Suggestions
-import io.creies.keel.api.Transaction
-import io.creies.keel.api.TransactionInput
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.daysBetween
 import io.creies.keel.core.format.toInput
-import io.creies.keel.transactions.Form
-import io.creies.keel.transactions.Reading
+import io.creies.keel.transactions.domain.EntryRole
+import io.creies.keel.transactions.domain.Form
+import io.creies.keel.transactions.domain.Reading
+import io.creies.keel.transactions.domain.Suggestions
+import io.creies.keel.transactions.domain.Transaction
+import io.creies.keel.transactions.domain.TransactionInput
+import io.creies.keel.transactions.domain.TransactionKind
 import kotlin.math.abs
 
 /** The account of a product: the one chosen the last time or, before that, the one its name suggests. */

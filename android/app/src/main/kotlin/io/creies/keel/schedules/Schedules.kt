@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleGroup
 import io.creies.keel.api.ScheduleTotal
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
@@ -46,6 +45,7 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
+import io.creies.keel.transactions.domain.TransactionKind
 
 private val GROUPS = listOf<Pair<String, (Schedule) -> Boolean>>(
     "Suscripciones" to { it.subscription },

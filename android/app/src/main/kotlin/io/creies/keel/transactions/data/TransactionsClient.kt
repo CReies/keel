@@ -1,14 +1,13 @@
 package io.creies.keel.transactions.data
 
-import io.creies.keel.api.BatchResult
-import io.creies.keel.api.Filter
-import io.creies.keel.api.Suggestions
-import io.creies.keel.api.Transaction
-import io.creies.keel.api.TransactionInput
-import io.creies.keel.api.TransactionPage
-import io.creies.keel.api.TransactionsApi
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.json
+import io.creies.keel.transactions.domain.BatchResult
+import io.creies.keel.transactions.domain.Filter
+import io.creies.keel.transactions.domain.Suggestions
+import io.creies.keel.transactions.domain.Transaction
+import io.creies.keel.transactions.domain.TransactionInput
+import io.creies.keel.transactions.domain.TransactionPage
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject

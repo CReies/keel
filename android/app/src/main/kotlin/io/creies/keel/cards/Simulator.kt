@@ -23,6 +23,7 @@ import io.creies.keel.api.CardProgress
 import io.creies.keel.api.Simulation
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.AmountEntry
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Chip
 import io.creies.keel.core.design.components.DateEntry
 import io.creies.keel.core.design.components.Edge
@@ -46,7 +47,6 @@ import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.session.LocalSession
-import io.creies.keel.transactions.Buttons
 import kotlinx.coroutines.delay
 
 /** What paying an amount would do. Nothing is saved. */

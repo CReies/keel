@@ -4,8 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.navigation.Place
+import io.creies.keel.transactions.domain.TransactionKind
 
 val LocalGate = staticCompositionLocalOf<Gate> { error("without the activity") }
 

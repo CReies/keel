@@ -25,7 +25,6 @@ import io.creies.keel.api.PastOccurrence
 import io.creies.keel.api.Resolution
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleStatus
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.cards.Fact
 import io.creies.keel.core.design.charts.Plot
 import io.creies.keel.core.design.charts.bar
@@ -33,6 +32,7 @@ import io.creies.keel.core.design.charts.scaleOf
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Header
@@ -55,7 +55,7 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
-import io.creies.keel.transactions.Buttons
+import io.creies.keel.transactions.domain.TransactionKind
 
 @Composable
 fun ScheduleScreen(id: String) {

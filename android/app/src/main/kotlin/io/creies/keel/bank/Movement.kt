@@ -1,8 +1,8 @@
 package io.creies.keel.bank
 
 import io.creies.keel.BuildConfig
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.format.Currency
+import io.creies.keel.transactions.domain.TransactionKind
 
 /** The apps whose notifications are read. All the others are ignored without looking inside. */
 enum class BankApp(val id: String, val label: String) {

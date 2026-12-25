@@ -1,7 +1,7 @@
 package io.creies.keel.budgets.data
 
-import io.creies.keel.api.BudgetInput
-import io.creies.keel.api.BudgetMonth
+import io.creies.keel.budgets.domain.BudgetInput
+import io.creies.keel.budgets.domain.BudgetMonth
 import io.creies.keel.core.network.Http
 
 class BudgetsApi(private val http: Http) {

@@ -1,9 +1,9 @@
 package io.creies.keel.accounts.data
 
-import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
-import io.creies.keel.api.NewAccount
-import io.creies.keel.api.Reconciliation
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
+import io.creies.keel.accounts.domain.NewAccount
+import io.creies.keel.accounts.domain.Reconciliation
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.json
 import kotlinx.serialization.builtins.ListSerializer

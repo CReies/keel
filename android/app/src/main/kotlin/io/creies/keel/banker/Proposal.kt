@@ -21,12 +21,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.CardNature
 import io.creies.keel.api.Proposal
 import io.creies.keel.api.ProposalStatus
-import io.creies.keel.api.TransactionKind
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.LocalHidden
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
@@ -40,10 +39,11 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.offline.asTransaction
 import io.creies.keel.session.LocalSession
-import io.creies.keel.transactions.Buttons
-import io.creies.keel.transactions.formOf
+import io.creies.keel.transactions.domain.CardNature
+import io.creies.keel.transactions.domain.TransactionKind
+import io.creies.keel.transactions.domain.asTransaction
+import io.creies.keel.transactions.domain.formOf
 import kotlin.math.abs
 
 /** What the assistant understood. Nothing is saved until the user confirms it. */
