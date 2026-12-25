@@ -28,6 +28,9 @@ class ApiError(val code: String, message: String, val detail: ErrorDetail? = nul
     constructor(detail: ErrorDetail) : this(detail.code, errorText(detail), detail)
 }
 
+/** The session is no longer valid, or it is of someone else: what is on this phone cannot be shown nor sent with it. */
+val ApiError.closes get() = code == "no_session" || code == "other_user"
+
 fun messageOf(e: Throwable): String = (e as? ApiError)?.message ?: "Algo falló en la aplicación. Intenta de nuevo."
 
 /** The text shown for each code the API answers. The same ones as the web. */
@@ -48,6 +51,11 @@ fun errorText(e: ErrorDetail): String = when (e.code) {
 private fun date(e: ErrorDetail) = e.date?.let(::shortDate).orEmpty()
 
 private val TEXTS = mapOf(
+    "admin_only" to "Solo quien administra este Keel puede hacer eso.",
+    "other_user" to "En este celular entró otra persona. Entra de nuevo.",
+    "user_inactive" to "Tu usuario está desactivado. Habla con quien administra este Keel.",
+    "user_name_taken" to "Ya hay un usuario con ese nombre.",
+    "user_not_found" to "Ese usuario no existe.",
     "account_archived" to "La cuenta está archivada. Reactívala para usarla.",
     "account_changed" to "La cuenta cambió desde otro dispositivo. Revisa la versión actual.",
     "account_has_balance" to "La cuenta todavía tiene saldo. Transfiérelo o ajústalo antes de archivarla.",
@@ -179,7 +187,7 @@ private val TEXTS = mapOf(
     "transaction_not_found" to "Ese movimiento no existe o fue eliminado.",
     "upload_failed" to "El archivo no llegó completo o es demasiado grande.",
     "wrong_password" to "La contraseña no es correcta.",
-    "wrong_setup_code" to "El código no coincide con el de los registros.",
+    "wrong_setup_code" to "El código no es correcto o ya venció.",
     "zero_adjustment" to "Un ajuste no puede ser de cero.",
     "zero_split" to "Cada parte necesita un monto.",
 )

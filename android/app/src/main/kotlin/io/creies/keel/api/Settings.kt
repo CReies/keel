@@ -9,9 +9,33 @@ import kotlinx.serialization.Serializable
 
 /** What is set up in Keel. As in `web/src/api/types`. */
 
-/** A phone that is logged in. */
+/** A phone or a browser that is logged in. */
 @Serializable
-data class Device(val id: String, val name: String, @SerialName("created_at") val createdAt: Long, /** To the day. */ @SerialName("seen_at") val seenAt: Long)
+data class Device(
+    val id: String,
+    /** Empty in the browsers. */
+    val name: String,
+    /** To the day. */
+    @SerialName("seen_at") val seenAt: Long,
+    /** Whether it is a phone with the app. */
+    val app: Boolean,
+    /** The one that is asking. */
+    val current: Boolean,
+)
+
+@Serializable
+data class User(
+    val id: String,
+    val name: String,
+    val admin: Boolean,
+    val active: Boolean,
+    /** Has a code that was not used yet. */
+    val invited: Boolean,
+)
+
+/** The only time the code is told. */
+@Serializable
+data class Invitation(val user: User, val code: String, /** Seconds since 1970. */ @SerialName("expires_at") val expiresAt: Long)
 
 @Serializable
 data class BackupFile(val name: String, val bytes: Long, /** Seconds since 1970. */ @SerialName("created_at") val createdAt: Long)
@@ -97,7 +121,7 @@ data class DiscordStatus(
     @SerialName("bot_name") val botName: String? = null,
     /** Where the bot is added to a server. */
     val invite: String? = null,
-    /** The person it answers. */
+    /** The account of Discord it answers about these finances. */
     val linked: String? = null,
     /** What that person has to write to it, while it lasts. */
     val code: String? = null,

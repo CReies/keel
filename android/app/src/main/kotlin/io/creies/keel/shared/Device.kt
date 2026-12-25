@@ -8,6 +8,8 @@ import android.util.Base64
 import androidx.core.content.edit
 import io.creies.keel.WidgetStyle
 import io.creies.keel.api.Credentials
+import io.creies.keel.api.Entry
+import io.creies.keel.api.Person
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -18,42 +20,98 @@ import kotlinx.coroutines.flow.StateFlow
 
 enum class ThemeChoice(val label: String) { System("Automático"), Light("Claro"), Dark("Oscuro") }
 
+/** Of who is in, and not of the phone. */
+private val PERSONAL = listOf("hidden", "lock", "pin", "pin_failures", "fingerprint", "pie", "reminds", "recorded_in")
+
 /** Wrong PINs in a row before Keel is closed on this phone. */
 private const val PIN_TRIES = 10
 
+/** What a session gets in with. Its key never changes: what one person started does not go on as another. */
+class Pass(override val address: String, person: Person?, open: () -> String?) : Credentials {
+    /** Opened once: the secure chip takes a moment. */
+    override val token: String? by lazy(open)
+
+    internal val known = MutableStateFlow(person)
+
+    /** `null` until Keel tells who it is, if the session comes from a version with a single user. */
+    val person: StateFlow<Person?> = known
+    override val user get() = known.value?.id
+}
+
+/** Whether who gets in is who was here before. The versions with a single user only had the administrator. */
+fun isSamePerson(last: String?, wasUsed: Boolean, now: Person): Boolean = if (last != null) last == now.id else wasUsed && now.admin
+
 /** Preferences of this phone, where Keel is and the key to get in. */
-class Device(context: Context) : Credentials {
+class Device(context: Context) {
     private val file: SharedPreferences = context.getSharedPreferences("device", Context.MODE_PRIVATE)
 
-    override val address: String? get() = file.getString("address", null)
+    val address: String? get() = file.getString("address", null)
 
-    /** Opened once: the secure chip takes a moment. */
-    @Volatile
-    private var opened: String? = null
-    override val token: String?
-        get() = opened ?: synchronized(this) {
-            opened ?: file.getString("token", null)?.let { runCatching { Seal.open(it) }.getOrNull() }?.also { opened = it }
-        }
+    /** The session there is, if any. */
+    fun pass(): Pass? {
+        val sealed = file.getString("token", null) ?: return null
+        val person = file.getString("person", null)?.let { Person(it, file.getString("name", null).orEmpty(), file.getBoolean("admin", false)) }
+        return Pass(address ?: return null, person) { runCatching { Seal.open(sealed) }.getOrNull() }
+    }
 
-    private val loggedIn = MutableStateFlow(file.contains("token"))
-    val isLoggedIn: StateFlow<Boolean> = loggedIn
-
-    fun logIn(address: String, token: String) {
-        val sealed = Seal.close(token)
-        opened = token
+    /** With someone else, what was only of the last one starts over. How the phone looks stays. */
+    fun logIn(e: Entry): Pass {
+        val sealed = Seal.close(e.token)
+        val stays = isSamePerson(file.getString("last", null), file.contains("address"), e.person)
         file.edit(commit = true) {
-            putString("address", address)
+            if (!stays) PERSONAL.forEach { remove(it) }
+            putString("address", e.address)
             putString("token", sealed)
+            put(e.person)
+            putBoolean("reads", stays && reading.value)
+            // What the banks said before is not of this session.
+            putLong("reads_since", System.currentTimeMillis())
         }
-        loggedIn.value = true
+        if (!stays) {
+            hiddenAmounts.value = false
+            locked.value = true
+            withPin.value = false
+            withFingerprint.value = false
+            pieChart.value = true
+            reminding.value = true
+            recording.value = 0
+            reading.value = false
+        }
+        return Pass(e.address, e.person) { e.token }
     }
 
-    /** The address stays, to get in again with the password only. */
-    fun logOut() {
-        opened = null
-        file.edit(commit = true) { remove("token") }
-        loggedIn.value = false
+    /** Its name may change, here or elsewhere. */
+    fun know(pass: Pass, person: Person) {
+        file.edit(commit = true) {
+            put(person)
+            putBoolean("reads", reading.value)
+        }
+        pass.known.value = person
     }
+
+    private fun SharedPreferences.Editor.put(p: Person) {
+        putString("person", p.id)
+        putString("name", p.name)
+        putBoolean("admin", p.admin)
+        putString("last", p.id)
+    }
+
+    /** The address stays, to get in again with the name and the password only. */
+    fun logOut() = file.edit(commit = true) { listOf("token", "person", "name", "admin").forEach { remove(it) } }
+
+    /**
+     * Whether who is in wants the notifications of the banks read. The permission of Android is of the phone, and stays when someone else gets in.
+     * The versions with a single user only had the permission.
+     */
+    private val reading = MutableStateFlow(file.getBoolean("reads", file.contains("address") && !file.contains("last")))
+    val reads: StateFlow<Boolean> = reading
+    fun setReads(value: Boolean) {
+        reading.value = value
+        file.edit { putBoolean("reads", value) }
+    }
+
+    /** Those from before, in milliseconds, are not of who is in. */
+    val readsSince: Long get() = file.getLong("reads_since", 0)
 
     private val hiddenAmounts = MutableStateFlow(file.getBoolean("hidden", false))
     val hidden: StateFlow<Boolean> = hiddenAmounts

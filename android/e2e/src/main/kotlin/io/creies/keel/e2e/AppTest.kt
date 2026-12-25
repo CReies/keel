@@ -86,9 +86,17 @@ class AppTest {
 
     private fun logIn() {
         tag("address").text = "http://10.0.2.2:8787"
+        tag("user").text = "admin"
         tag("password").text = "a made-up password"
         tag("enter").click()
         text("Crea un PIN")
+    }
+
+    private fun choosePin() {
+        text("Crea un PIN")
+        typePin()
+        text("Repite el PIN")
+        typePin()
     }
 
     private fun tab(name: String) = text(name).click()
@@ -107,6 +115,12 @@ class AppTest {
         start()
         tag("address").text = "http://10.0.2.2:8787"
         shot("01-entrar")
+        tag("other-way").click()
+        tag("code")
+        shot("01-con-codigo")
+        tag("other-way").click()
+        gone(By.res("code"))
+        tag("user").text = "admin"
         tag("password").text = "not this one"
         tag("enter").click()
         tag("error")
@@ -324,19 +338,52 @@ class AppTest {
         manager.notify(id, Notification.Builder(context, "bank").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title).setContentText(text).build())
     }
 
-    private fun settingsDownTo(name: String): UiObject2 {
+    private fun settings(part: String) {
         tab("Cuentas")
         text("Ajustes").click()
-        find(By.desc("Volver"))
+        downTo(By.res("settings-$part")).click()
+        gone(By.res("settings-$part"))
+    }
+
+    private fun settingsDownTo(part: String, name: String): UiObject2 {
+        settings(part)
+        // It arrives after the page opens, and moves what is under it.
+        if (part == "Account") tag("session")
         return downTo(By.res(name))
+    }
+
+    /** Offline: it waits in the phone. */
+    private fun recordOffline(amount: String, description: String) {
+        shell("cmd connectivity airplane-mode enable")
+        tag("record").click()
+        find(By.res("amount").focused(true))
+        type(amount)
+        // The rest of the form is under the keyboard.
+        device.pressBack()
+        tag("description").text = description
+        tag("save").click()
+        containing("1 movimiento por enviar")
+    }
+
+    private fun arrivedOnce(description: String) {
+        gone(By.textContains("por enviar"))
+        tab("Movimientos")
+        tag("search").text = description
+        gone(By.text("Taxi"))
+        val row = By.text(description).clazz("android.widget.TextView")
+        find(row)
+        assertEquals(1, device.findObjects(row).size)
     }
 
     @Test
     fun d5_theBankerLearnsWhatThePaymentsOfTheBankAre() {
         open()
         text("Wallet")
-        settingsDownTo("allow-notices")
+        val allow = settingsDownTo("Alerts", "allow-notices")
         shot("19-activar-avisos")
+        // It opens the settings of Android, where the user allows it.
+        allow.click()
+        gone(By.res("allow-notices"))
         shell("cmd notification allow_listener $APP/io.creies.keel.bank.Listener")
         shell("pm grant $APP android.permission.POST_NOTIFICATIONS")
         shell("pm grant io.creies.keel.e2e android.permission.POST_NOTIFICATIONS")
@@ -361,7 +408,7 @@ class AppTest {
         tag("confirm").click()
         containing("se guardan solos")
         gone(By.res("to-explain"))
-        settingsDownTo("learned").click()
+        settingsDownTo("Money", "learned").click()
         text("Made Up Store")
         shot("23-aprendido")
 
@@ -729,7 +776,7 @@ class AppTest {
     fun dg_categoriesAndBackups() {
         open()
         text("Wallet")
-        settingsDownTo("categories")
+        settingsDownTo("Money", "categories")
         shot("60-ajustes-datos")
         tag("categories").click()
         tag("add-category").click()
@@ -739,14 +786,12 @@ class AppTest {
         gone(By.res("save"))
         down("category-list", By.text("Aquarium"))
         shot("62-categorias")
-        back()
-        downTo(By.res("backups")).click()
+        settingsDownTo("Data", "backups").click()
         tag("copy-now").click()
         text("Copia guardada")
         find(By.text("Descargar"))
         shot("63-copias")
-        back()
-        downTo(By.res("banker-settings")).click()
+        settingsDownTo("Banker", "banker-settings").click()
         tag("provider")
         shot("64-banker-ajustes")
         back()
@@ -773,7 +818,7 @@ class AppTest {
     fun dh_aStatementWithAPasswordIsReadInThePhone() {
         open()
         text("Wallet")
-        settingsDownTo("import").click()
+        settingsDownTo("Data", "import").click()
         tag("choose-files")
         shot("66-importar")
         tag("choose-files").click()
@@ -802,7 +847,7 @@ class AppTest {
     fun di_theWidgetOpensWhatEachButtonSays() {
         open()
         text("Wallet")
-        settingsDownTo("widget").click()
+        settingsDownTo("Look", "widget").click()
         tag("style-Keel")
         shot("73-estilos")
         tag("place-widget").click()
@@ -832,7 +877,7 @@ class AppTest {
         text("Ingreso guardado")
         onHome("Banker").click()
         tag("message")
-        settingsDownTo("widget").click()
+        settingsDownTo("Look", "widget").click()
         for (style in listOf("Phone", "Black", "Circles")) {
             downTo(By.res("style-$style")).click()
             Thread.sleep(1_000)
@@ -880,16 +925,28 @@ class AppTest {
     fun f1_settings() {
         open()
         text("Wallet")
-        text("Ajustes").click()
+        fun shots(look: String) {
+            tab("Cuentas")
+            text("Ajustes").click()
+            tag("settings-System")
+            shot("80-ajustes-$look")
+            for (part in listOf("Account", "Look", "Money", "Banker", "Alerts", "Data", "System")) {
+                settings(part)
+                if (part == "Account") tag("session")
+                shot("81-$part-$look")
+            }
+        }
+        shots("claro")
+        settings("Look")
         text("Oscuro").click()
-        shot("11-ajustes")
-        device.pressBack()
+        shots("oscuro")
+        tab("Cuentas")
         text("Wallet")
         shot("12-cuentas-oscuro")
         find(By.desc("Ocultar montos")).click()
         text("•••••")
         find(By.desc("Mostrar montos")).click()
-        text("Ajustes").click()
+        settings("Look")
         text("Automático").click()
     }
 
@@ -935,29 +992,24 @@ class AppTest {
     fun f4_thePinIsOptional() {
         open()
         text("Wallet")
-        text("Ajustes").click()
-        text("Pedir PIN al abrir").click()
+        settings("Alerts")
+        downTo(By.res("asks-pin")).click()
         text("Escribe tu PIN actual")
         typePin()
         text("Keel ya no pide PIN")
         start()
         text("Wallet")
-        text("Ajustes").click()
-        text("Pedir PIN al abrir").click()
-        text("Crea un PIN")
-        typePin()
-        text("Repite el PIN")
-        typePin()
-        text("Pedir PIN al abrir")
+        settings("Alerts")
+        downTo(By.res("asks-pin")).click()
+        choosePin()
+        downTo(By.res("asks-pin"))
     }
 
     @Test
     fun g1_logsOutAndForgets() {
         open()
         text("Wallet")
-        text("Ajustes").click()
-        find(By.desc("Volver"))
-        downTo(By.res("log-out")).click()
+        settingsDownTo("Account", "log-out").click()
         tag("address")
         start()
         tag("address")
@@ -968,9 +1020,7 @@ class AppTest {
     fun g2_tooManyWrongPinsCloseIt() {
         start()
         logIn()
-        typePin()
-        text("Repite el PIN")
-        typePin()
+        choosePin()
         text("Wallet")
         start()
         for (left in 9 downTo 1) {
@@ -981,5 +1031,97 @@ class AppTest {
         }
         typePin("1111")
         tag("address")
+    }
+
+    /** Two people, one after the other, on the same phone. */
+    @Test
+    fun g3_eachPersonHasTheirOwn() {
+        start()
+        logIn()
+        choosePin()
+        text("Wallet")
+        settingsDownTo("System", "users").click()
+        tag("invite").click()
+        tag("invited-name").text = "guest"
+        shot("82-invitar")
+        tag("save").click()
+        val code = tag("invitation-code").text
+        shot("83-codigo")
+        tag("code-done").click()
+        text("Falta que use su código")
+        shot("84-usuarios")
+        text("guest").click()
+        tag("renew-code")
+        shot("85-usuario")
+
+        // The administrator leaves with something still to be sent.
+        tab("Cuentas")
+        recordOffline("2000", "Not of the guest")
+        start()
+        text("Olvidé mi PIN").click()
+        text("Cerrar sesión").click()
+        tag("waiting")
+        shot("86-entrar-con-pendientes")
+        shell("cmd connectivity airplane-mode disable")
+        // Until the network is back.
+        Thread.sleep(8_000)
+
+        tag("other-way").click()
+        tag("code").text = code
+        tag("password").text = "short"
+        tag("enter").click()
+        containing("Le faltan caracteres")
+        tag("password").text = "another made-up password"
+        tag("enter").click()
+        choosePin()
+        containing("tu usuario es «guest»")
+        shot("87-invitado")
+        assertNull("The accounts of someone else", device.findObject(By.text("Wallet")))
+        assertNull("The transactions of someone else", device.findObject(By.textContains("por enviar")))
+        text("Agregar cuenta").click()
+        tag("name").text = "Guest savings"
+        tag("save").click()
+        gone(By.res("save"))
+        text("Guest savings")
+        settings("System")
+        assertNull("Only for the administrator", device.wait(Until.findObject(By.res("users")), 2_000))
+        settingsDownTo("Account", "log-out").click()
+
+        tag("waiting")
+        logIn()
+        choosePin()
+        text("Wallet")
+        assertNull("The accounts of someone else", device.findObject(By.text("Guest savings")))
+        arrivedOnce("Not of the guest")
+        settingsDownTo("System", "users").click()
+        text("Con acceso")
+    }
+
+    /** Over the last version with a single user: what it left waiting is of the administrator. */
+    @Test
+    fun g4_comesFromTheVersionBefore() {
+        val now = shell("pm path $APP").lines().first().removePrefix("package:")
+        shell("cp $now /data/local/tmp/keel.apk")
+        assertEquals("Success", shell("pm uninstall $APP"))
+        assertEquals("Success", shell("pm install /data/local/tmp/before.apk"))
+        start()
+        tag("address").text = "http://10.0.2.2:8787"
+        tag("password").text = "a made-up password"
+        tag("enter").click()
+        choosePin()
+        text("Wallet")
+        recordOffline("1500", "From before")
+        shell("am force-stop $APP")
+        assertEquals("Success", shell("pm install -r /data/local/tmp/keel.apk"))
+        open()
+        text("Wallet")
+        containing("1 movimiento por enviar")
+        shell("cmd connectivity airplane-mode disable")
+        assertTrue(device.wait(Until.gone(By.res("offline")), 90_000))
+        arrivedOnce("From before")
+        // Now it knows who that was.
+        settings("Account")
+        find(By.res("my-name").text("admin"))
+        shot("88-actualizada")
     }
 }

@@ -6,9 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,7 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -32,7 +29,6 @@ import io.creies.keel.api.BackupFile
 import io.creies.keel.schedules.rememberDoing
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Badge
-import io.creies.keel.api.Device
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Header
 import io.creies.keel.shared.LineRow
@@ -116,34 +112,6 @@ fun BackupsScreen() {
                 ) {
                     Text(whenOf(b))
                     Muted((if (b.name.startsWith("before-import")) "Antes de importar. " else if (b.name.startsWith("before-undo")) "Antes de deshacer. " else "") + megabytes(b.bytes))
-                }
-            }
-        }
-    }
-}
-
-/** The phones with a session, this one too: the way out if one is lost. */
-@Composable
-fun Devices() {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
-    val doing = rememberDoing()
-    var list by remember { mutableStateOf<List<Device>>(emptyList()) }
-    rememberAsked { list = keel.client.devices() }
-    if (list.isEmpty()) return
-    Muted("Si pierdes uno, cierra aquí su sesión: la próxima vez que se conecte, borra lo que tenía guardado y pide la contraseña.")
-    val own = remember(list) { keel.client.ownDevice }
-    list.forEach { d ->
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(d.name)
-                Muted(if (d.id == own) "Este celular. Su sesión se cierra abajo." else "Último uso: ${shortDate(dayOf(d.seenAt))}")
-            }
-            // From here it would keep the PIN and forget what is still to be sent.
-            if (d.id != own) Action("Cerrar sesión", look = Look.Quiet, enabled = !doing.busy && connection.online) {
-                doing.run {
-                    list = keel.client.revoke(d.id)
-                    keel.notify("Sesión cerrada")
                 }
             }
         }

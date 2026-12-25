@@ -144,7 +144,7 @@ fun PinLock(onOpen: () -> Unit) {
         AlertDialog(
             onDismissRequest = { forgot = false },
             title = { Text("Entrar con tu contraseña") },
-            text = { Text("Se cierra la sesión en este celular. Entras con tu contraseña de Keel y creas otro PIN. Lo que está por enviar se conserva.") },
+            text = { Text("Se cierra la sesión en este celular. Entras con tu usuario y tu contraseña de Keel, y creas otro PIN. Lo que está por enviar te espera aquí.") },
             confirmButton = { Action("Cerrar sesión", look = Look.Danger) { keel.scope.launch { keel.leave() } } },
             dismissButton = { Action("Volver", look = Look.Quiet) { forgot = false } },
         )

@@ -368,5 +368,9 @@ class OutboxTest {
         assertNull(outbox.record(input()))
         assertEquals(0, outbox.flush())
         assertNull(outbox.list.value.single().error)
+        // The session became of someone else: it is still of who recorded it.
+        keel.rejects = "other_user"
+        assertEquals(0, outbox.flush())
+        assertNull(outbox.list.value.single().error)
     }
 }

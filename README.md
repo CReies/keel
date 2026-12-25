@@ -146,22 +146,22 @@ Cada dispositivo guarda una copia de lo último que viste. Usa bloqueo de pantal
 Necesita Android 15 o posterior y la misma versión que el servidor.
 
 1. Descarga el APK de la [última versión](https://github.com/CReies/keel/releases/latest), ábrelo y permite instalarlo.
-2. Escribe la dirección con la que abres Keel y tu contraseña.
+2. Escribe la dirección con la que abres Keel, tu usuario y tu contraseña. Si te invitaron, toca «Tengo un código» y crea tu contraseña.
 3. Crea un PIN de cuatro números para abrirla. En Ajustes puedes sumar la huella o el rostro, cambiarlo o quitarlo.
 
 Si usas una autoridad de certificados propia, instala antes su certificado raíz en Android. Fuera de casa, conecta tu VPN.
 
 Mantén pulsado el icono para llegar directo a «Registrar»; arrástralo a la pantalla de inicio si lo quieres siempre a mano. También hay un widget con Gasto, Ingreso, Transferir y Banker: ponlo desde Ajustes o desde los widgets de tu pantalla de inicio. Tiene cuatro estilos; dos toman los colores de tu fondo. Lo que registres sin conexión se envía solo cuando vuelva, aunque la app esté cerrada.
 
-Si olvidas el PIN, la app te deja entrar con tu contraseña y crear otro. Para actualizarla, instala el APK nuevo encima.
+Si olvidas el PIN, la app te deja entrar con tu contraseña y crear otro. Si en el celular entra otra persona, no ve nada de lo tuyo, y lo que dejaste por enviar espera a que vuelvas. Para actualizarla, instala el APK nuevo encima.
 
-En Ajustes, «Avisos del banco» le permite leer las notificaciones de Nu y Rappi. La primera vez de cada comercio te pregunta qué fue; los siguientes los guarda solo y te avisa. Como el APK no viene de una tienda, Android pide antes «Permitir ajustes restringidos», en los tres puntos de la información de la app.
+En Ajustes → Avisos y seguridad, «Avisos del banco» le permite leer las notificaciones de Nu y Rappi. La primera vez de cada comercio te pregunta qué fue; los siguientes los guarda solo y te avisa. Como el APK no viene de una tienda, Android pide antes «Permitir ajustes restringidos», en los tres puntos de la información de la app.
 
-La app también puede avisarte el día antes de que venza un pago. Se activa en «Debo pagar pronto», en la primera pantalla, o en Ajustes.
+La app también puede avisarte el día antes de que venza un pago. Se activa en «Debo pagar pronto», en la primera pantalla, o en Ajustes → Avisos y seguridad.
 
 Desde Ajustes también puedes importar extractos y archivos CSV, exportar, descargar copias y configurar el Banker. Los PDF se abren en el celular: el archivo y su contraseña no salen de él.
 
-Si pierdes el celular, ciérrale la sesión en la web, en Ajustes → Mi cuenta, o en los ajustes de la app de otro celular, en «Celulares con la app».
+Si pierdes el celular, ciérrale la sesión en la web o en la app de otro celular, en Ajustes → Mi cuenta.
 
 Cada cambio en `android/` se compila y se prueba en GitHub Actions. De ahí sale «Keel prueba», que se instala aparte de la app real. Para publicar una versión, sube una etiqueta `vX.Y.Z` igual a la versión de `Cargo.toml`. Se firma con dos secretos del repositorio: `KEEL_KEYSTORE_BASE64`, el almacén de la clave con el alias `keel`, y `KEEL_KEYSTORE_PASSWORD`.
 

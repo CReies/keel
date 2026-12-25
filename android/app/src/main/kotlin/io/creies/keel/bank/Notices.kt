@@ -49,6 +49,7 @@ import io.creies.keel.LocalGate
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
+import io.creies.keel.settings.SettingsPart
 import io.creies.keel.api.Account
 import io.creies.keel.banker.Fact
 import io.creies.keel.offline.asTransaction
@@ -111,6 +112,7 @@ fun NoticesScreen() {
     val context = LocalContext.current
     val desk by keel.inbox.desk.collectAsState()
     val accounts by keel.accounts.collectAsState(null)
+    val reads by keel.device.reads.collectAsState()
     Header("Por revisar", onBack = navigator::back) {
         if (desk?.memory?.concepts.orEmpty().isNotEmpty()) Action("Lo aprendido", look = Look.Quiet) { navigator.open(Place.Learned) }
     }
@@ -124,8 +126,8 @@ fun NoticesScreen() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Edge, end = Edge, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (open.isEmpty()) {
             item("empty") {
-                if (Listener.isAllowed(context)) Muted("No hay nada por revisar. Cuando ${BANKS} te avise de una compra, aparecerá aquí.")
-                else Empty("Keel puede leer los avisos de $BANKS para registrar tus pagos.", action = "Activar en Ajustes") { navigator.open(Place.Settings) }
+                if (reads && Listener.isAllowed(context)) Muted("No hay nada por revisar. Cuando ${BANKS} te avise de una compra, aparecerá aquí.")
+                else Empty("Keel puede leer los avisos de $BANKS para registrar tus pagos.", action = "Activar en Ajustes") { navigator.open(Place.SettingsPage(SettingsPart.Alerts)) }
             }
         }
         items(clear, { it.first.id }) { (n, told) -> Clear(n, (told as Told.Moved).movement, all, now.memory, Modifier.animateItem()) }
@@ -299,6 +301,8 @@ fun BankSettings() {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     fun tells() = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    // Android gives the permission to the app. Reading for who is in is up to them.
+    val reads by keel.device.reads.collectAsState()
     var allowed by remember { mutableStateOf(Listener.isAllowed(context)) }
     var told by remember { mutableStateOf(tells()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -313,7 +317,11 @@ fun BankSettings() {
         gate.isOutOnPurpose = true
         if (!context.open(intent)) keel.notify("Este celular no tiene esa pantalla. Busca «Acceso a notificaciones» en sus ajustes.")
     }
-    if (allowed) {
+    fun turnOn() {
+        keel.device.setReads(true)
+        if (allowed) keel.scope.launch { runCatching { Listener.wake(context) } } else leave(Listener.settings(context))
+    }
+    if (allowed && reads) {
         Text("Activado: Keel lee los avisos de ${BankApp.entries.joinToString(" y ") { it.label }}.")
         Muted("La primera vez de cada comercio te pregunta qué fue. Los que ya conoce los guarda solo y te cuenta.")
         if (!told) Text("Para guardar solo necesita poder avisarte. Mientras tanto, te pregunta siempre.", fontWeight = Strong)
@@ -322,12 +330,16 @@ fun BankSettings() {
             ask.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         Action("Ver por revisar") { navigator.open(Place.Notices) }
-        Action("Lo aprendido", Modifier.testTag("learned")) { navigator.open(Place.Learned) }
-        Action("Desactivar", look = Look.Quiet) { leave(Listener.settings(context)) }
+        Action("Desactivar", Modifier.testTag("stop-notices"), Look.Quiet) {
+            keel.device.setReads(false)
+            keel.notify("Keel ya no lee los avisos")
+        }
     } else {
         Text("Keel puede leer los avisos de ${BankApp.entries.joinToString(" y ") { it.label }} y registrar tus pagos. La primera vez de cada comercio te pregunta qué fue; después los guarda solo y te cuenta.")
+        if (allowed) Muted("Android ya le da el permiso a la app, pero contigo está apagado: no lee ninguno.")
         Muted("Android solo sabe dar permiso para ver todas las notificaciones. Keel descarta las de otras apps sin leerlas. Cuando le explicas un pago al Banker, a su proveedor le llegan el comercio, el monto, la fecha y la cuenta, o el texto del aviso si Keel no lo entendió.")
-        Action("Activar", Modifier.testTag("allow-notices"), Look.Strong) { leave(Listener.settings(context)) }
+        Action("Activar", Modifier.testTag("allow-notices"), Look.Strong) { turnOn() }
+        if (allowed) return Action("Quitar el permiso en Android", look = Look.Quiet) { leave(Listener.settings(context)) }
         Muted("Si Android dice que es un ajuste restringido, abre la información de la app, toca los tres puntos de arriba, elige «Permitir ajustes restringidos» y vuelve a intentarlo.")
         Action("Información de la app") { leave(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())) }
     }

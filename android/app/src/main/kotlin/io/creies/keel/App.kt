@@ -43,6 +43,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -113,8 +114,13 @@ import io.creies.keel.schedules.ScheduleScreen
 import io.creies.keel.schedules.SchedulesScreen
 import io.creies.keel.settings.BackupsScreen
 import io.creies.keel.settings.CategoriesScreen
+import io.creies.keel.settings.ChangePasswordScreen
 import io.creies.keel.settings.EditCategoryScreen
+import io.creies.keel.settings.InviteScreen
+import io.creies.keel.settings.SettingsPageScreen
 import io.creies.keel.settings.SettingsScreen
+import io.creies.keel.settings.UserScreen
+import io.creies.keel.settings.UsersScreen
 import io.creies.keel.settings.WidgetScreen
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.IconAction
@@ -139,6 +145,7 @@ import io.creies.keel.transactions.RecordScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 val LocalKeel = staticCompositionLocalOf<Keel> { error("without Keel") }
@@ -152,24 +159,25 @@ fun App(keel: Keel, gate: Gate, useBars: (dark: Boolean) -> Unit) {
     val system = isSystemInDarkTheme()
     val dark = if (theme == ThemeChoice.System) system else theme == ThemeChoice.Dark
     LaunchedEffect(dark) { useBars(dark) }
-    val loggedIn by keel.device.isLoggedIn.collectAsState()
     val asks by keel.device.asksToOpen.collectAsState()
     val hasPin by keel.device.hasPin.collectAsState()
     val hidden by keel.device.hidden.collectAsState()
-    val places = rememberSaveableStateHolder()
     KeelTheme(dark) {
         CompositionLocalProvider(LocalKeel provides keel, LocalGate provides gate, LocalHidden provides hidden) {
             Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = palette.paper, contentColor = palette.ink) {
-                when {
-                    !loggedIn -> {
-                        // Someone else may get in next: nothing of the last screen stays.
-                        LaunchedEffect(Unit) { places.removeState("shell") }
-                        LoginScreen(onIn = { gate.isOpen = true })
+                // Someone else may get in next: nothing of the last screen stays.
+                key(keel.key) {
+                    val places = rememberSaveableStateHolder()
+                    when {
+                        !keel.hasSession -> {
+                            LaunchedEffect(Unit) { gate.forget() }
+                            LoginScreen(onIn = { gate.isOpen = true })
+                        }
+                        asks && !gate.isOpen -> if (hasPin) PinLock(onOpen = { gate.isOpen = true }) else PhoneLock(onOpen = { gate.isOpen = true })
+                        asks && !hasPin -> NewPin(onSkip = { keel.device.setAsksToOpen(false) })
+                        // What was being typed is still there after unlocking.
+                        else -> places.SaveableStateProvider("shell") { Shell() }
                     }
-                    asks && !gate.isOpen -> if (hasPin) PinLock(onOpen = { gate.isOpen = true }) else PhoneLock(onOpen = { gate.isOpen = true })
-                    asks && !hasPin -> NewPin(onSkip = { keel.device.setAsksToOpen(false) })
-                    // What was being typed is still there after unlocking.
-                    else -> places.SaveableStateProvider("shell") { Shell() }
                 }
             }
         }
@@ -183,6 +191,10 @@ private fun Shell() {
     val navigator = rememberSaveable(saver = Navigator.saver) { Navigator() }
     val bar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
+        keel.greeting?.let {
+            keel.greeting = null
+            launch { bar.showSnackbar(it, duration = SnackbarDuration.Long) }
+        }
         keel.notices.collect { n ->
             val r = bar.showSnackbar(n.text, if (n.undo != null) "Deshacer" else null, duration = if (n.undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
             if (r == SnackbarResult.ActionPerformed) n.undo?.let { undo -> keel.act { undo() } }
@@ -267,6 +279,11 @@ private fun Screen(place: Place) {
             is Place.CategoryPage -> CategoryScreen(place)
             is Place.Banker -> BankerScreen(place.conversation, place.notice)
             Place.Settings -> SettingsScreen()
+            is Place.SettingsPage -> SettingsPageScreen(place.part)
+            is Place.ChangePassword -> ChangePasswordScreen(place)
+            Place.Users -> UsersScreen()
+            is Place.UserPage -> UserScreen(place.id)
+            is Place.Invite -> InviteScreen(place)
             Place.Notices -> NoticesScreen()
             Place.Learned -> LearnedScreen()
             is Place.Record -> RecordScreen(place.form, place.openedAt)

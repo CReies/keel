@@ -33,7 +33,7 @@ interface Shelf {
 }
 
 /**
- * What is recorded without a connection waits here and is sent later with the identifier it was born with.
+ * What one person records without a connection waits here and is sent later with the identifier it was born with.
  * Keel saves each identifier once, so sending it again never repeats it. The same rules as `web/src/offline/outbox.ts`.
  * The confirmation of a schedule waits too: there, what is saved only once is each date.
  */
@@ -199,7 +199,7 @@ class Outbox(
         all[q.id]?.takeIf { it.revision == q.revision }?.let { shelf.put(f(it)) } ?: Unit
     }
 
-    private fun isWorthWaiting(e: ApiError) = e.code in listOf(OFFLINE, CERTIFICATE, "no_session", "internal", "mismatch")
+    private fun isWorthWaiting(e: ApiError) = e.code in listOf(OFFLINE, CERTIFICATE, "no_session", "other_user", "internal", "mismatch")
 
     /** Sends what is waiting, in order. Answers how many arrived. */
     suspend fun flush(): Int = sending.withLock {

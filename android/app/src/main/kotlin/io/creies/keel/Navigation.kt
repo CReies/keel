@@ -18,6 +18,7 @@ import io.creies.keel.panel.Period
 import io.creies.keel.shared.monthOffset
 import io.creies.keel.shared.today
 import io.creies.keel.transactions.Form as Typed
+import io.creies.keel.settings.SettingsPart
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -87,6 +88,22 @@ sealed interface Place {
 
     @Serializable
     data object Settings : Place
+
+    @Serializable
+    data class SettingsPage(val part: SettingsPart) : Place
+
+    @Serializable
+    data class ChangePassword(override val openedAt: Long) : Form
+
+    /** Those who use this Keel. Only for the administrator, like the next two. */
+    @Serializable
+    data object Users : Place
+
+    @Serializable
+    data class UserPage(val id: String) : Place
+
+    @Serializable
+    data class Invite(override val openedAt: Long) : Form
 
     /** What the banks notified, still to be reviewed. */
     @Serializable
@@ -219,6 +236,7 @@ val Place.opening: String?
     get() = when (this) {
         is Place.Record -> form.id
         is Place.Form -> "$openedAt"
+        is Place.SettingsPage -> part.name
         else -> null
     }
 

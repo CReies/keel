@@ -5,7 +5,6 @@ import io.creies.keel.bank.MemoryChange
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
-import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 import kotlin.coroutines.resumeWithException
@@ -21,6 +20,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -50,6 +50,7 @@ val json = Json {
 
 private val JSON_TYPE = "application/json".toMediaType()
 private const val COOKIE = "keel_session"
+private const val USER = "X-Keel-User"
 
 /** What can be said to the assistant besides text. */
 data class Attached(val photos: List<File> = emptyList(), val voice: File? = null, val seconds: Int? = null) {
@@ -60,7 +61,12 @@ data class Attached(val photos: List<File> = emptyList(), val voice: File? = nul
 interface Credentials {
     val address: String?
     val token: String?
+    /** Whose data the phone shows and sends. If the session were of someone else, Keel does nothing. */
+    val user: String?
 }
+
+/** What Keel answers to who gets in. */
+class Entry(val address: String, val token: String, val person: Person)
 
 /** Beyond this it is taken as out of reach. */
 private const val PATIENCE = 8L
@@ -83,8 +89,7 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
     private suspend fun send(method: String, path: String, body: RequestBody? = null, address: String? = credentials.address, client: OkHttpClient = http): Reply {
         val base = address ?: throw ApiError(ErrorDetail("no_session"))
         val request = Request.Builder().url("$base/api$path").method(method, body ?: EMPTY.takeIf { method != "GET" && method != "DELETE" })
-        credentials.token?.let { request.header("Cookie", "$COOKIE=$it") }
-        val call = client.newCall(request.build())
+        val call = client.newCall(request.signed().build())
         return suspendCancellableCoroutine { waiting ->
             waiting.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
@@ -102,6 +107,11 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
                 }
             })
         }
+    }
+
+    private fun Request.Builder.signed() = apply {
+        credentials.token?.let { header("Cookie", "$COOKIE=$it") }
+        credentials.user?.let { header(USER, it) }
     }
 
     private fun read(r: Response): Reply {
@@ -146,23 +156,61 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
     suspend fun session(address: String? = credentials.address): SessionStatus =
         decode(SessionStatus.serializer(), send("GET", "/session", address = address).body)
 
-    /** Answers the key of this phone. */
-    suspend fun login(address: String, password: String, device: String): String {
-        val body = buildJsonObject {
+    suspend fun login(address: String, name: String, password: String, device: String): Entry {
+        if (!session(address).configured) throw ApiError("password_not_set", "Ese Keel es nuevo. Ábrelo primero en el navegador para crear tu contraseña.")
+        return enter(address, "/session", device) {
+            put("name", name)
             put("password", password)
-            put("device", device)
         }
-        return send("POST", "/session", body.toString().toRequestBody(JSON_TYPE), address).token
-            ?: throw ApiError(ErrorDetail("internal"))
     }
 
-    /** The one of this phone among the devices: how Keel names a session, from its key. */
-    val ownDevice: String?
-        get() = credentials.token?.let(::deviceOf)
+    /** The first time of who was invited, or of who forgot the password and was given another code. */
+    suspend fun setUp(address: String, code: String, password: String, device: String): Entry = enter(address, "/setup", device) {
+        put("code", code)
+        put("password", password)
+    }
+
+    private suspend fun enter(address: String, path: String, device: String, fields: JsonObjectBuilder.() -> Unit): Entry {
+        val body = buildJsonObject {
+            fields()
+            put("device", device)
+        }
+        val reply = send("POST", path, body.toString().toRequestBody(JSON_TYPE), address)
+        val token = reply.token ?: throw ApiError(ErrorDetail("internal"))
+        // A server from when there was a single user ignores the name: it would let anyone in as the owner.
+        val person = decode(SessionStatus.serializer(), reply.body).user ?: throw ApiError("old_server", "Ese Keel tiene una versión anterior a la app. Actualiza primero el servidor.")
+        return Entry(address, token, person)
+    }
 
     suspend fun logout() {
         send("DELETE", "/session")
     }
+
+    // Who is in, and the others.
+
+    suspend fun rename(name: String) = write(Person.serializer(), "PUT", "/me", buildJsonObject { put("name", name) })
+
+    /** Closes the other sessions. */
+    suspend fun changePassword(current: String, password: String) = write(
+        ListSerializer(Device.serializer()), "PUT", "/me/password",
+        buildJsonObject {
+            put("current", current)
+            put("password", password)
+        },
+    )
+
+    suspend fun sessions() = get(ListSerializer(Device.serializer()), "/sessions")
+
+    suspend fun closeSession(id: String) = write(ListSerializer(Device.serializer()), "DELETE", "/sessions/$id")
+
+    suspend fun users() = get(ListSerializer(User.serializer()), "/users")
+
+    suspend fun invite(name: String) = write(Invitation.serializer(), "POST", "/users", buildJsonObject { put("name", name) })
+
+    /** Whoever had a password stops getting in with it. */
+    suspend fun renewCode(user: String) = write(Invitation.serializer(), "POST", "/users/$user/code")
+
+    suspend fun setActive(user: String, active: Boolean) = write(ListSerializer(User.serializer()), "PUT", "/users/$user", buildJsonObject { put("active", active) })
 
     // Transactions.
 
@@ -481,6 +529,8 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
 
     suspend fun discordCode() = write(DiscordStatus.serializer(), "POST", "/discord/code")
 
+    suspend fun unlinkDiscord() = write(DiscordStatus.serializer(), "DELETE", "/discord/link")
+
     suspend fun disconnectDiscord() = write(DiscordStatus.serializer(), "DELETE", "/discord")
 
     // Imports.
@@ -531,7 +581,7 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
         return decode(ActualImport.serializer(), send("POST", "/imports/actual${if (confirm) "" else "/preview"}", form.build(), client = patient).body)
     }
 
-    // Categories, phones and copies.
+    // Categories and copies.
 
     suspend fun addCategory(name: String, kind: CategoryKind, parent: String?) = write(
         Category.serializer(), "POST", "/categories",
@@ -551,10 +601,6 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
         },
     )
 
-    suspend fun devices() = get(ListSerializer(Device.serializer()), "/devices")
-
-    suspend fun revoke(device: String) = write(ListSerializer(Device.serializer()), "DELETE", "/devices/$device")
-
     suspend fun backups() = get(ListSerializer(BackupFile.serializer()), "/backups")
 
     suspend fun backUp() = decode(ListSerializer(BackupFile.serializer()), send("POST", "/backups", client = patient).body)
@@ -562,9 +608,8 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
     /** Brings a file as it is, without holding it in memory. */
     suspend fun download(path: String, to: () -> OutputStream): Unit = withContext(Dispatchers.IO) {
         val request = Request.Builder().url("${credentials.address}/api$path")
-        credentials.token?.let { request.header("Cookie", "$COOKIE=$it") }
         try {
-            patient.newCall(request.build()).execute().use { r ->
+            patient.newCall(request.signed().build()).execute().use { r ->
                 if (!r.isSuccessful) read(r)
                 if (r.header("Content-Disposition") == null) throw outOfReach()
                 to().use { r.body.byteStream().copyTo(it) }
@@ -629,8 +674,6 @@ fun readAddress(text: String): Address {
     }
     return Address.Valid(url.newBuilder().encodedPath("/").query(null).fragment(null).username("").password("").build().toString().trimEnd('/'))
 }
-
-fun deviceOf(token: String): String = MessageDigest.getInstance("SHA-256").digest(token.toByteArray()).toHexString().take(16)
 
 private fun urlOf(filter: Filter) = "http://keel/".toHttpUrl().newBuilder().apply { filter.query().forEach { (k, v) -> addQueryParameter(k, v) } }
 

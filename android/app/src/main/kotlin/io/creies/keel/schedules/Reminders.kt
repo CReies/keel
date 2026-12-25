@@ -35,6 +35,7 @@ import io.creies.keel.Place
 import io.creies.keel.R
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarSource
+import io.creies.keel.bank.OWNER
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Check
 import io.creies.keel.shared.Look
@@ -75,7 +76,7 @@ fun stopReminding(context: Context) {
 class RemindWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val keel = (applicationContext as KeelApp).keel
-        if (!keel.device.isLoggedIn.value || !keel.device.reminds.value) return Result.success()
+        if (!keel.isIn || !keel.device.reminds.value) return Result.success()
         remindLater(applicationContext)
         keel.remind()
         return Result.success()
@@ -90,7 +91,7 @@ fun reminderTitle(r: Reminder): String {
     return "${r.day} ${if (r.day == "Ayer") "venció" else "vence"} $what"
 }
 
-fun tellDues(context: Context, list: List<Reminder>, hidden: Boolean) {
+fun tellDues(context: Context, list: List<Reminder>, hidden: Boolean, owner: String?) {
     if (!canRemind(context)) return
     manager(context).createNotificationChannel(NotificationChannel(CHANNEL, "Pagos que vencen", NotificationManager.IMPORTANCE_DEFAULT))
     fun builder(tag: String, open: Intent) = Notification.Builder(context, CHANNEL)
@@ -101,13 +102,13 @@ fun tellDues(context: Context, list: List<Reminder>, hidden: Boolean) {
         .setAutoCancel(true)
     if (list.size > 1) {
         // Without one of ours, Android gathers them under one that only opens the first screen.
-        val all = builder(TOGETHER, Intent(DUE, null, context, MainActivity::class.java)).setContentTitle("${list.size} pagos por vencer").setGroupSummary(true)
+        val all = builder(TOGETHER, Intent(DUE, null, context, MainActivity::class.java).putExtra(OWNER, owner)).setContentTitle("${list.size} pagos por vencer").setGroupSummary(true)
         manager(context).notify(TOGETHER, KIND, all.build())
     }
     for (r in list) {
         val i = r.item
         val tag = tagOf(i)
-        val open = Intent(DUE, null, context, MainActivity::class.java).putExtra(SOURCE, i.source.name).putExtra(ID, i.id)
+        val open = Intent(DUE, null, context, MainActivity::class.java).putExtra(SOURCE, i.source.name).putExtra(ID, i.id).putExtra(OWNER, owner)
         val amount = "${if (i.source == CalendarSource.Card) "Mínimo: " else ""}${format(i.amount, i.currency)}"
         val what = builder(tag, open).setContentTitle(reminderTitle(r)).setContentText(if (hidden) "Tócalo para verlo" else amount)
         manager(context).notify(tag, KIND, what.build())

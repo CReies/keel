@@ -18,6 +18,8 @@ import kotlinx.coroutines.launch
 
 const val REVIEW = "io.creies.keel.REVIEW"
 const val NOTICE = "notice"
+/** Whose it is: someone else may be in by the time it is tapped. */
+const val OWNER = "owner"
 private const val REVIEWS = "review"
 private const val SAVED = "saved"
 
@@ -26,7 +28,7 @@ private fun manager(context: Context) = context.getSystemService(NotificationMan
 
 /** Android hands over every notification of the phone. Those of any other app are dropped here, without opening them. */
 class Listener : NotificationListenerService() {
-    /** Also what was already on the screen. */
+    /** Also what was already on the screen, since who is in got in. */
     override fun onListenerConnected() {
         runCatching { activeNotifications }.getOrNull()?.forEach(::take)
     }
@@ -37,7 +39,7 @@ class Listener : NotificationListenerService() {
         val app = BankApp.of(n.packageName) ?: return
         if (n.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val keel = (application as KeelApp).keel
-        if (!keel.device.isLoggedIn.value) return
+        if (!keel.isIn || !keel.device.reads.value || n.postTime < keel.device.readsSince) return
         val extras = n.notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
@@ -63,6 +65,7 @@ class Undo : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra(NOTICE) ?: return
         val keel = (context.applicationContext as KeelApp).keel
+        if (!keel.isIn || !keel.isOwn(intent.getStringExtra(OWNER))) return
         val going = goAsync()
         keel.scope.launch {
             try {
@@ -80,10 +83,10 @@ fun canTell(context: Context): Boolean {
     return manager.areNotificationsEnabled() && manager.getNotificationChannel(SAVED)?.importance != NotificationManager.IMPORTANCE_NONE
 }
 
-private fun builder(context: Context, n: Notice, channel: String, name: String): Notification.Builder {
+private fun builder(context: Context, n: Notice, owner: String?, channel: String, name: String): Notification.Builder {
     // Silent: the bank already made its sound.
     manager(context).createNotificationChannel(NotificationChannel(channel, name, NotificationManager.IMPORTANCE_LOW))
-    val open = Intent(REVIEW, null, context, MainActivity::class.java).putExtra(NOTICE, n.id)
+    val open = Intent(REVIEW, null, context, MainActivity::class.java).putExtra(NOTICE, n.id).putExtra(OWNER, owner)
     return Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.notice)
         .setVisibility(Notification.VISIBILITY_PRIVATE)
@@ -93,20 +96,20 @@ private fun builder(context: Context, n: Notice, channel: String, name: String):
 }
 
 /** Tapping it opens the Banker, to explain it, or the form if the place is already known. */
-fun tell(context: Context, n: Notice, m: Movement, isKnown: Boolean, hidden: Boolean) {
+fun tell(context: Context, n: Notice, m: Movement, isKnown: Boolean, hidden: Boolean, owner: String?) {
     if (!manager(context).areNotificationsEnabled()) return
     val place = tidyPlace(m.place).ifEmpty { m.source }
-    val what = builder(context, n, REVIEWS, "Por revisar")
+    val what = builder(context, n, owner, REVIEWS, "Por revisar")
         .setContentTitle(if (isKnown) "${m.said} por revisar" else "¿Qué fue ${m.asked}?")
         .setContentText(if (hidden) place else "$place, ${format(m.amount, m.currency)}")
     manager(context).notify(n.id, 1, what.build())
 }
 
 /** Always, also with the app open: nobody confirmed it. */
-fun tellSaved(context: Context, n: Notice, m: Movement, description: String, hidden: Boolean) {
+fun tellSaved(context: Context, n: Notice, m: Movement, description: String, hidden: Boolean, owner: String?) {
     val name = description.ifEmpty { tidyPlace(m.place) }
-    val undo = PendingIntent.getBroadcast(context, n.id.hashCode(), Intent(context, Undo::class.java).putExtra(NOTICE, n.id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    val what = builder(context, n, SAVED, "Guardados solos")
+    val undo = PendingIntent.getBroadcast(context, n.id.hashCode(), Intent(context, Undo::class.java).putExtra(NOTICE, n.id).putExtra(OWNER, owner), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    val what = builder(context, n, owner, SAVED, "Guardados solos")
         .setContentTitle("${m.said} guardado: $name")
         .setContentText(if (hidden) tidyPlace(m.place) else "${format(m.amount, m.currency)} en ${tidyPlace(m.place)}")
         .addAction(Notification.Action.Builder(null, "Deshacer", undo).setAuthenticationRequired(true).build())

@@ -14,15 +14,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.creies.keel.api.TransactionKind
+import androidx.lifecycle.lifecycleScope
 import io.creies.keel.bank.NOTICE
+import io.creies.keel.bank.OWNER
 import io.creies.keel.bank.REVIEW
 import io.creies.keel.schedules.DUE
 import io.creies.keel.schedules.placeOf
 import io.creies.keel.shared.ThemeChoice
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -56,23 +60,32 @@ class Gate {
 
     /** The camera or the gallery were opened from here: coming back is not coming from outside. */
     var isOutOnPurpose = false
+
+    /** What was tapped is of who was in. Recording and talking are for anyone. */
+    fun forget() {
+        wantsToReview = null
+        wantsToPay = null
+    }
 }
 
 class MainActivity : ComponentActivity() {
-    private val keel get() = (application as KeelApp).keel
+    private val app get() = application as KeelApp
     private val gate = Gate()
     private var leftAt: Long? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Before there is a window: later, the first screen keeps the icons of the splash screen.
-        val theme = keel.device.theme.value
+        val theme = app.device.theme.value
         useBars(if (theme == ThemeChoice.System) resources.configuration.isNightModeActive else theme == ThemeChoice.Dark)
         // The list of recent apps does not show the amounts.
         setRecentsScreenshotEnabled(false)
         if (savedInstanceState == null) read(intent, Process.getStartElapsedRealtime())
-        setContent { App(keel, gate, ::useBars) }
-        keel.scope.launch {
+        setContent {
+            val keel by app.keels.collectAsState()
+            App(keel, gate, ::useBars)
+        }
+        lifecycleScope.launch(Dispatchers.IO) {
             // After the first screen, so as not to delay it.
             delay(2_000)
             offerShortcut()
@@ -97,23 +110,25 @@ class MainActivity : ComponentActivity() {
                 gate.wantsToRecord = ToRecord(since, TransactionKind.entries.find { it.code == kind } ?: TransactionKind.Expense)
             }
             TALK -> gate.wantsToTalk = true
-            REVIEW -> gate.wantsToReview = intent.getStringExtra(NOTICE)
-            DUE -> gate.wantsToPay = placeOf(intent)
+            REVIEW -> if (isOwn(intent)) gate.wantsToReview = intent.getStringExtra(NOTICE)
+            DUE -> if (isOwn(intent)) gate.wantsToPay = placeOf(intent)
         }
     }
+
+    private fun isOwn(intent: Intent) = app.keel.isOwn(intent.getStringExtra(OWNER))
 
     override fun onStart() {
         super.onStart()
         val left = leftAt
         if (left != null && !gate.isOutOnPurpose && SystemClock.elapsedRealtime() - left > AWAY) gate.isOpen = false
         gate.isOutOnPurpose = false
-        keel.start()
+        app.show()
     }
 
     override fun onStop() {
         super.onStop()
         leftAt = SystemClock.elapsedRealtime()
-        keel.stop()
+        app.hide()
     }
 
     /** Holding the icon offers «Registrar», which can also be dragged to the home screen. */

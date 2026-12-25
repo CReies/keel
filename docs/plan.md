@@ -33,6 +33,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - No hay registro abierto. El administrador invita con un código, y es uno solo.
 - El límite de intentos es por usuario: los errores de uno no detienen a los demás.
 - El dispositivo dice de quién son los datos que muestra. Si la sesión es de otro, el servidor rechaza la petición. Un navegador que no lo diga solo puede escribir como administrador: así una pestaña vieja, de cuando había un solo usuario, no envía lo suyo a la cuenta de otro.
+- En la app, cada sesión tiene sus propias piezas de principio a fin y cada fila guardada tiene dueño. Los avisos del banco, el PIN y los recordatorios son de quien entró; el tema y el widget, del celular.
 - En el navegador, cada persona tiene su propia base sin conexión. Una página muestra a una sola persona en toda su vida: si entra otra, empieza de cero, y las demás pestañas también. Lo pendiente de cada quien espera a que vuelva. Lo que había de cuando Keel tenía un solo usuario solo lo toma el administrador.
 - Cerrar sesión con movimientos por enviar ya no se bloquea: se avisa cuántos quedan esperando.
 - Los precios públicos se consultan una vez para todos.
@@ -228,4 +229,4 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
     - c: panel, tarjetas, pagos programados y calendario, con recordatorios. Listo cuando dicen lo mismo que la web, un pago registrado sin red llega una sola vez y mientras tanto no aparece como pendiente, y el recordatorio sale con la app cerrada.
     - d: objetivos, presupuestos, préstamos, inversiones, cuentas y cuadre, importar, exportar y ajustes. Listo cuando dicen lo mismo que la web y un extracto con contraseña se lee y se importa sin que el archivo salga del celular.
     - Widget para registrar. Listo cuando abre el formulario de lo que dice cada botón con la app cerrada, y no muestra ningún monto.
-12. **Varios usuarios.** En curso, por partes: servidor y web, hechas; falta la app. Listo cuando una prueba recorre todas las rutas con dos usuarios y ninguna deja ver ni cambiar lo ajeno, cambiar de usuario en un dispositivo no muestra lo guardado ni envía lo pendiente del anterior, y la migración conserva cada saldo.
+12. **Varios usuarios.** Por partes: servidor, web y app. Listo cuando una prueba recorre todas las rutas con dos usuarios y ninguna deja ver ni cambiar lo ajeno, cambiar de usuario en un dispositivo no muestra lo guardado ni envía lo pendiente del anterior, y la migración conserva cada saldo.

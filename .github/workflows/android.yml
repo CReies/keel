@@ -73,9 +73,37 @@ jobs:
           path: target/release/keel
           retention-days: 1
 
+  # The last version with a single user, to update it to this one.
+  before:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 8d27c82d3c8ac1c39efea6f4bb051d51762e37d1
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - working-directory: web
+        run: corepack enable && pnpm install --frozen-lockfile && pnpm build:phone
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - working-directory: android
+        run: ./gradlew :app:assemblePreview
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: before
+          path: android/app/build/outputs/apk/preview/*.apk
+          if-no-files-found: error
+          retention-days: 1
+
   # The app as it is delivered, on an emulator and against a real Keel with made-up data.
   e2e:
-    needs: [app, server]
+    needs: [app, server, before]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -112,7 +140,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back emulated -no-snapshot
-          script: android/e2e/run.sh built/keel-prueba/*.apk built/e2e/*.apk out
+          script: android/e2e/run.sh built/keel-prueba/*.apk built/e2e/*.apk out built/before/*.apk
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

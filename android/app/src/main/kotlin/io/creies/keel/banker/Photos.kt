@@ -19,11 +19,17 @@ private const val QUALITY = 85
 private const val DAY = 86_400_000L
 
 /** Photos and recordings on their way to the Banker. The phone clears it by itself if it needs room. */
-fun attachedFile(context: Context, extension: String): File = File(context.cacheDir, "attached").apply { mkdirs() }.resolve("${newId()}.$extension")
+private fun attached(context: Context) = File(context.cacheDir, "attached")
+
+fun attachedFile(context: Context, extension: String): File = attached(context).apply { mkdirs() }.resolve("${newId()}.$extension")
 
 fun clearOldFiles(context: Context) {
     val limit = System.currentTimeMillis() - DAY
-    File(context.cacheDir, "attached").listFiles()?.filter { it.lastModified() < limit }?.forEach { it.delete() }
+    attached(context).listFiles()?.filter { it.lastModified() < limit }?.forEach { it.delete() }
+}
+
+fun forgetAttached(context: Context) {
+    attached(context).deleteRecursively()
 }
 
 /** Where the camera may leave the photo. */

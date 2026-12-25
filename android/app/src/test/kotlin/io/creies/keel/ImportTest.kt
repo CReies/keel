@@ -27,7 +27,6 @@ import io.creies.keel.api.Statement
 import io.creies.keel.api.StatementRow
 import io.creies.keel.api.Target
 import io.creies.keel.api.AssistantInput
-import io.creies.keel.api.deviceOf
 import io.creies.keel.api.exportPath
 import io.creies.keel.api.json
 import io.creies.keel.banker.SetupReading
@@ -137,12 +136,6 @@ class ImportTest {
         assertNull(balanceOf("", owes = true))
         val m = asTransaction(TransactionInput(id = "t", date = "2026-11-05", kind = TransactionKind.Transfer, accountId = "a", toAccountId = "b", amount = 9_000))
         assertEquals(listOf(-9_000L, 9_000L, 0L), listOf("a", "b", "c").map { amountIn(m, it) })
-    }
-
-    @Test
-    fun `this phone is found among the devices`() {
-        // The one of "abc", as anyone can check.
-        assertEquals("ba7816bf8f01cfea", deviceOf("abc"))
     }
 
     @Test

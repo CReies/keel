@@ -81,7 +81,7 @@ private fun draw(context: Context, manager: AppWidgetManager, id: Int, style: Wi
     manager.updateAppWidget(id, RemoteViews(sizes.distinct().take(8).ifEmpty { BUTTONS.map { SizeF(it.from, HEIGHT) } }.associateWith { viewsOf(context, style, it) }))
 }
 
-private val Context.widgetStyle get() = (applicationContext as KeelApp).keel.device.widgetStyle.value
+private val Context.widgetStyle get() = (applicationContext as KeelApp).device.widgetStyle.value
 
 /** On the home screen: one tap to the form. No amounts, since nobody has typed the PIN there. */
 class Widget : AppWidgetProvider() {

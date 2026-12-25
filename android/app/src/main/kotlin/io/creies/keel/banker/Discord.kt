@@ -50,13 +50,15 @@ import kotlinx.coroutines.delay
 /** How often it is looked at: what happens in Discord is seen here by itself. */
 private const val EVERY = 4_000L
 
-/** The same assistant through a bot of one's own. */
+/** The same assistant through the bot of this Keel, which is one for everyone. */
 @Composable
 fun DiscordScreen() {
     val keel = LocalKeel.current
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val connection by keel.connection.collectAsState()
+    val person by keel.person.collectAsState()
+    val isAdmin = person?.admin != false
     val doing = rememberDoing()
     var status by remember { mutableStateOf<DiscordStatus?>(null) }
     var token by remember { mutableStateOf("") }
@@ -80,26 +82,27 @@ fun DiscordScreen() {
     val broken = s.token == KeyState.Unreadable || s.rejected
     val isNew = s.token == KeyState.Missing
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = Edge, end = Edge, bottom = 32.dp), Arrangement.spacedBy(16.dp)) {
-        Text("Háblale también desde Discord, por mensaje privado con un bot tuyo. Lo que escribas ahí, las fotos y las notas de voz quedan además en Discord.")
+        Text("Háblale también desde Discord, por mensaje privado con el bot de este Keel. A cada persona le responde sobre lo suyo. Lo que escribas ahí, las fotos y las notas de voz quedan además en Discord.")
         when {
-            isNew -> Unit
+            isNew -> if (!isAdmin) Muted("Todavía no hay un bot. Lo configura quien administra este Keel.")
+            broken && !isAdmin -> Problem("El bot no está funcionando. Avísale a quien administra este Keel.")
             broken -> Problem(if (s.rejected) "Discord ya no acepta el token. Escribe uno nuevo." else "El token se guardó en otra instalación: escríbelo de nuevo.")
-            else -> Text("${s.botName ?: "El bot"} ${if (s.connected) "está conectado" else "se está conectando"}${s.linked?.let { " y solo le responde a $it." } ?: ". Falta que te reconozca."}", fontWeight = Strong)
+            else -> Text("${s.botName ?: "El bot"} ${if (s.connected) "está conectado" else "se está conectando"}${s.linked?.let { ". Te responde a ti, $it." } ?: ". Falta que te reconozca."}", fontWeight = Strong)
         }
         if (!broken && s.code != null) Sheet {
             if (s.invite != null) {
-                Text("1. Agrega el bot a un servidor tuyo, para poder escribirle.")
+                Text("1. Agrega el bot a un servidor tuyo, para poder escribirle. Si ya comparten uno, sáltate este paso.")
                 Action("Agregar el bot") { context.startActivity(Intent(Intent.ACTION_VIEW, s.invite.toUri())) }
             }
             Text("${if (s.invite != null) "2. " else ""}Mándale este código por mensaje privado:")
             SelectionContainer { Text(s.code, fontWeight = Strong, style = MaterialTheme.typography.headlineSmall) }
-            Muted("Sirve durante 15 minutos. El bot le responderá solo a quien lo escriba.")
+            Muted("Sirve durante 15 minutos. A quien lo escriba, el bot le responderá sobre tus finanzas: no lo compartas.")
         }
-        if (isNew || broken || changing) {
+        if (isAdmin && (isNew || broken || changing)) {
             TextEntry(
                 "Token del bot", token, { token = it }, "token", limit = 200, look = PasswordVisualTransformation(),
                 keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
-                help = "Lo da Discord al crear el bot, en su página para desarrolladores. Se guarda cifrado en tu Keel y no se vuelve a mostrar.",
+                help = "Lo da Discord al crear el bot, en su página para desarrolladores. Se guarda cifrado y no se vuelve a mostrar.",
             )
             Action(if (doing.busy) "Comprobando…" else "Guardar el bot", Modifier.testTag("save-bot"), Look.Strong, enabled && token.isNotBlank()) {
                 doing.run(then = {
@@ -109,12 +112,18 @@ fun DiscordScreen() {
             }
         }
         if (!isNew) Buttons {
-            if (!broken && s.code == null) Action(if (s.linked != null) "Vincular otra cuenta" else "Pedir otro código", enabled = enabled) { doing.run { status = keel.client.discordCode() } }
-            if (!broken && !changing) Action("Cambiar el token", enabled = enabled) { changing = true }
-            if (!removing) Action("Quitar Discord", look = Look.Quiet, enabled = enabled) { removing = true }
+            if (!broken && s.code == null) Action(if (s.linked != null) "Vincular otra cuenta" else "Vincular mi cuenta", Modifier.testTag("link-discord"), enabled = enabled) { doing.run { status = keel.client.discordCode() } }
+            if (s.linked != null) Action("Desvincular", enabled = enabled) {
+                doing.run {
+                    status = keel.client.unlinkDiscord()
+                    keel.notify("El bot ya no te responde")
+                }
+            }
+            if (isAdmin && !broken && !changing) Action("Cambiar el token", enabled = enabled) { changing = true }
+            if (isAdmin && !removing) Action("Quitar Discord", look = Look.Quiet, enabled = enabled) { removing = true }
         }
-        if (!isNew && removing) {
-            Text("Keel borra el token y el bot deja de responder. Tus conversaciones y movimientos se quedan.")
+        if (isAdmin && !isNew && removing) {
+            Text("Keel borra el token y el bot deja de responderles a todos. Las conversaciones y los movimientos se quedan.")
             Buttons {
                 Action("Quitar el bot", look = Look.Danger, enabled = enabled) {
                     doing.run(then = { removing = false }) {

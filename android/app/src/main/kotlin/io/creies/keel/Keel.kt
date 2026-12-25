@@ -16,11 +16,16 @@ import io.creies.keel.api.Account
 import io.creies.keel.api.ApiError
 import io.creies.keel.api.Category
 import io.creies.keel.api.Client
+import io.creies.keel.api.Credentials
+import io.creies.keel.api.Entry
+import io.creies.keel.api.ErrorDetail
 import io.creies.keel.api.Filter
+import io.creies.keel.api.Person
 import io.creies.keel.api.Proposal
 import io.creies.keel.api.Suggestions
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
+import io.creies.keel.api.closes
 import io.creies.keel.bank.BankApp
 import io.creies.keel.bank.Desk
 import io.creies.keel.bank.Inbox
@@ -36,7 +41,9 @@ import io.creies.keel.bank.tellSaved
 import io.creies.keel.bank.tidyPlace
 import io.creies.keel.bank.untell
 import io.creies.keel.bank.untellAll
+import io.creies.keel.banker.forgetAttached
 import io.creies.keel.importing.Importing
+import io.creies.keel.offline.Database
 import io.creies.keel.offline.Kept
 import io.creies.keel.offline.Outbox
 import io.creies.keel.offline.RECENT
@@ -53,6 +60,7 @@ import io.creies.keel.schedules.stopReminding
 import io.creies.keel.schedules.tellDues
 import io.creies.keel.schedules.untellPaid
 import io.creies.keel.shared.Device
+import io.creies.keel.shared.Pass
 import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.today
 import java.util.concurrent.TimeUnit
@@ -60,6 +68,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -70,6 +79,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -77,7 +87,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.ListSerializer
 
 class KeelApp : Application(), Configuration.Provider {
-    val keel by lazy { Keel(this) }
+    val device by lazy { Device(this) }
+    internal val file by lazy { Database(this) }
+    private val current by lazy { MutableStateFlow(Keel(this, device.pass())) }
+
+    /** The one of who is in. Each session has its own, and nothing goes from one to another. */
+    val keels: StateFlow<Keel> get() = current
+    val keel get() = current.value
+    private var isOnScreen = false
 
     /** Started only when something has to wait or, for the reminders, once the first screen is there. */
     override val workManagerConfiguration get() = Configuration.Builder().build()
@@ -86,6 +103,37 @@ class KeelApp : Application(), Configuration.Provider {
         super.onCreate()
         // Read ahead: when the first screen asks for them they are already there.
         keel.restore()
+    }
+
+    @Synchronized
+    fun show() {
+        isOnScreen = true
+        keel.start()
+    }
+
+    @Synchronized
+    fun hide() {
+        isOnScreen = false
+        keel.stop()
+    }
+
+    /** `greeting` is told on the first screen. */
+    @Synchronized
+    fun enter(e: Entry, greeting: String? = null) = replace(Keel(this, device.logIn(e), greeting))
+
+    /** What was left running from a session that already ended does not close the next one. */
+    @Synchronized
+    fun leave(k: Keel) {
+        if (k !== keel) return
+        device.logOut()
+        replace(Keel(this, null))
+    }
+
+    private fun replace(next: Keel) {
+        keel.close()
+        current.value = next
+        next.restore()
+        if (isOnScreen) next.start()
     }
 }
 
@@ -97,16 +145,35 @@ data class Connection(val online: Boolean = true, /** When what is seen was aske
 
 private const val EVERY = 15_000L
 
-/** The pieces of the app, and what keeps it up to date. */
-class Keel(private val app: Application) {
+/** Nobody is in yet: only where Keel is may be known. */
+private object Nobody : Credentials {
+    override val address = null
+    override val token = null
+    override val user = null
+}
+
+/** The pieces of the app for one session, and what keeps it up to date. Without a [pass], it only lets someone in. */
+class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on the first screen. */ var greeting: String? = null) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    val device = Device(app)
+    val device = app.device
+
+    /** Whether someone got in. [isIn] also says that it has not ended. */
+    val hasSession = pass != null
+    val isIn get() = hasSession && scope.isActive
+
+    /** Tells apart who is in for as long as this lasts, also if the phone closes the app meanwhile. */
+    val key = if (pass == null) "nobody" else pass.user ?: "first"
+    val person: StateFlow<Person?> = pass?.person ?: MutableStateFlow(null)
+    val address get() = pass?.address ?: device.address
+
+    /** Of a notification or an old button: whether it is still for who is in. */
+    fun isOwn(owner: String?) = if (owner.isNullOrEmpty()) pass != null && person.value?.admin != false else owner == pass?.user
 
     private val link = MutableStateFlow(Connection())
     val connection: StateFlow<Connection> = link
 
-    val client = Client(device, onAnswer = ::answered)
-    private val store = Store(app)
+    val client = Client(pass ?: Nobody, onAnswer = ::answered)
+    private val store = Store(app.file, pass?.person?.value)
     val outbox: Outbox = Outbox(client, client, store, isOnline = { link.value.online }, onQueued = ::sendLater, onSent = { agenda.arrived(it) })
 
     private val keptAccounts = Kept(store, "accounts", ListSerializer(Account.serializer())) { client.get(ListSerializer(Account.serializer()), "/accounts") }
@@ -143,10 +210,10 @@ class Keel(private val app: Application) {
     fun notify(text: String, undo: (suspend () -> Unit)? = null) = said.tryEmit(Said(text, undo))
 
     fun restore() {
-        if (!device.isLoggedIn.value) return
+        if (pass == null) return
         scope.launch {
             // In the order they are needed.
-            launch { device.token }
+            launch { pass.token }
             seen(keptAccounts.restore())
             outbox.load()
             board.restore()
@@ -191,7 +258,7 @@ class Keel(private val app: Application) {
     /** Sends what is waiting and then asks again: never the other way around, or it would count twice. */
     @Synchronized
     fun sync() {
-        if (!device.isLoggedIn.value) return
+        if (!isIn) return
         val before = running
         // What was already refreshing may not include the last change: it goes on after it.
         running = scope.launch {
@@ -218,9 +285,9 @@ class Keel(private val app: Application) {
             agenda.refreshRest()
             plans.refresh()
             learn()
-            checkVersion()
+            checkSession()
         } catch (e: ApiError) {
-            if (e.code == "no_session") closeHere() else trouble.value = e
+            if (e.closes) closeHere() else trouble.value = e
         }
     }
 
@@ -229,12 +296,22 @@ class Keel(private val app: Application) {
         try {
             inbox.sync(client::memory)
         } catch (e: ApiError) {
-            if (e.code == "no_session") throw e
+            if (e.closes) throw e
         }
     }
 
-    private suspend fun checkVersion() {
-        serverVersion.value = client.session().version ?: "0.10"
+    private suspend fun checkSession() {
+        val s = client.session()
+        serverVersion.value = s.version ?: "0.10"
+        s.user?.let(::know)
+    }
+
+    /** Its name may have changed. Of a session from when there was a single user, only now is it known who that was. */
+    fun know(p: Person) {
+        if (pass == null || p == pass.person.value) return
+        if (pass.user != null && pass.user != p.id) throw ApiError(ErrorDetail("other_user"))
+        device.know(pass, p)
+        store.belongsTo(p)
     }
 
     private var watch: Job? = null
@@ -246,7 +323,7 @@ class Keel(private val app: Application) {
 
     /** While the app is on screen. */
     fun start() {
-        if (watch != null) return
+        if (watch != null || !isIn) return
         sync()
         scope.launch { runCatching { Listener.wake(app) } }
         scope.launch {
@@ -270,7 +347,6 @@ class Keel(private val app: Application) {
     }
 
     private fun check() {
-        if (!device.isLoggedIn.value) return
         if (!link.value.online) scope.launch { reach() }
         else if (outbox.list.value.any { it.isSendable }) sync()
     }
@@ -312,9 +388,11 @@ class Keel(private val app: Application) {
         val m = n.movement ?: return@withLock
         val saved = recordKnown(n, m)
         when {
-            saved != null -> tellSaved(app, n, m, saved.description, device.hidden.value)
+            // Whoever is in now has nothing to do with it.
+            !isIn -> return@withLock
+            saved != null -> tellSaved(app, n, m, saved.description, device.hidden.value, pass?.user)
             // With the app on the screen it is already in sight.
-            !isOnScreen -> tell(app, n, m, inbox.load().memory.of(m) != null, device.hidden.value)
+            !isOnScreen -> tell(app, n, m, inbox.load().memory.of(m) != null, device.hidden.value, pass?.user)
         }
     }
 
@@ -366,7 +444,7 @@ class Keel(private val app: Application) {
             if (e.code != "transaction_not_found" || outbox.list.value.any { it.id == input.id }) outbox.takeBack(input)
         }
         inbox.reopen(id)
-        n.movement?.let { tell(app, n, it, isKnown = false, device.hidden.value) }
+        n.movement?.let { tell(app, n, it, isKnown = false, device.hidden.value, pass?.user) }
         sync()
     }
 
@@ -374,7 +452,7 @@ class Keel(private val app: Application) {
 
     /** Each morning, also with the app closed. */
     fun remindLater() {
-        if (device.isLoggedIn.value && device.reminds.value && canRemind(app)) remindLater(app) else stopReminding(app)
+        if (isIn && device.reminds.value && canRemind(app)) remindLater(app) else stopReminding(app)
     }
 
     /** Without a connection, with what was known the last time. */
@@ -384,27 +462,26 @@ class Keel(private val app: Application) {
         try {
             withTimeoutOrNull(30_000) { agenda.refreshFirst() }
         } catch (e: ApiError) {
-            if (e.code == "no_session") return closeHere()
+            if (e.closes) return closeHere()
         }
-        tellDues(app, agenda.reminders(), device.hidden.value)
+        if (isIn) tellDues(app, agenda.reminders(), device.hidden.value, pass?.user)
     }
 
     // Session.
 
-    suspend fun logIn(address: String, password: String, name: String) {
-        device.logIn(address, client.login(address, password, name))
-        link.value = Connection()
-        sync()
-    }
+    fun enter(e: Entry, greeting: String?) = app.enter(e, greeting)
+
+    /** Of anyone, for the first screen: each one waits for its owner. */
+    fun waiting() = app.file.waiting()
 
     suspend fun logOut() {
         try {
             client.logout()
         } catch (e: ApiError) {
-            if (e.code != "no_session") throw e
+            if (!e.closes) throw e
         }
-        device.clearPin()
         closeHere()
+        device.clearPin()
     }
 
     /** Without the PIN: only the password lets in again. It also works without a connection. */
@@ -413,28 +490,30 @@ class Keel(private val app: Application) {
             client.logout()
         } catch (_: ApiError) {
         }
-        device.clearPin()
         closeHere()
+        device.clearPin()
     }
 
+    private fun closeHere() = app.leave(this)
+
     /** Closed here, expired or revoked: nothing stays on the phone except what is waiting to be sent. */
-    private fun closeHere() {
-        device.logOut()
+    fun close() {
+        stop()
+        scope.cancel()
         kept.forEach { it.forget() }
         board.forget()
         agenda.forget()
         plans.forget()
         importing.leave()
         stopReminding(app)
-        store.forgetSaved()
+        store.close()
         inbox.forgetAll()
         untellAll(app)
-        trouble.value = null
-        link.value = Connection()
+        forgetAttached(app)
     }
 
     fun forgetIfClosed(e: ApiError) {
-        if (e.code == "no_session" && device.isLoggedIn.value) scope.launch { closeHere() }
+        if (e.closes) scope.launch { closeHere() }
     }
 
     /** Runs something that writes, shows why if it fails and refreshes everything. Outlives the screen that asked for it. */
@@ -457,8 +536,8 @@ class Keel(private val app: Application) {
 class SendWorker(context: android.content.Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val keel = (applicationContext as KeelApp).keel
-        // Without a session it waits until the user gets in again.
-        if (!keel.device.isLoggedIn.value) return Result.success()
+        // Without a session it waits until its owner gets in again.
+        if (!keel.isIn) return Result.success()
         keel.outbox.flush()
         return if (keel.outbox.list.value.any { it.isSendable }) Result.retry() else Result.success()
     }
