@@ -14,6 +14,7 @@ import io.creies.keel.panel.percents
 import io.creies.keel.panel.ringOf
 import io.creies.keel.panel.scaleOf
 import io.creies.keel.panel.slicesOf
+import io.creies.keel.panel.spread
 import io.creies.keel.shared.compact
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -122,6 +123,10 @@ class PanelTest {
         assertEquals(48, dots.size)
         assertEquals(listOf(0, 1, 2), dots.distinct())
         for (s in slices) ringOf(s).let { assertTrue(it.width in 0.05f..0.34f && it.from < it.to && it.to - it.from <= s.to - s.from) }
+        // Neither do they cover each other.
+        val ring = slices.spread()
+        for (s in ring) assertTrue((s.to - s.from) * 2 * Math.PI * 0.83 > ringOf(s).width)
+        assertEquals(1f, ring.last().to, 0.001f)
         val alone = ringOf(slices.first(), alone = true)
         assertEquals(1f, alone.to - alone.from, 0f)
     }

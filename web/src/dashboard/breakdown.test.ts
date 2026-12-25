@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Category } from "../api/types/Category";
-import { breakdown, DOTS, dotOf, dotsOf, percents, percentText, readInside, ringOf, slicePath, slicesOf, withInside } from "./breakdown.ts";
+import { breakdown, DOTS, dotOf, dotsOf, percents, percentText, readInside, ringOf, slicePath, slicesOf, spread, withInside } from "./breakdown.ts";
 import { THEMES } from "../shared/themes.ts";
 
 const category = (id: string, parent_id: string | null = null): Category => ({ id, name: id.toUpperCase(), parent_id, kind: "expense", archived: false, system: false });
@@ -13,7 +13,12 @@ test("the ring and the dots leave nothing out", () => {
   expect(dots).toHaveLength(DOTS);
   // Two very small ones are next to each other, in order.
   expect([...new Set(dots)]).toEqual(slices);
-  for (const s of slices) expect(ringOf(s).width).toBeGreaterThanOrEqual(0.05);
+  // Neither do they cover each other, and what is large enough stays where it was.
+  const ring = spread(slices);
+  for (const s of ring) expect((s.to - s.from) * 2 * Math.PI * 0.83).toBeGreaterThan(ringOf(s).width);
+  expect(ring.at(-1)!.to).toBeCloseTo(1);
+  const even = slicesOf(breakdown([spent("market", 60), spent("games", 40)], categories));
+  spread(even).forEach((s, i) => expect(s.to).toBeCloseTo(even[i]!.to));
   expect(ringOf(slices[0]!, true).path).toMatch(/Z$/);
   expect(ringOf(slices[0]!).path).not.toMatch(/Z$/);
   // Those with the same color have another shape.

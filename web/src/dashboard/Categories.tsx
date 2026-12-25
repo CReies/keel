@@ -7,7 +7,7 @@ import { Link, useSearch } from "../shared/route.tsx";
 import { createPreference } from "../shared/store.ts";
 import { Amount } from "../shared/ui.tsx";
 import { transactionsPath } from "../transactions/model.ts";
-import { breakdown, DOTS, dotOf, dotsOf, percentText, readInside, ringOf, slicePath, slicesOf, withInside, type Breakdown, type Part, type Slice } from "./breakdown.ts";
+import { breakdown, DOTS, dotOf, dotsOf, percentText, readInside, ringOf, slicePath, slicesOf, spread, withInside, type Breakdown, type Part, type Slice } from "./breakdown.ts";
 
 const VIEWS = ["bars", "pie"] as const;
 const VIEW_NAME = { bars: "Barras", pie: "Torta" };
@@ -152,10 +152,10 @@ function Bars({ b: { parts }, currency, pathOf }: ListProps) {
 const LABELED = 7;
 
 function Pie({ b, currency, pathOf }: ListProps) {
-  const slices = slicesOf(b);
+  const { kind } = useStyle().chart;
+  const slices = kind === "round" ? spread(slicesOf(b)) : slicesOf(b);
   const [chosen, setChosen] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const { kind } = useStyle().chart;
   const picked = slices.find((s) => s.key === chosen);
   const state: StateOf = (s) => (chosen === null ? undefined : chosen === s.key ? "chosen" : "other");
   const reading = (s: Slice) => ({ onPointerEnter: () => setChosen(s.key), onFocus: () => setChosen(s.key), onBlur: () => setChosen(null) });

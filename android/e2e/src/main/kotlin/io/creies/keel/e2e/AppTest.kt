@@ -500,7 +500,9 @@ class AppTest {
         throw AssertionError("Not in $list: $what")
     }
     private fun toTheTop() {
-        device.findObject(By.scrollable(true))?.scroll(Direction.UP, 5f)
+        // The screen before may still be leaving, and a single gesture may stop halfway.
+        Thread.sleep(600)
+        repeat(3) { device.findObject(By.scrollable(true))?.scroll(Direction.UP, 5f) }
         Thread.sleep(600)
     }
 
@@ -1100,7 +1102,6 @@ class AppTest {
         fun screens(name: String) {
             tab("Cuentas")
             // It is still where it was left.
-            find(By.scrollable(true))
             toTheTop()
             text("Wallet")
             shot("$name-1-cuentas")
@@ -1109,6 +1110,8 @@ class AppTest {
             downTo(By.res("loans"))
             shot("$name-3-planes")
             tab("Panel")
+            tag("panel")
+            toTheTop()
             tag("pace")
             shot("$name-4-panel")
             downTo(By.text("Torta")).click()

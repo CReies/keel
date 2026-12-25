@@ -122,6 +122,21 @@ private const val RING_GAP = 0.045f
 /** A line around the ring, without its round ends, as fractions of it. */
 class Piece(val from: Float, val to: Float, val width: Float)
 
+/** What the smallest slice takes of the ring: with less, several together would cover each other. */
+private const val LEAST = 0.02f
+
+/** The same slices with room for the small ones, which the large ones give up. */
+fun List<Slice>.spread(): List<Slice> {
+    fun extra(s: Slice) = max(0f, s.to - s.from - LEAST)
+    val rate = (1 - size * LEAST) / sumOf { extra(it).toDouble() }.toFloat()
+    var at = 0f
+    return map { s ->
+        val from = at
+        at += LEAST + extra(s) * rate
+        s.copy(from = from, to = at)
+    }
+}
+
 /** A slice as a piece of a ring with round ends, which are part of it. If it is very small, it is a smaller dot. */
 fun ringOf(s: Slice, alone: Boolean = false): Piece {
     if (alone) return Piece(0f, 1f, RING_WIDTH)

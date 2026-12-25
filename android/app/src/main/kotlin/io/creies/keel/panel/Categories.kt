@@ -171,7 +171,8 @@ private const val LABELED = 7
 @Composable
 private fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, key: String, onOpen: (Part) -> Unit) {
     val p = palette
-    val slices = remember(b) { slicesOf(b) }
+    val kind = finish.chart.kind
+    val slices = remember(b, kind) { slicesOf(b).let { if (kind == ChartKind.Round) it.spread() else it } }
     val marks = remember(categories) { marksOf(categories) }
     val drawn = rememberDrawing("pie $key")
     var chosen by rememberSaveable(key) { mutableStateOf<String?>(null) }
@@ -180,7 +181,6 @@ private fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, ke
     val measurer = rememberTextMeasurer()
     val figure = MaterialTheme.typography.titleMedium
     val large = MaterialTheme.typography.headlineSmall
-    val kind = finish.chart.kind
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         // The list below has everything the drawing says.
         val alphas = slices.map { s -> animateFloatAsState(if (chosen == null || chosen == s.key) 1f else 0.35f, tween(finish.time(150)), label = s.key) }

@@ -129,6 +129,17 @@ export function slicePath({ from, to }: Pick<Slice, "from" | "to">): string {
 /** How thick the ring is, and how far apart its pieces are, in a circle of radius 1. */
 const RING = { width: 0.34, radius: 0.83, gap: 0.045 };
 
+/** What the smallest slice takes of the ring: with less, several together would cover each other. */
+const LEAST = 0.02;
+
+/** The same slices with room for the small ones, which the large ones give up. */
+export function spread(slices: Slice[]): Slice[] {
+  const extra = (s: Slice) => Math.max(0, s.to - s.from - LEAST);
+  const rate = (1 - slices.length * LEAST) / slices.reduce((sum, s) => sum + extra(s), 0);
+  let to = 0;
+  return slices.map((s) => ({ ...s, from: to, to: (to += LEAST + extra(s) * rate) }));
+}
+
 /** A slice as a piece of a ring with round ends, which are part of it. If it is very small, it is a smaller dot. */
 export function ringOf({ from, to }: Pick<Slice, "from" | "to">, alone = false): { path: string; width: number } {
   const { radius, gap } = RING;
