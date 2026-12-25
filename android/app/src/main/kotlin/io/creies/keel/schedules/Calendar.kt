@@ -41,70 +41,70 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.CalendarFlow
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarSource
 import io.creies.keel.api.CalendarStatus
 import io.creies.keel.api.Schedule
-import io.creies.keel.panel.Key
+import io.creies.keel.core.design.charts.Dot
+import io.creies.keel.core.design.charts.DotMark
+import io.creies.keel.core.design.charts.Key
+import io.creies.keel.core.design.charts.Tone
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.IconAction
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.effects.Move
+import io.creies.keel.core.design.effects.transitionOf
+import io.creies.keel.core.design.theme.ChartKind
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.chosenColor
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.onChosen
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.dayAndMonth
+import io.creies.keel.core.format.dayName
+import io.creies.keel.core.format.monthName
+import io.creies.keel.core.format.monthOffset
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.today
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.panel.capital
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.ChartKind
-import io.creies.keel.shared.Dot
-import io.creies.keel.shared.DotMark
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.IconAction
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Move
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Page
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.Tone
-import io.creies.keel.shared.chosenColor
-import io.creies.keel.shared.dayAndMonth
-import io.creies.keel.shared.dayName
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.monthName
-import io.creies.keel.shared.monthOffset
-import io.creies.keel.shared.onChosen
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
-import io.creies.keel.shared.said
-import io.creies.keel.shared.today
-import io.creies.keel.shared.transitionOf
+import io.creies.keel.session.LocalSession
 
 private val DAYS = listOf("L", "M", "M", "J", "V", "S", "D")
 
 /** What has to be paid and what arrives, by day. Touching a day leaves only that one in the list. */
 @Composable
 fun CalendarScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val haptic = LocalHapticFeedback.current
     val current = monthOffset(today(), 0)
     var month by rememberSaveable { mutableStateOf(current) }
     var day by rememberSaveable { mutableStateOf<String?>(null) }
-    val months by keel.agenda.months.collectAsState()
-    val list by keel.agenda.schedules.collectAsState()
-    val connection by keel.connection.collectAsState()
-    val changes by keel.changes.collectAsState()
+    val months by session.agenda.months.collectAsState()
+    val list by session.agenda.schedules.collectAsState()
+    val connection by session.connection.state.collectAsState()
+    val changes by session.sync.changes.collectAsState()
     var error by remember(month) { mutableStateOf<ApiError?>(null) }
     var tries by remember { mutableStateOf(0) }
     LaunchedEffect(month, changes, connection.online, tries) {
         if (!connection.online) return@LaunchedEffect
         try {
-            keel.agenda.refreshMonth(month)
+            session.agenda.refreshMonth(month)
             error = null
         } catch (e: ApiError) {
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
             error = e
         }
     }

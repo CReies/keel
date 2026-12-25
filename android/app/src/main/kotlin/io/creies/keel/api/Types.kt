@@ -1,17 +1,10 @@
 package io.creies.keel.api
 
 import io.creies.keel.banker.Voice
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.network.ErrorDetail
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-
-/** What the API sends and receives, as in `web/src/api/types`. Amounts are always in cents. */
-
-@Serializable
-enum class Currency(val symbol: String, val label: String) {
-    COP("$", "Pesos"),
-    USD("US$", "Dólares"),
-    EUR("€", "Euros"),
-}
 
 @Serializable
 enum class AccountKind(val label: String) {
@@ -47,22 +40,6 @@ data class Account(
     @SerialName("closed_change") val closedChange: Long = 0,
     /** Zero in what was kept before it was needed here. */
     val version: Long = 0,
-)
-
-@Serializable
-enum class CategoryKind {
-    @SerialName("income") Income,
-    @SerialName("expense") Expense,
-}
-
-@Serializable
-data class Category(
-    val id: String,
-    val name: String,
-    val kind: CategoryKind,
-    @SerialName("parent_id") val parentId: String? = null,
-    val archived: Boolean,
-    val system: Boolean,
 )
 
 @Serializable

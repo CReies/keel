@@ -18,34 +18,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleGroup
 import io.creies.keel.api.ScheduleTotal
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.BigFigure
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.Gauge
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.IconAction
-import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Page
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Rule
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
-import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
+import io.creies.keel.core.design.charts.Gauge
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.IconAction
+import io.creies.keel.core.design.components.LineRow
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalSession
 
 private val GROUPS = listOf<Pair<String, (Schedule) -> Boolean>>(
     "Suscripciones" to { it.subscription },
@@ -56,17 +56,17 @@ private val GROUPS = listOf<Pair<String, (Schedule) -> Boolean>>(
 
 @Composable
 fun SchedulesScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val data by keel.agenda.schedules.collectAsState()
-    val failure by keel.failure.collectAsState()
+    val data by session.agenda.schedules.collectAsState()
+    val failure by session.sync.failure.collectAsState()
     var showsRest by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditSchedule(newId(), isNew = true, SystemClock.elapsedRealtime()))
     Header("Programados", onBack = navigator::back) {
         IconAction(Pictures.Calendar, "Calendario") { navigator.open(Place.Calendar) }
         IconAction(Pictures.Plus, "Programar", Modifier.testTag("add-schedule")) { add() }
     }
-    val (schedules, totals) = data ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { keel.sync() } } ?: Loading()
+    val (schedules, totals) = data ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()
     if (schedules.isEmpty()) {
         return Empty("Agrega tus suscripciones, el arriendo o la nómina. Keel los registra en su fecha, solo o preguntándote, y te muestra cuándo toca pagar.", action = "Programar", look = Look.Strong) { add() }
     }

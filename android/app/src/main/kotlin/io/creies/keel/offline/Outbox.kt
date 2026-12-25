@@ -1,21 +1,21 @@
 package io.creies.keel.offline
 
-import io.creies.keel.api.ApiError
-import io.creies.keel.api.CERTIFICATE
 import io.creies.keel.api.Candidate
-import io.creies.keel.api.ErrorDetail
-import io.creies.keel.api.OFFLINE
 import io.creies.keel.api.OccurrenceStatus
-import io.creies.keel.api.RECORDED_OTHERWISE
 import io.creies.keel.api.Resolution
-import io.creies.keel.api.SIMILAR
 import io.creies.keel.api.ScheduleDetail
 import io.creies.keel.api.SchedulesApi
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionsApi
-import io.creies.keel.shared.format
-import io.creies.keel.shared.newId
+import io.creies.keel.core.format.format
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.core.network.CERTIFICATE
+import io.creies.keel.core.network.ErrorDetail
+import io.creies.keel.core.network.OFFLINE
+import io.creies.keel.core.network.RECORDED_OTHERWISE
+import io.creies.keel.core.network.SIMILAR
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -94,7 +94,7 @@ class Outbox(
         val similar = schedules.schedule(o.schedule).schedule.pending.find { it.date == o.due }?.candidate
         if (similar != null && similar.transactionId !in o.others) throw Repeated(similar)
         val saved = schedules.answer(o.schedule, o.due, Resolution.Record(d.date, d.amount, o.updatePrice))
-        // Answered before with another amount, here or elsewhere: Keel keeps the first one and says nothing.
+        // Answered before with another amount, here or elsewhere: Session keeps the first one and says nothing.
         val there = saved.history.find { it.date == o.due }?.amount
         if (there != null && there != d.amount) {
             val currency = saved.schedule.currency

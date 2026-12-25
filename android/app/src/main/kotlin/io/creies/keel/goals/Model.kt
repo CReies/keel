@@ -1,15 +1,15 @@
 package io.creies.keel.goals
 
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Goal
 import io.creies.keel.api.GoalData
 import io.creies.keel.api.GoalKind
 import io.creies.keel.api.GoalShare
 import io.creies.keel.api.Share
-import io.creies.keel.shared.formatDecimal
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.pluralize
-import io.creies.keel.shared.toInput
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.toInput
 import kotlinx.serialization.Serializable
 
 /** The same rules as `web/src/goals/model.ts`. */

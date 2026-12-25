@@ -2,17 +2,17 @@ package io.creies.keel.schedules
 
 import io.creies.keel.api.Account
 import io.creies.keel.api.AccountKind
-import io.creies.keel.api.Category
-import io.creies.keel.api.CategoryKind
-import io.creies.keel.api.Currency
 import io.creies.keel.api.FrequencyUnit
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleData
 import io.creies.keel.api.Suggestions
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.today
-import io.creies.keel.transactions.inOrder
+import io.creies.keel.categories.domain.Category
+import io.creies.keel.categories.domain.CategoryKind
+import io.creies.keel.categories.domain.inOrder
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.today
 import kotlinx.serialization.Serializable
 
 /** What is typed about a schedule. */

@@ -8,32 +8,32 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
-import io.creies.keel.api.Currency
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.core.design.components.AmountEntry
+import io.creies.keel.core.design.components.DateEntry
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.FormPage
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.LocalHidden
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.PLACES
+import io.creies.keel.core.format.format
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.parseDecimal
+import io.creies.keel.core.format.toInput
+import io.creies.keel.core.format.today
 import io.creies.keel.loans.cashAccounts
-import io.creies.keel.shared.AmountEntry
-import io.creies.keel.shared.DateEntry
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.FormPage
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.LocalHidden
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.PLACES
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.format
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.parseDecimal
-import io.creies.keel.shared.rememberSaving
-import io.creies.keel.shared.said
-import io.creies.keel.shared.toInput
-import io.creies.keel.shared.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.rememberSaving
 
 /** Something of an investment that may not be known yet, or no longer exist. */
 @Composable
@@ -61,7 +61,7 @@ fun HolderFields(read: HolderReading, onChange: (HolderForm) -> Unit, error: Str
 /** Which account the money leaves from or arrives at. Empty: it is in the investment account. */
 @Composable
 fun MoneyAccount(label: String, stays: String, currency: Currency, chosen: String?, onChange: (String?) -> Unit) {
-    val accounts by LocalKeel.current.accounts.collectAsState(null)
+    val accounts by LocalSession.current.accounts.collectAsState(null)
     Pick(label, cashAccounts(accounts.orEmpty(), currency).map { Option<String?>(it.id, it.name) } + Option(null, stays), chosen, onChange, "money")
 }
 
@@ -73,9 +73,9 @@ fun DecimalEntry(label: String, value: String, onChange: (String) -> Unit, tag: 
 /** A value and the day it applies from. */
 @Composable
 private fun ValueForm(title: String, label: String, help: String?, place: Place, send: suspend (date: String, value: String) -> Unit) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     var text by rememberSaveable { mutableStateOf("") }
     var date by rememberSaveable { mutableStateOf(today()) }
@@ -85,7 +85,7 @@ private fun ValueForm(title: String, label: String, help: String?, place: Place,
         {
             saving.save(value != null, { navigator.leave(place) }) {
                 send(date, value!!)
-                keel.notify("Guardado")
+                session.notices.say("Guardado")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && value == null, isOffline = !connection.online,
@@ -97,31 +97,31 @@ private fun ValueForm(title: String, label: String, help: String?, place: Place,
 
 @Composable
 fun WritePriceScreen(place: Place.WritePrice) {
-    val keel = LocalKeel.current
-    val assets by keel.plans.assets.collectAsState()
+    val session = LocalSession.current
+    val assets by session.plans.assets.collectAsState()
     val asset = assets[place.asset]?.asset ?: return MissingForm("Escribir precio", isKnown = false)
     ValueForm("Escribir precio", "Valor de la unidad en ${asset.currency.label.lowercase()}", "Vale desde esa fecha, hasta que haya uno más nuevo.", place) { date, price ->
-        keel.plans.saw(keel.client.setPrice(asset.id, date, price))
+        session.plans.saw(session.client.investments.setPrice(asset.id, date, price))
     }
 }
 
 @Composable
 fun WriteRateScreen(place: Place.WriteRate) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val isDollar = place.currency == Currency.USD
     ValueForm("Escribir tasa", "Pesos por ${if (isDollar) "dólar" else "euro"}", if (isDollar) "Reemplaza la TRM de ese día." else null, place) { date, rate ->
-        keel.client.setRate(place.currency, date, rate)
-        keel.plans.refreshPortfolio()
+        session.client.rates.setRate(place.currency, date, rate)
+        session.plans.refreshPortfolio()
     }
 }
 
 /** The cash the platform shows: the difference is saved as an adjustment. */
 @Composable
 fun CorrectCashScreen(place: Place.CorrectCash) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by keel.plans.portfolio.collectAsState()
-    val connection by keel.connection.collectAsState()
+    val portfolio by session.plans.portfolio.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val a = portfolio?.accounts?.find { it.id == place.account } ?: return MissingForm("Corregir el efectivo", portfolio != null)
     val id = rememberSaveable { newId() }
@@ -133,10 +133,10 @@ fun CorrectCashScreen(place: Place.CorrectCash) {
         {
             if (value != null && difference == 0L) navigator.leave(place)
             else saving.save(value != null, { navigator.leave(place) }) {
-                val saved = keel.client.create(TransactionInput(id, today(), TransactionKind.Adjustment, a.id, amount = difference, description = "Ajuste del efectivo"))
-                keel.notify("Efectivo corregido") {
-                    keel.client.delete(saved.id, saved.version)
-                    keel.notify("Deshecho")
+                val saved = session.client.transactions.create(TransactionInput(id, today(), TransactionKind.Adjustment, a.id, amount = difference, description = "Ajuste del efectivo"))
+                session.notices.say("Efectivo corregido") {
+                    session.client.transactions.delete(saved.id, saved.version)
+                    session.notices.say("Deshecho")
                 }
             }
         },

@@ -47,39 +47,38 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.api.Category
-import io.creies.keel.api.Currency
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.Badge
-import io.creies.keel.shared.ChartKind
-import io.creies.keel.shared.DotMark
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Icons
-import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.LocalHidden
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.MarkBadge
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Segment
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.Tone
-import io.creies.keel.shared.below
-import io.creies.keel.shared.chartLight
-import io.creies.keel.shared.dots
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.format
-import io.creies.keel.shared.glowRect
-import io.creies.keel.shared.glowing
-import io.creies.keel.shared.groove
-import io.creies.keel.shared.mark
-import io.creies.keel.shared.marksOf
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.rememberDrawing
-import io.creies.keel.shared.toneOf
+import io.creies.keel.categories.domain.Category
+import io.creies.keel.categories.ui.MarkBadge
+import io.creies.keel.categories.ui.marksOf
+import io.creies.keel.core.design.charts.DotMark
+import io.creies.keel.core.design.charts.Tone
+import io.creies.keel.core.design.charts.dots
+import io.creies.keel.core.design.charts.mark
+import io.creies.keel.core.design.charts.toneOf
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Icons
+import io.creies.keel.core.design.components.LineRow
+import io.creies.keel.core.design.components.LocalHidden
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Segment
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.effects.chartLight
+import io.creies.keel.core.design.effects.glowRect
+import io.creies.keel.core.design.effects.glowing
+import io.creies.keel.core.design.effects.rememberDrawing
+import io.creies.keel.core.design.theme.ChartKind
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.groove
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.format
+import io.creies.keel.session.LocalSession
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -93,13 +92,13 @@ private const val SHOWN = 7
 /** How much each category weighs in what was spent, as a pie or as bars. Both say the same. */
 @Composable
 fun CategoryBreakdown(b: Breakdown, currency: Currency, categories: List<Category>, period: Period, title: String?, onOpen: (Part) -> Unit) {
-    val keel = LocalKeel.current
-    val pie by keel.device.pie.collectAsState()
+    val session = LocalSession.current
+    val pie by session.device.pie.collectAsState()
     Column {
         if (b.parts.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Edge), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 if (title != null) Title(title, Modifier.weight(1f))
-                Segment(listOf(true to "Torta", false to "Barras"), pie, keel.device::setPie, if (title != null) Modifier.widthIn(max = 180.dp) else Modifier)
+                Segment(listOf(true to "Torta", false to "Barras"), pie, session.device::setPie, if (title != null) Modifier.widthIn(max = 180.dp) else Modifier)
             }
             val key = "$period $currency"
             if (pie) Pie(b, currency, categories, key, onOpen) else Bars(b, currency, categories, key, onOpen)

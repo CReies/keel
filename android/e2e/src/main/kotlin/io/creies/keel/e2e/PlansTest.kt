@@ -3,6 +3,7 @@ package io.creies.keel.e2e
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.Until
+import org.junit.Assert.assertFalse
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
@@ -122,5 +123,22 @@ class PlansTest : Phone() {
         tag("close").click()
         containing("Ya está cuadrada")
         shot("58-cuadrada")
+    }
+
+    @Test
+    fun f_whatWasTypedForAnAccountIsNotInAnother() {
+        open()
+        text("Wallet").click()
+        tag("reconcile-link").click()
+        tag("bank-balance").text = "12345"
+        tag("difference")
+        back()
+        tag("reconcile-link")
+        back()
+        downTo(By.text("South Bank")).click()
+        tag("reconcile-link").click()
+        text("Cuadrar South Bank")
+        val typed = tag("bank-balance").text.orEmpty()
+        assertFalse("The balance of the other account: $typed", typed.filter(Char::isDigit) == "12345")
     }
 }

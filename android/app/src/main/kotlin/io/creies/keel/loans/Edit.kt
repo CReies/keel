@@ -13,39 +13,39 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.accounts.currenciesOf
-import io.creies.keel.api.ApiError
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Loan
 import io.creies.keel.api.LoanDirection
 import io.creies.keel.api.LoanEdit
 import io.creies.keel.api.LoanPayment
 import io.creies.keel.api.NewLoan
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.jsonSaver
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.AmountEntry
-import io.creies.keel.shared.Check
-import io.creies.keel.shared.DateEntry
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.FormPage
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.Segment
-import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.formatDecimal
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.rememberSaving
-import io.creies.keel.shared.said
-import io.creies.keel.shared.toInput
-import io.creies.keel.shared.today
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.AmountEntry
+import io.creies.keel.core.design.components.Check
+import io.creies.keel.core.design.components.DateEntry
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.FormPage
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.Segment
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.toInput
+import io.creies.keel.core.format.today
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.jsonSaver
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.MovementPicker
 import io.creies.keel.transactions.parseRate
 import kotlinx.serialization.Serializable
@@ -56,7 +56,7 @@ private const val ALREADY = "loan_money_recorded"
 @Composable
 private fun loanOf(id: String, title: String): Loan? {
     val navigator = LocalNavigator.current
-    val list by LocalKeel.current.plans.loans.collectAsState()
+    val list by LocalSession.current.plans.loans.collectAsState()
     val l = list?.find { it.id == id }
     if (l == null) Column {
         Header(title, onBack = navigator::back, close = true)
@@ -96,11 +96,11 @@ private data class LoanForm(
 
 @Composable
 fun EditLoanScreen(place: Place.EditLoan) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val l = if (place.isNew) null else loanOf(place.id, "Editar préstamo") ?: return
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     var repeated by rememberSaveable { mutableStateOf(false) }
     var form by rememberSaveable(stateSaver = jsonSaver(LoanForm.serializer())) {
@@ -122,15 +122,15 @@ fun EditLoanScreen(place: Place.EditLoan) {
             saving.save(isReady, { if (l != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.LoanPage(place.id)) }) {
                 val rate = parseRate(form.annual)
                 try {
-                    keel.plans.saw(
-                        if (l != null) keel.client.changeLoan(l.id, LoanEdit(l.version, form.name.trim(), rate, form.due, l.archived))
-                        else keel.client.addLoan(NewLoan(place.id, form.name.trim(), form.direction, form.currency, if (money.isExisting) 0 else value!!, form.date, rate, form.due, money.money.takeIf { !isBefore })),
+                    session.plans.saw(
+                        if (l != null) session.client.loans.changeLoan(l.id, LoanEdit(l.version, form.name.trim(), rate, form.due, l.archived))
+                        else session.client.loans.addLoan(NewLoan(place.id, form.name.trim(), form.direction, form.currency, if (money.isExisting) 0 else value!!, form.date, rate, form.due, money.money.takeIf { !isBefore })),
                     )
                 } catch (e: ApiError) {
                     if (e.code == ALREADY) repeated = true
                     throw e
                 }
-                keel.notify("Préstamo guardado")
+                session.notices.say("Préstamo guardado")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
@@ -162,11 +162,11 @@ fun EditLoanScreen(place: Place.EditLoan) {
 
 @Composable
 fun PayLoanScreen(place: Place.PayLoan) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val l = loanOf(place.id, "Registrar abono") ?: return
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val interestId = rememberSaveable { newId() }
     var repeated by rememberSaveable { mutableStateOf(false) }
@@ -187,12 +187,12 @@ fun PayLoanScreen(place: Place.PayLoan) {
         {
             saving.save(isReady, { navigator.leave(place) }) {
                 try {
-                    keel.plans.saw(keel.client.payLoan(l.id, LoanPayment(money.money!!, value ?: 0, date, cost!!, interestId)))
+                    session.plans.saw(session.client.loans.payLoan(l.id, LoanPayment(money.money!!, value ?: 0, date, cost!!, interestId)))
                 } catch (e: ApiError) {
                     if (e.code == ALREADY) repeated = true
                     throw e
                 }
-                keel.notify("Abono registrado")
+                session.notices.say("Abono registrado")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
@@ -216,11 +216,11 @@ private fun InterestEntry(l: Loan, value: String, onChange: (String) -> Unit, su
 
 @Composable
 fun LoanInterestScreen(place: Place.LoanInterest) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val l = loanOf(place.loan, "Intereses del abono") ?: return
     val m = remember { l.movements.find { it.transactionId == place.payment } }
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val id = rememberSaveable { newId() }
     var text by rememberSaveable { mutableStateOf(m?.interest?.takeIf { it > 0 }?.let(::toInput).orEmpty()) }
@@ -229,8 +229,8 @@ fun LoanInterestScreen(place: Place.LoanInterest) {
         "Intereses del abono", "Guardar intereses", navigator::back,
         {
             saving.save(value != null, { navigator.leave(place) }) {
-                keel.plans.saw(keel.client.setInterest(l.id, place.payment, value!!, id))
-                keel.notify("Intereses guardados")
+                session.plans.saw(session.client.loans.setInterest(l.id, place.payment, value!!, id))
+                session.notices.say("Intereses guardados")
             }
         },
         saving.busy, saving.error, isOffline = !connection.online,

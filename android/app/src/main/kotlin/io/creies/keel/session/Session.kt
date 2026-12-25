@@ -1,0 +1,229 @@
+package io.creies.keel.session
+
+import io.creies.keel.KeelApp
+import io.creies.keel.api.Account
+import io.creies.keel.api.Client
+import io.creies.keel.api.Filter
+import io.creies.keel.api.Person
+import io.creies.keel.api.Suggestions
+import io.creies.keel.api.Transaction
+import io.creies.keel.bank.Desk
+import io.creies.keel.bank.Inbox
+import io.creies.keel.bank.Listener
+import io.creies.keel.bank.data.BankNotices
+import io.creies.keel.bank.untellAll
+import io.creies.keel.banker.forgetAttached
+import io.creies.keel.categories.data.Categories
+import io.creies.keel.categories.data.CategoriesApi
+import io.creies.keel.core.database.Kept
+import io.creies.keel.core.database.Store
+import io.creies.keel.core.format.today
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.core.network.Credentials
+import io.creies.keel.core.network.ErrorDetail
+import io.creies.keel.core.network.Http
+import io.creies.keel.core.network.closes
+import io.creies.keel.importing.Importing
+import io.creies.keel.look.data.Dresser
+import io.creies.keel.offline.Outbox
+import io.creies.keel.offline.RECENT
+import io.creies.keel.offline.Wardrobe
+import io.creies.keel.offline.withQueued
+import io.creies.keel.panel.Board
+import io.creies.keel.people.data.Access
+import io.creies.keel.plans.Plans
+import io.creies.keel.schedules.Agenda
+import io.creies.keel.schedules.data.DueReminders
+import io.creies.keel.schedules.stopReminding
+import io.creies.keel.sendLater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
+
+/** Nobody is in yet: only where Keel is may be known. */
+private object Nobody : Credentials {
+    override val address = null
+    override val token = null
+    override val user = null
+}
+
+/** The pieces of the app for one session, and what keeps it up to date. Without a [pass], it only lets someone in. */
+class Session(private val app: KeelApp, private val pass: Pass?, greeting: String? = null) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val device = app.device
+
+    /** Whether someone got in. [isIn] also says that it has not ended. */
+    val hasSession = pass != null
+    val isIn get() = hasSession && scope.isActive
+
+    /** Tells apart who is in for as long as this lasts, also if the phone closes the app meanwhile. */
+    val key = if (pass == null) "nobody" else pass.user ?: "first"
+    val person: StateFlow<Person?> = pass?.person ?: MutableStateFlow(null)
+    val user get() = pass?.user
+    val address get() = pass?.address ?: device.address
+
+    /** Of a notification or an old button: whether it is still for who is in. */
+    fun isOwn(owner: String?) = if (owner.isNullOrEmpty()) pass != null && person.value?.admin != false else owner == pass?.user
+
+    val notices = Notices(greeting)
+    val connection = Connection(app, scope, onBack = { sync.start() }, check = ::check)
+    val writer = Writer(scope, notices, onFailure = ::forgetIfClosed, onDone = { sync.start() })
+
+    private val http = Http(pass ?: Nobody, onAnswer = connection::answered)
+    val client = Client(http)
+    private val store = Store(app.file, pass?.person?.value)
+    val outbox: Outbox = Outbox(client.transactions, client.schedules, store, isOnline = { connection.state.value.online }, onQueued = ::send, onSent = { agenda.arrived(it) })
+
+    /** Read at once, and not with the rest: the first screen already looks like this. */
+    val wardrobe = Wardrobe(device.look(pass), keep = { if (pass != null) device.keepLook(pass, it) }, ask = client.look::look)
+    val dresser = Dresser(wardrobe, this)
+
+    internal val keptAccounts = Kept(store, "accounts", ListSerializer(Account.serializer())) { client.accounts.accounts() }
+    internal val keptSuggestions = Kept(store, "suggestions", Suggestions.serializer()) { client.transactions.suggestions() }
+    internal val keptRecent = Kept(store, "recent", ListSerializer(Transaction.serializer()), ::askRecent)
+    val categories = Categories(store, CategoriesApi(http))
+
+    val board = Board(store, client)
+    val agenda: Agenda = Agenda(store, client, outbox.list, scope)
+    val plans = Plans(store, client)
+    val importing = Importing(client, scope)
+    val inbox = Inbox(read = { store.read("desk", Desk.serializer())?.first }, write = { store.write("desk", Desk.serializer(), it, System.currentTimeMillis()) })
+
+    /** With what is still to be sent already in their balances. `null` while there is nothing to show. */
+    val accounts: Flow<List<Account>?> = combine(keptAccounts.value, outbox.list) { list, queued -> list?.let { withQueued(it, queued, today()) } }
+    val suggestions: StateFlow<Suggestions?> = keptSuggestions.value
+    val recent: StateFlow<List<Transaction>?> = keptRecent.value
+
+    val sync: Sync = Sync(app, this)
+    val bank = BankNotices(app, this)
+    val reminders = DueReminders(app, this)
+
+    /** What the open screens show. */
+    val screens = Screens()
+
+    fun restore() {
+        if (pass == null) return
+        scope.launch {
+            // In the order they are needed.
+            launch { pass.token }
+            connection.seen(keptAccounts.restore())
+            outbox.load()
+            board.restore()
+            agenda.restore()
+            plans.restore()
+            inbox.load()
+            keptSuggestions.restore()
+            categories.restore()
+            keptRecent.restore()
+        }
+    }
+
+    private suspend fun askRecent(): List<Transaction> {
+        val first = client.transactions.transactions(Filter(), limit = RECENT / 2)
+        val next = first.next ?: return first.transactions
+        return first.transactions + client.transactions.transactions(Filter(), before = next, limit = RECENT / 2).transactions
+    }
+
+    /** Its name may have changed. Of a session from when there was a single user, only now is it known who that was. */
+    fun know(p: Person) {
+        if (pass == null || p == pass.person.value) return
+        if (pass.user != null && pass.user != p.id) throw ApiError(ErrorDetail("other_user"))
+        device.know(pass, p)
+        store.belongsTo(p)
+    }
+
+    /** While the app is on screen. */
+    fun start() {
+        if (connection.isWatched || !isIn) return
+        sync.start()
+        scope.launch { runCatching { Listener.wake(app) } }
+        scope.launch {
+            // After the first screen, so as not to delay it.
+            delay(3_000)
+            reminders.later()
+        }
+        connection.watch()
+    }
+
+    fun stop() = connection.stop()
+
+    private fun check() {
+        if (!connection.state.value.online) scope.launch { reach() }
+        else if (outbox.list.value.any { it.isSendable }) sync.start()
+        else if (wardrobe.isWaiting) dresser.dressSoon()
+    }
+
+    /** Any answer is enough: the client notices it. */
+    private suspend fun reach() {
+        try {
+            client.session.session()
+        } catch (_: ApiError) {
+        }
+    }
+
+    private fun send() {
+        sync.start()
+        sendLater(app)
+    }
+
+    fun enter(e: Access, greeting: String?) = app.enter(e, greeting)
+
+    /** Of anyone, for the first screen: each one waits for its owner. */
+    fun waiting() = app.file.waiting()
+
+    suspend fun logOut() {
+        try {
+            client.session.logout()
+        } catch (e: ApiError) {
+            if (!e.closes) throw e
+        }
+        closeHere()
+        device.clearPin()
+    }
+
+    /** Without the PIN: only the password lets in again. It also works without a connection. */
+    suspend fun leave() {
+        try {
+            client.session.logout()
+        } catch (_: ApiError) {
+        }
+        closeHere()
+        device.clearPin()
+    }
+
+    fun closeHere() = app.leave(this)
+
+    /** Closed here, expired or revoked: nothing stays on the phone except what is waiting to be sent. */
+    fun close() {
+        stop()
+        scope.cancel()
+        keptAccounts.forget()
+        categories.forget()
+        keptSuggestions.forget()
+        keptRecent.forget()
+        board.forget()
+        agenda.forget()
+        plans.forget()
+        importing.leave()
+        stopReminding(app)
+        store.close()
+        inbox.forgetAll()
+        untellAll(app)
+        forgetAttached(app)
+        app.mainExecutor.execute(screens::clear)
+    }
+
+    fun forgetIfClosed(e: ApiError) {
+        if (e.closes) scope.launch { closeHere() }
+    }
+}

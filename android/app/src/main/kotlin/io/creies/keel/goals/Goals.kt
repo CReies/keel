@@ -22,9 +22,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.accounts.pageOf
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.Goal
@@ -32,44 +29,47 @@ import io.creies.keel.api.GoalKind
 import io.creies.keel.api.GoalTotal
 import io.creies.keel.api.Share
 import io.creies.keel.cards.Fact
-import io.creies.keel.now
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.Badge
-import io.creies.keel.shared.BigFigure
-import io.creies.keel.shared.ChartKind
-import io.creies.keel.shared.DeleteAction
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.Entry
-import io.creies.keel.shared.Fold
-import io.creies.keel.shared.Gauge
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.IconAction
-import io.creies.keel.shared.Icons
-import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Page
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Portions
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Ring
-import io.creies.keel.shared.Rule
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.Tone
-import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.formatDecimal
+import io.creies.keel.core.design.charts.Gauge
+import io.creies.keel.core.design.charts.Portions
+import io.creies.keel.core.design.charts.Ring
+import io.creies.keel.core.design.charts.Tone
+import io.creies.keel.core.design.charts.toneOf
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.DeleteAction
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.Entry
+import io.creies.keel.core.design.components.Fold
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.IconAction
+import io.creies.keel.core.design.components.Icons
+import io.creies.keel.core.design.components.LineRow
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.theme.ChartKind
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.format.monthName
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberDoing
 import io.creies.keel.shared.iconOf
-import io.creies.keel.shared.monthName
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.rememberAsked
-import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.toneOf
 import io.creies.keel.transactions.Buttons
 
 /** The color of each open goal, always the same while the list does not change. */
@@ -93,10 +93,10 @@ fun GoalRing(g: Goal, color: Color, modifier: Modifier = Modifier, size: Dp = 46
 
 @Composable
 fun GoalsScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val list by keel.plans.goals.collectAsState()
-    val asked = rememberAsked { keel.plans.refreshGoals() }
+    val list by session.plans.goals.collectAsState()
+    val asked = rememberAsked { session.plans.refreshGoals() }
     var showsClosed by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditGoal(newId(), isNew = true, now()))
     Header("Objetivos", onBack = navigator::back) { IconAction(Pictures.Plus, "Agregar objetivo", Modifier.testTag("add-goal")) { add() } }
@@ -125,7 +125,7 @@ fun GoalsScreen() {
 
 @Composable
 private fun NoGoals(onAdd: () -> Unit) = Empty(
-    "Di para qué ahorras y qué parte de tus cuentas es para eso. El dinero no se mueve: Keel solo cuida que no lo cuentes dos veces.",
+    "Di para qué ahorras y qué parte de tus cuentas es para eso. El dinero no se mueve: Session solo cuida que no lo cuentes dos veces.",
     action = "Agregar objetivo", look = Look.Strong, onClick = onAdd,
 )
 
@@ -180,11 +180,11 @@ fun GoalStatus(g: Goal) {
 
 @Composable
 fun GoalScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val list by keel.plans.goals.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
-    val asked = rememberAsked { keel.plans.refreshGoals() }
+    val list by session.plans.goals.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val asked = rememberAsked { session.plans.refreshGoals() }
     val g = list?.run { goals + closed }?.find { it.id == id }
     Header(g?.name.orEmpty(), onBack = navigator::back) {
         if (g != null && g.closing == null) Action("Editar", Modifier.testTag("edit-goal"), Look.Quiet) { navigator.open(Place.EditGoal(g.id, isNew = false, now())) }
@@ -228,9 +228,9 @@ fun GoalScreen(id: String) {
 
 @Composable
 private fun GoalActions(g: Goal, canShare: Boolean) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     val enabled = !doing.busy && connection.online
     Column(Modifier.padding(horizontal = Edge, vertical = 12.dp)) {
@@ -238,8 +238,8 @@ private fun GoalActions(g: Goal, canShare: Boolean) {
             if (g.closing != null) {
                 Action("Volver a abrir", Modifier.testTag("reopen-goal"), enabled = enabled) {
                     doing.run {
-                        keel.plans.saw(keel.client.reopenGoal(g.id))
-                        keel.notify("Objetivo abierto de nuevo")
+                        session.plans.saw(session.client.goals.reopenGoal(g.id))
+                        session.notices.say("Objetivo abierto de nuevo")
                     }
                 }
             } else {
@@ -249,9 +249,9 @@ private fun GoalActions(g: Goal, canShare: Boolean) {
             }
             DeleteAction(g.name, enabled) {
                 doing.run(then = { navigator.leave(Place.GoalPage(g.id)) }) {
-                    keel.client.deleteGoal(g)
-                    keel.plans.forget(g)
-                    keel.notify("${g.name} eliminado")
+                    session.client.goals.deleteGoal(g)
+                    session.plans.forget(g)
+                    session.notices.say("${g.name} eliminado")
                 }
             }
         }

@@ -21,45 +21,45 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.BuildConfig
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Account
 import io.creies.keel.api.AccountKind
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
 import io.creies.keel.api.LoanDirection
 import io.creies.keel.bank.NoticesLine
-import io.creies.keel.mismatch
-import io.creies.keel.now
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.IconAction
+import io.creies.keel.core.design.components.Icons
+import io.creies.keel.core.design.components.LineRow
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.LocalHidden
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.effects.Corner
+import io.creies.keel.core.design.effects.rolling
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
 import io.creies.keel.panel.MonthCard
 import io.creies.keel.plans.PlansBlock
 import io.creies.keel.schedules.SoonBlock
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.Badge
-import io.creies.keel.shared.BigFigure
-import io.creies.keel.shared.Corner
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.IconAction
-import io.creies.keel.shared.Icons
-import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.LocalHidden
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Page
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Rule
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.Title
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.mismatch
 import io.creies.keel.shared.iconOf
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.rolling
-import io.creies.keel.shared.shortDate
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.TransactionList
 
@@ -106,20 +106,20 @@ fun currenciesOf(accounts: List<Account>, chosen: Currency = Currency.COP): List
 
 @Composable
 fun AccountsScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val all by keel.accounts.collectAsState(null)
-    val failure by keel.failure.collectAsState()
-    val server by keel.server.collectAsState()
+    val all by session.accounts.collectAsState(null)
+    val failure by session.sync.failure.collectAsState()
+    val server by session.sync.server.collectAsState()
     val hidden = LocalHidden.current
     ReportDrawnWhen { all != null || failure != null }
     Header("Cuentas") {
-        IconAction(if (hidden) Icons.EyeOff else Icons.Eye, if (hidden) "Mostrar montos" else "Ocultar montos") { keel.device.hide(!hidden) }
+        IconAction(if (hidden) Icons.EyeOff else Icons.Eye, if (hidden) "Mostrar montos" else "Ocultar montos") { session.device.hide(!hidden) }
         Action("Ajustes", look = Look.Quiet) { navigator.open(Place.Settings) }
     }
     val list = all
     if (list == null) {
-        failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { keel.sync() } } ?: Loading()
+        failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()
         return
     }
     val groups = remember(list) { groupsOf(list.filter { !it.archived }) }
@@ -190,9 +190,9 @@ private fun Reconciled(a: Account) {
 
 @Composable
 fun AccountScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by keel.accounts.collectAsState(null)
+    val accounts by session.accounts.collectAsState(null)
     val account = accounts?.find { it.id == id }
     Header(account?.name.orEmpty(), onBack = navigator::back)
     if (account == null) return if (accounts == null) Loading() else Empty("Esa cuenta no existe.")

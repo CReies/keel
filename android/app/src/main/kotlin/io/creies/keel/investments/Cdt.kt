@@ -20,62 +20,62 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.Cdt
 import io.creies.keel.api.CdtReceipt
 import io.creies.keel.api.CdtStatus
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Funding
 import io.creies.keel.api.InvestmentAccount
 import io.creies.keel.api.Payout
 import io.creies.keel.api.Portfolio
 import io.creies.keel.api.ReceivedInterest
 import io.creies.keel.cards.Fact
-import io.creies.keel.jsonSaver
+import io.creies.keel.core.design.charts.Gauge
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.AmountEntry
+import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.Chip
+import io.creies.keel.core.design.components.DateEntry
+import io.creies.keel.core.design.components.DeleteAction
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.FormPage
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.Icons
+import io.creies.keel.core.design.components.LineRow
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.addDays
+import io.creies.keel.core.format.daysBetween
+import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.relativeDay
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.toInput
+import io.creies.keel.core.format.today
 import io.creies.keel.loans.cashAccounts
-import io.creies.keel.now
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.AmountEntry
-import io.creies.keel.shared.Badge
-import io.creies.keel.shared.BigFigure
-import io.creies.keel.shared.Chip
-import io.creies.keel.shared.DateEntry
-import io.creies.keel.shared.DeleteAction
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.FormPage
-import io.creies.keel.shared.Gauge
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.Icons
-import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Page
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Rule
-import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.addDays
-import io.creies.keel.shared.daysBetween
-import io.creies.keel.shared.formatDecimal
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.pluralize
-import io.creies.keel.shared.relativeDay
-import io.creies.keel.shared.rememberAsked
-import io.creies.keel.shared.rememberSaving
-import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.toInput
-import io.creies.keel.shared.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.jsonSaver
+import io.creies.keel.navigation.now
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.Buttons
 
 private fun Portfolio.find(cdt: String): Pair<InvestmentAccount, Cdt>? =
@@ -83,10 +83,10 @@ private fun Portfolio.find(cdt: String): Pair<InvestmentAccount, Cdt>? =
 
 @Composable
 fun CdtScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by keel.plans.portfolio.collectAsState()
-    val asked = rememberAsked { keel.plans.refreshPortfolio() }
+    val portfolio by session.plans.portfolio.collectAsState()
+    val asked = rememberAsked { session.plans.refreshPortfolio() }
     val (a, c) = portfolio?.find(id) ?: (null to null)
     Header(c?.name.orEmpty(), onBack = navigator::back) {
         if (c != null && c.closing == null) Action("Editar", Modifier.testTag("edit-cdt"), Look.Quiet) { navigator.open(Place.EditCdt(c.id, c.id, null, now())) }
@@ -164,9 +164,9 @@ private fun Pending(c: Cdt, currency: Currency) {
 
 @Composable
 private fun CdtActions(c: Cdt) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     val enabled = !doing.busy && connection.online
     // The order matters: what is pending has a place in the account before the end does.
@@ -181,15 +181,15 @@ private fun CdtActions(c: Cdt) {
             if (c.status == CdtStatus.Active) Action("Terminó antes", Modifier.testTag("close-cdt"), enabled = !waiting) { navigator.open(Place.ReceiveCdt(c.id, null, now())) }
             if (closing != null && closing.renewedInto == null) Action("Deshacer el cierre", enabled = enabled) {
                 doing.run {
-                    keel.plans.saw(keel.client.forgetReceipt(c.id, null))
-                    keel.notify("Cierre deshecho")
+                    session.plans.saw(session.client.investments.forgetReceipt(c.id, null))
+                    session.notices.say("Cierre deshecho")
                 }
             }
             if (closing?.renewedInto == null) DeleteAction(c.name, enabled) {
                 doing.run(then = { navigator.leave(Place.CdtPage(c.id)) }) {
-                    keel.client.deleteCdt(c)
-                    keel.plans.forget(c)
-                    keel.notify("${c.name} eliminado")
+                    session.client.investments.deleteCdt(c)
+                    session.plans.forget(c)
+                    session.notices.say("${c.name} eliminado")
                 }
             }
         }
@@ -200,16 +200,16 @@ private fun CdtActions(c: Cdt) {
 
 @Composable
 private fun Received(c: Cdt, r: ReceivedInterest, currency: Currency, modifier: Modifier) {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
         LineRow(icon = { Badge(Icons.Check, palette.muted) }, end = { Amount(r.amount, currency) }) { Text(shortDate(r.receivedOn)) }
         if (c.closing == null) Action("Quitar", Modifier.padding(start = 60.dp, bottom = 6.dp), Look.Quiet, !doing.busy && connection.online) {
             doing.run {
-                keel.plans.saw(keel.client.forgetReceipt(c.id, r.date))
-                keel.notify("Intereses quitados")
+                session.plans.saw(session.client.investments.forgetReceipt(c.id, r.date))
+                session.notices.say("Intereses quitados")
             }
         }
     }
@@ -217,11 +217,11 @@ private fun Received(c: Cdt, r: ReceivedInterest, currency: Currency, modifier: 
 
 @Composable
 fun EditCdtScreen(place: Place.EditCdt) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by keel.plans.portfolio.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val portfolio by session.plans.portfolio.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val renewing = place.before != null && place.before != place.id
     val title = if (place.before == null) "Agregar CDT" else if (renewing) "Renovar CDT" else "Editar CDT"
@@ -239,14 +239,14 @@ fun EditCdtScreen(place: Place.EditCdt) {
         {
             saving.save(read.isReady, { if (place.before == place.id) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.CdtPage(place.id)) }) {
                 val name = form.name.trim()
-                keel.plans.saw(
+                session.plans.saw(
                     when {
-                        c == null -> keel.client.addCdt(place.id, holder.holder(), name, read.terms(), source?.let { Funding(transaction, it.id, it.chargesGmf) })
-                        renewing -> keel.client.renewCdt(c, place.id, form.opened, read.got!!, name, read.terms())
-                        else -> keel.client.changeCdt(c, name, read.terms())
+                        c == null -> session.client.investments.addCdt(place.id, holder.holder(), name, read.terms(), source?.let { Funding(transaction, it.id, it.chargesGmf) })
+                        renewing -> session.client.investments.renewCdt(c, place.id, form.opened, read.got!!, name, read.terms())
+                        else -> session.client.investments.changeCdt(c, name, read.terms())
                     },
                 )
-                keel.notify(if (c == null) "CDT agregado" else if (renewing) "CDT renovado" else "CDT guardado")
+                session.notices.say(if (c == null) "CDT agregado" else if (renewing) "CDT renovado" else "CDT guardado")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !connection.online,
@@ -280,11 +280,11 @@ private fun Chips(content: @Composable () -> Unit) = FlowRow(horizontalArrangeme
 /** Records an interest payment or the end of the CDT, with what really arrived. */
 @Composable
 fun ReceiveCdtScreen(place: Place.ReceiveCdt) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by keel.plans.portfolio.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val portfolio by session.plans.portfolio.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val title = if (place.payment != null) "Registrar intereses" else "Registrar el vencimiento"
     val (a, c) = portfolio?.find(place.cdt) ?: return MissingForm(title, portfolio != null)
@@ -300,10 +300,10 @@ fun ReceiveCdtScreen(place: Place.ReceiveCdt) {
         title, "Registrar", navigator::back,
         {
             saving.save(value != null, { navigator.leave(place) }) {
-                keel.plans.saw(keel.client.receive(c.id, place.payment, CdtReceipt(date, value!!, id, to)))
-                keel.notify(if (place.payment != null) "Intereses registrados" else "${c.name} terminado") {
-                    keel.plans.saw(keel.client.forgetReceipt(c.id, place.payment))
-                    keel.notify("Deshecho")
+                session.plans.saw(session.client.investments.receive(c.id, place.payment, CdtReceipt(date, value!!, id, to)))
+                session.notices.say(if (place.payment != null) "Intereses registrados" else "${c.name} terminado") {
+                    session.plans.saw(session.client.investments.forgetReceipt(c.id, place.payment))
+                    session.notices.say("Deshecho")
                 }
             }
         },

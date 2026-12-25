@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:Categories.kt:@Composable private fun Pie</ID>
+    <ID>LongMethod:Reconcile.kt:@Composable fun ReconcileScreen</ID>
+    <ID>NestedBlockDepth:Files.kt:fun sort: Sorted</ID>
+    <ID>NestedBlockDepth:Files.kt:private fun pdfsIn: List&lt;NamedFile>?</ID>
+  </CurrentIssues>
+</SmellBaseline>

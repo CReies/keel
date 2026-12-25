@@ -7,13 +7,13 @@ import io.creies.keel.api.Client
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleDetail
 import io.creies.keel.api.ScheduleList
-import io.creies.keel.offline.Kept
-import io.creies.keel.offline.KeptEach
+import io.creies.keel.core.database.Kept
+import io.creies.keel.core.database.KeptEach
+import io.creies.keel.core.database.Store
+import io.creies.keel.core.format.addDays
+import io.creies.keel.core.format.monthOffset
+import io.creies.keel.core.format.today
 import io.creies.keel.offline.Queued
-import io.creies.keel.offline.Store
-import io.creies.keel.shared.addDays
-import io.creies.keel.shared.monthOffset
-import io.creies.keel.shared.today
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,13 +26,13 @@ const val SOON_DAYS = 15
 
 /** The cards, the schedules and the calendar. All of it stays on the phone, to see it without a connection. */
 class Agenda(store: Store, private val client: Client, private val queued: StateFlow<List<Queued>>, scope: CoroutineScope) {
-    private val keptSoon = Kept(store, "soon", Calendar.serializer()) { today().let { client.calendar(it, addDays(it, SOON_DAYS.toLong())) } }
-    private val keptSchedules = Kept(store, "schedules", ScheduleList.serializer()) { client.schedules() }
-    private val keptCards = Kept(store, "cards", ListSerializer(CardSummary.serializer())) { client.cards() }
-    private val keptViews = KeptEach(store, "card", CardView.serializer()) { client.card(it) }
-    private val keptDetails = KeptEach(store, "schedule", ScheduleDetail.serializer()) { client.schedule(it) }
+    private val keptSoon = Kept(store, "soon", Calendar.serializer()) { today().let { client.schedules.calendar(it, addDays(it, SOON_DAYS.toLong())) } }
+    private val keptSchedules = Kept(store, "schedules", ScheduleList.serializer()) { client.schedules.schedules() }
+    private val keptCards = Kept(store, "cards", ListSerializer(CardSummary.serializer())) { client.cards.cards() }
+    private val keptViews = KeptEach(store, "card", CardView.serializer()) { client.cards.card(it) }
+    private val keptDetails = KeptEach(store, "schedule", ScheduleDetail.serializer()) { client.schedules.schedule(it) }
     private val keptMonths = KeptEach(store, "month", Calendar.serializer(), { it in listOf(monthOffset(today(), 0), monthOffset(today(), 1)) }) {
-        client.calendar(it, addDays(monthOffset(it, 1), -1))
+        client.schedules.calendar(it, addDays(monthOffset(it, 1), -1))
     }
 
     // With what is still to be sent already answered or paid. They are ready before a screen asks: nothing jumps when it opens.

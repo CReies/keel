@@ -4,10 +4,10 @@ import io.creies.keel.api.Account
 import io.creies.keel.api.Candidate
 import io.creies.keel.api.Entry
 import io.creies.keel.api.EntryRole
-import io.creies.keel.api.ErrorDetail
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.core.network.ErrorDetail
 import kotlinx.serialization.Serializable
 
 /** The date of a schedule that a transaction answers. Keel keeps a single answer for each date. */
@@ -40,7 +40,7 @@ data class Queued(
     val error: ErrorDetail? = null,
     /** The one Keel has, if it was changed there meanwhile. */
     val theirs: Transaction? = null,
-    /** It answers a schedule: Keel creates the transaction with its own identifier. */
+    /** It answers a schedule: Session creates the transaction with its own identifier. */
     val occurrence: Occurrence? = null,
 ) {
     val isSendable get() = discarded || (error == null && theirs == null && occurrence?.similar == null)

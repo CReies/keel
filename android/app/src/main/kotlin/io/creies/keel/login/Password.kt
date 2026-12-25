@@ -8,7 +8,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import io.creies.keel.shared.TextEntry
+import io.creies.keel.core.design.components.TextEntry
 
 /** The same as in the server. */
 const val MIN_PASSWORD = 10

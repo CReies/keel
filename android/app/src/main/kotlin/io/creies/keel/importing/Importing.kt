@@ -3,7 +3,6 @@ package io.creies.keel.importing
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.Client
 import io.creies.keel.api.Cutoff
 import io.creies.keel.api.ParsedStatements
@@ -11,9 +10,10 @@ import io.creies.keel.api.ProductStatements
 import io.creies.keel.api.Reading
 import io.creies.keel.api.Statement
 import io.creies.keel.api.StatementText
-import io.creies.keel.shared.addDays
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.pluralize
+import io.creies.keel.core.format.addDays
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.network.ApiError
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -110,7 +110,7 @@ class Importing(private val client: Client, private val scope: CoroutineScope) {
 
     private suspend fun prepare(l: Loaded) {
         now.value = Step.Reading(0, 1)
-        val parsed = if (l.texts.isEmpty()) ParsedStatements(emptyList(), emptyList()) else client.parseStatements(l.texts)
+        val parsed = if (l.texts.isEmpty()) ParsedStatements(emptyList(), emptyList()) else client.imports.parseStatements(l.texts)
         val parts = buildList {
             if (l.files.actual != null) add(ImportPart.Actual(newId(), l.files.actual, parsed.products))
             else if (parsed.products.isNotEmpty()) add(ImportPart.Statements(newId(), pluralize(l.texts.size, "extracto"), parsed.products))

@@ -6,3 +6,5 @@ local.properties
 *.keystore
 !test.keystore
 *.apk
+# The code that asks and keeps, not the data of an installation
+!app/src/*/kotlin/**/data/

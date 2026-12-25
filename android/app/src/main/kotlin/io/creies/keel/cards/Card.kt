@@ -27,68 +27,68 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.Bill
 import io.creies.keel.api.Breakdown
 import io.creies.keel.api.CardCutoff
 import io.creies.keel.api.CardProgress
 import io.creies.keel.api.CardSummary
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
 import io.creies.keel.api.PendingPurchase
 import io.creies.keel.api.RealStatement
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.now
-import io.creies.keel.panel.Key
-import io.creies.keel.panel.Plot
-import io.creies.keel.panel.bar
-import io.creies.keel.panel.scaleOf
+import io.creies.keel.core.design.charts.Gauge
+import io.creies.keel.core.design.charts.Key
+import io.creies.keel.core.design.charts.Plot
+import io.creies.keel.core.design.charts.bar
+import io.creies.keel.core.design.charts.scaleOf
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.Block
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.IconAction
+import io.creies.keel.core.design.components.LineRow
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.design.components.Sheet
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.effects.rememberDrawing
+import io.creies.keel.core.design.effects.rolling
+import io.creies.keel.core.design.theme.Cards
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.groove
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.relativeDay
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.shortMonth
+import io.creies.keel.core.format.toInput
+import io.creies.keel.core.format.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
 import io.creies.keel.schedules.changeOf
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.BigFigure
-import io.creies.keel.shared.Block
-import io.creies.keel.shared.Cards
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.Gauge
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.IconAction
-import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Page
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Rule
-import io.creies.keel.shared.Sheet
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.groove
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
-import io.creies.keel.shared.relativeDay
-import io.creies.keel.shared.rememberDrawing
-import io.creies.keel.shared.rolling
-import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.shortMonth
-import io.creies.keel.shared.toInput
-import io.creies.keel.shared.today
+import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.Form
 
 @Composable
 fun CardScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val cards by keel.agenda.cards.collectAsState()
-    val views by keel.agenda.views.collectAsState()
+    val cards by session.agenda.cards.collectAsState()
+    val views by session.agenda.views.collectAsState()
     val card = cards?.find { it.accountId == id }
     val view = views[id]
     fun configure() = navigator.open(Place.Configure(id, SystemClock.elapsedRealtime()))
@@ -148,9 +148,9 @@ private const val SHOWN = 8
 /** What is due now, with the payments still to be sent already taken off: nobody pays twice. */
 @Composable
 private fun Pay(card: CardSummary, modifier: Modifier) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val queued by keel.outbox.list.collectAsState()
+    val queued by session.outbox.list.collectAsState()
     val waiting = remember(queued, card) { changeOf(card.accountId, queued, today()).paid }
     val s = card.status ?: return
     Sheet(modifier.testTag("pay"), 3) {
@@ -293,10 +293,10 @@ private fun Figures(minimum: Long, total: Long, due: String, currency: Currency)
 /** The bank's figures rule when known. Keel's stay next to them with the difference. */
 @Composable
 private fun Closed(id: String, c: CardCutoff, currency: Currency) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val haptic = LocalHapticFeedback.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     var comparing by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val (bill, real) = c
@@ -313,12 +313,12 @@ private fun Closed(id: String, c: CardCutoff, currency: Currency) {
     if (c.unrecorded > 0) {
         Action("Registrar ${said(c.unrecorded, currency)} de intereses y cargos", Modifier.padding(horizontal = Edge).testTag("record-costs"), enabled = !busy && connection.online) {
             busy = true
-            keel.act(done = { why ->
+            session.writer.act(done = { why ->
                 busy = false
                 if (why == null) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             }) {
-                keel.agenda.saw(keel.client.recordCosts(id, bill.cutoff))
-                keel.notify("Intereses y cargos registrados")
+                session.agenda.saw(session.client.cards.recordCosts(id, bill.cutoff))
+                session.notices.say("Intereses y cargos registrados")
             }
         }
     }
@@ -339,15 +339,15 @@ private fun Difference(bill: Bill, real: RealStatement, currency: Currency) {
         if (rows.all { it.second == it.third }) Text("Lo calculado coincide con el extracto.", margin, color = palette.inflow)
         else {
             Column {
-                rows.forEach { (name, bank, keel) ->
+                rows.forEach { (name, bank, session) ->
                     Column(margin) { Rule() }
-                    LineRow(end = { if (bank == keel) Muted("Igual") else Amount(bank - keel, currency, signed = true) }) {
+                    LineRow(end = { if (bank == session) Muted("Igual") else Amount(bank - session, currency, signed = true) }) {
                         Text(name)
-                        Muted("Banco ${said(bank, currency)}, Keel ${said(keel, currency)}")
+                        Muted("Banco ${said(bank, currency)}, Keel ${said(session, currency)}")
                     }
                 }
             }
-            if (real.followsGap) Muted("Falta el extracto anterior: Keel no conoce todas las compras que siguen en cuotas.", margin)
+            if (real.followsGap) Muted("Falta el extracto anterior: Session no conoce todas las compras que siguen en cuotas.", margin)
             missingText(bill.missingRates)?.let { Muted(it, margin) }
             Muted("Desde este corte se sigue con los valores del banco.", margin)
         }

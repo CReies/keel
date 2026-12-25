@@ -13,44 +13,44 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.AccountKind
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
 import io.creies.keel.api.NewAccount
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.transactions.formOf
-import io.creies.keel.now
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.AmountEntry
-import io.creies.keel.shared.Check
-import io.creies.keel.shared.Chip
-import io.creies.keel.shared.DateEntry
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.FormPage
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.Labelled
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.rememberSaving
-import io.creies.keel.shared.said
-import io.creies.keel.shared.today
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.AmountEntry
+import io.creies.keel.core.design.components.Check
+import io.creies.keel.core.design.components.Chip
+import io.creies.keel.core.design.components.DateEntry
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.FormPage
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.Labelled
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.Buttons
+import io.creies.keel.transactions.formOf
 
 /** Creates an account or edits the one it receives. */
 @Composable
 fun EditAccountScreen(place: Place.EditAccount) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val a = if (place.isNew) null else accounts?.find { it.id == place.id }
     if (a == null && !place.isNew) {
@@ -73,9 +73,9 @@ fun EditAccountScreen(place: Place.EditAccount) {
         if (a == null) "Agregar cuenta" else "Editar cuenta", "Guardar cuenta", navigator::back,
         {
             saving.save(isReady, { navigator.leave(place) }) {
-                if (a == null) keel.client.addAccount(NewAccount(place.id, name.trim(), kind, currency, gmf, opening!!, date))
-                else keel.client.changeAccount(a, name.trim(), kind, gmf, a.archived)
-                keel.notify("Cuenta guardada")
+                if (a == null) session.client.accounts.addAccount(NewAccount(place.id, name.trim(), kind, currency, gmf, opening!!, date))
+                else session.client.accounts.changeAccount(a, name.trim(), kind, gmf, a.archived)
+                session.notices.say("Cuenta guardada")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
@@ -97,14 +97,14 @@ fun EditAccountScreen(place: Place.EditAccount) {
             if (!a.archived) Action("Corregir saldo inicial", Modifier.testTag("fix-opening"), enabled = enabled) {
                 var found: Transaction? = null
                 saving.save(isReady = true, { found?.let { navigator.replace(Place.Record(formOf(it), now())) } }) {
-                    found = keel.client.transactions(Filter(account = a.id, kind = TransactionKind.Opening), limit = 1).transactions.firstOrNull()
-                    if (found == null) keel.notify("Esta cuenta empezó en cero, sin saldo inicial.")
+                    found = session.client.transactions.transactions(Filter(account = a.id, kind = TransactionKind.Opening), limit = 1).transactions.firstOrNull()
+                    if (found == null) session.notices.say("Esta cuenta empezó en cero, sin saldo inicial.")
                 }
             }
             Action(if (a.archived) "Reactivar cuenta" else "Archivar cuenta", Modifier.testTag("archive"), Look.Quiet, enabled) {
                 saving.save(isReady, { navigator.leave(place) }) {
-                    keel.client.changeAccount(a, name.trim(), kind, gmf, !a.archived)
-                    keel.notify(if (a.archived) "Cuenta reactivada" else "Cuenta archivada")
+                    session.client.accounts.changeAccount(a, name.trim(), kind, gmf, !a.archived)
+                    session.notices.say(if (a.archived) "Cuenta reactivada" else "Cuenta archivada")
                 }
             }
         }

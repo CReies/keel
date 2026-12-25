@@ -8,19 +8,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.Keel
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.CalendarFlow
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarSource
@@ -31,31 +22,35 @@ import io.creies.keel.api.PriceIncrease
 import io.creies.keel.api.Resolution
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.Badge
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.MarkBadge
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Rule
-import io.creies.keel.shared.Sheet
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.marksOf
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.relativeDay
-import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.today
+import io.creies.keel.categories.ui.MarkBadge
+import io.creies.keel.categories.ui.marksOf
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.LineRow
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.design.components.Sheet
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.relativeDay
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.rememberDoing
 import io.creies.keel.transactions.Buttons
 
 /** With the drawing of its category, like the transactions it records. */
 @Composable
 fun ScheduleBadge(s: Schedule) {
-    val categories by LocalKeel.current.categories.collectAsState()
+    val categories by LocalSession.current.categories.all.collectAsState()
     val marks = remember(categories) { marksOf(categories.orEmpty()) }
     MarkBadge(
         marks[s.categoryId],
@@ -67,34 +62,12 @@ fun ScheduleBadge(s: Schedule) {
     )
 }
 
-/** Runs one thing at a time, with the phone saying how it went. */
-class Doing(private val keel: Keel, private val haptic: HapticFeedback) {
-    var busy by mutableStateOf(false)
-        private set
-
-    fun run(then: () -> Unit = {}, f: suspend () -> Unit) {
-        busy = true
-        keel.act(done = { why ->
-            busy = false
-            haptic.performHapticFeedback(if (why == null) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
-            if (why == null) then()
-        }, f)
-    }
-}
-
-@Composable
-fun rememberDoing(): Doing {
-    val keel = LocalKeel.current
-    val haptic = LocalHapticFeedback.current
-    return remember { Doing(keel, haptic) }
-}
-
 /** A date that arrived and waits for an answer. */
 @Composable
 fun PendingRow(s: Schedule, o: PendingOccurrence, modifier: Modifier = Modifier, named: Boolean = true) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     Column(modifier.testTag("pending")) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
@@ -110,7 +83,7 @@ fun PendingRow(s: Schedule, o: PendingOccurrence, modifier: Modifier = Modifier,
         Column(Modifier.padding(horizontal = Edge)) {
             Buttons {
                 Action("Confirmar", Modifier.testTag("confirm"), Look.Strong, !doing.busy) { navigator.open(Place.Confirm(s.id, o.date, SystemClock.elapsedRealtime())) }
-                Action("Omitir", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { answer(keel, s, o.date, Resolution.Skip) } }
+                Action("Omitir", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { answer(session, s, o.date, Resolution.Skip) } }
             }
         }
     }
@@ -140,23 +113,23 @@ private fun Increase(s: Schedule, i: PriceIncrease) {
 
 @Composable
 private fun Charged(s: Schedule, m: Mismatch) {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     Sheet(Modifier.testTag("mismatch")) {
         Text("${s.name} está dos veces", fontWeight = Strong)
         Muted("El banco cobró ${said(m.charged.amount, s.currency)} el ${shortDate(m.charged.date)}, y aquí quedó registrado ${said(m.recorded, s.currency)}.")
-        Action("Dejar solo el del banco", enabled = !doing.busy && connection.online) { doing.run { answer(keel, s, m.date, Resolution.Link(m.charged.transactionId, updatePrice = true)) } }
+        Action("Dejar solo el del banco", enabled = !doing.busy && connection.online) { doing.run { answer(session, s, m.date, Resolution.Link(m.charged.transactionId, updatePrice = true)) } }
     }
 }
 
 /** Something to pay or receive on a date. */
 @Composable
 fun AgendaRow(i: CalendarItem, schedule: Schedule?, modifier: Modifier = Modifier, showsDate: Boolean = false, ruled: Boolean = true) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by keel.accounts.collectAsState(null)
-    val queued by keel.outbox.list.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val queued by session.outbox.list.collectAsState()
     val now = today()
     val late = i.source == CalendarSource.Card && i.status == CalendarStatus.Due && i.date < now
     val waits = i.source == CalendarSource.Schedule && queued.isNotEmpty() && (i.id to i.date) in answeredIn(queued)

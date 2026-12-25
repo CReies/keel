@@ -24,29 +24,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
 import io.creies.keel.api.AccountKind
-import io.creies.keel.api.ApiError
-import io.creies.keel.api.Currency
 import io.creies.keel.api.EntryRole
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.api.TransactionPage
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.Badge
-import io.creies.keel.shared.Icons
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Rule
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.shortDate
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.Icons
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.rememberDoing
 import kotlinx.coroutines.delay
 
 /** While typing in the search box. */
@@ -59,8 +59,8 @@ fun MovementPicker(
     /** Whether what was bought with a card also counts. */
     cards: Boolean = false,
 ) {
-    val keel = LocalKeel.current
-    val accounts by keel.accounts.collectAsState(null)
+    val session = LocalSession.current
+    val accounts by session.accounts.collectAsState(null)
     val describe = rememberDescribe()
     var text by rememberSaveable { mutableStateOf("") }
     var page by remember { mutableStateOf<TransactionPage?>(null) }
@@ -70,7 +70,7 @@ fun MovementPicker(
     LaunchedEffect(text.trim(), kind, tries) {
         if (page != null) delay(PAUSE)
         try {
-            page = keel.client.transactions(Filter(text = text.trim(), kind = kind))
+            page = session.client.transactions.transactions(Filter(text = text.trim(), kind = kind))
             trouble = null
         } catch (e: ApiError) {
             trouble = e.message
@@ -96,7 +96,7 @@ fun MovementPicker(
             val next = now.next
             if (next != null) Action("Ver más", look = Look.Quiet, enabled = !doing.busy) {
                 doing.run {
-                    val more = keel.client.transactions(Filter(text = text.trim(), kind = kind), before = next)
+                    val more = session.client.transactions.transactions(Filter(text = text.trim(), kind = kind), before = next)
                     if (page?.next == next) page = TransactionPage(now.transactions + more.transactions, more.next)
                 }
             }

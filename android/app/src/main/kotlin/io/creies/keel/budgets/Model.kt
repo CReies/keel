@@ -2,8 +2,8 @@ package io.creies.keel.budgets
 
 import io.creies.keel.api.AverageExpense
 import io.creies.keel.api.BudgetLine
-import io.creies.keel.api.Category
-import io.creies.keel.api.Currency
+import io.creies.keel.categories.domain.Category
+import io.creies.keel.core.format.Currency
 import java.text.Collator
 import java.util.Locale
 

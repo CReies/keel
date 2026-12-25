@@ -1,9 +1,9 @@
 package io.creies.keel.offline
 
-import io.creies.keel.api.Category
 import io.creies.keel.api.EntryRole
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Transaction
+import io.creies.keel.categories.domain.Category
 import java.text.Normalizer
 
 /** How many transactions are kept to see them without a connection. */

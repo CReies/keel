@@ -28,15 +28,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.Candidate
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.api.errorText
+import io.creies.keel.categories.ui.MarkBadge
+import io.creies.keel.categories.ui.marksOf
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.LineRow
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.effects.shine
+import io.creies.keel.core.design.theme.Cards
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.dayName
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.core.network.errorText
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
 import io.creies.keel.offline.Occurrence
 import io.creies.keel.offline.Queued
 import io.creies.keel.offline.RECENT
@@ -44,30 +66,8 @@ import io.creies.keel.offline.asTransaction
 import io.creies.keel.offline.filterRecent
 import io.creies.keel.schedules.answer
 import io.creies.keel.schedules.linkTo
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.Cards
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.MarkBadge
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Page
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Rule
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.dayName
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.marksOf
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.said
-import io.creies.keel.shared.shine
-import io.creies.keel.shared.shortDate
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.rememberDoing
 import kotlinx.coroutines.delay
 
 private const val PAGE = 50
@@ -80,9 +80,9 @@ private class Pages(val filter: Filter, val list: List<Transaction>, val next: S
 /** The names the lines need. */
 @Composable
 fun rememberDescribe(): (Transaction) -> Line {
-    val keel = LocalKeel.current
-    val accounts by keel.accounts.collectAsState(null)
-    val categories by keel.categories.collectAsState()
+    val session = LocalSession.current
+    val accounts by session.accounts.collectAsState(null)
+    val categories by session.categories.all.collectAsState()
     return remember(accounts, categories) {
         val a = accounts.orEmpty().associateBy { it.id }
         val c = categories.orEmpty().associateBy { it.id };
@@ -93,13 +93,13 @@ fun rememberDescribe(): (Transaction) -> Line {
 /** What matches a filter, by day, with what is still to be sent on top. */
 @Composable
 fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
-    val changes by keel.changes.collectAsState()
-    val recent by keel.recent.collectAsState()
-    val categories by keel.categories.collectAsState()
-    val queued by keel.outbox.list.collectAsState()
+    val connection by session.connection.state.collectAsState()
+    val changes by session.sync.changes.collectAsState()
+    val recent by session.recent.collectAsState()
+    val categories by session.categories.all.collectAsState()
+    val queued by session.outbox.list.collectAsState()
     val describe = rememberDescribe()
     var pages by remember { mutableStateOf<Pages?>(null) }
     var error by remember { mutableStateOf<ApiError?>(null) }
@@ -111,11 +111,11 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
         try {
             // As many as there were, so the list does not jump.
             val limit = (pages?.takeIf { it.filter == filter }?.list?.size ?: 0).coerceIn(PAGE, 200)
-            val page = keel.client.transactions(filter, limit = limit)
+            val page = session.client.transactions.transactions(filter, limit = limit)
             pages = Pages(filter, page.transactions, page.next)
             error = null
         } catch (e: ApiError) {
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
             error = e
         }
     }
@@ -135,7 +135,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
     LaunchedEffect(nearEnd, next) {
         if (!nearEnd || next == null) return@LaunchedEffect
         try {
-            val page = keel.client.transactions(filter, before = next, limit = PAGE)
+            val page = session.client.transactions.transactions(filter, before = next, limit = PAGE)
             val now = pages
             if (now?.next == next && now.filter == filter) pages = Pages(filter, now.list + page.transactions, page.next)
         } catch (e: ApiError) {
@@ -180,7 +180,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
 
 @Composable
 private fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: Boolean = false, date: String? = null, onClick: (() -> Unit)?) {
-    val categories by LocalKeel.current.categories.collectAsState()
+    val categories by LocalSession.current.categories.all.collectAsState()
     val marks = remember(categories) { marksOf(categories.orEmpty()) }
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
@@ -206,7 +206,7 @@ private fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: Bo
 
 @Composable
 private fun WaitingRow(q: Queued, describe: (Transaction) -> Line, onOpen: (Transaction) -> Unit) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val m = asTransaction(q.input)
     TransactionRow(describe(m), date = m.date) { onOpen(m) }
     q.error?.let { e ->
@@ -215,8 +215,8 @@ private fun WaitingRow(q: Queued, describe: (Transaction) -> Line, onOpen: (Tran
             Buttons {
                 Action("Corregir") { onOpen(m) }
                 Action("Descartar", look = Look.Danger) {
-                    keel.act { keel.outbox.discard(q.id) }
-                    keel.notify("Movimiento descartado")
+                    session.writer.act { session.outbox.discard(q.id) }
+                    session.notices.say("Movimiento descartado")
                 }
             }
         }
@@ -225,13 +225,13 @@ private fun WaitingRow(q: Queued, describe: (Transaction) -> Line, onOpen: (Tran
 
 @Composable
 private fun ConflictRow(q: Queued, theirs: Transaction, describe: (Transaction) -> Line) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     var choosing by remember { mutableStateOf(false) }
     fun choose(text: String, f: suspend () -> Unit) {
         choosing = true
-        keel.act(done = { error ->
+        session.writer.act(done = { error ->
             choosing = false
-            if (error == null) keel.notify(text)
+            if (error == null) session.notices.say(text)
         }, f)
     }
     Column(Modifier.padding(vertical = 6.dp)) {
@@ -242,8 +242,8 @@ private fun ConflictRow(q: Queued, theirs: Transaction, describe: (Transaction) 
         TransactionRow(describe(theirs), date = theirs.date, onClick = null)
         Column(Modifier.padding(horizontal = Edge)) {
             Buttons {
-                Action("Dejar el de este celular", enabled = !choosing) { choose("Quedó el de este celular") { keel.outbox.keepMine(q) } }
-                Action("Dejar el de Keel", enabled = !choosing) { choose("Quedó el de Keel") { keel.outbox.keepTheirs(q) } }
+                Action("Dejar el de este celular", enabled = !choosing) { choose("Quedó el de este celular") { session.outbox.keepMine(q) } }
+                Action("Dejar el de Keel", enabled = !choosing) { choose("Quedó el de Keel") { session.outbox.keepTheirs(q) } }
             }
         }
     }
@@ -252,7 +252,7 @@ private fun ConflictRow(q: Queued, theirs: Transaction, describe: (Transaction) 
 /** Confirmed here without a connection, and meanwhile Keel got one that may be the same payment. */
 @Composable
 private fun SimilarRow(q: Queued, o: Occurrence, c: Candidate, describe: (Transaction) -> Line) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val doing = rememberDoing()
     val line = describe(asTransaction(q.input))
     Column(Modifier.padding(vertical = 6.dp).testTag("similar")) {
@@ -265,12 +265,12 @@ private fun SimilarRow(q: Queued, o: Occurrence, c: Candidate, describe: (Transa
                 Action("Es el mismo", Modifier.testTag("same"), Look.Strong, !doing.busy) {
                     doing.run {
                         // Asked again: with its price of now it is known whether this is a new one.
-                        val s = keel.client.schedule(o.schedule).schedule
-                        answer(keel, s, o.due, linkTo(s, o.due, c))
-                        keel.outbox.keepTheirs(q)
+                        val s = session.client.schedules.schedule(o.schedule).schedule
+                        answer(session, s, o.due, linkTo(s, o.due, c))
+                        session.outbox.keepTheirs(q)
                     }
                 }
-                Action("Son dos pagos", enabled = !doing.busy) { doing.run { keel.outbox.keepBoth(q) } }
+                Action("Son dos pagos", enabled = !doing.busy) { doing.run { session.outbox.keepBoth(q) } }
             }
         }
     }

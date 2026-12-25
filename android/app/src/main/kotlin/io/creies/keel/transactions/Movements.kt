@@ -21,26 +21,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
-import io.creies.keel.api.Category
 import io.creies.keel.api.Filter
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.api.exportPath
+import io.creies.keel.categories.domain.Category
+import io.creies.keel.categories.domain.inOrder
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.DateEntry
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.IconAction
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.effects.below
+import io.creies.keel.core.format.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalSession
 import io.creies.keel.settings.rememberDownload
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.DateEntry
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.below
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.IconAction
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.today
+import io.creies.keel.transactions.data.exportPath
 
 /** Those of a list, with the subcategories under their main one. */
 fun categoryOptions(categories: List<Category>): List<Option<String?>> = categories.map { Option(it.id, it.name, indent = it.parentId != null) }
@@ -49,7 +50,7 @@ fun categoryOptions(categories: List<Category>): List<Option<String?>> = categor
 fun MovementsScreen(filter: Filter) {
     val navigator = LocalNavigator.current
     var choosing by rememberSaveable { mutableStateOf(false) }
-    val connection by LocalKeel.current.connection.collectAsState()
+    val connection by LocalSession.current.connection.state.collectAsState()
     val export = rememberDownload("text/csv", "Movimientos exportados")
     val change = { f: Filter -> navigator.replace(Place.Movements(f)) }
     if (choosing) return Filters(filter, change) { choosing = false }
@@ -70,10 +71,10 @@ fun MovementsScreen(filter: Filter) {
 
 @Composable
 private fun Filters(f: Filter, onChange: (Filter) -> Unit, onDone: () -> Unit) {
-    val keel = LocalKeel.current
-    val accounts by keel.accounts.collectAsState(null)
-    val categories by keel.categories.collectAsState()
-    val suggestions by keel.suggestions.collectAsState()
+    val session = LocalSession.current
+    val accounts by session.accounts.collectAsState(null)
+    val categories by session.categories.all.collectAsState()
+    val suggestions by session.suggestions.collectAsState()
     BackHandler(onBack = onDone)
     Header("Filtros", onBack = onDone, close = true)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 8.dp).padding(bottom = below), Arrangement.spacedBy(16.dp)) {

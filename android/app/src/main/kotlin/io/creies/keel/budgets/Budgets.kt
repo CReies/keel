@@ -24,62 +24,62 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.accounts.currenciesOf
 import io.creies.keel.api.BudgetInput
 import io.creies.keel.api.BudgetMonth
-import io.creies.keel.api.CategoryKind
-import io.creies.keel.api.Currency
 import io.creies.keel.api.CurrencyBudget
 import io.creies.keel.cards.Fact
-import io.creies.keel.now
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.AmountEntry
-import io.creies.keel.shared.BigFigure
-import io.creies.keel.shared.Cards
-import io.creies.keel.shared.ChartKind
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.FormPage
-import io.creies.keel.shared.Gauge
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.IconAction
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.MarkBadge
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Page
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Rule
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.card
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.marksOf
-import io.creies.keel.shared.monthName
-import io.creies.keel.shared.monthOffset
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.rememberAsked
-import io.creies.keel.shared.rememberSaving
-import io.creies.keel.shared.said
-import io.creies.keel.shared.toInput
-import io.creies.keel.shared.today
+import io.creies.keel.categories.domain.CategoryKind
+import io.creies.keel.categories.domain.inOrder
+import io.creies.keel.categories.ui.MarkBadge
+import io.creies.keel.categories.ui.marksOf
+import io.creies.keel.core.design.charts.Gauge
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.AmountEntry
+import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.FormPage
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.IconAction
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.theme.Cards
+import io.creies.keel.core.design.theme.ChartKind
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.card
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.monthName
+import io.creies.keel.core.format.monthOffset
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.toInput
+import io.creies.keel.core.format.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.categoryOptions
-import io.creies.keel.transactions.inOrder
 import kotlin.math.abs
 
 @Composable
 fun BudgetsScreen(month: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val months by keel.plans.budgets.collectAsState()
-    val asked = rememberAsked(month) { keel.plans.refreshBudgets(month) }
+    val months by session.plans.budgets.collectAsState()
+    val asked = rememberAsked(month) { session.plans.refreshBudgets(month) }
     val b = months[month]
     fun add() = navigator.open(Place.EditBudget(month, null, Currency.COP, now()))
     Header("Presupuestos", onBack = navigator::back) {
@@ -126,7 +126,7 @@ private fun Used(spent: Long, limit: Long, color: Color, height: Dp, modifier: M
 @Composable
 private fun Lines(c: CurrencyBudget, month: String) {
     val navigator = LocalNavigator.current
-    val categories by LocalKeel.current.categories.collectAsState()
+    val categories by LocalSession.current.categories.all.collectAsState()
     val marks = remember(categories) { marksOf(categories.orEmpty()) }
     val rows = remember(c, categories) { sortLines(c.lines, categories.orEmpty()) }
     Column {
@@ -159,12 +159,12 @@ private fun Lines(c: CurrencyBudget, month: String) {
 
 @Composable
 fun EditBudgetScreen(place: Place.EditBudget) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val months by keel.plans.budgets.collectAsState()
-    val categories by keel.categories.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val months by session.plans.budgets.collectAsState()
+    val categories by session.categories.all.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val b = months[place.month]
     val line = remember { b?.currencies?.find { it.currency == place.currency }?.lines?.find { it.categoryId == place.category } }
@@ -176,9 +176,9 @@ fun EditBudgetScreen(place: Place.EditBudget) {
     val average = category?.let { averageOf(it, currency, b?.averages.orEmpty(), categories.orEmpty()) } ?: 0
     val isReady = value != null && category != null
     suspend fun send(limit: Long?) {
-        val month = keel.client.budget(BudgetInput(category!!, currency, place.month, limit))
-        keel.plans.saw(place.month, month)
-        keel.notify(if (limit == null) "Presupuesto quitado" else "Presupuesto guardado")
+        val month = session.client.budgets.budget(BudgetInput(category!!, currency, place.month, limit))
+        session.plans.saw(place.month, month)
+        session.notices.say(if (limit == null) "Presupuesto quitado" else "Presupuesto guardado")
     }
     FormPage(
         if (line == null) "Agregar presupuesto" else "Presupuesto de $name", "Guardar presupuesto", navigator::back,
