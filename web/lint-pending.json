@@ -17,15 +17,12 @@
     "src/cards/CardPage.tsx": 1,
     "src/dashboard/Categories.tsx": 1,
     "src/dashboard/Dashboard.tsx": 1,
-    "src/investments/AssetSheets.tsx": 1,
-    "src/investments/Investments.tsx": 1,
     "src/transactions/RecordSheet.tsx": 1,
     "src/transactions/Transactions.tsx": 1
   },
   "eslint(max-lines-per-function)": {
     "src/banker/BankerSettings.tsx": 1,
     "src/import/ReviewCsv.tsx": 1,
-    "src/investments/CdtPage.tsx": 1,
     "src/transactions/RecordSheet.tsx": 1
   },
   "eslint(no-nested-ternary)": {
@@ -49,10 +46,6 @@
     "src/import/ReviewCsv.tsx": 1,
     "src/import/ReviewStatements.tsx": 1,
     "src/import/ui.tsx": 1,
-    "src/investments/AssetSheets.tsx": 1,
-    "src/investments/CdtSheets.tsx": 5,
-    "src/investments/Investments.tsx": 1,
-    "src/investments/fields.tsx": 1,
     "src/offline/entries.ts": 1,
     "src/offline/ui.tsx": 1,
     "src/settings/Account.tsx": 1,
@@ -93,7 +86,6 @@
     "src/import/Import.tsx": 1,
     "src/import/ReviewCsv.tsx": 1,
     "src/import/ui.tsx": 1,
-    "src/investments/AssetSheets.tsx": 1,
     "src/offline/ui.tsx": 2,
     "src/settings/ColorChoice.tsx": 1,
     "src/settings/Users.tsx": 1,

@@ -1,10 +1,10 @@
-import type { Account } from "../api/types/Account";
-import type { AssetPrice } from "../api/types/AssetPrice";
-import type { ExchangeRate } from "../api/types/ExchangeRate";
-import type { OperationKind } from "../api/types/OperationKind";
-import type { Payout } from "../api/types/Payout";
-import { divide, formatDecimal, ONE, scaled, unscaled } from "../shared/lib/decimal.ts";
-import { CURRENCY_NAME } from "../shared/lib/money.ts";
+import type { Account } from "../../../api/types/Account";
+import type { AssetPrice } from "../../../api/types/AssetPrice";
+import type { ExchangeRate } from "../../../api/types/ExchangeRate";
+import type { OperationKind } from "../../../api/types/OperationKind";
+import type { Payout } from "../../../api/types/Payout";
+import { divide, formatDecimal, ONE, scaled, unscaled } from "../../../shared/lib/decimal.ts";
+import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
 
 /** Units an amount buys at a price. */
 export const unitsFor = (cents: number, price: string) => unscaled(divide(BigInt(cents) * ONE * ONE, scaled(price) * 100n));
@@ -43,3 +43,8 @@ export const cdtPath = (id: string) => `/cdt?id=${id}`;
 export const assetPath = (id: string) => `/activo?id=${id}`;
 
 export const inCurrency = (c: Account["currency"]) => CURRENCY_NAME[c].toLowerCase();
+
+/** Interest whose day arrived. */
+export type DuePayment = { date: string; amount: number };
+
+export const SYMBOL = { COP: "$", USD: "US$", EUR: "€" };

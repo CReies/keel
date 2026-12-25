@@ -17,7 +17,7 @@ import { navigate, useSearch } from "../shared/lib/route.ts";
 import { accountPath, groupAccounts, type AccountGroup } from "../features/accounts/model/accounts.ts";
 import { GoalsLine } from "../features/goals/containers/GoalsLine.tsx";
 import { Soon } from "../features/schedules/containers/Soon.tsx";
-import { rateText } from "../investments/model.ts";
+import { rateText } from "../features/investments/model/investments.ts";
 import { toPesos } from "../shared/lib/decimal.ts";
 import { Categories } from "./Categories.tsx";
 import { Pace } from "./Pace.tsx";

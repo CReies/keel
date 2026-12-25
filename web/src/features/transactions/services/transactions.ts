@@ -3,6 +3,7 @@ import type { BatchResult } from "../../../api/types/BatchResult";
 import type { Suggestions } from "../../../api/types/Suggestions";
 import type { Transaction } from "../../../api/types/Transaction";
 import type { TransactionFilter } from "../../../api/types/TransactionFilter";
+import type { TransactionInput } from "../../../api/types/TransactionInput";
 import type { TransactionPage } from "../../../api/types/TransactionPage";
 import { read, request } from "../../../infrastructure/http/client.ts";
 
@@ -13,6 +14,8 @@ export function listTransactions(filter: TransactionFilter, before: string | nul
   if (before) q.set("before", before);
   return read<TransactionPage>(`/transactions?${q}`);
 }
+
+export const createTransaction = (t: TransactionInput) => request<Transaction>("POST", "/transactions", t);
 
 export const applyBatch = (transactions: Transaction[], change: BatchChange) =>
   request<BatchResult>("POST", "/transactions/batch", {

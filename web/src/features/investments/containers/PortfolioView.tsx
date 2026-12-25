@@ -1,0 +1,38 @@
+import type { Portfolio } from "../../../api/types/Portfolio";
+import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { investmentPath } from "../model/investments.ts";
+import { AddButtons, type Add } from "../ui/AddButtons.tsx";
+import { Gain } from "../ui/Gain.tsx";
+import { Holdings } from "../ui/Holdings.tsx";
+import { Prices } from "./Prices.tsx";
+
+/** Everything invested, account by account. */
+export function PortfolioView({ portfolio, onAdd }: { portfolio: Portfolio; onAdd: Add }) {
+  return (
+    <>
+      <header className="head">
+        <h1>Inversiones</h1>
+      </header>
+      {portfolio.totals.map((t) => (
+        <div key={t.currency} className="invested">
+          <BigFigure className="grand-total" value={t.value} currency={t.currency} />
+          <Gain gain={t.gain} value={t.value} currency={t.currency} />
+        </div>
+      ))}
+      <AddButtons onAdd={onAdd} />
+      {portfolio.accounts.map((a) => (
+        <section key={a.id} className="holding" aria-labelledby={`t-${a.id}`}>
+          <header className="head">
+            <h2 id={`t-${a.id}`}>{a.name}</h2>
+            <Link className="button quiet" href={investmentPath(a.id)} aria-label={`Ver ${a.name}`}>
+              Ver
+            </Link>
+          </header>
+          <Holdings account={a} />
+        </section>
+      ))}
+      <Prices portfolio={portfolio} />
+    </>
+  );
+}
