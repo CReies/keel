@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.design.components
 
 /** Drawings from Lucide (https://lucide.dev, ISC license in `android/app/LICENSE-lucide.txt`), as a single path each. */
 object Pictures {

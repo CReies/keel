@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.design.theme
 
 import io.creies.keel.core.format.today
 import java.time.DayOfWeek

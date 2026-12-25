@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.design.effects
 
 import android.graphics.BlurMaskFilter
 import android.os.PowerManager
@@ -46,6 +46,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.creies.keel.core.design.theme.Cards
+import io.creies.keel.core.design.theme.ChartKind
+import io.creies.keel.core.design.theme.Feel
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.isDark
+import io.creies.keel.core.design.theme.palette
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min

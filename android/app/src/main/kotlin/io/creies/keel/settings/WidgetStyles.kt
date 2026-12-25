@@ -34,18 +34,18 @@ import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.WidgetStyle
 import io.creies.keel.canPlaceWidget
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.ends
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.palette
 import io.creies.keel.lookOf
 import io.creies.keel.placeWidget
 import io.creies.keel.restyleWidgets
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.ends
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.palette
 
 /** How the widget looks. What is chosen changes at once on the home screen. */
 @Composable

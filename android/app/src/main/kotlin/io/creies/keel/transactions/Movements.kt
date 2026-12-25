@@ -27,19 +27,19 @@ import io.creies.keel.Place
 import io.creies.keel.api.Category
 import io.creies.keel.api.Filter
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.DateEntry
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.IconAction
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.effects.below
 import io.creies.keel.core.format.today
 import io.creies.keel.settings.rememberDownload
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.DateEntry
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.IconAction
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.below
 import io.creies.keel.transactions.data.exportPath
 
 /** Those of a list, with the subcategories under their main one. */

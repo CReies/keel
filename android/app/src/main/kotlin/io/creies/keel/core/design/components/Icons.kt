@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.design.components
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor

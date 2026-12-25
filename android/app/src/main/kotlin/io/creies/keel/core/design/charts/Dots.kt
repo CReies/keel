@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.design.charts
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -21,6 +21,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.creies.keel.core.design.effects.stains
+import io.creies.keel.core.design.theme.Cards
+import io.creies.keel.core.design.theme.ChartKind
+import io.creies.keel.core.design.theme.ChartStyle
+import io.creies.keel.core.design.theme.Palette
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.palette
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos

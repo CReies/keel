@@ -23,18 +23,18 @@ import io.creies.keel.api.ActualAccount
 import io.creies.keel.api.ActualImport
 import io.creies.keel.api.ActualOptions
 import io.creies.keel.api.Target
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.DateEntry
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.DateEntry
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.Title
 import io.creies.keel.shared.rememberSaving
 
 @Composable

@@ -13,6 +13,17 @@ import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.core.design.components.AmountEntry
+import io.creies.keel.core.design.components.DateEntry
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.FormPage
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.LocalHidden
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.components.said
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.PLACES
 import io.creies.keel.core.format.format
@@ -22,18 +33,7 @@ import io.creies.keel.core.format.parseDecimal
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
 import io.creies.keel.loans.cashAccounts
-import io.creies.keel.shared.AmountEntry
-import io.creies.keel.shared.DateEntry
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.FormPage
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.LocalHidden
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.rememberSaving
-import io.creies.keel.shared.said
 
 /** Something of an investment that may not be known yet, or no longer exist. */
 @Composable

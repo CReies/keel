@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.design.effects
 
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Animatable
@@ -29,6 +29,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import io.creies.keel.core.design.theme.Feel
+import io.creies.keel.core.design.theme.Style
+import io.creies.keel.core.design.theme.finish
 import kotlin.math.roundToLong
 
 /** Everything moves with these. Android turns them off by itself for whoever asks for no animations. */

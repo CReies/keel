@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.design.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color

@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.design.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.creies.keel.R
+import io.creies.keel.core.design.effects.LocalEdge
+import io.creies.keel.core.design.effects.halo
+import io.creies.keel.core.design.effects.haloAlpha
+import io.creies.keel.core.design.effects.shine
 import kotlin.math.roundToInt
 
 /** A look for Keel. The values are in `Themes.kt`, made from `themes/`, which the web shares. */

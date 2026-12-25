@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.design.effects
 
 import android.animation.ValueAnimator
 import android.graphics.Bitmap

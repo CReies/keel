@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.design.effects
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -6,6 +6,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import io.creies.keel.core.design.theme.Feel
+import io.creies.keel.core.design.theme.finish
 
 /** Each theme has its touch: softer ones or a single dry one. What goes wrong is felt the same in all of them. */
 fun feltAs(type: HapticFeedbackType, feel: Feel): HapticFeedbackType = when (feel) {

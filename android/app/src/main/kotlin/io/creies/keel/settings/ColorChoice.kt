@@ -40,18 +40,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import io.creies.keel.shared.Lch
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.Suggestion
-import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.colorOf
-import io.creies.keel.shared.hex
-import io.creies.keel.shared.isDark
-import io.creies.keel.shared.isHex
-import io.creies.keel.shared.lchOf
-import io.creies.keel.shared.palette
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.theme.Lch
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.Suggestion
+import io.creies.keel.core.design.theme.colorOf
+import io.creies.keel.core.design.theme.hex
+import io.creies.keel.core.design.theme.isDark
+import io.creies.keel.core.design.theme.isHex
+import io.creies.keel.core.design.theme.lchOf
+import io.creies.keel.core.design.theme.palette
 
 /** One of the colors of a theme: its own, one of those suggested, or any. `used` is the one it ends up being. */
 @Composable

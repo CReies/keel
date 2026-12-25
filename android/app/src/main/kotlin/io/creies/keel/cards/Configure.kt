@@ -22,20 +22,20 @@ import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
 import io.creies.keel.api.DueRule
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.AmountEntry
+import io.creies.keel.core.design.components.DateEntry
+import io.creies.keel.core.design.components.FormPage
+import io.creies.keel.core.design.components.IconAction
+import io.creies.keel.core.design.components.Icons
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.format.today
 import io.creies.keel.jsonSaver
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.AmountEntry
-import io.creies.keel.shared.DateEntry
-import io.creies.keel.shared.FormPage
-import io.creies.keel.shared.IconAction
-import io.creies.keel.shared.Icons
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.TextEntry
 
 private val NUMBER = KeyboardOptions(keyboardType = KeyboardType.Number)
 

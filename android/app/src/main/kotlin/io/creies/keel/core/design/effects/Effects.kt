@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.design.effects
 
 import android.animation.ValueAnimator
 import android.content.BroadcastReceiver
@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
+import io.creies.keel.shared.Device
 import kotlinx.coroutines.delay
 
 /** Whether what only decorates may move. */

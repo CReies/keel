@@ -31,22 +31,22 @@ import io.creies.keel.api.Filter
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.api.TransactionPage
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.Icons
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.Badge
-import io.creies.keel.shared.Icons
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Rule
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.palette
 import kotlinx.coroutines.delay
 
 /** While typing in the search box. */

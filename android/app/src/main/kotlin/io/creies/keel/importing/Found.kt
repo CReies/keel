@@ -19,17 +19,17 @@ import io.creies.keel.LocalKeel
 import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.ChosenCategory
 import io.creies.keel.api.FoundCategory
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Check
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.format.pluralize
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Check
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.Title
 import io.creies.keel.shared.rememberSaving
 
 private fun FoundCategory.key(child: String = "") = "$kind\u0000$name\u0000$child"

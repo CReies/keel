@@ -1,5 +1,5 @@
 // Made by web/scripts/themes.ts from themes/. Change it there.
-package io.creies.keel.shared
+package io.creies.keel.core.design.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
