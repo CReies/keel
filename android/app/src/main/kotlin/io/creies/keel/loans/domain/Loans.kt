@@ -1,11 +1,8 @@
-package io.creies.keel.loans
+package io.creies.keel.loans.domain
 
+import io.creies.keel.accounts.domain.cashAccounts
 import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
 import io.creies.keel.api.EntryRole
-import io.creies.keel.api.Loan
-import io.creies.keel.api.LoanDirection
-import io.creies.keel.api.LoanMoney
 import io.creies.keel.api.Transaction
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.newId
@@ -25,10 +22,6 @@ data class LoanGroup(val title: String, val currency: Currency, val loans: List<
 fun groupsOf(loans: List<Loan>): List<LoanGroup> = loans.filter { !it.archived }
     .groupBy { it.direction to it.currency }.toList().sortedBy { (k, _) -> k.first }
     .map { (k, list) -> LoanGroup(k.first.label + if (k.second == Currency.COP) "" else " en ${k.second.label.lowercase()}", k.second, list) }
-
-/** Where money can come from or arrive: not a card, an investment nor another loan. */
-fun cashAccounts(accounts: List<Account>, currency: Currency): List<Account> =
-    accounts.filter { !it.archived && it.currency == currency && it.kind != AccountKind.Card && it.kind != AccountKind.Investment && it.kind != AccountKind.Loan }
 
 @Serializable
 enum class Source { Account, Existing, None }

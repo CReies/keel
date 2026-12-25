@@ -4,7 +4,6 @@ import io.creies.keel.api.Asset
 import io.creies.keel.api.AssetDetail
 import io.creies.keel.api.Cdt
 import io.creies.keel.api.Client
-import io.creies.keel.api.Loan
 import io.creies.keel.api.Portfolio
 import io.creies.keel.budgets.domain.BudgetMonth
 import io.creies.keel.core.database.Kept
@@ -15,6 +14,7 @@ import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.goals.domain.Goal
 import io.creies.keel.goals.domain.GoalList
+import io.creies.keel.loans.domain.Loan
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.builtins.ListSerializer
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.creies.keel.accounts.domain.cashAccounts
 import io.creies.keel.api.Cdt
 import io.creies.keel.api.CdtReceipt
 import io.creies.keel.api.CdtStatus
@@ -66,7 +67,6 @@ import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
-import io.creies.keel.loans.cashAccounts
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver

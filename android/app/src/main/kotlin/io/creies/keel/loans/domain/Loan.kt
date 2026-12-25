@@ -1,14 +1,12 @@
 @file:OptIn(ExperimentalSerializationApi::class)
 
-package io.creies.keel.api
+package io.creies.keel.loans.domain
 
 import io.creies.keel.core.format.Currency
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
-
-// Loans.
 
 @Serializable
 enum class LoanMovementKind(val label: String) {
@@ -105,3 +103,9 @@ data class LoanPayment(
     val interest: Long,
     @SerialName("interest_id") val interestId: String,
 )
+
+@Serializable
+enum class LoanDirection {
+    @SerialName("lent") Lent,
+    @SerialName("borrowed") Borrowed,
+}

@@ -11,9 +11,6 @@ import io.creies.keel.api.CdtInterest
 import io.creies.keel.api.CdtStatus
 import io.creies.keel.api.CdtTerms
 import io.creies.keel.api.Entry
-import io.creies.keel.api.Loan
-import io.creies.keel.api.LoanDirection
-import io.creies.keel.api.LoanMoney
 import io.creies.keel.api.Operation
 import io.creies.keel.api.OperationKind
 import io.creies.keel.api.Payout
@@ -55,10 +52,13 @@ import io.creies.keel.investments.OperationReading
 import io.creies.keel.investments.formOf
 import io.creies.keel.investments.priceOn
 import io.creies.keel.investments.tidy
-import io.creies.keel.loans.MoneyForm
-import io.creies.keel.loans.MoneyReading
-import io.creies.keel.loans.Source
-import io.creies.keel.loans.groupsOf
+import io.creies.keel.loans.domain.Loan
+import io.creies.keel.loans.domain.LoanDirection
+import io.creies.keel.loans.domain.LoanMoney
+import io.creies.keel.loans.domain.MoneyForm
+import io.creies.keel.loans.domain.MoneyReading
+import io.creies.keel.loans.domain.Source
+import io.creies.keel.loans.domain.groupsOf
 import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

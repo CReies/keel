@@ -24,7 +24,6 @@ import io.creies.keel.BuildConfig
 import io.creies.keel.api.Account
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.Filter
-import io.creies.keel.api.LoanDirection
 import io.creies.keel.bank.NoticesLine
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
@@ -52,6 +51,7 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.goals.ui.PlansBlock
+import io.creies.keel.loans.domain.LoanDirection
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now

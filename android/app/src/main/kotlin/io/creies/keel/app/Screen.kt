@@ -38,11 +38,11 @@ import io.creies.keel.investments.OperateScreen
 import io.creies.keel.investments.ReceiveCdtScreen
 import io.creies.keel.investments.WritePriceScreen
 import io.creies.keel.investments.WriteRateScreen
-import io.creies.keel.loans.EditLoanScreen
-import io.creies.keel.loans.LoanInterestScreen
-import io.creies.keel.loans.LoanScreen
-import io.creies.keel.loans.LoansScreen
-import io.creies.keel.loans.PayLoanScreen
+import io.creies.keel.loans.ui.EditLoanScreen
+import io.creies.keel.loans.ui.LoanInterestScreen
+import io.creies.keel.loans.ui.LoanScreen
+import io.creies.keel.loans.ui.LoansScreen
+import io.creies.keel.loans.ui.PayLoanScreen
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.isForm
 import io.creies.keel.panel.CategoryScreen

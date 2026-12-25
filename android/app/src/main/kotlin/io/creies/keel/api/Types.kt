@@ -4,6 +4,8 @@ import io.creies.keel.banker.Voice
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.goals.domain.Purchase
+import io.creies.keel.loans.domain.Loan
+import io.creies.keel.loans.domain.LoanDirection
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -16,12 +18,6 @@ enum class AccountKind(val label: String) {
     @SerialName("card") Card("Tarjeta de crédito"),
     @SerialName("investment") Investment("Inversión"),
     @SerialName("loan") Loan("Préstamo"),
-}
-
-@Serializable
-enum class LoanDirection {
-    @SerialName("lent") Lent,
-    @SerialName("borrowed") Borrowed,
 }
 
 @Serializable

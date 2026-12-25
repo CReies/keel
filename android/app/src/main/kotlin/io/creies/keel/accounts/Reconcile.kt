@@ -31,7 +31,6 @@ import io.creies.keel.api.Closing
 import io.creies.keel.api.Explanation
 import io.creies.keel.api.ExplanationReason
 import io.creies.keel.api.Filter
-import io.creies.keel.api.LoanDirection
 import io.creies.keel.api.Reconciliation
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
@@ -68,6 +67,7 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
+import io.creies.keel.loans.domain.LoanDirection
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
