@@ -1,9 +1,11 @@
 import { useAccounts, useCards } from "../api/queries.ts";
 import type { CardSummary } from "../api/types/CardSummary";
 import { sectionOf } from "../accounts/model.ts";
-import { shortDate } from "../shared/dates.ts";
-import { Link } from "../shared/route.tsx";
-import { Amount, BigFigure, Failure, Loading } from "../shared/ui.tsx";
+import { shortDate } from "../shared/lib/dates.ts";
+import { Link } from "../shared/ui/elements/Link.tsx";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
+import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { totalsOf, type Totals } from "./model.ts";
 import { LimitBar, LimitFoot } from "./ui.tsx";
 

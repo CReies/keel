@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import type { Recurrence } from "../api/types/Recurrence";
 import type { Schedule } from "../api/types/Schedule";
-import { draftOfDates, everyLabel, frequencyText, monthEndQuestion, percentUp, recurrenceOf, relativeDay, rounded, weeksOf } from "./model.ts";
+import { draftOfDates, everyLabel, frequencyText, monthEndQuestion, percentUp, recurrenceOf, rounded, weeksOf } from "./model.ts";
+import { relativeDay } from "../shared/lib/dates.ts";
 
 const r = (unit: Recurrence["unit"], start: string, extra: Partial<Recurrence> = {}): Recurrence => ({ unit, start, every: 1, month_end: false, until: null, ...extra });
 

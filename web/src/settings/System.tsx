@@ -1,8 +1,8 @@
 import { useSession, useUsers } from "../api/queries.ts";
 import { OfflineStatus } from "../offline/ui.tsx";
-import { Icon, NEXT, USERS } from "../shared/Icon.tsx";
-import { pluralize } from "../shared/money.ts";
-import { Link } from "../shared/route.tsx";
+import { Icon, NEXT, USERS } from "../shared/ui/elements/Icon.tsx";
+import { pluralize } from "../shared/lib/money.ts";
+import { Link } from "../shared/ui/elements/Link.tsx";
 
 export function System() {
   const s = useSession().data;

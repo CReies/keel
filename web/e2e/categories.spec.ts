@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { addDays, monthOffset, today } from "../src/shared/dates.ts";
+import { addDays, monthOffset, today } from "../src/shared/lib/dates.ts";
 import { createAccount, createExpense, post, unique } from "./data.ts";
 
 const createCategory = async (api: APIRequestContext, name: string, parent_id: string | null = null) =>

@@ -5,14 +5,19 @@ import type { AssetDetail } from "../api/types/AssetDetail";
 import type { AssetPrice } from "../api/types/AssetPrice";
 import type { OperationKind } from "../api/types/OperationKind";
 import type { OperationView } from "../api/types/OperationView";
-import { shortDate } from "../shared/dates.ts";
-import { Link, navigate, useSearch } from "../shared/route.tsx";
-import { useAmountVisibility } from "../shared/store.ts";
-import { notify, notifyError } from "../shared/toasts.tsx";
-import { Amount, BigFigure, Failure, Loading } from "../shared/ui.tsx";
+import { shortDate } from "../shared/lib/dates.ts";
+import { Link } from "../shared/ui/elements/Link.tsx";
+import { navigate, useSearch } from "../shared/lib/route.ts";
+import { useAmountVisibility } from "../shared/lib/amounts.ts";
+import { notify, notifyError } from "../shared/lib/toasts.ts";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
+import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { AssetSheet, OperationSheet, PriceSheet } from "./AssetSheets.tsx";
-import { DeleteButton, Row } from "./CdtPage.tsx";
-import { OPERATION_NAME, formatDecimal, investmentPath } from "./model.ts";
+import { DeleteButton } from "../shared/ui/blocks/DeleteButton.tsx";
+import { Row } from "./CdtPage.tsx";
+import { OPERATION_NAME, investmentPath } from "./model.ts";
+import { formatDecimal } from "../shared/lib/decimal.ts";
 
 export function AssetPage() {
   const id = new URLSearchParams(useSearch()).get("id") ?? "";

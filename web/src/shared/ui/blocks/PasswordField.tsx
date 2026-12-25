@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Field } from "./ui.tsx";
+import { Field } from "./Field.tsx";
 
 export const MIN_PASSWORD = 10;
 

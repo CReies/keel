@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 import type { Breakdown } from "../api/types/Breakdown";
 import type { CardSummary } from "../api/types/CardSummary";
 import type { Currency } from "../api/types/Currency";
-import { useAmountVisibility } from "../shared/store.ts";
-import { Amount } from "../shared/ui.tsx";
+import { useAmountVisibility } from "../shared/lib/amounts.ts";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { LOW, breakdownLines, percentLeft } from "./model.ts";
 
 /** One segment per card, as wide as its limit. The dark part is what is left. */

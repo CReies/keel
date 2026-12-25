@@ -1,7 +1,7 @@
 import type { Account } from "../api/types/Account";
 import type { Currency } from "../api/types/Currency";
 import type { AccountKind } from "../api/types/AccountKind";
-import { CURRENCY_NAME } from "../shared/money.ts";
+import { CURRENCY_NAME } from "../shared/lib/money.ts";
 
 export const ACCOUNT_KIND_NAME: Record<AccountKind, string> = {
   bank: "Cuenta de banco",

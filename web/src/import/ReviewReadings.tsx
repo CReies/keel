@@ -1,14 +1,16 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { messageOf, request } from "../api/client.ts";
+import { messageOf } from "../shared/lib/errors.ts";
+import { request } from "../api/client.ts";
 import { useCategories, useAccounts } from "../api/queries.ts";
 import type { RowStatus } from "../api/types/RowStatus";
 import type { ReadRow } from "../api/types/ReadRow";
 import type { Reading } from "../api/types/Reading";
 import type { ReadingResult } from "../api/types/ReadingResult";
-import { shortDate } from "../shared/dates.ts";
-import { newId } from "../shared/id.ts";
-import { Loading, Failure, Amount } from "../shared/ui.tsx";
+import { shortDate } from "../shared/lib/dates.ts";
+import { newId } from "../shared/lib/id.ts";
+import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { describe } from "../transactions/model.ts";
 import { Comparisons, List, ImportFooter, ImportResult, RowLine } from "./ui.tsx";
 

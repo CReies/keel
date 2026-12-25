@@ -4,7 +4,7 @@ import type { Resolution } from "../api/types/Resolution";
 import type { Schedule } from "../api/types/Schedule";
 import type { ScheduleDetail } from "../api/types/ScheduleDetail";
 import type { ScheduleStatus } from "../api/types/ScheduleStatus";
-import { notify, notifyError } from "../shared/toasts.tsx";
+import { notify, notifyError } from "../shared/lib/toasts.ts";
 
 const DONE: Record<Resolution["action"], string> = { record: "registrado", link: "enlazado", skip: "omitido" };
 

@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ComponentProps } from "react";
+import { useSyncExternalStore } from "react";
 
 const CHANGE = "keel-path";
 
@@ -20,18 +20,3 @@ const subscribe = (f: () => void) => {
 
 export const usePath = () => useSyncExternalStore(subscribe, () => location.pathname);
 export const useSearch = () => useSyncExternalStore(subscribe, () => location.search);
-
-export function Link({ href, stay = false, onClick, ...rest }: ComponentProps<"a"> & { href: string; stay?: boolean }) {
-  return (
-    <a
-      href={href}
-      {...rest}
-      onClick={(e) => {
-        onClick?.(e);
-        if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        navigate(href, { stay });
-      }}
-    />
-  );
-}

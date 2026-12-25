@@ -1,14 +1,17 @@
 import { useEffect } from "react";
-import { Around, Behind } from "./adornments/around.tsx";
+import { Around, Behind, Corner } from "./adornments/around.tsx";
 import { useSession } from "./api/queries.ts";
 import { Login } from "./login/Login.tsx";
 import { CalendarPage } from "./schedules/Calendar.tsx";
 import { SchedulePage } from "./schedules/SchedulePage.tsx";
 import { Schedules } from "./schedules/Schedules.tsx";
 import { Settings } from "./settings/Settings.tsx";
-import { setAmountVisibility, useWide, useAmountVisibility } from "./shared/store.ts";
-import { Loading, Failure } from "./shared/ui.tsx";
-import { Link, navigate, usePath } from "./shared/route.tsx";
+import { setAmountVisibility, useAmountVisibility } from "./shared/lib/amounts.ts";
+import { useWide } from "./shared/lib/media.ts";
+import { Beside } from "./shared/ui/elements/BigFigure.tsx";
+import { Loading, Failure } from "./shared/ui/blocks/states.tsx";
+import { Link } from "./shared/ui/elements/Link.tsx";
+import { navigate, usePath } from "./shared/lib/route.ts";
 import { AccountDetail } from "./accounts/AccountDetail.tsx";
 import { Accounts } from "./accounts/Accounts.tsx";
 import { CardPage } from "./cards/CardPage.tsx";
@@ -76,7 +79,9 @@ export function App() {
   return (
     <>
       <Behind />
-      <Inside />
+      <Beside value={<Corner />}>
+        <Inside />
+      </Beside>
     </>
   );
 }

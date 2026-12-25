@@ -2,10 +2,12 @@ import { useState } from "react";
 import { useGoals } from "../api/queries.ts";
 import type { Goal } from "../api/types/Goal";
 import type { GoalList } from "../api/types/GoalList";
-import { monthName, shortDate } from "../shared/dates.ts";
-import { Progress } from "../shared/Progress.tsx";
-import { Link } from "../shared/route.tsx";
-import { Amount, BigFigure, Failure, Loading } from "../shared/ui.tsx";
+import { monthName, shortDate } from "../shared/lib/dates.ts";
+import { Progress } from "../shared/ui/elements/Progress.tsx";
+import { Link } from "../shared/ui/elements/Link.tsx";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
+import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { GoalSheet } from "./GoalSheets.tsx";
 import { goalPath, isDone, monthsText } from "./model.ts";
 

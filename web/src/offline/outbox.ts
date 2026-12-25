@@ -1,10 +1,11 @@
 import { liveQuery } from "dexie";
 import { useSyncExternalStore } from "react";
-import { ApiError, request } from "../api/client.ts";
+import { ApiError } from "../shared/lib/errors.ts";
+import { request } from "../api/client.ts";
 import type { BatchResult } from "../api/types/BatchResult";
 import type { Transaction } from "../api/types/Transaction";
 import type { TransactionInput } from "../api/types/TransactionInput";
-import { newId } from "../shared/id.ts";
+import { newId } from "../shared/lib/id.ts";
 import { isOnline } from "./connection.ts";
 import { db, type Queued } from "./db.ts";
 import { PATIENCE } from "./saved.ts";

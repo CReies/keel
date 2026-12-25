@@ -8,10 +8,11 @@ import type { Decimal } from "../api/types/Decimal";
 import type { DateFormat } from "../api/types/DateFormat";
 import type { Reading } from "../api/types/Reading";
 import type { CsvOptions } from "../api/types/CsvOptions";
-import { pluralize } from "../shared/money.ts";
-import { newId } from "../shared/id.ts";
-import { Field, Loading, Failure } from "../shared/ui.tsx";
-import { Link } from "../shared/route.tsx";
+import { pluralize } from "../shared/lib/money.ts";
+import { newId } from "../shared/lib/id.ts";
+import { Field } from "../shared/ui/blocks/Field.tsx";
+import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
+import { Link } from "../shared/ui/elements/Link.tsx";
 import { ReviewReadings } from "./ReviewReadings.tsx";
 
 const FORMATS: Record<DateFormat, string> = { dmy: "Día, mes, año", mdy: "Mes, día, año", ymd: "Año, mes, día" };

@@ -1,18 +1,21 @@
 import { useState, type FormEvent } from "react";
-import { messageOf, request } from "../api/client.ts";
+import { messageOf } from "../shared/lib/errors.ts";
+import { request } from "../api/client.ts";
 import { useWrite } from "../api/queries.ts";
 import type { CardInput } from "../api/types/CardInput";
 import type { CardSettings } from "../api/types/CardSettings";
 import type { CardTerms } from "../api/types/CardTerms";
 import type { CardView } from "../api/types/CardView";
 import type { Currency } from "../api/types/Currency";
-import { today } from "../shared/dates.ts";
-import { newId } from "../shared/id.ts";
-import { CURRENCY_NAME, parseAmount, toInput } from "../shared/money.ts";
-import { Sheet } from "../shared/Sheet.tsx";
-import { notify } from "../shared/toasts.tsx";
-import { AmountInput, Field } from "../shared/ui.tsx";
-import { DEFAULT_TERMS, RATE_NAME, parseRate, sortRates, type RateKind } from "./model.ts";
+import { today } from "../shared/lib/dates.ts";
+import { newId } from "../shared/lib/id.ts";
+import { CURRENCY_NAME, parseAmount, toInput } from "../shared/lib/money.ts";
+import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
+import { notify } from "../shared/lib/toasts.ts";
+import { AmountInput } from "../shared/ui/blocks/AmountInput.tsx";
+import { Field } from "../shared/ui/blocks/Field.tsx";
+import { DEFAULT_TERMS, RATE_NAME, sortRates, type RateKind } from "./model.ts";
+import { parseRate } from "../shared/lib/decimal.ts";
 
 type Props = { id: string; currency: Currency; settings: CardSettings | null; open: boolean; onClose: () => void };
 

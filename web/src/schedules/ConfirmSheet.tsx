@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { messageOf } from "../api/client.ts";
+import { messageOf } from "../shared/lib/errors.ts";
 import { useAccounts } from "../api/queries.ts";
 import type { Schedule } from "../api/types/Schedule";
-import { shortDate, today } from "../shared/dates.ts";
-import { format, parseAmount, toInput } from "../shared/money.ts";
-import { Sheet } from "../shared/Sheet.tsx";
-import { Amount, AmountInput, Field } from "../shared/ui.tsx";
+import { shortDate, today } from "../shared/lib/dates.ts";
+import { format, parseAmount, toInput } from "../shared/lib/money.ts";
+import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
+import { AmountInput } from "../shared/ui/blocks/AmountInput.tsx";
+import { Field } from "../shared/ui/blocks/Field.tsx";
 import { useResolve } from "./actions.ts";
 import type { OpenDate } from "./rows.tsx";
 

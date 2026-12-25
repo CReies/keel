@@ -1,18 +1,7 @@
 import { reportOnline } from "../offline/connection.ts";
 import { ownerId } from "../offline/owner.ts";
-import { errorText } from "./errors.ts";
+import { ApiError, errorText } from "../shared/lib/errors.ts";
 import type { ErrorCode } from "./types/ErrorCode";
-
-export class ApiError extends Error {
-  constructor(
-    readonly code: ErrorCode["code"] | "offline",
-    message: string,
-    /** What Keel answered, if it did. */
-    readonly detail?: ErrorCode,
-  ) {
-    super(message);
-  }
-}
 
 function outOfReach() {
   reportOnline(false);
@@ -50,6 +39,3 @@ export async function request<T>(method: string, path: string, body?: unknown, p
   }
   return data as T;
 }
-
-export const messageOf = (e: unknown) =>
-  e instanceof ApiError ? e.message : "Algo falló en la aplicación. Recarga la página.";

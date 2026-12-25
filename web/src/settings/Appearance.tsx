@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { adorn, followOthers, useLook } from "../offline/look.ts";
-import { tick } from "../shared/haptics.ts";
+import { tick } from "../shared/lib/haptics.ts";
 import { seasonOf } from "../shared/calendar.ts";
-import { today } from "../shared/dates.ts";
+import { today } from "../shared/lib/dates.ts";
 import { isAdorned, outfits, sceneOf, worn, type Outfit } from "../shared/look.ts";
-import { Sheet } from "../shared/Sheet.tsx";
-import { MODES, setAmountVisibility, setEffects, setMode, useAmountVisibility, useEffects, useMode, useShownMode, useStill } from "../shared/store.ts";
+import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
+import { MODES, setEffects, setMode, useEffects, useMode, useShownMode } from "../shared/store.ts";
+import { setAmountVisibility, useAmountVisibility } from "../shared/lib/amounts.ts";
+import { useStill } from "../shared/lib/media.ts";
 import { SCENE_NAME } from "../shared/themes.ts";
 import { LookEditor } from "./LookSheet.tsx";
 import { MiniScreen } from "./MiniScreen.tsx";

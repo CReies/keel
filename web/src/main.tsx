@@ -7,7 +7,7 @@ import { resume } from "./offline/session.ts";
 import { startSync } from "./offline/sync.ts";
 import { startWorker } from "./offline/worker.ts";
 import { readEffects } from "./shared/store.ts";
-import { Toasts } from "./shared/toasts.tsx";
+import { Toasts } from "./shared/ui/blocks/Toasts.tsx";
 import "./styles.css";
 
 const root = document.documentElement;

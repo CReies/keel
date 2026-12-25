@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { addDays, monthOffset, today } from "../src/shared/dates.ts";
+import { addDays, monthOffset, today } from "../src/shared/lib/dates.ts";
 import { createAccount, createExpense, unique } from "./data.ts";
 
 test("the charts read each day and lead to its transactions", async ({ page }) => {

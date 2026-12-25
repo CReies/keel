@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { today, addDays } from "../src/shared/dates.ts";
+import { today, addDays } from "../src/shared/lib/dates.ts";
 import { createAccount, createExpense, unique, balance } from "./data.ts";
 
 test("finds a duplicate, reconciles and warns if something earlier changes", async ({ page }) => {

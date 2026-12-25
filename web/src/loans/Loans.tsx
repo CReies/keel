@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useLoans } from "../api/queries.ts";
 import type { Loan } from "../api/types/Loan";
-import { shortDate, today } from "../shared/dates.ts";
-import { CURRENCY_NAME } from "../shared/money.ts";
-import { Progress } from "../shared/Progress.tsx";
-import { Link } from "../shared/route.tsx";
-import { Amount, BigFigure, Failure, Loading } from "../shared/ui.tsx";
+import { shortDate, today } from "../shared/lib/dates.ts";
+import { CURRENCY_NAME } from "../shared/lib/money.ts";
+import { Progress } from "../shared/ui/elements/Progress.tsx";
+import { Link } from "../shared/ui/elements/Link.tsx";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
+import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { NewLoanSheet } from "./LoanSheets.tsx";
 import { DIRECTION_NAME, loanPath, loanTotal } from "./model.ts";
 

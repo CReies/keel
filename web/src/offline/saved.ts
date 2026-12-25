@@ -1,5 +1,6 @@
 import { hashKey, type QueryClient } from "@tanstack/react-query";
-import { ApiError, request } from "../api/client.ts";
+import { ApiError } from "../shared/lib/errors.ts";
+import { request } from "../api/client.ts";
 import type { Transaction } from "../api/types/Transaction";
 import { isOnline, reportSeen } from "./connection.ts";
 import { db, inOthers } from "./db.ts";

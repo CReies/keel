@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from "react";
-import { messageOf, request } from "../api/client.ts";
+import { messageOf } from "../shared/lib/errors.ts";
+import { request } from "../api/client.ts";
 import { useCategories, useWrite } from "../api/queries.ts";
 import type { Category } from "../api/types/Category";
 import type { CategoryKind } from "../api/types/CategoryKind";
-import { newId } from "../shared/id.ts";
-import { Sheet } from "../shared/Sheet.tsx";
-import { notify } from "../shared/toasts.tsx";
-import { Failure, Field, Loading } from "../shared/ui.tsx";
+import { newId } from "../shared/lib/id.ts";
+import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
+import { notify } from "../shared/lib/toasts.ts";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
+import { Field } from "../shared/ui/blocks/Field.tsx";
 
 type Editing = { key: string; category?: Category };
 

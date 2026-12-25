@@ -4,12 +4,14 @@ import { useAccounts, useCategories, useWrite } from "../api/queries.ts";
 import type { BudgetInput } from "../api/types/BudgetInput";
 import type { BudgetMonth } from "../api/types/BudgetMonth";
 import type { Currency } from "../api/types/Currency";
-import { SheetFoot } from "../investments/fields.tsx";
-import { monthName } from "../shared/dates.ts";
-import { CURRENCY_NAME, format, parseAmount, toInput } from "../shared/money.ts";
-import { Sheet } from "../shared/Sheet.tsx";
-import { notify } from "../shared/toasts.tsx";
-import { AmountInput, CategoryOptions, Field } from "../shared/ui.tsx";
+import { SheetFoot } from "../shared/ui/blocks/SheetFoot.tsx";
+import { monthName } from "../shared/lib/dates.ts";
+import { CURRENCY_NAME, format, parseAmount, toInput } from "../shared/lib/money.ts";
+import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
+import { notify } from "../shared/lib/toasts.ts";
+import { AmountInput } from "../shared/ui/blocks/AmountInput.tsx";
+import { CategoryOptions } from "../shared/ui/blocks/CategoryOptions.tsx";
+import { Field } from "../shared/ui/blocks/Field.tsx";
 import { averageOf, type BudgetRow } from "./model.ts";
 
 /** The budget that is edited, or none to add one. */

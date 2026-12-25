@@ -1,8 +1,8 @@
 import { request } from "../api/client.ts";
 import { accountsQuery, cardQuery, queryClient, usualQueries } from "../api/queries.ts";
 import type { SessionStatus } from "../api/types/SessionStatus";
-import { pluralize } from "../shared/money.ts";
-import { notify } from "../shared/toasts.tsx";
+import { pluralize } from "../shared/lib/money.ts";
+import { notify } from "../shared/lib/toasts.ts";
 import { isOnline, onConnection } from "./connection.ts";
 import { isLookWaiting, syncLook } from "./look.ts";
 import { flush, isSendable, onDrain, queued } from "./outbox.ts";

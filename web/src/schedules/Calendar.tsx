@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useCalendar, useSchedules } from "../api/queries.ts";
 import type { CalendarItem } from "../api/types/CalendarItem";
 import type { Schedule } from "../api/types/Schedule";
-import { addDays, dayAndMonth, dayName, monthName, monthOffset, today } from "../shared/dates.ts";
-import { Link } from "../shared/route.tsx";
-import { useWide } from "../shared/store.ts";
-import { Amount, Failure, Loading } from "../shared/ui.tsx";
+import { addDays, dayAndMonth, dayName, monthName, monthOffset, today } from "../shared/lib/dates.ts";
+import { Link } from "../shared/ui/elements/Link.tsx";
+import { useWide } from "../shared/lib/media.ts";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { itemPath, weeksOf } from "./model.ts";
 import { AgendaRow } from "./rows.tsx";
 

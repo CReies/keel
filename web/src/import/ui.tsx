@@ -3,10 +3,10 @@ import type { Comparison } from "../api/types/Comparison";
 import type { Row } from "../api/types/Row";
 import type { AccountKind } from "../api/types/AccountKind";
 import type { Currency } from "../api/types/Currency";
-import { pluralize } from "../shared/money.ts";
-import { shortDate } from "../shared/dates.ts";
-import { Amount } from "../shared/ui.tsx";
-import { Link } from "../shared/route.tsx";
+import { pluralize } from "../shared/lib/money.ts";
+import { shortDate } from "../shared/lib/dates.ts";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
+import { Link } from "../shared/ui/elements/Link.tsx";
 import { accountPath } from "../accounts/model.ts";
 
 const INITIAL_ROWS = 50;

@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 import type { Breakdown } from "../api/types/Breakdown";
 import type { CardSummary } from "../api/types/CardSummary";
 import { cardErrors, detailFor, draftOf } from "../transactions/card.ts";
-import { breakdownLines, missingText, parseRate, percentLeft, totalsOf } from "./model.ts";
+import { breakdownLines, missingText, percentLeft, totalsOf } from "./model.ts";
+import { parseRate } from "../shared/lib/decimal.ts";
 
 const card = (name: string, limit: number, available: number, minimum = 0, due: string | null = null, currency: "COP" | "USD" = "COP"): CardSummary => ({
   account_id: name, name, currency, debt: limit - available,

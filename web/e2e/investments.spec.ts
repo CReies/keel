@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addDays, monthOffset, today } from "../src/shared/dates.ts";
+import { addDays, monthOffset, today } from "../src/shared/lib/dates.ts";
 import { balance, createAccount, createCdt, createStock, put, unique } from "./data.ts";
 
 const money = (text: string) => new RegExp(`\\$\\s${text.replaceAll(".", "\\.")}(?!\\d|[.,]\\d)`);

@@ -1,4 +1,4 @@
-import type { Currency } from "../api/types/Currency";
+import type { Currency } from "../../api/types/Currency";
 
 const SYMBOL: Record<Currency, string> = { COP: "$", USD: "US$", EUR: "€" };
 export const CURRENCY_NAME: Record<Currency, string> = { COP: "Pesos", USD: "Dólares", EUR: "Euros" };

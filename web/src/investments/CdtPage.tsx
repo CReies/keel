@@ -4,13 +4,17 @@ import { useInvestments, useWrite } from "../api/queries.ts";
 import type { CdtView } from "../api/types/CdtView";
 import type { InvestmentAccount } from "../api/types/InvestmentAccount";
 import type { ReceivedInterest } from "../api/types/ReceivedInterest";
-import { shortDate, today } from "../shared/dates.ts";
-import { Link, navigate, useSearch } from "../shared/route.tsx";
-import { notify, notifyError } from "../shared/toasts.tsx";
-import { Amount, BigFigure, Failure, Loading } from "../shared/ui.tsx";
-import { relativeDay } from "../schedules/model.ts";
+import { DeleteButton } from "../shared/ui/blocks/DeleteButton.tsx";
+import { shortDate, today, relativeDay } from "../shared/lib/dates.ts";
+import { Link } from "../shared/ui/elements/Link.tsx";
+import { navigate, useSearch } from "../shared/lib/route.ts";
+import { notify, notifyError } from "../shared/lib/toasts.ts";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
+import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { CdtSheet, ReceiptSheet } from "./CdtSheets.tsx";
-import { PAYOUT_NAME, cdtPath, formatDecimal, investmentPath } from "./model.ts";
+import { PAYOUT_NAME, cdtPath, investmentPath } from "./model.ts";
+import { formatDecimal } from "../shared/lib/decimal.ts";
 
 export function CdtPage() {
   const id = new URLSearchParams(useSearch()).get("id");
@@ -224,27 +228,5 @@ function Received({ cdt, received: r, account }: { cdt: CdtView; received: Recei
         </button>
       )}
     </li>
-  );
-}
-
-/** Deleting cannot be undone here: it asks once more in the same place. */
-export function DeleteButton({ name, pending, onConfirm }: { name: string; pending: boolean; onConfirm: () => void }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking) {
-    return (
-      <button type="button" className="button danger" onClick={() => setAsking(true)}>
-        Eliminar
-      </button>
-    );
-  }
-  return (
-    <>
-      <button type="button" className="button danger wrap" disabled={pending} onClick={onConfirm}>
-        Sí, eliminar {name}
-      </button>
-      <button type="button" className="button quiet" onClick={() => setAsking(false)}>
-        No
-      </button>
-    </>
   );
 }

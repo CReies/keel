@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { today } from "../src/shared/dates.ts";
-import { newId } from "../src/shared/id.ts";
+import { today } from "../src/shared/lib/dates.ts";
+import { newId } from "../src/shared/lib/id.ts";
 import { addPerson, balance, createAccount, createExpense, put, unique } from "./data.ts";
 
 const MODEL = () => process.env.KEEL_MODEL!;

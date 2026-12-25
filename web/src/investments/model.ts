@@ -3,39 +3,8 @@ import type { AssetPrice } from "../api/types/AssetPrice";
 import type { ExchangeRate } from "../api/types/ExchangeRate";
 import type { OperationKind } from "../api/types/OperationKind";
 import type { Payout } from "../api/types/Payout";
-import { CURRENCY_NAME } from "../shared/money.ts";
-
-/** Units, prices and rates travel as exact text, "2345.678912", and are never turned into decimals. */
-const PLACES = 8;
-const ONE = 10n ** BigInt(PLACES);
-
-function scaled(text: string): bigint {
-  const [integer = "0", fraction = ""] = text.split(".");
-  return BigInt(integer + fraction.padEnd(PLACES, "0"));
-}
-
-function unscaled(v: bigint): string {
-  const fraction = String(v % ONE).padStart(PLACES, "0").replace(/0+$/, "");
-  return `${v / ONE}${fraction && `.${fraction}`}`;
-}
-
-const divide = (a: bigint, b: bigint) => (a * 2n + b) / (b * 2n);
-const withSign = (cents: number, f: (v: bigint) => bigint) => (cents < 0 ? -Number(f(BigInt(-cents))) : Number(f(BigInt(cents))));
-
-/** What was typed, "7.171,96", as the text the server understands. `null` if it cannot be read. */
-export function parseDecimal(text: string): string | null {
-  const m = /^(\d{1,10})(?:,(\d{0,8}))?$/.exec(text.replaceAll(".", ""));
-  return m ? unscaled(scaled(`${m[1]}.${m[2] ?? ""}`)) : null;
-}
-
-/** For reading and for filling a field. */
-export function formatDecimal(text: string): string {
-  const [integer = "0", fraction] = text.split(".");
-  return integer.replace(/\B(?=(\d{3})+$)/g, ".") + (fraction ? `,${fraction}` : "");
-}
-
-export const toPesos = (cents: number, rate: string) => withSign(cents, (v) => divide(v * scaled(rate), ONE));
-export const fromPesos = (cents: number, rate: string) => withSign(cents, (v) => divide(v * ONE, scaled(rate)));
+import { divide, formatDecimal, ONE, scaled, unscaled } from "../shared/lib/decimal.ts";
+import { CURRENCY_NAME } from "../shared/lib/money.ts";
 
 /** Units an amount buys at a price. */
 export const unitsFor = (cents: number, price: string) => unscaled(divide(BigInt(cents) * ONE * ONE, scaled(price) * 100n));
@@ -78,4 +47,3 @@ export const cashAccounts = (accounts: Account[], currency: Account["currency"])
   accounts.filter((a) => !a.archived && a.currency === currency && a.kind !== "card" && a.kind !== "investment" && a.kind !== "loan");
 
 export const inCurrency = (c: Account["currency"]) => CURRENCY_NAME[c].toLowerCase();
-export const isPercent = (text: string) => /^\d{1,3}([.,]\d{1,4})?$/.test(text.trim());

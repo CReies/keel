@@ -1,5 +1,5 @@
 import { request, type Page } from "@playwright/test";
-import { addDays, monthOffset, today } from "../src/shared/dates.ts";
+import { addDays, monthOffset, today } from "../src/shared/lib/dates.ts";
 import { createAccount, createCard, createCdt, createGoal, createLoan, createSchedule, createStock, PASSWORD, payLoan, post, put, seed, setBudget } from "./data.ts";
 
 /** What `compare.ts` goes through. */

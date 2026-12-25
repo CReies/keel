@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { messageOf, request } from "../api/client.ts";
+import { messageOf } from "../shared/lib/errors.ts";
+import { request } from "../api/client.ts";
 import { useWrite } from "../api/queries.ts";
 import type { DiscordInput } from "../api/types/DiscordInput";
 import type { DiscordStatus } from "../api/types/DiscordStatus";
-import { notify, notifyError } from "../shared/toasts.tsx";
-import { Sheet } from "../shared/Sheet.tsx";
-import { Failure, Field, Loading } from "../shared/ui.tsx";
+import { notify, notifyError } from "../shared/lib/toasts.ts";
+import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
+import { Field } from "../shared/ui/blocks/Field.tsx";
 
 /** The same assistant through the bot of this Keel, which is one for everyone. */
 export function Discord({ admin }: { admin: boolean }) {
