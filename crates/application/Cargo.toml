@@ -12,6 +12,7 @@ jiff.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 ts-rs.workspace = true
+uuid.workspace = true
 
 [lints]
 workspace = true

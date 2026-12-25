@@ -3,11 +3,12 @@
 use super::provider::{Call, Tool};
 use crate::accounts::{self, Account, AccountKind};
 use crate::cards::{self, CardDetail};
-use crate::categories::{self, Category, CategoryKind};
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::sqlite::Sqlite;
 use crate::transactions::{self, MATCHES, TransactionFilter, TransactionInput};
 use crate::{budgets, calendar, summary};
 use jiff::{ToSpan, civil::Date};
+use keel_application::categories::{Category, CategoryKind, CategoryReads};
 use keel_domain::cards::CardNature;
 use keel_domain::money::{Currency, MAX_AMOUNT};
 use keel_domain::text::normalize;
@@ -153,7 +154,7 @@ impl Book {
     pub fn read(c: &Connection, today: Date) -> ApiResult<Self> {
         let mut accounts = accounts::all(c, today)?;
         accounts.retain(|a| !a.archived);
-        let mut categories = categories::list_all(c)?;
+        let mut categories = Sqlite(c).categories()?;
         categories.retain(|k| !k.archived);
         Ok(Self { today, accounts, categories })
     }

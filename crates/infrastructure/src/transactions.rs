@@ -1,12 +1,15 @@
 use crate::cards::{self, CardDetail};
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::sqlite::Sqlite;
 use crate::web::JsonBody;
-use crate::{AppState, accounts, categories, session};
+use crate::{AppState, accounts, session};
 use axum::{
     Json,
     extract::{Path, Query},
 };
 use jiff::civil::Date;
+use keel_application::categories;
+use keel_application::error::AppError;
 use keel_domain::text::normalize;
 use keel_domain::transactions::{EntryRole, Order, Split, TransactionKind, compose};
 use rusqlite::{Connection, OptionalExtension, named_params, params};
@@ -244,7 +247,7 @@ fn search_text_of(d: &TransactionInput) -> String {
 
 fn save_entries(c: &Connection, d: &TransactionInput) -> ApiResult<()> {
     for category in d.splits.iter().filter_map(|p| p.category_id.as_ref()).chain(&d.category_id) {
-        categories::validate(c, category, d.kind)?;
+        categories::validate(&Sqlite(c), category, d.kind)?;
     }
     let target = d.to_account_id.as_deref();
     let order = Order {
@@ -554,10 +557,10 @@ pub(crate) fn apply_batch(c: &Connection, d: &Batch, now: i64) -> ApiResult<Batc
                     && matches!(current.kind, TransactionKind::Expense | TransactionKind::Income);
                 let compatible = match category_id {
                     Some(category) if has_category => {
-                        match categories::validate(c, category, current.kind) {
+                        match categories::validate(&Sqlite(c), category, current.kind) {
                             Ok(()) => true,
-                            Err(ApiError::Invalid(_)) => false,
-                            Err(x) => return Err(x),
+                            Err(AppError::Invalid(_)) => false,
+                            Err(x) => return Err(x.into()),
                         }
                     }
                     _ => has_category,

@@ -1,3 +1,5 @@
+use crate::budgets::BudgetReads;
+use crate::categories::{CategoryReads, CategoryWrites};
 use crate::error::AppResult;
 
 /// The finances of ONE person, already chosen: nothing here says whose they are.
@@ -25,9 +27,9 @@ pub trait Database: Clone + Send + Sync + 'static {
 }
 
 /// Every port that reads. Each use case asks only for the ones it needs.
-pub trait Reading {}
-impl<S> Reading for S {}
+pub trait Reading: CategoryReads + BudgetReads {}
+impl<S: CategoryReads + BudgetReads> Reading for S {}
 
 /// Every port, to change something and read it in the same transaction.
-pub trait Writing: Reading {}
-impl<S: Reading> Writing for S {}
+pub trait Writing: Reading + CategoryWrites {}
+impl<S: Reading + CategoryWrites> Writing for S {}

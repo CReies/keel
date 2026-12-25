@@ -1,19 +1,21 @@
 //! How much can be spent each month in a category. Only what the user decides: it moves no money.
 
+use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::prices::stored_date;
+use crate::sqlite::Sqlite;
 use crate::summary::{self, AverageExpense, DateRange};
 use crate::transactions::check_date;
 use crate::web::JsonBody;
-use crate::{AppState, categories};
 use axum::{Json, extract::Query};
 use jiff::civil::Date;
-use keel_domain::budgets::{Line, fits, plan};
+use keel_application::budgets::{BudgetReads, check_fit, lines};
+use keel_application::categories::{self, CategoryReads};
+use keel_domain::budgets::plan;
 use keel_domain::money::{Currency, MAX_AMOUNT};
 use keel_domain::transactions::TransactionKind;
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use ts_rs::TS;
 
 #[derive(Deserialize)]
@@ -67,41 +69,6 @@ pub struct BudgetMonth {
     pub averages: Vec<AverageExpense>,
 }
 
-/// The limits in force in a month.
-fn limits(c: &Connection, currency: Currency, month: Date) -> ApiResult<HashMap<String, i64>> {
-    // With max(), SQLite takes the other columns from the row of the latest month.
-    let mut s = c.prepare_cached(
-        "SELECT category_id, amount, max(month) FROM budgets
-         WHERE currency = ?1 AND month <= ?2 GROUP BY category_id",
-    )?;
-    let rows = s.query_map([currency.code(), &month.to_string()], |f| {
-        Ok((f.get::<_, String>(0)?, f.get::<_, Option<i64>>(1)?))
-    })?;
-    let mut all = HashMap::new();
-    for r in rows {
-        if let (id, Some(amount)) = r? {
-            all.insert(id, amount);
-        }
-    }
-    Ok(all)
-}
-
-fn lines(
-    c: &Connection,
-    limits: &HashMap<String, i64>,
-    spent: &HashMap<String, i64>,
-) -> ApiResult<Vec<Line>> {
-    let all = categories::list_all(c)?.into_iter();
-    Ok(all
-        .map(|k| Line {
-            limit: limits.get(&k.id).copied(),
-            spent: spent.get(&k.id).copied().unwrap_or(0),
-            parent: k.parent_id,
-            id: k.id,
-        })
-        .collect())
-}
-
 pub async fn show(e: AppState, Query(q): Query<MonthQuery>) -> ApiResult<Json<BudgetMonth>> {
     let today = e.clock.today();
     e.db.read(move |c| Ok(Json(build(c, q.month.unwrap_or(today), today)?))).await
@@ -113,8 +80,9 @@ pub(crate) fn build(c: &Connection, month: Date, today: Date) -> ApiResult<Budge
         summary::periods(month, today).map_err(|_| ApiError::Invalid(ErrorCode::InvalidDate))?;
     let expenses = summary::by_currency(c, &period, &previous)?;
     let mut currencies = vec![];
+    let s = Sqlite(c);
     for currency in [Currency::Cop, Currency::Usd, Currency::Eur] {
-        let limits = limits(c, currency, period.from)?;
+        let limits = s.limits(currency, period.from)?;
         if limits.is_empty() {
             continue;
         }
@@ -127,7 +95,7 @@ pub(crate) fn build(c: &Connection, month: Date, today: Date) -> ApiResult<Budge
                 None => uncategorized = x.total,
             }
         }
-        let p = plan(&lines(c, &limits, &spent)?);
+        let p = plan(&lines(s.categories()?, &limits, &spent));
         currencies.push(CurrencyBudget {
             currency,
             limit: p.limit,
@@ -154,26 +122,6 @@ pub(crate) fn build(c: &Connection, month: Date, today: Date) -> ApiResult<Budge
     Ok(BudgetMonth { period, days_left, currencies, averages: summary::averages(c, today)? })
 }
 
-/// From a month on, the subcategories have to fit in the budget of their parent.
-pub fn check_fit(c: &Connection, from: Date) -> ApiResult<()> {
-    for currency in [Currency::Cop, Currency::Usd, Currency::Eur] {
-        // A limit changed for later also has to fit.
-        let mut months = BTreeSet::from([from]);
-        let mut s = c.prepare_cached(
-            "SELECT DISTINCT month FROM budgets WHERE currency = ?1 AND month > ?2",
-        )?;
-        for later in s.query_map([currency.code(), &from.to_string()], |f| f.get::<_, String>(0))? {
-            months.insert(stored_date(&later?)?);
-        }
-        for m in months {
-            if !fits(&lines(c, &limits(c, currency, m)?, &HashMap::new())?) {
-                return Err(ApiError::Invalid(ErrorCode::BudgetExceedsParent));
-            }
-        }
-    }
-    Ok(())
-}
-
 /// Saves the limit from a month on. Repeating it changes nothing.
 pub async fn set(e: AppState, JsonBody(d): JsonBody<BudgetInput>) -> ApiResult<Json<BudgetMonth>> {
     let today = e.clock.today();
@@ -186,13 +134,13 @@ pub async fn set(e: AppState, JsonBody(d): JsonBody<BudgetInput>) -> ApiResult<J
     }
     let month = d.from.first_of_month();
     e.db.write(move |c| {
-        categories::validate(c, &d.category_id, TransactionKind::Expense)?;
+        categories::validate(&Sqlite(c), &d.category_id, TransactionKind::Expense)?;
         c.execute(
             "INSERT INTO budgets VALUES (?1, ?2, ?3, ?4)
              ON CONFLICT DO UPDATE SET amount = excluded.amount",
             params![d.category_id, d.currency.code(), month.to_string(), d.amount],
         )?;
-        check_fit(c, month)?;
+        check_fit(&Sqlite(c), month)?;
         Ok(Json(build(c, month, today)?))
     })
     .await

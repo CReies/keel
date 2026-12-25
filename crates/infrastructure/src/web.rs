@@ -1,8 +1,8 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::{
-    Hub, accounts, assistant, backups, budgets, calendar, cards, categories, concepts, discord,
-    export, goals, import, investments, loans, look, prices, reconciliation, schedules, session,
-    summary, transactions, trends, users,
+    Hub, accounts, assistant, backups, budgets, calendar, cards, concepts, discord, export, goals,
+    http, import, investments, loans, look, prices, reconciliation, schedules, session, summary,
+    transactions, trends, users,
 };
 use axum::{
     Json, Router,
@@ -86,8 +86,8 @@ pub fn create_app(state: Hub) -> Router {
             put(cards::statements::put).delete(cards::statements::delete),
         )
         .route("/cards/{id}/statements/{cutoff}/costs", post(cards::statements::record_costs))
-        .route("/categories", get(categories::list).post(categories::create))
-        .route("/categories/{id}", put(categories::edit))
+        .route("/categories", get(http::categories::list).post(http::categories::create))
+        .route("/categories/{id}", put(http::categories::edit))
         .route("/concepts", get(concepts::show).put(concepts::learn))
         .route("/cdts", post(investments::cdts::create))
         .route("/cdts/{id}", put(investments::cdts::edit).delete(investments::cdts::delete))

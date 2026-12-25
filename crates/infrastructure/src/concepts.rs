@@ -1,10 +1,13 @@
 //! What the user explained about the notifications of the banks. The app reads them on the phone:
 //! here is only what each place means, so that it outlives the phone.
 
+use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::sqlite::Sqlite;
 use crate::web::JsonBody;
-use crate::{AppState, categories};
 use axum::Json;
+use keel_application::categories;
+use keel_application::error::AppError;
 use keel_domain::transactions::TransactionKind;
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -95,9 +98,9 @@ fn change(c: &Connection, m: &MemoryChange) -> ApiResult<()> {
         }
         // It may have changed while the phone had no connection: the rest is still worth keeping.
         let category = match &k.category_id {
-            Some(id) => match categories::validate(c, id, k.kind) {
+            Some(id) => match categories::validate(&Sqlite(c), id, k.kind) {
                 Ok(()) => Some(id),
-                Err(ApiError::Internal(e)) => return Err(ApiError::Internal(e)),
+                Err(e @ AppError::Internal(_)) => return Err(e.into()),
                 Err(_) => None,
             },
             None => None,

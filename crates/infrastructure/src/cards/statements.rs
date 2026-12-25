@@ -2,14 +2,16 @@
 
 use super::ledger::Ledger;
 use super::{CardDetail, CardInput, CardView, card_account, invalid, save, settings, view};
+use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::import::Record;
 use crate::import::reading::RowKeys;
+use crate::sqlite::Sqlite;
 use crate::transactions::{self, TransactionInput};
 use crate::web::JsonBody;
-use crate::{AppState, categories};
 use axum::{Json, extract::Path};
 use jiff::{ToSpan, civil::Date};
+use keel_application::categories;
 use keel_domain::cards::{
     CardNature, CardRates, CardTerms, ExcessPolicy, InterestMethod, PaymentRule,
 };
@@ -168,7 +170,7 @@ pub fn category_for(c: &Connection, nature: CardNature) -> ApiResult<Option<Stri
         CardNature::Fee => "comisiones",
         _ => return Ok(None),
     };
-    let usable = categories::validate(c, id, TransactionKind::Expense);
+    let usable = categories::validate(&Sqlite(c), id, TransactionKind::Expense);
     Ok(usable.is_ok().then(|| id.to_owned()))
 }
 

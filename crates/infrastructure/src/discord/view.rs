@@ -1,10 +1,10 @@
 //! How a proposal looks in Discord, and the form to correct it.
 
 use crate::assistant::{Book, ProposalStatus, ProposalView, refit};
-use crate::categories::CategoryKind;
 use crate::error::{ApiError, ErrorCode};
 use crate::transactions::TransactionInput;
 use jiff::civil::Date;
+use keel_application::categories::CategoryKind;
 use keel_domain::cards::CardNature;
 use keel_domain::money::{Currency, MAX_AMOUNT};
 use keel_domain::transactions::TransactionKind;

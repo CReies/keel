@@ -2,10 +2,11 @@
 
 use super::columns::cells;
 use crate::AppState;
-use crate::categories::{self, Category, CategoryKind};
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::sqlite::Sqlite;
 use crate::web::JsonBody;
 use axum::Json;
+use keel_application::categories::{self, Category, CategoryKind, CategoryReads};
 use keel_domain::text::normalize;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -105,7 +106,7 @@ pub async fn preview(
     JsonBody(d): JsonBody<CategoryFile>,
 ) -> ApiResult<Json<Vec<FoundCategory>>> {
     e.db.read(move |c| {
-        let all = categories::list_all(c)?;
+        let all = Sqlite(c).categories()?;
         let found = read(&d.text)?.into_iter().map(|(name, kind, children)| {
             let own = named(&all, &name, kind);
             let inside = own.and_then(|x| x.parent_id.as_ref());
@@ -137,18 +138,18 @@ pub async fn confirm(
     e.db.write(move |c| {
         let mut saved = SavedCategories::default();
         for d in chosen {
-            let all = categories::list_all(c)?;
+            let all = Sqlite(c).categories()?;
             let main = match named(&all, &d.name, d.kind) {
                 Some(x) => {
                     if x.parent_id.is_some() && !d.children.is_empty() {
-                        categories::relocate(c, &x.id, None, today)?;
+                        categories::relocate(&Sqlite(c), &x.id, None, today)?;
                         saved.moved.push(x.name.clone());
                     }
                     x.id.clone()
                 }
                 None => {
                     saved.created += 1;
-                    categories::insert(c, &d.name, d.kind, None)?
+                    categories::add(&Sqlite(c), &d.name, d.kind, None)?.id
                 }
             };
             if d.children.is_empty() {
@@ -157,10 +158,10 @@ pub async fn confirm(
             // Inside an archived one they could not be chosen.
             c.execute("UPDATE categories SET archived = 0 WHERE id = ?1", [&main])?;
             for name in d.children {
-                let all = categories::list_all(c)?;
+                let all = Sqlite(c).categories()?;
                 let parent = all.iter().find(|x| x.id == main);
                 if parent.is_none_or(|p| child(&all, p, &name).is_none()) {
-                    categories::insert(c, &name, d.kind, Some(&main))?;
+                    categories::add(&Sqlite(c), &name, d.kind, Some(&main))?;
                     saved.created += 1;
                 }
             }

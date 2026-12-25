@@ -1,14 +1,60 @@
 //! The ports of the application over SQLite.
 
+mod budgets;
+mod categories;
 pub mod db;
+#[cfg(test)]
+mod tests;
 
+use crate::error::is_duplicate;
 use db::Db;
-use keel_application::error::AppResult;
+use keel_application::error::{AppError, AppResult, ErrorCode};
 use keel_application::{Database, Reading, Writing};
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension, Params, Row};
 
 /// An open transaction, seen through the ports.
 pub struct Sqlite<'c>(pub &'c Connection);
+
+/// Every query keeps its statement prepared.
+impl Sqlite<'_> {
+    fn one<T>(
+        &self,
+        sql: &str,
+        params: impl Params,
+        read: impl FnOnce(&Row) -> rusqlite::Result<T>,
+    ) -> AppResult<Option<T>> {
+        let row = self.0.prepare_cached(sql).and_then(|mut s| s.query_row(params, read));
+        row.optional().map_err(internal)
+    }
+
+    fn many<T>(
+        &self,
+        sql: &str,
+        params: impl Params,
+        read: impl FnMut(&Row) -> rusqlite::Result<T>,
+    ) -> AppResult<Vec<T>> {
+        let rows =
+            self.0.prepare_cached(sql).and_then(|mut s| s.query_map(params, read)?.collect());
+        rows.map_err(internal)
+    }
+
+    fn exists(&self, sql: &str, params: impl Params) -> AppResult<bool> {
+        self.0.prepare_cached(sql).and_then(|mut s| s.exists(params)).map_err(internal)
+    }
+
+    /// Fails with `taken` if a UNIQUE constraint does not allow it.
+    fn run_unique(&self, sql: &str, params: impl Params, taken: ErrorCode) -> AppResult<()> {
+        match self.0.prepare_cached(sql).and_then(|mut s| s.execute(params)) {
+            Ok(_) => Ok(()),
+            Err(e) if is_duplicate(&e) => Err(AppError::Conflict(taken)),
+            Err(e) => Err(internal(e)),
+        }
+    }
+}
+
+fn internal(e: rusqlite::Error) -> AppError {
+    AppError::Internal(e.to_string())
+}
 
 /// The transaction is opened and closed by the methods of [`Db`] with the same names.
 impl Database for Db {

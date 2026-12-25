@@ -3,14 +3,16 @@
 pub mod occurrences;
 
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::sqlite::Sqlite;
 use crate::transactions::{check_date, check_id};
 use crate::web::JsonBody;
-use crate::{AppState, accounts, categories};
+use crate::{AppState, accounts};
 use axum::{
     Json,
     extract::{Path, Query},
 };
 use jiff::{ToSpan, civil::Date};
+use keel_application::categories;
 use keel_domain::money::{Currency, MAX_AMOUNT, divide_rounding};
 use keel_domain::schedules::{Agenda, Price, PriceIncrease, Recurrence, increase, price_on};
 use keel_domain::transactions::TransactionKind;
@@ -468,7 +470,7 @@ fn validate(c: &Connection, d: &ScheduleData) -> ApiResult<Currency> {
         _ => return Err(invalid(ErrorCode::InvalidData)),
     }
     if let Some(category) = &d.category_id {
-        categories::validate(c, category, d.kind)?;
+        categories::validate(&Sqlite(c), category, d.kind)?;
     }
     Ok(source.currency)
 }

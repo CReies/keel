@@ -6,8 +6,8 @@
 use super::reading::{self, RowKeys};
 use super::{Comparison, Effect, MAX_SIZE, Record, reading::account_for};
 use crate::accounts::{self, AccountKind, NewAccount};
-use crate::categories::{self, CategoryKind};
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::sqlite::Sqlite;
 use crate::transactions::{self, TransactionInput};
 use crate::{AppState, backups, cards, reconciliation};
 use axum::{
@@ -15,6 +15,7 @@ use axum::{
     extract::{Multipart, multipart::MultipartError},
 };
 use jiff::civil::Date;
+use keel_application::categories::{self, CategoryKind, CategoryReads};
 use keel_domain::money::Currency;
 use keel_domain::reconciliation::days;
 use keel_domain::statements::{self, Product, Row, Statement};
@@ -757,7 +758,7 @@ impl<'a> Job<'a> {
         if let Some(id) = self.categories.borrow().get(key) {
             return Ok(Some(id.clone()));
         }
-        let existing = categories::list_all(self.r.c)?;
+        let existing = Sqlite(self.r.c).categories()?;
         let named = |name: &str| {
             let n = normalize(name);
             existing.iter().find(|x| x.kind == k.kind && !x.system && normalize(&x.name) == n)
@@ -778,8 +779,8 @@ impl<'a> Job<'a> {
         let id = match prior.or_else(|| found.map(|x| x.id.clone())) {
             Some(id) => id,
             None => {
-                let id =
-                    categories::insert(self.r.c, &k.name, k.kind, group.map(|x| x.id.as_str()))?;
+                let parent = group.map(|x| x.id.as_str());
+                let id = categories::add(&Sqlite(self.r.c), &k.name, k.kind, parent)?.id;
                 self.r.record("actual", "category", key, &id, Effect::Created, None)?;
                 self.created.borrow_mut().insert(k.name.clone());
                 id
