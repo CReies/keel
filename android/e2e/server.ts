@@ -19,6 +19,7 @@ const server = spawn(process.argv[2]!, {
   env: { ...process.env, KEEL_DATA: data, KEEL_WEB: data, KEEL_PRICES: "off", KEEL_PROVIDERS: model.url, KEEL_DISCORD: "off", KEEL_PORT: PORT, NO_COLOR: "1" },
 });
 server.on("exit", (code) => process.exit(code ?? 1));
+process.on("SIGTERM", () => server.kill());
 
 const code = await new Promise<string>((resolve) => {
   let output = "";

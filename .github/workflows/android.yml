@@ -5,10 +5,20 @@ on:
     branches: [main]
     paths: ["android/**", "themes/**", "crates/**", "Cargo.*", "web/e2e/model.ts", "web/src/import/**", "web/phone/**", "web/phone.config.ts", "web/pnpm-lock.yaml", ".github/workflows/android.yml"]
     tags: ["v*"]
+  # The tests of the app in the emulator, that take longer. All of them: `gh workflow run android.yml --ref main`.
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these groups or tests, with a space between them: CardsTest ThemesTest#c_pastel"
+        default: ""
+      build:
+        description: "The number of a run that already built the app, not to build it again"
+        default: ""
 
 permissions:
   contents: read
+  # What another run built.
+  actions: read
 
 # A push replaces the one before, but not what was launched by hand: that is another group.
 concurrency:
@@ -17,6 +27,7 @@ concurrency:
 
 jobs:
   app:
+    if: ${{ !inputs.build }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -57,9 +68,10 @@ jobs:
           name: e2e
           path: android/e2e/build/outputs/apk/preview/*.apk
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
   server:
+    if: ${{ !inputs.build }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -72,44 +84,82 @@ jobs:
         with:
           name: server
           path: target/release/keel
-          retention-days: 1
+          retention-days: 7
 
-  # The emulator takes long: only for a version tag or by hand, `gh workflow run android.yml --ref main`.
+  # The emulator takes long: only for a version tag or by hand.
+  # Each group runs in its own, all at once. A new class is a new group.
+  groups:
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          all=$(cd android/e2e/src/main/kotlin/io/creies/keel/e2e && ls | sed -n 's/Test\.kt$/Test/p')
+          echo "list=$(printf '%s\n' ${ONLY:-$all} | jq -Rnc '[inputs]')" | tee -a "$GITHUB_OUTPUT"
+
   # The last version with a single user, to update it to this one.
   before:
     if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # It never changes.
+      - id: kept
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: before
+          key: before-8d27c82d3c8ac1c39efea6f4bb051d51762e37d1
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: 8d27c82d3c8ac1c39efea6f4bb051d51762e37d1
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - working-directory: web
+      - if: steps.kept.outputs.cache-hit != 'true'
+        working-directory: web
         run: corepack enable && pnpm install --frozen-lockfile && pnpm build:phone
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - working-directory: android
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - if: steps.kept.outputs.cache-hit != 'true'
+        working-directory: android
         run: ./gradlew :app:assemblePreview
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: mkdir -p before && cp android/app/build/outputs/apk/preview/*.apk before/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: before
-          path: android/app/build/outputs/apk/preview/*.apk
+          path: before/*.apk
           if-no-files-found: error
           retention-days: 1
 
   # The app as it is delivered, on an emulator and against a real Keel with made-up data.
   e2e:
-    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
-    needs: [app, server, before]
+    # What another run built is not built again.
+    if: ${{ !cancelled() && !failure() && (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') }}
+    needs: [groups, app, server, before]
+    name: e2e (${{ matrix.group }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.groups.outputs.list) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -119,16 +169,19 @@ jobs:
           node-version: 24
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          name: before
+          path: built/before
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{keel-prueba,e2e,server}"
           path: built
+          run-id: ${{ inputs.build || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Make up what is imported
         run: |
           (cd web && corepack enable && pnpm install --frozen-lockfile --prod)
           node android/e2e/files.ts out/files
-      - name: Start Keel
-        run: |
-          mkdir -p out && chmod +x built/server/keel
-          nohup node android/e2e/server.ts built/server/keel > out/server.txt 2>&1 &
-          timeout 60 sh -c 'until grep -q SEEDED out/server.txt; do sleep 1; done' || { cat out/server.txt; exit 1; }
+          chmod +x built/server/keel
       - name: Let the emulator use the processor directly
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -144,11 +197,11 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back emulated -no-snapshot
-          script: android/e2e/run.sh built/keel-prueba/*.apk built/e2e/*.apk out built/before/*.apk
+          script: android/e2e/run.sh '${{ matrix.group }}' built/keel-prueba/*.apk built/e2e/*.apk built/before/*.apk built/server/keel out
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-result
+          name: e2e-result-${{ matrix.group }}
           path: out
           retention-days: 14
 

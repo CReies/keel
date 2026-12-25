@@ -272,7 +272,10 @@ El APK queda en `android/app/build/outputs/apk/preview/`.
 - Los colores no se escriben en la web ni en la app: se cambian en `themes/` y se generan con `pnpm themes`, en `web`. Una prueba falla si algo quedó sin generar o si un tema no se lee bien.
 - `node e2e/volume.ts http://127.0.0.1:8080 CÓDIGO`, en `web`, llena un Keel vacío con datos inventados para medir. No lo uses en una instalación real.
 - Cada cambio de la app se compila en GitHub Actions, con sus pruebas unitarias. De ahí sale «Keel prueba», que se instala aparte de la app real.
-- Las pruebas en el emulador tardan más: corren al subir una etiqueta `v*` o al lanzarlas con `gh workflow run android.yml --ref main`. Hazlo antes de dar por terminado un cambio grande de la app.
+- Las pruebas en el emulador tardan más: corren al subir una etiqueta `v*` o al lanzarlas a mano. Cada clase de `android/e2e` es un grupo, con su propio emulador y su propio Keel, y todas corren a la vez. Lo que falla se repite una vez, solo y desde cero, y queda avisado.
+  - Todas, antes de dar por terminado un cambio grande de la app: `gh workflow run android.yml --ref main`.
+  - Solo lo que cambiaste: `-f only="CardsTest ThemesTest#c_pastel"`.
+  - Con una app que ya se compiló, para no esperarla: `-f build=NÚMERO`, el de esa ejecución.
 - Para publicar una versión, sube una etiqueta `vX.Y.Z` igual a la versión de `Cargo.toml`. El APK se firma con los secretos `KEEL_KEYSTORE_BASE64` (almacén con el alias `keel`) y `KEEL_KEYSTORE_PASSWORD`.
 
 Las pruebas y maquetas usan solo datos inventados. Ningún dato real va al repositorio.
