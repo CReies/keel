@@ -1,0 +1,121 @@
+import { useState } from "react";
+import type { Loan } from "../../../api/types/Loan";
+import { relativeDay, shortDate, today } from "../../../shared/lib/dates.ts";
+import { formatDecimal } from "../../../shared/lib/decimal.ts";
+import { navigate, useSearch } from "../../../shared/lib/route.ts";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { DeleteButton } from "../../../shared/ui/blocks/DeleteButton.tsx";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { Progress } from "../../../shared/ui/elements/Progress.tsx";
+import { useChangeLoan, useDeleteLoan, useLoans } from "../facades/loans.ts";
+import { loanTotal, situationOf } from "../model/loans.ts";
+import { NextStep } from "../ui/NextStep.tsx";
+import { EditLoanSheet } from "./EditLoanSheet.tsx";
+import { MovementRow } from "./MovementRow.tsx";
+import { PaymentSheet } from "./PaymentSheet.tsx";
+
+export function LoanPage() {
+  const id = new URLSearchParams(useSearch()).get("id");
+  const q = useLoans();
+  if (q.isPending) return <Loading />;
+  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  const loan = q.data.find((l) => l.id === id);
+  if (!loan) {
+    return (
+      <div className="empty">
+        <p>Ese préstamo no existe.</p>
+        <Link className="button" href="/prestamos">
+          Ver préstamos
+        </Link>
+      </div>
+    );
+  }
+  return <Page key={loan.id} loan={loan} />;
+}
+
+function Page({ loan: l }: { loan: Loan }) {
+  const [sheet, setSheet] = useState<"edit" | "pay" | null>(null);
+  const edit = useChangeLoan(l.id);
+  const remove = useDeleteLoan(l);
+  const close = () => setSheet(null);
+  const archive = (archived: boolean) =>
+    edit.mutate(
+      { version: l.version, name: l.name, annual: l.annual, due: l.due, archived },
+      { onError: notifyError, onSuccess: () => notify(archived ? "Préstamo archivado" : "Préstamo reactivado") },
+    );
+  return (
+    <>
+      <Link className="back" href="/prestamos">
+        Préstamos
+      </Link>
+      <header className="head">
+        <h1>{l.name}</h1>
+        <div className="steps">
+          <Link className="button quiet" href={`/cuenta?id=${l.id}`}>
+            Cuadrar
+          </Link>
+          {!l.archived && (
+            <button type="button" className="button quiet" onClick={() => setSheet("edit")}>
+              Editar
+            </button>
+          )}
+        </div>
+      </header>
+      <BigFigure className="grand-total" value={l.owed} currency={l.currency} />
+      <Progress value={l.repaid} of={loanTotal(l)} />
+      <p>
+        {situationOf(l)}
+        {l.owed > 0 && l.due && ` ${l.due < today() ? "Debía terminar" : "Termina"} el ${shortDate(l.due)}, ${relativeDay(l.due, today())}.`}
+      </p>
+      <dl className="figures">
+        <div>
+          <dt>Pagado</dt>
+          <dd>
+            <Amount value={l.repaid} currency={l.currency} />
+          </dd>
+        </div>
+        <div>
+          <dt>Intereses</dt>
+          <dd>
+            <Amount value={l.interest} currency={l.currency} />
+          </dd>
+        </div>
+        {l.annual && (
+          <div>
+            <dt>Tasa E.A.</dt>
+            <dd>{formatDecimal(l.annual)} %</dd>
+          </div>
+        )}
+      </dl>
+      <div className="actions">
+        <NextStep loan={l} pending={edit.isPending} onPay={() => setSheet("pay")} onArchive={archive} />
+        {l.untouched && (
+          <DeleteButton
+            name={l.name}
+            pending={remove.isPending}
+            onConfirm={() =>
+              // The page is gone once it refreshes: this hangs from the promise, which outlives it.
+              void remove.mutateAsync(undefined).then(() => {
+                navigate("/prestamos", { replace: true });
+                notify(`${l.name} eliminado`);
+              }, notifyError)
+            }
+          />
+        )}
+      </div>
+      <section className="holding" aria-labelledby="t-history">
+        <h2 id="t-history">Movimientos</h2>
+        <ul>
+          {l.movements.map((m) => (
+            <MovementRow key={m.transaction_id} loan={l} movement={m} />
+          ))}
+        </ul>
+      </section>
+      <EditLoanSheet loan={l} open={sheet === "edit"} onClose={close} />
+      <PaymentSheet loan={l} open={sheet === "pay"} onClose={close} />
+    </>
+  );
+}

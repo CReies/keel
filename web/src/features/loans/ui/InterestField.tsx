@@ -1,0 +1,25 @@
+import type { Loan } from "../../../api/types/Loan";
+import { format, toInput } from "../../../shared/lib/money.ts";
+import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+
+/** How much of a payment was interest. The one of the rate can be used. */
+export function InterestField({ loan: l, value, onChange, error }: { loan: Loan; value: string; onChange: (v: string) => void; error: string | undefined }) {
+  const suggested = l.suggested_interest;
+  return (
+    <>
+      <Field
+        label="De eso, intereses"
+        error={error}
+        help={l.direction === "borrowed" ? "Solo esta parte cuenta como gasto. El resto baja la deuda." : "Solo esta parte cuenta como ingreso. El resto baja lo que te deben."}
+      >
+        {(a) => <AmountInput {...a} value={value} onChange={onChange} placeholder="0" />}
+      </Field>
+      {Boolean(suggested) && !value && (
+        <button type="button" className="button wrap" onClick={() => onChange(toInput(suggested!))}>
+          Usar {format(suggested!, l.currency)}, según la tasa
+        </button>
+      )}
+    </>
+  );
+}

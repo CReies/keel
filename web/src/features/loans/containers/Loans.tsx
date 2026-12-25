@@ -1,15 +1,13 @@
 import { useState } from "react";
-import { useLoans } from "../features/loans/facades/loans.ts";
-import type { Loan } from "../api/types/Loan";
-import { shortDate, today } from "../shared/lib/dates.ts";
-import { CURRENCY_NAME } from "../shared/lib/money.ts";
-import { Progress } from "../shared/ui/elements/Progress.tsx";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
-import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
-import { NewLoanSheet } from "./LoanSheets.tsx";
-import { DIRECTION_NAME, loanPath, loanTotal } from "./model.ts";
+import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { useLoans } from "../facades/loans.ts";
+import { DIRECTION_NAME, loanPath } from "../model/loans.ts";
+import { LoanRow } from "../ui/LoanRow.tsx";
+import { NewLoanSheet } from "./NewLoanSheet.tsx";
 
 export function Loans() {
   const q = useLoans();
@@ -67,28 +65,5 @@ export function Loans() {
       )}
       <NewLoanSheet open={adding} onClose={() => setAdding(false)} />
     </>
-  );
-}
-
-function LoanRow({ loan: l }: { loan: Loan }) {
-  const late = l.due !== null && l.due < today() && l.owed > 0;
-  return (
-    <li className="agenda-row">
-      <div>
-        <Link href={loanPath(l.id)}>{l.name}</Link>
-      </div>
-      <Amount value={l.owed} currency={l.currency} />
-      <Progress value={l.repaid} of={loanTotal(l)} />
-      <p className={late ? "error wide" : "muted wide"}>
-        {l.owed <= 0 ? (
-          "Pagado."
-        ) : (
-          <>
-            Pagado <Amount value={l.repaid} currency={l.currency} /> de <Amount value={loanTotal(l)} currency={l.currency} />.
-          </>
-        )}
-        {l.due && l.owed > 0 && ` ${late ? "Debía terminar" : "Termina"} el ${shortDate(l.due)}.`}
-      </p>
-    </li>
   );
 }
