@@ -3,6 +3,7 @@
 mod budgets;
 mod categories;
 pub mod db;
+mod summary;
 #[cfg(test)]
 mod tests;
 
@@ -10,6 +11,7 @@ use crate::error::is_duplicate;
 use db::Db;
 use keel_application::error::{AppError, AppResult, ErrorCode};
 use keel_application::{Database, Reading, Writing};
+use keel_domain::money::Currency;
 use rusqlite::{Connection, OptionalExtension, Params, Row};
 
 /// An open transaction, seen through the ports.
@@ -50,6 +52,10 @@ impl Sqlite<'_> {
             Err(e) => Err(internal(e)),
         }
     }
+}
+
+fn known_currency(code: &str) -> AppResult<Currency> {
+    Currency::from_code(code).ok_or_else(|| AppError::Internal(format!("unknown currency: {code}")))
 }
 
 fn internal(e: rusqlite::Error) -> AppError {

@@ -1,7 +1,7 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::{
     Hub, accounts, assistant, backups, budgets, calendar, cards, concepts, discord, export, goals,
-    http, import, investments, loans, look, prices, reconciliation, schedules, session, summary,
+    http, import, investments, loans, look, prices, reconciliation, schedules, session,
     transactions, trends, users,
 };
 use axum::{
@@ -145,7 +145,7 @@ pub fn create_app(state: Hub) -> Router {
             get(transactions::show_one).put(transactions::edit).delete(transactions::delete),
         )
         .route("/suggestions", get(transactions::suggestions))
-        .route("/summary", get(summary::show))
+        .route("/summary", get(http::summary::show))
         .route("/trends", get(trends::show))
         .merge(imports)
         .merge(messages)

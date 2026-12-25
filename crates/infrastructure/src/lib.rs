@@ -26,7 +26,6 @@ pub mod schedules;
 pub mod secrets;
 pub mod session;
 pub mod sqlite;
-pub mod summary;
 pub mod transactions;
 pub mod trends;
 pub mod users;

@@ -3,13 +3,13 @@
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
-use crate::summary::{self, AverageExpense, DateRange};
 use crate::transactions::check_date;
 use crate::web::JsonBody;
 use axum::{Json, extract::Query};
 use jiff::civil::Date;
 use keel_application::budgets::{BudgetReads, check_fit, lines};
 use keel_application::categories::{self, CategoryReads};
+use keel_application::summary::{self, AverageExpense, DateRange, SummaryReads};
 use keel_domain::budgets::plan;
 use keel_domain::money::{Currency, MAX_AMOUNT};
 use keel_domain::transactions::TransactionKind;
@@ -78,9 +78,9 @@ pub(crate) fn build(c: &Connection, month: Date, today: Date) -> ApiResult<Budge
     check_date(month)?;
     let (period, previous) =
         summary::periods(month, today).map_err(|_| ApiError::Invalid(ErrorCode::InvalidDate))?;
-    let expenses = summary::by_currency(c, &period, &previous)?;
-    let mut currencies = vec![];
     let s = Sqlite(c);
+    let expenses = s.by_currency(&period, &previous)?;
+    let mut currencies = vec![];
     for currency in [Currency::Cop, Currency::Usd, Currency::Eur] {
         let limits = s.limits(currency, period.from)?;
         if limits.is_empty() {
@@ -119,7 +119,7 @@ pub(crate) fn build(c: &Connection, month: Date, today: Date) -> ApiResult<Budge
     } else {
         0
     };
-    Ok(BudgetMonth { period, days_left, currencies, averages: summary::averages(c, today)? })
+    Ok(BudgetMonth { period, days_left, currencies, averages: summary::averages(&s, today)? })
 }
 
 /// Saves the limit from a month on. Repeating it changes nothing.

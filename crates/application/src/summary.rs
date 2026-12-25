@@ -1,9 +1,9 @@
-use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::{AppState, transactions};
-use axum::{Json, extract::Query};
+//! What came in and what was spent in a period, next to another one.
+
+use crate::error::{AppError, AppResult, ErrorCode};
+use crate::input::check_date;
 use jiff::{ToSpan, civil::Date};
 use keel_domain::money::{Currency, divide_rounding};
-use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -115,110 +115,6 @@ pub fn compare(
     Ok((DateRange { from, to: end }, previous))
 }
 
-pub async fn show(e: AppState, Query(q): Query<PeriodQuery>) -> ApiResult<Json<Summary>> {
-    let today = e.clock.today();
-    let invalid = || ApiError::Invalid(ErrorCode::InvalidDate);
-    let month = q.month.unwrap_or(today);
-    let (from, to) = match (q.from, q.to) {
-        (Some(from), Some(to)) => (from, to),
-        _ => (month.first_of_month(), month.last_of_month()),
-    };
-    transactions::check_date(from)?;
-    transactions::check_date(to)?;
-    if from > to {
-        return Err(invalid());
-    }
-    let (period, previous) = compare(from, to, today, q.compare).map_err(|_| invalid())?;
-    e.db.read(move |c| {
-        let currencies = by_currency(c, &period, &previous)?;
-        Ok(Json(Summary { today, period, previous, currencies }))
-    })
-    .await
-}
-
-pub fn by_currency(
-    c: &Connection,
-    p: &DateRange,
-    a: &DateRange,
-) -> ApiResult<Vec<CurrencySummary>> {
-    // Transfers and adjustments are left out. The 4x1000 of a transfer does count as an expense.
-    // The pair may start a year before: what is in between belongs to neither.
-    let mut totals = c.prepare_cached(
-        "SELECT a.currency,
-                coalesce(sum(p.amount) FILTER (WHERE m.kind = 'income' AND m.date >= ?1), 0),
-                coalesce(-sum(p.amount) FILTER (WHERE m.kind <> 'income' AND m.date >= ?1), 0),
-                coalesce(sum(p.amount) FILTER (WHERE m.kind = 'income' AND m.date <= ?4), 0),
-                coalesce(-sum(p.amount) FILTER (WHERE m.kind <> 'income' AND m.date <= ?4), 0)
-         FROM transactions m JOIN entries p ON p.transaction_id = m.id JOIN accounts a ON a.id = p.account_id
-         WHERE m.deleted_at IS NULL AND (m.kind IN ('income','expense') OR p.role = 'gmf')
-           AND (m.date BETWEEN ?1 AND ?2 OR m.date BETWEEN ?3 AND ?4)
-         GROUP BY 1 ORDER BY a.currency <> 'COP', a.currency",
-    )?;
-    let range = params![p.from.to_string(), p.to.to_string(), a.from.to_string(), a.to.to_string()];
-    let rows: Vec<(String, i64, i64, i64, i64)> = totals
-        .query_map(range, |f| Ok((f.get(0)?, f.get(1)?, f.get(2)?, f.get(3)?, f.get(4)?)))?
-        .collect::<Result<_, _>>()?;
-    let mut detail = c.prepare_cached(
-        "SELECT p.category_id,
-                coalesce(-sum(p.amount) FILTER (WHERE m.date >= ?1), 0),
-                coalesce(-sum(p.amount) FILTER (WHERE m.date <= ?4), 0)
-         FROM transactions m JOIN entries p ON p.transaction_id = m.id JOIN accounts a ON a.id = p.account_id
-         WHERE m.deleted_at IS NULL AND (m.kind = 'expense' OR p.role = 'gmf')
-           AND (m.date BETWEEN ?1 AND ?2 OR m.date BETWEEN ?3 AND ?4) AND a.currency = ?5
-         GROUP BY 1 ORDER BY 2 DESC",
-    )?;
-    rows.into_iter()
-        .map(|(code, income, expenses, previous_income, previous_expenses)| {
-            let range = params![
-                p.from.to_string(),
-                p.to.to_string(),
-                a.from.to_string(),
-                a.to.to_string(),
-                code
-            ];
-            let categories = detail
-                .query_map(range, |f| {
-                    Ok(CategoryExpense {
-                        category_id: f.get(0)?,
-                        total: f.get(1)?,
-                        previous: f.get(2)?,
-                    })
-                })?
-                .collect::<Result<_, _>>()?;
-            Ok(CurrencySummary {
-                currency: known_currency(&code)?,
-                income,
-                expenses,
-                previous_income,
-                previous_expenses,
-                categories,
-                days: by_day(c, p, &code)?,
-                previous_days: by_day(c, a, &code)?,
-            })
-        })
-        .collect()
-}
-
-fn known_currency(code: &str) -> ApiResult<Currency> {
-    Currency::from_code(code).ok_or_else(|| ApiError::Internal(format!("unknown currency: {code}")))
-}
-
-fn by_day(c: &Connection, r: &DateRange, currency: &str) -> ApiResult<Vec<DayExpense>> {
-    let days = c
-        .prepare_cached(
-            "SELECT m.date, -sum(p.amount)
-             FROM transactions m JOIN entries p ON p.transaction_id = m.id JOIN accounts a ON a.id = p.account_id
-             WHERE m.deleted_at IS NULL AND (m.kind = 'expense' OR p.role = 'gmf')
-               AND m.date BETWEEN ?1 AND ?2 AND a.currency = ?3
-             GROUP BY 1 ORDER BY 1",
-        )?
-        .query_map(params![r.from.to_string(), r.to.to_string(), currency], |f| {
-            Ok(DayExpense { date: f.get(0)?, total: f.get(1)? })
-        })?
-        .collect::<Result<_, _>>()?;
-    Ok(days)
-}
-
 /// What is spent in a month in a category, on average.
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
@@ -228,18 +124,53 @@ pub struct AverageExpense {
     pub monthly: i64,
 }
 
+/// What was spent in a category in some days.
+pub struct Spent {
+    pub currency: Currency,
+    pub category_id: Option<String>,
+    pub total: i64,
+}
+
+pub trait SummaryReads {
+    /// Transfers and adjustments are left out. The 4x1000 of a transfer does count as an expense.
+    fn by_currency(
+        &self,
+        period: &DateRange,
+        previous: &DateRange,
+    ) -> AppResult<Vec<CurrencySummary>>;
+    /// The date of the first transaction that is not an opening balance.
+    fn first_date(&self) -> AppResult<Option<Date>>;
+    fn spent_by_category(&self, from: Date, to: Date) -> AppResult<Vec<Spent>>;
+}
+
 /// Complete months that an average looks at, at most.
 const AVERAGE_MONTHS: i32 = 6;
 
+pub fn summary(
+    s: &(impl SummaryReads + ?Sized),
+    q: &PeriodQuery,
+    today: Date,
+) -> AppResult<Summary> {
+    let invalid = || AppError::Invalid(ErrorCode::InvalidDate);
+    let month = q.month.unwrap_or(today);
+    let (from, to) = match (q.from, q.to) {
+        (Some(from), Some(to)) => (from, to),
+        _ => (month.first_of_month(), month.last_of_month()),
+    };
+    check_date(from)?;
+    check_date(to)?;
+    if from > to {
+        return Err(invalid());
+    }
+    let (period, previous) = compare(from, to, today, q.compare).map_err(|_| invalid())?;
+    let currencies = s.by_currency(&period, &previous)?;
+    Ok(Summary { today, period, previous, currencies })
+}
+
 /// Of the last complete months, from the first one with transactions.
-pub fn averages(c: &Connection, today: Date) -> ApiResult<Vec<AverageExpense>> {
+pub fn averages(s: &(impl SummaryReads + ?Sized), today: Date) -> AppResult<Vec<AverageExpense>> {
     let this_month = today.first_of_month();
-    let first: Option<String> = c
-        .prepare_cached(
-            "SELECT min(date) FROM transactions WHERE deleted_at IS NULL AND kind <> 'opening'",
-        )?
-        .query_row([], |f| f.get(0))?;
-    let Some(first) = first.and_then(|d| d.parse::<Date>().ok()) else { return Ok(vec![]) };
+    let Some(first) = s.first_date()? else { return Ok(vec![]) };
     // A month that began halfway would lower the average.
     let whole =
         if first.day() == 1 { first } else { first.first_of_month().saturating_add(1.month()) };
@@ -248,27 +179,13 @@ pub fn averages(c: &Connection, today: Date) -> ApiResult<Vec<AverageExpense>> {
     if months <= 0 {
         return Ok(vec![]);
     }
-    let to = this_month.saturating_sub(1.day());
-    let mut s = c.prepare_cached(
-        "SELECT a.currency, p.category_id, -sum(p.amount)
-         FROM transactions m JOIN entries p ON p.transaction_id = m.id JOIN accounts a ON a.id = p.account_id
-         WHERE m.deleted_at IS NULL AND (m.kind = 'expense' OR p.role = 'gmf')
-           AND m.date BETWEEN ?1 AND ?2
-         GROUP BY 1, 2",
-    )?;
-    let mut rows = s.query([from.to_string(), to.to_string()])?;
-    let mut list = vec![];
-    while let Some(f) = rows.next()? {
-        let code: String = f.get(0)?;
-        let total: i64 = f.get(2)?;
-        let monthly = divide_rounding(total.into(), months.into());
-        list.push(AverageExpense {
-            currency: known_currency(&code)?,
-            category_id: f.get(1)?,
-            monthly: i64::try_from(monthly).unwrap_or(total),
-        });
-    }
-    Ok(list)
+    let average = |x: Spent| AverageExpense {
+        currency: x.currency,
+        category_id: x.category_id,
+        monthly: i64::try_from(divide_rounding(x.total.into(), months.into())).unwrap_or(x.total),
+    };
+    let spent = s.spent_by_category(from, this_month.saturating_sub(1.day()))?;
+    Ok(spent.into_iter().map(average).collect())
 }
 
 /// In all the categories together. Empty if nothing is known.

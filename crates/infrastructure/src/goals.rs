@@ -1,17 +1,19 @@
 //! What the money is for. A goal takes part of what its accounts are worth, without moving it, and
 //! no account hands out more than it has.
 
+use crate::AppState;
 use crate::accounts::{self, Account, AccountKind};
 use crate::error::{ApiError, ApiResult, ErrorCode, is_duplicate};
 use crate::prices::stored_date;
+use crate::sqlite::Sqlite;
 use crate::transactions::{self, TransactionInput, check_date, check_id};
 use crate::web::JsonBody;
-use crate::{AppState, summary};
 use axum::{
     Json,
     extract::{Path, Query},
 };
 use jiff::civil::Date;
+use keel_application::summary;
 use keel_domain::goals::{Share, hand_out, monthly_saving, months_covered};
 use keel_domain::money::rate::Rate;
 use keel_domain::money::{Currency, MAX_AMOUNT, sum};
@@ -292,7 +294,7 @@ fn build(c: &Connection, today: Date) -> ApiResult<GoalList> {
             free: value - assigned,
         });
     }
-    let expenses = summary::averages(c, today)?;
+    let expenses = summary::averages(&Sqlite(c), today)?;
     let mut totals: Vec<GoalTotal> = vec![];
     for a in &holders {
         match totals.iter_mut().find(|t| t.currency == a.currency) {

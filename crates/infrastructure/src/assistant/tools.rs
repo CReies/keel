@@ -6,9 +6,10 @@ use crate::cards::{self, CardDetail};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
 use crate::transactions::{self, MATCHES, TransactionFilter, TransactionInput};
-use crate::{budgets, calendar, summary};
+use crate::{budgets, calendar};
 use jiff::{ToSpan, civil::Date};
 use keel_application::categories::{Category, CategoryKind, CategoryReads};
+use keel_application::summary::{self, SummaryReads};
 use keel_domain::cards::CardNature;
 use keel_domain::money::{Currency, MAX_AMOUNT};
 use keel_domain::text::normalize;
@@ -460,7 +461,7 @@ fn expenses(c: &Connection, book: &Book, from: Date, to: Date) -> ApiResult<Valu
     let invalid = || ApiError::Invalid(ErrorCode::InvalidDate);
     let (period, previous) = summary::compare(from, to, book.today, summary::CompareWith::Previous)
         .map_err(|_| invalid())?;
-    let currencies: Vec<_> = summary::by_currency(c, &period, &previous)?
+    let currencies: Vec<_> = Sqlite(c).by_currency(&period, &previous)?
         .into_iter()
         .map(|s| {
             let amount = |n| money(n, s.currency);

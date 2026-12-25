@@ -5,6 +5,8 @@
 pub mod budgets;
 pub mod categories;
 pub mod error;
+pub mod input;
+pub mod summary;
 mod unit_of_work;
 
 pub use unit_of_work::{Database, Reading, Writing};
