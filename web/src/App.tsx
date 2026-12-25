@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Around, Behind } from "./adornments/lazy.tsx";
+import { Around, Behind } from "./adornments/around.tsx";
 import { useSession } from "./api/queries.ts";
 import { Login } from "./login/Login.tsx";
 import { CalendarPage } from "./schedules/Calendar.tsx";

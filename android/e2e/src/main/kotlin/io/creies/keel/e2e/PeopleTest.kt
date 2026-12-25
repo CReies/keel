@@ -15,6 +15,8 @@ import org.junit.runners.MethodSorters
 class PeopleTest : Phone() {
     private fun hasMyLook(): Boolean {
         settings("Look")
+        // It is still where it was left.
+        toTheTop()
         text("Keel")
         return try {
             downTo(By.text(MY_LOOK))
@@ -27,6 +29,7 @@ class PeopleTest : Phone() {
     /** One of their own, to look for it later. */
     private fun makeALook() {
         settings("Look")
+        toTheTop()
         tag("look-keel").click()
         tag("accent-teal").click()
         downTo(By.res("save-as")).click()

@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, type ComponentProps, type CSSProperties, type ReactNode } from "react";
-import { Corner } from "../adornments/lazy.tsx";
+import { Corner } from "../adornments/around.tsx";
 import { messageOf } from "../api/client.ts";
 import type { Category } from "../api/types/Category";
 import type { Currency } from "../api/types/Currency";

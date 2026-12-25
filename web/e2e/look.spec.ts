@@ -65,8 +65,8 @@ test("each theme also changes the shapes, the charts and the figures, on all the
   const person = await addPerson(page.request, playwright, baseURL!);
   const one = await device(browser, baseURL!, person.name);
   const two = await device(browser, baseURL!, person.name);
-  // Without the mark of having just been opened.
-  const worn = (p: Page) => p.evaluate(() => { const { opening: _, ...rest } = document.documentElement.dataset; return rest; });
+  // Without the marks of having just been opened, which go away.
+  const worn = (p: Page) => p.evaluate(() => { const { opening: _, greeting: __, ...rest } = document.documentElement.dataset; return rest; });
   const use = async (name: RegExp) => {
     await theme(one, name).click();
     await one.getByRole("button", { name: "Usar este tema", exact: true }).click();

@@ -77,9 +77,7 @@ test("the adornments go over any theme, with its colors", async ({ page }, info)
   }
 });
 
-test("without adornments nothing of them is there, nor asked for", async ({ page }) => {
-  const asked: string[] = [];
-  page.on("request", (r) => asked.push(r.url()));
+test("without adornments nothing of them is there", async ({ page }) => {
   await setDay(page, "christmas");
   await look(page, "keel");
   await page.goto("/");
@@ -87,7 +85,6 @@ test("without adornments nothing of them is there, nor asked for", async ({ page
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".falling, .adornment, .corner")).toHaveCount(0);
   expect(await page.locator(":root").getAttribute("data-scene")).toBeNull();
-  expect(asked.filter((u) => /Adornments/.test(u))).toEqual([]);
 });
 
 async function device(browser: Browser, baseURL: string, name: string) {

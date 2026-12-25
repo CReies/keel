@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { MiniAdornments } from "../adornments/lazy.tsx";
+import { Mini } from "../adornments/Adornments.tsx";
 import { adornmentVariables, marksOf, variablesOf } from "../shared/look.ts";
 import type { Colors, Mode, SceneId, Theme } from "../shared/themes.ts";
 
@@ -9,7 +9,7 @@ const BARS = [38, 64, 46, 82, 58, 100];
 export function MiniScreen({ theme, colors, mode, scene }: { theme: Theme; colors: Colors; mode: Mode; scene: SceneId | undefined }) {
   return (
     <span className="mini" {...marksOf(theme)} style={{ ...variablesOf(theme, colors), ...(scene && adornmentVariables(theme, colors)), colorScheme: mode } as CSSProperties} aria-hidden="true">
-      {scene && <MiniAdornments scene={scene} />}
+      {scene && <Mini scene={scene} />}
       <span className="mini-label">Tengo</span>
       <span className="mini-figure">$ 2.480.000</span>
       <span className="mini-card">
