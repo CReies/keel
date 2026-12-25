@@ -70,7 +70,7 @@ fun MovementPicker(
     LaunchedEffect(text.trim(), kind, tries) {
         if (page != null) delay(PAUSE)
         try {
-            page = keel.client.transactions(Filter(text = text.trim(), kind = kind))
+            page = keel.client.transactions.transactions(Filter(text = text.trim(), kind = kind))
             trouble = null
         } catch (e: ApiError) {
             trouble = e.message
@@ -96,7 +96,7 @@ fun MovementPicker(
             val next = now.next
             if (next != null) Action("Ver más", look = Look.Quiet, enabled = !doing.busy) {
                 doing.run {
-                    val more = keel.client.transactions(Filter(text = text.trim(), kind = kind), before = next)
+                    val more = keel.client.transactions.transactions(Filter(text = text.trim(), kind = kind), before = next)
                     if (page?.next == next) page = TransactionPage(now.transactions + more.transactions, more.next)
                 }
             }

@@ -76,7 +76,7 @@ private fun Name(person: Person) {
         AnimatedVisibility(name.trim() != person.name) {
             Action(if (doing.busy) "Guardando…" else "Guardar", Modifier.testTag("save-name"), Look.Strong, !doing.busy && connection.online && name.isNotBlank()) {
                 doing.run {
-                    val now = keel.client.rename(name.trim())
+                    val now = keel.client.people.rename(name.trim())
                     keel.know(now)
                     keel.notify("Ahora entras como «${now.name}»")
                 }
@@ -101,7 +101,7 @@ fun ChangePasswordScreen(place: Place.ChangePassword) {
         {
             saving.save(isReady, { navigator.leave(place) }) {
                 try {
-                    keel.client.changePassword(current, password)
+                    keel.client.people.changePassword(current, password)
                 } catch (e: ApiError) {
                     throw if (e.code == "wrong_password") ApiError(e.code, "Esa no es tu contraseña actual.") else e
                 }
@@ -124,7 +124,7 @@ private fun Sessions() {
     val connection by keel.connection.collectAsState()
     val doing = rememberDoing()
     var list by remember { mutableStateOf<List<Device>?>(null) }
-    val asked = rememberAsked { list = keel.client.sessions() }
+    val asked = rememberAsked { list = keel.client.people.sessions() }
     Column {
         Part("Dónde está abierta tu cuenta") {}
         val all = list ?: return@Column Unseen(asked)
@@ -136,7 +136,7 @@ private fun Sessions() {
                 end = {
                     if (!d.current) Action("Cerrar", Modifier.semantics { contentDescription = "Cerrar la sesión de $name" }, Look.Quiet, !doing.busy && connection.online) {
                         doing.run {
-                            list = keel.client.closeSession(d.id)
+                            list = keel.client.people.closeSession(d.id)
                             keel.notify("Sesión cerrada")
                         }
                     }

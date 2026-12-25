@@ -20,12 +20,12 @@ import kotlinx.serialization.builtins.ListSerializer
 
 /** The goals, the budgets, the loans and the investments. All of it stays on the phone, to see it without a connection. */
 class Plans(store: Store, private val client: Client) {
-    private val keptGoals = Kept(store, "goals", GoalList.serializer()) { client.goals() }
-    private val keptLoans = Kept(store, "loans", ListSerializer(Loan.serializer())) { client.loans() }
-    private val keptBudgets = KeptEach(store, "budgets", BudgetMonth.serializer(), { it == monthOffset(today(), 0) }) { client.budgets(it) }
+    private val keptGoals = Kept(store, "goals", GoalList.serializer()) { client.goals.goals() }
+    private val keptLoans = Kept(store, "loans", ListSerializer(Loan.serializer())) { client.loans.loans() }
+    private val keptBudgets = KeptEach(store, "budgets", BudgetMonth.serializer(), { it == monthOffset(today(), 0) }) { client.budgets.budgets(it) }
 
-    private val keptPortfolio = Kept(store, "investments", Portfolio.serializer()) { client.investments() }
-    private val keptAssets = KeptEach(store, "asset", AssetDetail.serializer()) { client.asset(it) }
+    private val keptPortfolio = Kept(store, "investments", Portfolio.serializer()) { client.investments.investments() }
+    private val keptAssets = KeptEach(store, "asset", AssetDetail.serializer()) { client.investments.asset(it) }
 
     val goals: StateFlow<GoalList?> = keptGoals.value
     val loans: StateFlow<List<Loan>?> = keptLoans.value

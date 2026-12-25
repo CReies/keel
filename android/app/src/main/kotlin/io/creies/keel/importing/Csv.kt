@@ -68,7 +68,7 @@ fun ReviewCsv(part: ImportPart.Csv, left: LazyListScope.() -> Unit, hasNext: Boo
     var account by remember { mutableStateOf<String?>(null) }
     var template by remember { mutableStateOf("") }
     val open = rememberOpen()
-    val preview = rememberPreview(options) { keel.client.parseCsv(part.text, options) }
+    val preview = rememberPreview(options) { keel.client.imports.parseCsv(part.text, options) }
     val d = preview.value
     if (d == null) return preview.error?.let { Empty(it.message.orEmpty(), action = "Reintentar", onClick = preview.retry) } ?: Loading()
     val own = accounts.orEmpty().filter { !it.archived && it.kind != AccountKind.Loan }
@@ -84,7 +84,7 @@ fun ReviewCsv(part: ImportPart.Csv, left: LazyListScope.() -> Unit, hasNext: Boo
             preview.isStale || preview.error != null -> preview.error?.message ?: "Leyendo…"
             else -> null
         },
-        onImport = { if (template.isNotBlank()) keel.client.saveTemplate(template.trim(), d.headers, o) },
+        onImport = { if (template.isNotBlank()) keel.client.imports.saveTemplate(template.trim(), d.headers, o) },
     ) {
         left()
         item("columns") {

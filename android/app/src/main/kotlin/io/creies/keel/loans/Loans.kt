@@ -170,7 +170,7 @@ private fun LoanActions(l: Loan) {
     val doing = rememberDoing()
     val enabled = !doing.busy && connection.online
     fun archive(archived: Boolean) = doing.run {
-        keel.plans.saw(keel.client.changeLoan(l.id, LoanEdit(l.version, l.name, l.annual, l.due, archived)))
+        keel.plans.saw(keel.client.loans.changeLoan(l.id, LoanEdit(l.version, l.name, l.annual, l.due, archived)))
         keel.notify(if (archived) "Préstamo archivado" else "Préstamo reactivado")
     }
     Column(Modifier.padding(horizontal = Edge, vertical = 8.dp)) {
@@ -183,7 +183,7 @@ private fun LoanActions(l: Loan) {
             if (!l.archived) Action("Cuadrar", look = Look.Quiet) { navigator.open(Place.Reconcile(l.id)) }
             if (l.untouched) DeleteAction(l.name, enabled) {
                 doing.run(then = { navigator.leave(Place.LoanPage(l.id)) }) {
-                    keel.client.deleteLoan(l)
+                    keel.client.loans.deleteLoan(l)
                     keel.plans.forget(l)
                     keel.notify("${l.name} eliminado")
                 }
@@ -224,7 +224,7 @@ private fun MovementRow(l: Loan, m: LoanMovement, modifier: Modifier) {
             Action("Intereses", Modifier.testTag("interest"), Look.Quiet) { navigator.open(Place.LoanInterest(l.id, m.transactionId, now())) }
             Action("Quitar", Modifier.testTag("forget-payment"), Look.Quiet, !doing.busy && connection.online) {
                 doing.run {
-                    keel.plans.saw(keel.client.forgetPayment(l.id, m.transactionId))
+                    keel.plans.saw(keel.client.loans.forgetPayment(l.id, m.transactionId))
                     keel.notify("Abono quitado")
                 }
             }

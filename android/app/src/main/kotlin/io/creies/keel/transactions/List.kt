@@ -111,7 +111,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
         try {
             // As many as there were, so the list does not jump.
             val limit = (pages?.takeIf { it.filter == filter }?.list?.size ?: 0).coerceIn(PAGE, 200)
-            val page = keel.client.transactions(filter, limit = limit)
+            val page = keel.client.transactions.transactions(filter, limit = limit)
             pages = Pages(filter, page.transactions, page.next)
             error = null
         } catch (e: ApiError) {
@@ -135,7 +135,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
     LaunchedEffect(nearEnd, next) {
         if (!nearEnd || next == null) return@LaunchedEffect
         try {
-            val page = keel.client.transactions(filter, before = next, limit = PAGE)
+            val page = keel.client.transactions.transactions(filter, before = next, limit = PAGE)
             val now = pages
             if (now?.next == next && now.filter == filter) pages = Pages(filter, now.list + page.transactions, page.next)
         } catch (e: ApiError) {
@@ -265,7 +265,7 @@ private fun SimilarRow(q: Queued, o: Occurrence, c: Candidate, describe: (Transa
                 Action("Es el mismo", Modifier.testTag("same"), Look.Strong, !doing.busy) {
                     doing.run {
                         // Asked again: with its price of now it is known whether this is a new one.
-                        val s = keel.client.schedule(o.schedule).schedule
+                        val s = keel.client.schedules.schedule(o.schedule).schedule
                         answer(keel, s, o.due, linkTo(s, o.due, c))
                         keel.outbox.keepTheirs(q)
                     }

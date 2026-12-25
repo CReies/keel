@@ -197,7 +197,7 @@ private fun Prices(p: Portfolio) {
         }
         if (updates) Action(if (doing.busy) "Actualizando…" else "Actualizar precios", enabled = !doing.busy && connection.online) {
             doing.run {
-                val all = keel.client.refreshPrices()
+                val all = keel.client.investments.refreshPrices()
                 keel.plans.refreshPortfolio()
                 keel.notify(if (all) "Precios al día" else "Una fuente no respondió. Se conservan los últimos precios.")
             }

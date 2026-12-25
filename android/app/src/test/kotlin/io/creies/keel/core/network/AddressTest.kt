@@ -1,7 +1,5 @@
 package io.creies.keel.core.network
 
-import io.creies.keel.api.Address
-import io.creies.keel.api.readAddress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

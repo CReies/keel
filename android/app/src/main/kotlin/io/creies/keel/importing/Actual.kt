@@ -45,7 +45,7 @@ fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNex
     val open = rememberOpen()
     var targets by remember { mutableStateOf<List<AccountTarget>>(emptyList()) }
     val statements = remember { part.statements.flatMap { it.statements } }
-    val preview = rememberPreview(targets) { keel.client.actual(part.file.data, ActualOptions(statements, targets), confirm = false) }
+    val preview = rememberPreview(targets) { keel.client.imports.actual(part.file.data, ActualOptions(statements, targets), confirm = false) }
     var done by remember { mutableStateOf<ActualImport?>(null) }
     done?.let { d ->
         return ImportResult(d.created, d.accounts.mapNotNull { x -> (x.target.target as? Target.Use)?.let { ImportedAccount(x.name, Place.AccountPage(it.accountId), Currency.COP, x.comparisons) } }, hasNext, onDone)
@@ -61,7 +61,7 @@ fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNex
             saving.error ?: preview.error?.message,
         ) {
             var answer: ActualImport? = null
-            saving.save(preview.error == null, { done = answer }) { answer = keel.client.actual(part.file.data, ActualOptions(statements, targets), confirm = true) }
+            saving.save(preview.error == null, { done = answer }) { answer = keel.client.imports.actual(part.file.data, ActualOptions(statements, targets), confirm = true) }
         }
     }) {
         left()

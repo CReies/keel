@@ -66,7 +66,7 @@ fun Simulator(id: String, currency: Currency, detail: CardProgress, minimum: Lon
         // While it is typed.
         delay(300)
         try {
-            result = keel.client.simulate(id, amount, date, target)
+            result = keel.client.cards.simulate(id, amount, date, target)
             error = null
         } catch (e: ApiError) {
             keel.forgetIfClosed(e)

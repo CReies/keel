@@ -168,7 +168,7 @@ private fun Actions(s: Schedule, canDelete: Boolean) {
             }
             if (canDelete) Action("Eliminar", Modifier.testTag("delete-schedule"), Look.Danger, enabled) {
                 doing.run(then = { navigator.leave(Place.SchedulePage(s.id)) }) {
-                    keel.client.deleteSchedule(s)
+                    keel.client.schedules.deleteSchedule(s)
                     keel.agenda.forget(s)
                     keel.notify("${s.name} eliminado")
                 }

@@ -7,10 +7,10 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.edit
 import io.creies.keel.WidgetStyle
-import io.creies.keel.api.Access
-import io.creies.keel.api.Credentials
 import io.creies.keel.api.Person
-import io.creies.keel.api.json
+import io.creies.keel.core.network.Credentials
+import io.creies.keel.core.network.json
+import io.creies.keel.people.data.Access
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator

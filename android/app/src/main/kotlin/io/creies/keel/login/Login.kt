@@ -35,9 +35,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
-import io.creies.keel.api.Address
-import io.creies.keel.api.readAddress
+import io.creies.keel.core.network.Address
 import io.creies.keel.core.network.ApiError
+import io.creies.keel.core.network.readAddress
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Check
 import io.creies.keel.shared.Edge
@@ -100,7 +100,7 @@ fun LoginScreen(onIn: () -> Unit) {
             try {
                 val phone = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
                 val entry = withContext(Dispatchers.IO) {
-                    if (withCode) keel.client.setUp(place, code.filterNot { it.isWhitespace() }, password, phone) else keel.client.login(place, name.trim(), password, phone)
+                    if (withCode) keel.client.session.setUp(place, code.filterNot { it.isWhitespace() }, password, phone) else keel.client.session.login(place, name.trim(), password, phone)
                 }
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 onIn()

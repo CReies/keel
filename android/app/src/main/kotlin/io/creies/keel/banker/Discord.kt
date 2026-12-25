@@ -65,14 +65,14 @@ fun DiscordScreen() {
     var token by remember { mutableStateOf("") }
     var changing by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
-    val asked = rememberAsked { status = keel.client.discord() }
+    val asked = rememberAsked { status = keel.client.discord.discord() }
     val waits = status?.let { it.token != KeyState.Missing } == true && !doing.busy
     LaunchedEffect(waits, connection.online) {
         while (waits && connection.online) {
             delay(EVERY)
             // A silent look: if it fails, the next one will tell.
             try {
-                status = keel.client.discord()
+                status = keel.client.discord.discord()
             } catch (_: ApiError) {
             }
         }
@@ -109,14 +109,14 @@ fun DiscordScreen() {
                 doing.run(then = {
                     token = ""
                     changing = false
-                }) { status = keel.client.connectDiscord(token.trim()) }
+                }) { status = keel.client.discord.connectDiscord(token.trim()) }
             }
         }
         if (!isNew) Buttons {
-            if (!broken && s.code == null) Action(if (s.linked != null) "Vincular otra cuenta" else "Vincular mi cuenta", Modifier.testTag("link-discord"), enabled = enabled) { doing.run { status = keel.client.discordCode() } }
+            if (!broken && s.code == null) Action(if (s.linked != null) "Vincular otra cuenta" else "Vincular mi cuenta", Modifier.testTag("link-discord"), enabled = enabled) { doing.run { status = keel.client.discord.discordCode() } }
             if (s.linked != null) Action("Desvincular", enabled = enabled) {
                 doing.run {
-                    status = keel.client.unlinkDiscord()
+                    status = keel.client.discord.unlinkDiscord()
                     keel.notify("El bot ya no te responde")
                 }
             }
@@ -128,7 +128,7 @@ fun DiscordScreen() {
             Buttons {
                 Action("Quitar el bot", look = Look.Danger, enabled = enabled) {
                     doing.run(then = { removing = false }) {
-                        status = keel.client.disconnectDiscord()
+                        status = keel.client.discord.disconnectDiscord()
                         keel.notify("Discord desconectado")
                     }
                 }

@@ -67,7 +67,7 @@ fun ConfigureScreen(place: Place.Configure) {
                 navigator.leave(place)
             }
         }) {
-            keel.agenda.saw(keel.client.configure(place.card, read.input()))
+            keel.agenda.saw(keel.client.cards.configure(place.card, read.input()))
             keel.notify("Tarjeta guardada")
         }
     }

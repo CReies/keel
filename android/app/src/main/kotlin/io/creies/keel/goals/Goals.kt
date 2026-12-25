@@ -238,7 +238,7 @@ private fun GoalActions(g: Goal, canShare: Boolean) {
             if (g.closing != null) {
                 Action("Volver a abrir", Modifier.testTag("reopen-goal"), enabled = enabled) {
                     doing.run {
-                        keel.plans.saw(keel.client.reopenGoal(g.id))
+                        keel.plans.saw(keel.client.goals.reopenGoal(g.id))
                         keel.notify("Objetivo abierto de nuevo")
                     }
                 }
@@ -249,7 +249,7 @@ private fun GoalActions(g: Goal, canShare: Boolean) {
             }
             DeleteAction(g.name, enabled) {
                 doing.run(then = { navigator.leave(Place.GoalPage(g.id)) }) {
-                    keel.client.deleteGoal(g)
+                    keel.client.goals.deleteGoal(g)
                     keel.plans.forget(g)
                     keel.notify("${g.name} eliminado")
                 }

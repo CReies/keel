@@ -180,7 +180,7 @@ private suspend fun send(keel: Keel, form: Form, input: TransactionInput) {
     val original = form.original
     when {
         form.proposal -> {
-            keel.client.confirm(input.id, input)
+            keel.client.assistant.confirm(input.id, input)
             keel.notify(said)
         }
         form.isWaiting -> {
@@ -188,7 +188,7 @@ private suspend fun send(keel: Keel, form: Form, input: TransactionInput) {
             keel.notify(HERE)
         }
         original != null -> {
-            keel.client.replace(input, original.version)
+            keel.client.transactions.replace(input, original.version)
             keel.notify(said)
         }
         else -> record(keel, input, form.notice)
@@ -200,7 +200,7 @@ suspend fun record(keel: Keel, input: TransactionInput, notice: String? = null) 
     val saved = keel.outbox.record(input)
     val next = notice?.let { keel.settle(it, input) }
     keel.notify(listOfNotNull(if (saved != null) SAVED.getValue(input.kind) else HERE, next).joinToString(". ")) {
-        if (saved != null) keel.client.delete(saved.id, saved.version) else keel.outbox.takeBack(input)
+        if (saved != null) keel.client.transactions.delete(saved.id, saved.version) else keel.outbox.takeBack(input)
         if (notice != null) keel.inbox.reopen(notice)
         keel.notify("${input.kind.label} sin guardar")
     }
@@ -212,9 +212,9 @@ private suspend fun remove(keel: Keel, m: Transaction, waiting: Boolean) {
         keel.notify("Movimiento descartado")
         return
     }
-    keel.client.delete(m.id, m.version)
+    keel.client.transactions.delete(m.id, m.version)
     keel.notify("Movimiento eliminado") {
-        keel.client.restore(m.id)
+        keel.client.transactions.restore(m.id)
         keel.notify("Movimiento recuperado")
     }
 }
@@ -276,7 +276,7 @@ private fun Description(form: Form, onChange: (Form) -> Unit, suggestions: Sugge
 private fun Arrival(form: Form, onChange: (Form) -> Unit, read: Reading, error: String?) {
     val keel = LocalKeel.current
     val target = read.target ?: return
-    val rates by produceState(emptyList<ExchangeRate>(), form.date) { value = runCatching { keel.client.rates(form.date) }.getOrDefault(emptyList()) }
+    val rates by produceState(emptyList<ExchangeRate>(), form.date) { value = runCatching { keel.client.rates.rates(form.date) }.getOrDefault(emptyList()) }
     AmountEntry("Llega en ${target.currency.label.lowercase()}", form.toAmount, { onChange(form.copy(toAmount = it)) }, "to-amount", error = error)
     val pesosLeave = read.currency == Currency.COP
     if (!pesosLeave && target.currency != Currency.COP) return

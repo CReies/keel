@@ -6,7 +6,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import io.creies.keel.api.LookPiece
 import io.creies.keel.api.LookPieceChange
 import io.creies.keel.api.LookPieces
-import io.creies.keel.api.json
+import io.creies.keel.core.network.json
 import io.creies.keel.offline.Wardrobe
 import io.creies.keel.shared.ACTIVE
 import io.creies.keel.shared.ADORNMENTS

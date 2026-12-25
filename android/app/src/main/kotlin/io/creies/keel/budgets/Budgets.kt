@@ -176,7 +176,7 @@ fun EditBudgetScreen(place: Place.EditBudget) {
     val average = category?.let { averageOf(it, currency, b?.averages.orEmpty(), categories.orEmpty()) } ?: 0
     val isReady = value != null && category != null
     suspend fun send(limit: Long?) {
-        val month = keel.client.budget(BudgetInput(category!!, currency, place.month, limit))
+        val month = keel.client.budgets.budget(BudgetInput(category!!, currency, place.month, limit))
         keel.plans.saw(place.month, month)
         keel.notify(if (limit == null) "Presupuesto quitado" else "Presupuesto guardado")
     }

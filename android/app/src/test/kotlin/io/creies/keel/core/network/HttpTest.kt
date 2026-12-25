@@ -1,11 +1,8 @@
-package io.creies.keel
+package io.creies.keel.core.network
 
-import io.creies.keel.api.Client
-import io.creies.keel.api.Credentials
 import io.creies.keel.api.Person
-import io.creies.keel.core.network.ApiError
-import io.creies.keel.core.network.closes
-import io.creies.keel.shared.isSamePerson
+import io.creies.keel.people.data.PeopleApi
+import io.creies.keel.people.data.SessionApi
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -19,10 +16,10 @@ import org.junit.Test
 
 private class Known(override val address: String?, override val token: String?, override val user: String?) : Credentials
 
-class ClientTest {
+class HttpTest {
     private val server = MockWebServer()
     private val address get() = server.url("/").toString().removeSuffix("/")
-    private val nobody = Client(Known(null, null, null))
+    private val nobody = SessionApi(Http(Known(null, null, null)))
 
     @Before
     fun start() = server.start()
@@ -46,7 +43,7 @@ class ClientTest {
     @Test
     fun `each request says whose it is`() = runBlocking {
         answer("[]")
-        Client(Known(address, "made-up", "ana")).sessions()
+        PeopleApi(Http(Known(address, "made-up", "ana"))).sessions()
         val asked = server.takeRequest()
         assertEquals("ana", asked.headers["X-Keel-User"])
         assertEquals("keel_session=made-up", asked.headers["Cookie"])
@@ -55,7 +52,7 @@ class ClientTest {
     @Test
     fun `without knowing who is in, it does not say`() = runBlocking {
         answer("[]")
-        Client(Known(address, "made-up", null)).sessions()
+        PeopleApi(Http(Known(address, "made-up", null))).sessions()
         assertNull(server.takeRequest().headers["X-Keel-User"])
     }
 
@@ -92,20 +89,8 @@ class ClientTest {
     @Test
     fun `a session of someone else closes this one`() {
         answer("""{"code":"other_user"}""", 409)
-        assertTrue(failure { Client(Known(address, "made-up", "ana")).sessions() }.closes)
+        assertTrue(failure { PeopleApi(Http(Known(address, "made-up", "ana"))).sessions() }.closes)
         answer("""{"code":"admin_only"}""", 403)
-        assertFalse(failure { Client(Known(address, "made-up", "ana")).users() }.closes)
-    }
-
-    @Test
-    fun `the phone knows whether who gets in was here before`() {
-        val admin = Person("1", "Ana", true)
-        val guest = Person("2", "Luis", false)
-        assertTrue(isSamePerson("1", true, admin))
-        assertFalse(isSamePerson("1", true, guest))
-        // With a single user, it was the administrator.
-        assertTrue(isSamePerson(null, true, admin))
-        assertFalse(isSamePerson(null, true, guest))
-        assertFalse(isSamePerson(null, false, admin))
+        assertFalse(failure { PeopleApi(Http(Known(address, "made-up", "ana"))).users() }.closes)
     }
 }

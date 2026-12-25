@@ -103,7 +103,7 @@ private fun Choose(error: String?) {
     val context = LocalContext.current
     val connection by keel.connection.collectAsState()
     var history by remember { mutableStateOf<List<ImportRecord>?>(null) }
-    val asked = rememberAsked { history = keel.client.imports() }
+    val asked = rememberAsked { history = keel.client.imports.imports() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { keel.importing.choose(context, it) }
     Page(Modifier.fillMaxSize().testTag("imports"), 32.dp) {
         item("choose") {
@@ -145,7 +145,7 @@ private fun PastImport(i: ImportRecord) {
             Buttons {
                 Action(if (doing.busy) "Deshaciendo…" else "Deshacer importación", Modifier.testTag("undo-import-yes"), Look.Danger, !doing.busy && connection.online) {
                     doing.run(then = { confirming = false }) {
-                        val u = keel.client.undoImport(i.id)
+                        val u = keel.client.imports.undoImport(i.id)
                         keel.notify(if (u.kept.isEmpty()) "Importación deshecha" else "Importación deshecha. Quedan en uso: ${u.kept.joinToString(", ")}")
                     }
                 }

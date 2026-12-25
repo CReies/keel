@@ -7,8 +7,8 @@ import android.database.sqlite.SQLiteOpenHelper
 import io.creies.keel.api.Person
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
-import io.creies.keel.api.json
 import io.creies.keel.core.network.ErrorDetail
+import io.creies.keel.core.network.json
 import io.creies.keel.offline.Occurrence
 import io.creies.keel.offline.Queued
 import io.creies.keel.offline.Shelf

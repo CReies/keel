@@ -47,7 +47,7 @@ fun ReviewCategories(part: ImportPart.Categories, left: LazyListScope.() -> Unit
     val saving = rememberSaving()
     val open = rememberOpen()
     var changed by remember { mutableStateOf<Set<String>>(emptySet()) }
-    val preview = rememberPreview(part.id) { keel.client.previewCategories(part.text) }
+    val preview = rememberPreview(part.id) { keel.client.imports.previewCategories(part.text) }
     val found = preview.value
     if (found == null) return preview.error?.let { Empty(it.message.orEmpty(), action = "Reintentar", onClick = preview.retry) } ?: Loading()
     val groups = found.filter { c -> c.children.any { !it.exists } }
@@ -62,7 +62,7 @@ fun ReviewCategories(part: ImportPart.Categories, left: LazyListScope.() -> Unit
         saving.error?.let { Problem(it) }
         Action(if (saving.busy) "Creando…" else if (count > 0) "Crear ${pluralize(count, "categoría")}" else "Elige alguna", Modifier.fillMaxWidth().testTag("import-now"), Look.Strong, count > 0 && !saving.busy) {
             saving.save(isReady = true, onDone) {
-                val saved = keel.client.saveCategories(chosen)
+                val saved = keel.client.imports.saveCategories(chosen)
                 keel.notify("${pluralize(saved.created, "categoría")} en Keel")
             }
         }

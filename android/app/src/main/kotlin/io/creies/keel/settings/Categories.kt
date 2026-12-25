@@ -101,7 +101,7 @@ fun EditCategoryScreen(place: Place.EditCategory) {
     val parents = all.filter { it.kind == kind && it.parentId == null && it.id != c?.id && (!it.archived || it.id == parent) }
     val error = "Escribe el nombre de la categoría.".takeIf { name.isBlank() }
     fun send(archived: Boolean, notice: String) = saving.save(error == null, { navigator.leave(place) }) {
-        if (c == null) keel.client.addCategory(name.trim(), kind, parent) else keel.client.changeCategory(c.id, name.trim(), archived, parent)
+        if (c == null) keel.client.categories.addCategory(name.trim(), kind, parent) else keel.client.categories.changeCategory(c.id, name.trim(), archived, parent)
         keel.notify(notice)
     }
     FormPage(

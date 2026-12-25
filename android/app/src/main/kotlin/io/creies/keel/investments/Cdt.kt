@@ -181,13 +181,13 @@ private fun CdtActions(c: Cdt) {
             if (c.status == CdtStatus.Active) Action("Terminó antes", Modifier.testTag("close-cdt"), enabled = !waiting) { navigator.open(Place.ReceiveCdt(c.id, null, now())) }
             if (closing != null && closing.renewedInto == null) Action("Deshacer el cierre", enabled = enabled) {
                 doing.run {
-                    keel.plans.saw(keel.client.forgetReceipt(c.id, null))
+                    keel.plans.saw(keel.client.investments.forgetReceipt(c.id, null))
                     keel.notify("Cierre deshecho")
                 }
             }
             if (closing?.renewedInto == null) DeleteAction(c.name, enabled) {
                 doing.run(then = { navigator.leave(Place.CdtPage(c.id)) }) {
-                    keel.client.deleteCdt(c)
+                    keel.client.investments.deleteCdt(c)
                     keel.plans.forget(c)
                     keel.notify("${c.name} eliminado")
                 }
@@ -208,7 +208,7 @@ private fun Received(c: Cdt, r: ReceivedInterest, currency: Currency, modifier: 
         LineRow(icon = { Badge(Icons.Check, palette.muted) }, end = { Amount(r.amount, currency) }) { Text(shortDate(r.receivedOn)) }
         if (c.closing == null) Action("Quitar", Modifier.padding(start = 60.dp, bottom = 6.dp), Look.Quiet, !doing.busy && connection.online) {
             doing.run {
-                keel.plans.saw(keel.client.forgetReceipt(c.id, r.date))
+                keel.plans.saw(keel.client.investments.forgetReceipt(c.id, r.date))
                 keel.notify("Intereses quitados")
             }
         }
@@ -241,9 +241,9 @@ fun EditCdtScreen(place: Place.EditCdt) {
                 val name = form.name.trim()
                 keel.plans.saw(
                     when {
-                        c == null -> keel.client.addCdt(place.id, holder.holder(), name, read.terms(), source?.let { Funding(transaction, it.id, it.chargesGmf) })
-                        renewing -> keel.client.renewCdt(c, place.id, form.opened, read.got!!, name, read.terms())
-                        else -> keel.client.changeCdt(c, name, read.terms())
+                        c == null -> keel.client.investments.addCdt(place.id, holder.holder(), name, read.terms(), source?.let { Funding(transaction, it.id, it.chargesGmf) })
+                        renewing -> keel.client.investments.renewCdt(c, place.id, form.opened, read.got!!, name, read.terms())
+                        else -> keel.client.investments.changeCdt(c, name, read.terms())
                     },
                 )
                 keel.notify(if (c == null) "CDT agregado" else if (renewing) "CDT renovado" else "CDT guardado")
@@ -300,9 +300,9 @@ fun ReceiveCdtScreen(place: Place.ReceiveCdt) {
         title, "Registrar", navigator::back,
         {
             saving.save(value != null, { navigator.leave(place) }) {
-                keel.plans.saw(keel.client.receive(c.id, place.payment, CdtReceipt(date, value!!, id, to)))
+                keel.plans.saw(keel.client.investments.receive(c.id, place.payment, CdtReceipt(date, value!!, id, to)))
                 keel.notify(if (place.payment != null) "Intereses registrados" else "${c.name} terminado") {
-                    keel.plans.saw(keel.client.forgetReceipt(c.id, place.payment))
+                    keel.plans.saw(keel.client.investments.forgetReceipt(c.id, place.payment))
                     keel.notify("Deshecho")
                 }
             }

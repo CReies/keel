@@ -317,7 +317,7 @@ private fun Closed(id: String, c: CardCutoff, currency: Currency) {
                 busy = false
                 if (why == null) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             }) {
-                keel.agenda.saw(keel.client.recordCosts(id, bill.cutoff))
+                keel.agenda.saw(keel.client.cards.recordCosts(id, bill.cutoff))
                 keel.notify("Intereses y cargos registrados")
             }
         }

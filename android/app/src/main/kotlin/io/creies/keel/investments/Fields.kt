@@ -101,7 +101,7 @@ fun WritePriceScreen(place: Place.WritePrice) {
     val assets by keel.plans.assets.collectAsState()
     val asset = assets[place.asset]?.asset ?: return MissingForm("Escribir precio", isKnown = false)
     ValueForm("Escribir precio", "Valor de la unidad en ${asset.currency.label.lowercase()}", "Vale desde esa fecha, hasta que haya uno más nuevo.", place) { date, price ->
-        keel.plans.saw(keel.client.setPrice(asset.id, date, price))
+        keel.plans.saw(keel.client.investments.setPrice(asset.id, date, price))
     }
 }
 
@@ -110,7 +110,7 @@ fun WriteRateScreen(place: Place.WriteRate) {
     val keel = LocalKeel.current
     val isDollar = place.currency == Currency.USD
     ValueForm("Escribir tasa", "Pesos por ${if (isDollar) "dólar" else "euro"}", if (isDollar) "Reemplaza la TRM de ese día." else null, place) { date, rate ->
-        keel.client.setRate(place.currency, date, rate)
+        keel.client.rates.setRate(place.currency, date, rate)
         keel.plans.refreshPortfolio()
     }
 }
@@ -133,9 +133,9 @@ fun CorrectCashScreen(place: Place.CorrectCash) {
         {
             if (value != null && difference == 0L) navigator.leave(place)
             else saving.save(value != null, { navigator.leave(place) }) {
-                val saved = keel.client.create(TransactionInput(id, today(), TransactionKind.Adjustment, a.id, amount = difference, description = "Ajuste del efectivo"))
+                val saved = keel.client.transactions.create(TransactionInput(id, today(), TransactionKind.Adjustment, a.id, amount = difference, description = "Ajuste del efectivo"))
                 keel.notify("Efectivo corregido") {
-                    keel.client.delete(saved.id, saved.version)
+                    keel.client.transactions.delete(saved.id, saved.version)
                     keel.notify("Deshecho")
                 }
             }

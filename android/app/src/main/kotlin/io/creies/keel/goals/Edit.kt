@@ -83,7 +83,7 @@ fun EditGoalScreen(place: Place.EditGoal) {
         if (g == null) "Agregar objetivo" else "Editar objetivo", "Guardar objetivo", navigator::back,
         {
             saving.save(read.isReady, { if (g != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.GoalPage(place.id)) }) {
-                keel.plans.saw(if (g == null) keel.client.addGoal(place.id, form.currency, read.data()) else keel.client.changeGoal(g, read.data()))
+                keel.plans.saw(if (g == null) keel.client.goals.addGoal(place.id, form.currency, read.data()) else keel.client.goals.changeGoal(g, read.data()))
                 keel.notify("Objetivo guardado")
             }
         },
@@ -120,7 +120,7 @@ fun ShareGoalScreen(place: Place.ShareGoal) {
         "Dinero del objetivo", "Guardar reparto", navigator::back,
         {
             saving.save(shares != null, { navigator.leave(place) }) {
-                keel.plans.saw(keel.client.shareGoal(g, shares!!))
+                keel.plans.saw(keel.client.goals.shareGoal(g, shares!!))
                 keel.notify("Reparto guardado")
             }
         },
@@ -182,9 +182,9 @@ fun CloseGoalScreen(place: Place.CloseGoal) {
                     How.Existing -> Purchase.Existing(movement!!)
                     How.New -> Purchase.New(TransactionInput(id, date, TransactionKind.Expense, from!!.id, amount = value!!, categoryId = category, description = g.name, chargesGmf = from.chargesGmf))
                 }
-                keel.plans.saw(keel.client.closeGoal(g.id, date, purchase))
+                keel.plans.saw(keel.client.goals.closeGoal(g.id, date, purchase))
                 keel.notify("${g.name} terminado") {
-                    keel.plans.saw(keel.client.reopenGoal(g.id))
+                    keel.plans.saw(keel.client.goals.reopenGoal(g.id))
                     keel.notify("Objetivo abierto de nuevo")
                 }
             }

@@ -10,8 +10,8 @@ import io.creies.keel.api.Suggestions
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.api.UsedDescription
-import io.creies.keel.api.json
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.network.json
 import io.creies.keel.offline.asTransaction
 import io.creies.keel.transactions.Form
 import io.creies.keel.transactions.Reading

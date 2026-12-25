@@ -139,7 +139,7 @@ fun NewPriceScreen(place: Place.NewPrice) {
         "Cambiar el monto", "Cambiar monto", navigator::back,
         {
             saving.save(value != null, { navigator.leave(place) }) {
-                keel.agenda.saw(keel.client.changePrice(s, value!!, from))
+                keel.agenda.saw(keel.client.schedules.changePrice(s, value!!, from))
                 keel.notify("Monto cambiado")
             }
         },
@@ -171,7 +171,7 @@ fun EditScheduleScreen(place: Place.EditSchedule) {
             // Created, what follows is seeing it.
             saving.save(read.isReady, { if (s != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.SchedulePage(place.id)) }) {
                 val data = read.data()
-                keel.agenda.saw(if (s == null) keel.client.schedule(place.id, data, read.amount!!) else keel.client.reschedule(s.id, data, s.version))
+                keel.agenda.saw(if (s == null) keel.client.schedules.schedule(place.id, data, read.amount!!) else keel.client.schedules.reschedule(s.id, data, s.version))
                 keel.notify(if (s == null) "${data.name} programado" else "Programado guardado")
             }
         },

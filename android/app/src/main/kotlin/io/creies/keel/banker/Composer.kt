@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.creies.keel.LocalGate
-import io.creies.keel.api.Attached
+import io.creies.keel.banker.data.Attached
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.shared.Action

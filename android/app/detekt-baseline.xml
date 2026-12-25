@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>LargeClass:Client.kt:Client : TransactionsApiSchedulesApi</ID>
     <ID>LargeClass:Keel.kt:Keel</ID>
     <ID>LongMethod:Categories.kt:@Composable private fun Pie</ID>
     <ID>LongMethod:Reconcile.kt:@Composable fun ReconcileScreen</ID>

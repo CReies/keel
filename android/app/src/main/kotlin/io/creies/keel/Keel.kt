@@ -12,11 +12,9 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import io.creies.keel.api.Access
 import io.creies.keel.api.Account
 import io.creies.keel.api.Category
 import io.creies.keel.api.Client
-import io.creies.keel.api.Credentials
 import io.creies.keel.api.Filter
 import io.creies.keel.api.LookPiece
 import io.creies.keel.api.Person
@@ -46,7 +44,9 @@ import io.creies.keel.core.database.Store
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
+import io.creies.keel.core.network.Credentials
 import io.creies.keel.core.network.ErrorDetail
+import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.closes
 import io.creies.keel.importing.Importing
 import io.creies.keel.offline.Outbox
@@ -56,6 +56,7 @@ import io.creies.keel.offline.asTransaction
 import io.creies.keel.offline.withQueued
 import io.creies.keel.panel.Board
 import io.creies.keel.panel.Period
+import io.creies.keel.people.data.Access
 import io.creies.keel.plans.Plans
 import io.creies.keel.schedules.Agenda
 import io.creies.keel.schedules.canRemind
@@ -174,16 +175,16 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
     private val link = MutableStateFlow(Connection())
     val connection: StateFlow<Connection> = link
 
-    val client = Client(pass ?: Nobody, onAnswer = ::answered)
+    val client = Client(Http(pass ?: Nobody, onAnswer = ::answered))
     private val store = Store(app.file, pass?.person?.value)
-    val outbox: Outbox = Outbox(client, client, store, isOnline = { link.value.online }, onQueued = ::sendLater, onSent = { agenda.arrived(it) })
+    val outbox: Outbox = Outbox(client.transactions, client.schedules, store, isOnline = { link.value.online }, onQueued = ::sendLater, onSent = { agenda.arrived(it) })
 
     /** Read at once, and not with the rest: the first screen already looks like this. */
-    val wardrobe = Wardrobe(device.look(pass), keep = { if (pass != null) device.keepLook(pass, it) }, ask = client::look)
+    val wardrobe = Wardrobe(device.look(pass), keep = { if (pass != null) device.keepLook(pass, it) }, ask = client.look::look)
 
-    private val keptAccounts = Kept(store, "accounts", ListSerializer(Account.serializer())) { client.get(ListSerializer(Account.serializer()), "/accounts") }
-    private val keptCategories = Kept(store, "categories", ListSerializer(Category.serializer())) { client.get(ListSerializer(Category.serializer()), "/categories") }
-    private val keptSuggestions = Kept(store, "suggestions", Suggestions.serializer()) { client.get(Suggestions.serializer(), "/suggestions") }
+    private val keptAccounts = Kept(store, "accounts", ListSerializer(Account.serializer())) { client.accounts.accounts() }
+    private val keptCategories = Kept(store, "categories", ListSerializer(Category.serializer())) { client.categories.categories() }
+    private val keptSuggestions = Kept(store, "suggestions", Suggestions.serializer()) { client.transactions.suggestions() }
     private val keptRecent = Kept(store, "recent", ListSerializer(Transaction.serializer()), ::askRecent)
     private val kept = listOf(keptAccounts, keptCategories, keptSuggestions, keptRecent)
 
@@ -232,9 +233,9 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
     }
 
     private suspend fun askRecent(): List<Transaction> {
-        val first = client.transactions(Filter(), limit = RECENT / 2)
+        val first = client.transactions.transactions(Filter(), limit = RECENT / 2)
         val next = first.next ?: return first.transactions
-        return first.transactions + client.transactions(Filter(), before = next, limit = RECENT / 2).transactions
+        return first.transactions + client.transactions.transactions(Filter(), before = next, limit = RECENT / 2).transactions
     }
 
     private fun seen(at: Long) {
@@ -306,7 +307,7 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
         }
     }
 
-    private suspend fun learn() = apart { inbox.sync(client::memory) }
+    private suspend fun learn() = apart { inbox.sync(client.memory::memory) }
     private suspend fun dress() = apart { wardrobe.sync() }
 
     private fun dressSoon() {
@@ -331,7 +332,7 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
     }
 
     private suspend fun checkSession() {
-        val s = client.session()
+        val s = client.session.session()
         serverVersion.value = s.version ?: "0.10"
         s.user?.let(::know)
     }
@@ -385,7 +386,7 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
     /** Any answer is enough: the client notices it. */
     private suspend fun reach() {
         try {
-            client.session()
+            client.session.session()
         } catch (_: ApiError) {
         }
     }
@@ -468,8 +469,8 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
         val n = inbox.find(id) ?: return
         val input = n.saved ?: return
         try {
-            val saved = client.find(input.id)
-            client.delete(saved.id, saved.version)
+            val saved = client.transactions.find(input.id)
+            client.transactions.delete(saved.id, saved.version)
         } catch (e: ApiError) {
             // Without a connection, or still here: it is taken back when it can be.
             if (e.code != "transaction_not_found" || outbox.list.value.any { it.id == input.id }) outbox.takeBack(input)
@@ -507,7 +508,7 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
 
     suspend fun logOut() {
         try {
-            client.logout()
+            client.session.logout()
         } catch (e: ApiError) {
             if (!e.closes) throw e
         }
@@ -518,7 +519,7 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
     /** Without the PIN: only the password lets in again. It also works without a connection. */
     suspend fun leave() {
         try {
-            client.logout()
+            client.session.logout()
         } catch (_: ApiError) {
         }
         closeHere()

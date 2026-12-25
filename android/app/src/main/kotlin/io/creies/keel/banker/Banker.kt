@@ -43,7 +43,6 @@ import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
 import io.creies.keel.api.AssistantStatus
-import io.creies.keel.api.Attached
 import io.creies.keel.api.Attachment
 import io.creies.keel.api.ChatMessage
 import io.creies.keel.api.ChatRole
@@ -54,6 +53,7 @@ import io.creies.keel.bank.Memory
 import io.creies.keel.bank.ToExplain
 import io.creies.keel.bank.about
 import io.creies.keel.bank.accountOf
+import io.creies.keel.banker.data.Attached
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
@@ -108,7 +108,7 @@ fun BankerScreen(conversation: String?, notice: String? = null) {
     LaunchedEffect(tries, connection.online) {
         if (!connection.online) return@LaunchedEffect
         try {
-            status = keel.client.assistant()
+            status = keel.client.assistant.assistant()
             error = null
         } catch (e: ApiError) {
             keel.forgetIfClosed(e)
@@ -151,7 +151,7 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
             while (true) {
                 try {
                     val before = chat
-                    val now = keel.client.conversation(id)
+                    val now = keel.client.assistant.conversation(id)
                     chat = now
                     error = null
                     // What it cost may have reached the limit.
@@ -180,7 +180,7 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
         // Linked before sending it: if the user leaves halfway, what comes out of it is not lost.
         if (about != null) withContext(Dispatchers.IO) { keel.inbox.link(about.id, id) }
         try {
-            chat = keel.client.say(id, message, if (about == null) text else about(about, account, text), files)
+            chat = keel.client.assistant.say(id, message, if (about == null) text else about(about, account, text), files)
         } catch (e: ApiError) {
             if (about != null) withContext(Dispatchers.IO) { keel.inbox.link(about.id, about.conversation) }
             throw e
@@ -242,7 +242,7 @@ private fun Welcome(online: Boolean) {
     LaunchedEffect(online) {
         if (!online) return@LaunchedEffect
         try {
-            list = keel.client.conversations()
+            list = keel.client.assistant.conversations()
         } catch (e: ApiError) {
             keel.forgetIfClosed(e)
         }
@@ -309,7 +309,7 @@ private fun Limit(spent: Long, limit: Long, onStatus: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Llegaste al tope del mes", fontWeight = Strong)
         Muted("Llevas ${usd(spent)} de ${usd(limit)}. El resto de Keel sigue igual. El tope se cambia en los ajustes del Banker.")
-        Action("Seguir usándolo este mes", look = Look.Strong) { keel.act(done = { onStatus() }) { keel.client.unlockAssistant() } }
+        Action("Seguir usándolo este mes", look = Look.Strong) { keel.act(done = { onStatus() }) { keel.client.assistant.unlockAssistant() } }
     }
 }
 
@@ -323,7 +323,7 @@ private fun Remove(keel: Keel, id: String, onClose: () -> Unit, onRemoved: () ->
             Action("Eliminar conversación", look = Look.Danger) {
                 onClose()
                 keel.act(done = { if (it == null) onRemoved() }) {
-                    keel.client.deleteConversation(id)
+                    keel.client.assistant.deleteConversation(id)
                     keel.notify("Conversación eliminada")
                 }
             }

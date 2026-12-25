@@ -64,7 +64,7 @@ fun ReviewReadings(
     val body = remember(file, readings, skip, separate) {
         Readings(file, readings.map { it.copy(skip = skip[it.accountId].orEmpty().sorted(), separate = separate[it.accountId].orEmpty().sorted()) })
     }
-    val preview = rememberPreview(body) { if (body.readings.isEmpty()) emptyList() else keel.client.previewReading(body) }
+    val preview = rememberPreview(body) { if (body.readings.isEmpty()) emptyList() else keel.client.imports.previewReading(body) }
     var done by remember { mutableStateOf<List<ReadingResult>?>(null) }
     // A few new ones are seen without asking; many would hide the rest.
     var opened by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -87,7 +87,7 @@ fun ReviewReadings(
                 var answer = emptyList<ReadingResult>()
                 saving.save(preview.error == null, { done = answer }) {
                     onImport()
-                    answer = keel.client.confirmReading(body)
+                    answer = keel.client.imports.confirmReading(body)
                 }
             }
         }),
@@ -158,7 +158,7 @@ fun ReviewStatements(part: ImportPart.Statements, left: LazyListScope.() -> Unit
                 if (account == null) Action("Crear la cuenta ${p.product.label}", Modifier.testTag("create-${p.product.name}"), enabled = !doing.busy) {
                     val (balance, date) = openingFor(p.statements.first())
                     doing.run {
-                        val a = keel.client.addAccount(NewAccount(newId(), p.product.label, p.product.kind, Currency.COP, chargesGmf = false, balance, date))
+                        val a = keel.client.accounts.addAccount(NewAccount(newId(), p.product.label, p.product.kind, Currency.COP, chargesGmf = false, balance, date))
                         targets = targets + (p.product to a.id)
                         keel.notify("Cuenta ${a.name} creada")
                     }

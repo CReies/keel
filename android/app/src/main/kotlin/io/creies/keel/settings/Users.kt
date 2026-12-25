@@ -76,7 +76,7 @@ fun UsersScreen() {
     val keel = LocalKeel.current
     val navigator = LocalNavigator.current
     var list by remember { mutableStateOf<List<User>?>(null) }
-    val asked = rememberAsked { list = keel.client.users() }
+    val asked = rememberAsked { list = keel.client.people.users() }
     Header("Usuarios", onBack = navigator::back)
     val all = list ?: return Unseen(asked)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).ends(32.dp)) {
@@ -109,7 +109,7 @@ fun InviteScreen(place: Place.Invite) {
     var invitation by remember { mutableStateOf<Invitation?>(null) }
     invitation?.let { return Code(it) { navigator.leave(place) } }
     FormPage(
-        "Invitar a alguien", "Crear el código", navigator::back, { saving.save(name.isNotBlank(), {}) { invitation = keel.client.invite(name.trim()) } },
+        "Invitar a alguien", "Crear el código", navigator::back, { saving.save(name.isNotBlank(), {}) { invitation = keel.client.people.invite(name.trim()) } },
         saving.busy, saving.error, isIncomplete = saving.submitted && name.isBlank(), isOffline = !connection.online,
     ) {
         TextEntry(
@@ -128,7 +128,7 @@ fun UserScreen(id: String) {
     val doing = rememberDoing()
     var user by remember { mutableStateOf<User?>(null) }
     var invitation by remember { mutableStateOf<Invitation?>(null) }
-    val asked = rememberAsked(id) { user = keel.client.users().find { it.id == id } ?: throw ApiError(ErrorDetail("user_not_found")) }
+    val asked = rememberAsked(id) { user = keel.client.people.users().find { it.id == id } ?: throw ApiError(ErrorDetail("user_not_found")) }
     invitation?.let { return Code(it) { invitation = null } }
     val u = user
     Header(u?.name ?: "Usuario", onBack = navigator::back)
@@ -138,13 +138,13 @@ fun UserScreen(id: String) {
         Muted(stateOf(u), Modifier.padding(horizontal = Edge))
         if (u.active) Part("Dar un código nuevo") {
             Muted(if (u.invited) "El código anterior deja de servir." else "Si olvidó su contraseña. La actual deja de servir y se cierran sus sesiones; sus finanzas quedan igual.")
-            Action("Dar un código nuevo", Modifier.testTag("renew-code"), enabled = enabled) { doing.run { invitation = keel.client.renewCode(u.id) } }
+            Action("Dar un código nuevo", Modifier.testTag("renew-code"), enabled = enabled) { doing.run { invitation = keel.client.people.renewCode(u.id) } }
         }
         Part(if (u.active) "Desactivar" else "Reactivar") {
             Muted(if (u.active) "No podrá entrar y se cierran sus sesiones. Sus finanzas se quedan guardadas por si vuelve." else "Vuelve a entrar con su usuario y encuentra todo como lo dejó.")
             Action(if (u.active) "Desactivar" else "Reactivar", Modifier.testTag("set-active"), if (u.active) Look.Danger else Look.Plain, enabled) {
                 doing.run {
-                    user = keel.client.setActive(u.id, !u.active).find { it.id == id }
+                    user = keel.client.people.setActive(u.id, !u.active).find { it.id == id }
                     keel.notify(if (u.active) "${u.name} ya no puede entrar" else "${u.name} puede entrar de nuevo")
                 }
             }

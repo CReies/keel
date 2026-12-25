@@ -12,10 +12,10 @@ import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.Filter
 import io.creies.keel.api.OperationKind
 import io.creies.keel.api.Statement
-import io.creies.keel.api.json
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.today
+import io.creies.keel.core.network.json
 import io.creies.keel.panel.Period
 import io.creies.keel.settings.SettingsPart
 import io.creies.keel.transactions.Form as Typed

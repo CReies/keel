@@ -195,7 +195,7 @@ private fun AssetActions(d: AssetDetail) {
             Action("Escribir precio", Modifier.testTag("write-price"), Look.Quiet) { navigator.open(Place.WritePrice(a.id, now())) }
             if (d.operations.isEmpty()) DeleteAction(a.name, !doing.busy && connection.online) {
                 doing.run(then = { navigator.leave(Place.AssetPage(a.id)) }) {
-                    keel.client.deleteAsset(a)
+                    keel.client.investments.deleteAsset(a)
                     keel.plans.forget(a)
                     keel.notify("${a.name} eliminado")
                 }
@@ -230,7 +230,7 @@ private fun TypedPrice(a: Asset, p: AssetPrice, modifier: Modifier) {
     val doing = rememberDoing()
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
-        LineRow(end = { Action("Quitar", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { keel.plans.saw(keel.client.deletePrice(a.id, p.date)) } } }) {
+        LineRow(end = { Action("Quitar", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { keel.plans.saw(keel.client.investments.deletePrice(a.id, p.date)) } } }) {
             Text("${a.currency.symbol}\u00a0${formatDecimal(p.price)}")
             Muted(shortDate(p.date))
         }
@@ -258,12 +258,12 @@ fun EditAssetScreen(place: Place.EditAsset) {
         {
             saving.save(isReady, { if (a != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.AssetPage(place.id)) }) {
                 val code = fund.takeIf { kind == AssetKind.Fund }
-                val d = if (a != null) keel.client.changeAsset(a, name.trim(), kind, code) else keel.client.addAsset(place.id, holder.holder(), name.trim(), kind, code)
+                val d = if (a != null) keel.client.investments.changeAsset(a, name.trim(), kind, code) else keel.client.investments.addAsset(place.id, holder.holder(), name.trim(), kind, code)
                 keel.plans.saw(d)
                 keel.notify("Inversión guardada")
                 // It is already saved: if the source does not answer now, it will later.
                 if (code != null && code != a?.fundCode) try {
-                    keel.client.refreshPrices()
+                    keel.client.investments.refreshPrices()
                 } catch (_: ApiError) {
                 }
             }
@@ -291,7 +291,7 @@ private fun FundPicker(value: String?, onChange: (String?) -> Unit, onName: (Str
         if (wanted.length < 3) return@LaunchedEffect
         delay(300)
         try {
-            found = client.funds(wanted)
+            found = client.investments.funds(wanted)
         } catch (e: ApiError) {
             error = e.message
         }
@@ -345,7 +345,7 @@ fun OperateScreen(place: Place.Operate) {
     var rate by remember { mutableStateOf<ExchangeRate?>(null) }
     if (a.currency != Currency.COP) LaunchedEffect(form.date) {
         rate = try {
-            keel.client.rates(form.date).find { it.currency == a.currency }
+            keel.client.rates.rates(form.date).find { it.currency == a.currency }
         } catch (_: ApiError) {
             null
         }
@@ -354,10 +354,10 @@ fun OperateScreen(place: Place.Operate) {
         "${if (o != null) "Editar" else "Registrar"} ${name.lowercase()}", "Guardar", navigator::back,
         {
             saving.save(read.isReady, { navigator.leave(place) }) {
-                keel.plans.saw(keel.client.operate(a.id, read.operation(id, o?.version ?: 0)))
+                keel.plans.saw(keel.client.investments.operate(a.id, read.operation(id, o?.version ?: 0)))
                 // It was just created: its version is the first one.
                 keel.notify("$name: guardado", if (o != null) null else suspend {
-                    keel.plans.saw(keel.client.deleteOperation(a.id, id, 1))
+                    keel.plans.saw(keel.client.investments.deleteOperation(a.id, id, 1))
                     keel.notify("Deshecho")
                 })
             }
@@ -382,9 +382,9 @@ fun OperateScreen(place: Place.Operate) {
         )
         if (o != null) Action("Eliminar", Modifier.testTag("delete"), Look.Danger, !saving.busy && connection.online) {
             saving.save(isReady = true, { navigator.leave(place) }) {
-                keel.plans.saw(keel.client.deleteOperation(a.id, o.id, o.version))
+                keel.plans.saw(keel.client.investments.deleteOperation(a.id, o.id, o.version))
                 keel.notify("$name: eliminado") {
-                    keel.plans.saw(keel.client.operate(a.id, o.copy(version = 0)))
+                    keel.plans.saw(keel.client.investments.operate(a.id, o.copy(version = 0)))
                     keel.notify("Recuperado")
                 }
             }

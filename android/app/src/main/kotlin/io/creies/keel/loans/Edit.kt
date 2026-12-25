@@ -123,8 +123,8 @@ fun EditLoanScreen(place: Place.EditLoan) {
                 val rate = parseRate(form.annual)
                 try {
                     keel.plans.saw(
-                        if (l != null) keel.client.changeLoan(l.id, LoanEdit(l.version, form.name.trim(), rate, form.due, l.archived))
-                        else keel.client.addLoan(NewLoan(place.id, form.name.trim(), form.direction, form.currency, if (money.isExisting) 0 else value!!, form.date, rate, form.due, money.money.takeIf { !isBefore })),
+                        if (l != null) keel.client.loans.changeLoan(l.id, LoanEdit(l.version, form.name.trim(), rate, form.due, l.archived))
+                        else keel.client.loans.addLoan(NewLoan(place.id, form.name.trim(), form.direction, form.currency, if (money.isExisting) 0 else value!!, form.date, rate, form.due, money.money.takeIf { !isBefore })),
                     )
                 } catch (e: ApiError) {
                     if (e.code == ALREADY) repeated = true
@@ -187,7 +187,7 @@ fun PayLoanScreen(place: Place.PayLoan) {
         {
             saving.save(isReady, { navigator.leave(place) }) {
                 try {
-                    keel.plans.saw(keel.client.payLoan(l.id, LoanPayment(money.money!!, value ?: 0, date, cost!!, interestId)))
+                    keel.plans.saw(keel.client.loans.payLoan(l.id, LoanPayment(money.money!!, value ?: 0, date, cost!!, interestId)))
                 } catch (e: ApiError) {
                     if (e.code == ALREADY) repeated = true
                     throw e
@@ -229,7 +229,7 @@ fun LoanInterestScreen(place: Place.LoanInterest) {
         "Intereses del abono", "Guardar intereses", navigator::back,
         {
             saving.save(value != null, { navigator.leave(place) }) {
-                keel.plans.saw(keel.client.setInterest(l.id, place.payment, value!!, id))
+                keel.plans.saw(keel.client.loans.setInterest(l.id, place.payment, value!!, id))
                 keel.notify("Intereses guardados")
             }
         },

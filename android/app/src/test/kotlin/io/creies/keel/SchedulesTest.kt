@@ -19,9 +19,9 @@ import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleStatus
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.api.json
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.relativeDay
+import io.creies.keel.core.network.json
 import io.creies.keel.offline.Occurrence
 import io.creies.keel.offline.Queued
 import io.creies.keel.schedules.DatesForm

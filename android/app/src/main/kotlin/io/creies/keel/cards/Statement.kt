@@ -54,7 +54,7 @@ fun StatementScreen(place: Place.Statement) {
         "Extracto del ${shortDate(place.cutoff)}", "Guardar valores", navigator::back,
         {
             saving.save(isReady, { navigator.leave(place) }) {
-                keel.agenda.saw(keel.client.typeStatement(place.card, place.cutoff, StatementInput(due, parseAmount(minimum)!!, parseAmount(total)!!, costs[0]!!, costs[1]!!)))
+                keel.agenda.saw(keel.client.cards.typeStatement(place.card, place.cutoff, StatementInput(due, parseAmount(minimum)!!, parseAmount(total)!!, costs[0]!!, costs[1]!!)))
                 keel.notify("Valores del extracto guardados")
             }
         },
@@ -67,7 +67,7 @@ fun StatementScreen(place: Place.Statement) {
         AmountEntry("Intereses de mora", late, { late = it }, "late", error = wrong(late).takeIf { late.isNotEmpty() })
         if (real != null && !real.imported) Action("Quitar estos valores", Modifier.testTag("remove-statement"), Look.Danger, !saving.busy && connection.online) {
             saving.save(isReady = true, { navigator.leave(place) }) {
-                keel.agenda.saw(keel.client.forgetStatement(place.card, place.cutoff))
+                keel.agenda.saw(keel.client.cards.forgetStatement(place.card, place.cutoff))
                 keel.notify("Valores del extracto quitados")
             }
         }

@@ -110,7 +110,7 @@ class Importing(private val client: Client, private val scope: CoroutineScope) {
 
     private suspend fun prepare(l: Loaded) {
         now.value = Step.Reading(0, 1)
-        val parsed = if (l.texts.isEmpty()) ParsedStatements(emptyList(), emptyList()) else client.parseStatements(l.texts)
+        val parsed = if (l.texts.isEmpty()) ParsedStatements(emptyList(), emptyList()) else client.imports.parseStatements(l.texts)
         val parts = buildList {
             if (l.files.actual != null) add(ImportPart.Actual(newId(), l.files.actual, parsed.products))
             else if (parsed.products.isNotEmpty()) add(ImportPart.Statements(newId(), pluralize(l.texts.size, "extracto"), parsed.products))

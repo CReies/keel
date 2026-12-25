@@ -73,8 +73,8 @@ fun EditAccountScreen(place: Place.EditAccount) {
         if (a == null) "Agregar cuenta" else "Editar cuenta", "Guardar cuenta", navigator::back,
         {
             saving.save(isReady, { navigator.leave(place) }) {
-                if (a == null) keel.client.addAccount(NewAccount(place.id, name.trim(), kind, currency, gmf, opening!!, date))
-                else keel.client.changeAccount(a, name.trim(), kind, gmf, a.archived)
+                if (a == null) keel.client.accounts.addAccount(NewAccount(place.id, name.trim(), kind, currency, gmf, opening!!, date))
+                else keel.client.accounts.changeAccount(a, name.trim(), kind, gmf, a.archived)
                 keel.notify("Cuenta guardada")
             }
         },
@@ -97,13 +97,13 @@ fun EditAccountScreen(place: Place.EditAccount) {
             if (!a.archived) Action("Corregir saldo inicial", Modifier.testTag("fix-opening"), enabled = enabled) {
                 var found: Transaction? = null
                 saving.save(isReady = true, { found?.let { navigator.replace(Place.Record(formOf(it), now())) } }) {
-                    found = keel.client.transactions(Filter(account = a.id, kind = TransactionKind.Opening), limit = 1).transactions.firstOrNull()
+                    found = keel.client.transactions.transactions(Filter(account = a.id, kind = TransactionKind.Opening), limit = 1).transactions.firstOrNull()
                     if (found == null) keel.notify("Esta cuenta empezó en cero, sin saldo inicial.")
                 }
             }
             Action(if (a.archived) "Reactivar cuenta" else "Archivar cuenta", Modifier.testTag("archive"), Look.Quiet, enabled) {
                 saving.save(isReady, { navigator.leave(place) }) {
-                    keel.client.changeAccount(a, name.trim(), kind, gmf, !a.archived)
+                    keel.client.accounts.changeAccount(a, name.trim(), kind, gmf, !a.archived)
                     keel.notify(if (a.archived) "Cuenta reactivada" else "Cuenta archivada")
                 }
             }

@@ -28,7 +28,6 @@ import io.creies.keel.api.Purchase
 import io.creies.keel.api.Share
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.api.json
 import io.creies.keel.budgets.averageOf
 import io.creies.keel.budgets.perDay
 import io.creies.keel.budgets.sortLines
@@ -40,6 +39,7 @@ import io.creies.keel.core.format.parsePasted
 import io.creies.keel.core.format.percentOf
 import io.creies.keel.core.format.priceOf
 import io.creies.keel.core.format.unitsFor
+import io.creies.keel.core.network.json
 import io.creies.keel.goals.GoalForm
 import io.creies.keel.goals.GoalReading
 import io.creies.keel.goals.ShareDraft

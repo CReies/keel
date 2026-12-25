@@ -5,7 +5,7 @@ import io.creies.keel.api.LookPiece
 import io.creies.keel.api.Split
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.api.json
+import io.creies.keel.core.network.json
 import io.creies.keel.offline.Occurrence
 import io.creies.keel.shared.LookEntry
 import io.creies.keel.shared.LookState

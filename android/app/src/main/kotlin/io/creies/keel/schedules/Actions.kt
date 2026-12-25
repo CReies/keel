@@ -10,7 +10,7 @@ import io.creies.keel.transactions.HERE
 
 /** Answers a date, with a way back while it only affects that date. */
 suspend fun answer(keel: Keel, s: Schedule, due: String, r: Resolution) {
-    keel.agenda.saw(keel.client.answer(s.id, due, r))
+    keel.agenda.saw(keel.client.schedules.answer(s.id, due, r))
     val said = when (r) {
         is Resolution.Record -> "registrado"
         is Resolution.Link -> "enlazado"
@@ -21,7 +21,7 @@ suspend fun answer(keel: Keel, s: Schedule, due: String, r: Resolution) {
 }
 
 suspend fun reopen(keel: Keel, s: Schedule, due: String) {
-    keel.agenda.saw(keel.client.reopen(s.id, due))
+    keel.agenda.saw(keel.client.schedules.reopen(s.id, due))
     keel.notify("${s.name}: fecha abierta de nuevo")
 }
 
@@ -50,7 +50,7 @@ fun linkTo(s: Schedule, due: String, c: Candidate): Resolution.Link {
 }
 
 suspend fun setStatus(keel: Keel, s: Schedule, status: ScheduleStatus) {
-    keel.agenda.saw(keel.client.changeStatus(s, status))
+    keel.agenda.saw(keel.client.schedules.changeStatus(s, status))
     val said = when (status) {
         ScheduleStatus.Active -> "activo de nuevo"
         ScheduleStatus.Paused -> "en pausa"

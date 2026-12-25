@@ -104,15 +104,15 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
         if (open) {
             if (p.changesSaved) Muted("Al confirmar, cambia el que ya guardaste.")
             Buttons {
-                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), Look.Strong, !busy) { run { keel.client.confirm(p.id) } }
+                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), Look.Strong, !busy) { run { keel.client.assistant.confirm(p.id) } }
                 Action("Editar", Modifier.testTag("edit"), enabled = !busy) { navigator.open(Place.Record(formOf(asTransaction(d), proposal = true), SystemClock.elapsedRealtime())) }
-                Action("Cancelar", look = Look.Quiet, enabled = !busy) { run { keel.client.cancel(p.id) } }
+                Action("Cancelar", look = Look.Quiet, enabled = !busy) { run { keel.client.assistant.cancel(p.id) } }
             }
         } else {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(p.status.label, Modifier.testTag("status"), fontWeight = Strong)
                 if (p.status == ProposalStatus.Confirmed) {
-                    Action(if (p.changesSaved) "Dejarlo como estaba" else "Deshacer", look = Look.Quiet, enabled = !busy) { run { keel.client.undo(p.id) } }
+                    Action(if (p.changesSaved) "Dejarlo como estaba" else "Deshacer", look = Look.Quiet, enabled = !busy) { run { keel.client.assistant.undo(p.id) } }
                 }
             }
         }

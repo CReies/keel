@@ -145,7 +145,7 @@ fun SetUpBankerScreen(place: Place.SetUpBanker) {
     val keel = LocalKeel.current
     val navigator = LocalNavigator.current
     var status by remember { mutableStateOf<AssistantStatus?>(null) }
-    val asked = rememberAsked { if (status == null) status = keel.client.assistant() }
+    val asked = rememberAsked { if (status == null) status = keel.client.assistant.assistant() }
     val s = status
     if (s == null) return Column {
         Header("Banker", onBack = navigator::back, close = true)
@@ -186,7 +186,7 @@ private fun SetupFields(place: Place.SetUpBanker, s: AssistantStatus) {
         "Banker", "Guardar", navigator::back,
         {
             saving.save(read.isReady, { navigator.leave(place) }) {
-                keel.client.setUpAssistant(read.input())
+                keel.client.assistant.setUpAssistant(read.input())
                 keel.notify("Banker configurado")
             }
         },

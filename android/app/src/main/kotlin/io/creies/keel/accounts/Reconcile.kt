@@ -114,7 +114,7 @@ fun ReconcileScreen(id: String) {
         if (!connection.online) return@LaunchedEffect
         if (answer != null && answer?.first != (date to balance)) delay(PAUSE)
         try {
-            answer = (date to balance) to keel.client.reconcile(id, date, balance)
+            answer = (date to balance) to keel.client.accounts.reconcile(id, date, balance)
             error = null
         } catch (e: ApiError) {
             keel.forgetIfClosed(e)
@@ -124,7 +124,7 @@ fun ReconcileScreen(id: String) {
     LaunchedEffect(id, changes, connection.online, tries) {
         if (!connection.online) return@LaunchedEffect
         try {
-            unverified = keel.client.transactions(Filter(account = id, verified = false), limit = 100)
+            unverified = keel.client.transactions.transactions(Filter(account = id, verified = false), limit = 100)
         } catch (e: ApiError) {
             error = e
         }
@@ -166,7 +166,7 @@ fun ReconcileScreen(id: String) {
                             if (r.closings.any { it.date == date && it.balance == balance && it.change == 0L }) Muted("Ya está cuadrada a esta fecha.")
                             else Action("Cuadrar al ${shortDate(date)}", Modifier.testTag("close"), Look.Strong, !doing.busy && connection.online) {
                                 doing.run {
-                                    keel.client.close(id, date, balance)
+                                    keel.client.accounts.close(id, date, balance)
                                     keel.notify("Cuenta cuadrada")
                                 }
                             }
@@ -188,9 +188,9 @@ fun ReconcileScreen(id: String) {
                         Action("Registrar el que falta", Modifier.testTag("record-missing")) { navigator.open(Place.Record(missing(a, difference, date), now())) }
                         Action("Ajustar la diferencia", Modifier.testTag("adjust"), enabled = !doing.busy && connection.online) {
                             doing.run {
-                                val m = keel.client.create(TransactionInput(newId(), date, TransactionKind.Adjustment, id, amount = difference, description = "Ajuste al cuadrar"))
+                                val m = keel.client.transactions.create(TransactionInput(newId(), date, TransactionKind.Adjustment, id, amount = difference, description = "Ajuste al cuadrar"))
                                 keel.notify("Ajuste guardado") {
-                                    keel.client.delete(m.id, m.version)
+                                    keel.client.transactions.delete(m.id, m.version)
                                     keel.notify("Ajuste eliminado")
                                 }
                             }
@@ -249,9 +249,9 @@ private fun Hint(e: Explanation, transactions: List<Transaction>, a: Account, da
         when (e.reason) {
             ExplanationReason.Duplicate -> Action("Eliminar el del ${shortDate(last.date)}", enabled = !doing.busy && connection.online) {
                 doing.run {
-                    keel.client.delete(last.id, last.version)
+                    keel.client.transactions.delete(last.id, last.version)
                     keel.notify("Movimiento eliminado") {
-                        keel.client.restore(last.id)
+                        keel.client.transactions.restore(last.id)
                         keel.notify("Movimiento recuperado")
                     }
                 }
@@ -305,9 +305,9 @@ private fun rememberVerify(a: Account): ((List<Transaction>) -> Unit)? {
     if (doing.busy || !connection.online) return null
     return { list ->
         doing.run {
-            keel.client.verify(a.id, list, true)
+            keel.client.transactions.verify(a.id, list, true)
             keel.notify(if (list.size == 1) "Movimiento verificado" else "${pluralize(list.size, "movimiento")} verificados") {
-                keel.client.verify(a.id, list, false)
+                keel.client.transactions.verify(a.id, list, false)
             }
         }
     }
@@ -328,9 +328,9 @@ private fun Closings(closings: List<Closing>, a: Account) {
                 if (c.change != 0L) Problem("Cambió después")
                 Action("Quitar", look = Look.Quiet, enabled = !doing.busy && connection.online) {
                     doing.run {
-                        keel.client.reopenClosing(a.id, c.date)
+                        keel.client.accounts.reopenClosing(a.id, c.date)
                         keel.notify("Cuadre quitado", if (c.change != 0L) null else suspend {
-                            keel.client.close(a.id, c.date, c.balance)
+                            keel.client.accounts.close(a.id, c.date, c.balance)
                             keel.notify("Cuadre recuperado")
                         })
                     }

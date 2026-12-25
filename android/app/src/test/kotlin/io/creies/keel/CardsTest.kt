@@ -15,7 +15,6 @@ import io.creies.keel.api.DueRule
 import io.creies.keel.api.LaterCutoff
 import io.creies.keel.api.MissingRate
 import io.creies.keel.api.PaymentRule
-import io.creies.keel.api.json
 import io.creies.keel.cards.RateForm
 import io.creies.keel.cards.SettingsForm
 import io.creies.keel.cards.SettingsReading
@@ -27,6 +26,7 @@ import io.creies.keel.cards.percentLeft
 import io.creies.keel.cards.rateText
 import io.creies.keel.cards.totalsOf
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.network.json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
