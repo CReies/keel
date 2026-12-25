@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.Portfolio
 import io.creies.keel.budgets.domain.BudgetMonth
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.Action
@@ -49,6 +48,7 @@ import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.percentOf
 import io.creies.keel.core.format.today
 import io.creies.keel.goals.domain.GoalList
+import io.creies.keel.investments.domain.Portfolio
 import io.creies.keel.loans.domain.Loan
 import io.creies.keel.loans.domain.LoanDirection
 import io.creies.keel.navigation.LocalNavigator

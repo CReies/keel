@@ -153,16 +153,6 @@ data class Suggestions(
     val tags: List<String> = emptyList(),
 )
 
-@Serializable
-data class ExchangeRate(
-    val currency: Currency,
-    val date: String,
-    /** Pesos for each unit. */
-    val rate: String,
-    /** The source did not answer the last time. */
-    val stale: Boolean = false,
-)
-
 /** Who is using Keel. */
 @Serializable
 data class Person(val id: String, val name: String, /** Invites the others. */ val admin: Boolean)

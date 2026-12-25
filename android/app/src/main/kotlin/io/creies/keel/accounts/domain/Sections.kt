@@ -3,7 +3,6 @@ package io.creies.keel.accounts.domain
 import io.creies.keel.api.Account
 import io.creies.keel.api.AccountKind
 import io.creies.keel.core.format.Currency
-import io.creies.keel.loans.domain.Loan
 
 /** Where money can come from or arrive: not a card, an investment nor another loan. */
 fun cashAccounts(accounts: List<Account>, currency: Currency): List<Account> =

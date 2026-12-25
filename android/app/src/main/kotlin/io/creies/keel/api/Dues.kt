@@ -2,6 +2,7 @@ package io.creies.keel.api
 
 import io.creies.keel.core.format.Currency
 import io.creies.keel.goals.domain.Purchase
+import io.creies.keel.investments.domain.Cdt
 import io.creies.keel.loans.domain.Loan
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
