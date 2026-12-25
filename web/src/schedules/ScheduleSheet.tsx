@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
 import { request } from "../infrastructure/http/client.ts";
-import { useAccounts, useCategories, useSuggestions } from "../api/queries.ts";
+import { useAccounts, useSuggestions } from "../api/queries.ts";
+import { useCategories } from "../features/categories/facades/categories.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { FrequencyUnit } from "../api/types/FrequencyUnit";
 import type { Schedule } from "../api/types/Schedule";

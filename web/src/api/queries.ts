@@ -15,6 +15,7 @@ import { ApiError } from "../shared/lib/errors.ts";
 import { PATIENCE, request } from "../infrastructure/http/client.ts";
 import { queryClient } from "../infrastructure/query/client.ts";
 import { saved } from "../infrastructure/query/saved.ts";
+import { categoriesQuery } from "../features/categories/facades/categories.ts";
 import type { BatchChange } from "./types/BatchChange";
 import type { Reconciliation } from "./types/Reconciliation";
 import type { ImportRecord } from "./types/ImportRecord";
@@ -116,9 +117,6 @@ export const useSimulation = (id: string, p: { amount: number; date: string; tar
     placeholderData: keepPreviousData,
   });
 
-export const useCategories = () =>
-  useQuery(saved<Category[]>(["categories"], "/categories"));
-
 export const useSuggestions = () =>
   useQuery(saved<Suggestions>(["suggestions"], "/suggestions"));
 
@@ -191,7 +189,8 @@ export const useUsers = (enabled = true) =>
 export const usualQueries = () => {
   const month = monthOffset(today(), 0);
   return [
-    ...["categories", "suggestions", "cards", "schedules", "goals", "loans", "investments"].map((k) => saved([k], `/${k}`)),
+    categoriesQuery(),
+    ...["suggestions", "cards", "schedules", "goals", "loans", "investments"].map((k) => saved([k], `/${k}`)),
     soonQuery(),
     budgetsQuery(month),
     summaryQuery(month, addDays(monthOffset(month, 1), -1), "previous"),

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { request } from "../infrastructure/http/client.ts";
-import { useAccounts, useCategories } from "../api/queries.ts";
+import { useAccounts } from "../api/queries.ts";
+import { useCategories } from "../features/categories/facades/categories.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { BudgetInput } from "../api/types/BudgetInput";
 import type { BudgetMonth } from "../api/types/BudgetMonth";

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useCategories } from "../api/queries.ts";
+import { useCategories } from "../features/categories/facades/categories.ts";
 import type { CurrencySummary } from "../api/types/CurrencySummary";
 import type { DateRange } from "../api/types/DateRange";
 import { useStyle } from "../offline/look.ts";

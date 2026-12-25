@@ -10,7 +10,7 @@ import { useMode } from "../shared/store.ts";
 import { useWide } from "../shared/lib/media.ts";
 import { Account } from "./Account.tsx";
 import { Appearance, MODE_NAME } from "./Appearance.tsx";
-import { Categories } from "./Categories.tsx";
+import { Categories } from "../features/categories/containers/Categories.tsx";
 import { Data } from "./Data.tsx";
 import { System } from "./System.tsx";
 import { Users } from "./Users.tsx";

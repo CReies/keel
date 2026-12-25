@@ -1,7 +1,8 @@
 import { createContext, useContext, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
 import { request } from "../infrastructure/http/client.ts";
-import { applyBatch, restore, useCategories, useAccounts, useRates, useSuggestions } from "../api/queries.ts";
+import { applyBatch, restore, useAccounts, useRates, useSuggestions } from "../api/queries.ts";
+import { useCategories } from "../features/categories/facades/categories.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { TransactionInput } from "../api/types/TransactionInput";
 import type { Transaction } from "../api/types/Transaction";
@@ -15,7 +16,7 @@ import { newId } from "../shared/lib/id.ts";
 import { Field } from "../shared/ui/blocks/Field.tsx";
 import { AmountInput } from "../shared/ui/blocks/AmountInput.tsx";
 import { CategoryOptions } from "../shared/ui/blocks/CategoryOptions.tsx";
-import { softOf } from "../shared/lib/categories.ts";
+import { softOf } from "../features/categories/model/categories.ts";
 import { Link } from "../shared/ui/elements/Link.tsx";
 import { CardExtras, Installments } from "./CardFields.tsx";
 import { cardErrors, detailFor, draftOf, type CardUse } from "./card.ts";

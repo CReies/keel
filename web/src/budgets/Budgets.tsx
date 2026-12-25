@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useBudgets, useCategories } from "../api/queries.ts";
+import { useBudgets } from "../api/queries.ts";
+import { useCategories } from "../features/categories/facades/categories.ts";
 import type { BudgetMonth } from "../api/types/BudgetMonth";
 import type { CurrencyBudget } from "../api/types/CurrencyBudget";
 import { monthName, monthOffset, monthOnly, today } from "../shared/lib/dates.ts";

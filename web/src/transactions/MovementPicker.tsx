@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useAccounts, useCategories, useTransactions } from "../api/queries.ts";
+import { useAccounts, useTransactions } from "../api/queries.ts";
+import { useCategories } from "../features/categories/facades/categories.ts";
 import type { Currency } from "../api/types/Currency";
 import type { Transaction } from "../api/types/Transaction";
 import { shortDate } from "../shared/lib/dates.ts";
