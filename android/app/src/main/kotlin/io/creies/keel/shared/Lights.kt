@@ -210,14 +210,14 @@ fun Modifier.turningOn(): Modifier {
 
 /** The light around a line that is drawn: the same line, wider and fainter. */
 inline fun glowing(alpha: Float, draw: (wider: Float, alpha: Float) -> Unit) {
-    draw(4.6f, alpha * 0.18f)
-    draw(2.9f, alpha * 0.3f)
+    for (step in 6 downTo 1) draw(1 + step * 0.75f, alpha * 0.13f)
 }
 
 /** The light around a bar. */
 fun DrawScope.glowRect(color: Color, at: Offset, size: Size, corner: Float, alpha: Float) {
     if (size.width <= 0 || size.height <= 0) return
-    for ((far, part) in listOf(4.5.dp.toPx() to 0.16f, 2.5.dp.toPx() to 0.28f)) {
-        drawRoundRect(color, Offset(at.x - far, at.y - far), Size(size.width + far * 2, size.height + far * 2), CornerRadius(corner + far), alpha = alpha * part)
+    for (step in 6 downTo 1) {
+        val far = step * 1.dp.toPx()
+        drawRoundRect(color, Offset(at.x - far, at.y - far), Size(size.width + far * 2, size.height + far * 2), CornerRadius(corner + far), alpha = alpha * 0.12f)
     }
 }

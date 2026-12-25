@@ -148,6 +148,9 @@ abstract class Phone {
         return downTo(By.res(name))
     }
 
+    /** In the theme of glass the bar is over the end of the list: a gesture that starts there does not move it. */
+    protected fun UiObject2.inside() = apply { setGestureMarginPercentage(0.2f) }
+
     /** Down to something in the screen there is, once the one before has finished leaving: it may also scroll. */
     protected fun downTo(what: BySelector): UiObject2 {
         for (i in 1..3) {
@@ -157,10 +160,10 @@ abstract class Phone {
             // The list may change while it moves, when what Keel answers arrives.
             try {
                 // If everything fits, there is nothing to go down through.
-                val screen = device.wait(Until.findObject(By.scrollable(true)), 3_000) ?: return find(what)
+                val screen = device.wait(Until.findObject(By.scrollable(true)), 3_000)?.inside() ?: return find(what)
                 val found = screen.scrollUntil(Direction.DOWN, Until.findObject(what)) ?: continue
                 // Half hidden at the bottom, the tap would land on the bar.
-                if (found.visibleBounds.bottom < screen.visibleBounds.bottom - 150) return found
+                if (found.visibleBounds.bottom < minOf(screen.visibleBounds.bottom - 150, device.displayHeight - 350)) return found
                 screen.scroll(Direction.DOWN, 0.3f)
                 Thread.sleep(300)
                 device.findObject(what)?.let { return it }

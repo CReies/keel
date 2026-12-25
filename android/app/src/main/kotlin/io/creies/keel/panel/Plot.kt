@@ -178,7 +178,7 @@ fun DrawScope.cross(area: Area, index: Int, color: Color) =
 
 fun DrawScope.dot(area: Area, index: Int, value: Long?, color: Color, paper: Color) {
     val at = Offset(area.x(index), area.y(value ?: return))
-    if (area.light > 0) for (r in listOf(13, 10)) drawCircle(color, r.dp.toPx(), at, area.light * 0.35f)
+    if (area.light > 0) drawCircle(Brush.radialGradient(0.35f to color.copy(alpha = area.light), 1f to color.copy(alpha = 0f), center = at, radius = 15.dp.toPx()), 15.dp.toPx(), at)
     drawCircle(paper, 7.dp.toPx(), at)
     drawCircle(color, 5.dp.toPx(), at)
 }
@@ -210,7 +210,7 @@ fun DrawScope.bar(area: Area, index: Int, value: Long, side: Int, color: Color, 
     val line = if (area.style.kind == ChartKind.Lit) 2.dp.toPx() else 1.5.dp.toPx()
     when (area.style.kind) {
         ChartKind.Lit -> {
-            glowRect(color, Offset(shape.left, shape.top), Size(shape.width, shape.height), area.style.corner.toPx(), area.light * color.alpha)
+            if (dot == Dot.Solid) glowRect(color, Offset(shape.left, shape.top), Size(shape.width, shape.height), area.style.corner.toPx(), area.light * color.alpha)
             // What comes in is only an outline: it is told apart without its color.
             if (dot == Dot.Ring) clipPath(piece) { drawPath(piece, color, style = Stroke(line * 2)) } else drawPath(piece, color)
         }

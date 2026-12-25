@@ -411,10 +411,13 @@ private fun BottomBar(navigator: Navigator, behind: Behind?, modifier: Modifier)
     }
     val lit = cards == Cards.Lit
     val light = palette.accent.copy(alpha = haloAlpha * 0.6f)
-    Column(modifier.then(around)) {
-        // The light of the line falls on the page, above it.
+    // The light of the line falls on the page, above it.
+    val shining = if (!lit) Modifier else Modifier.drawBehind {
+        val up = 12.dp.toPx()
+        drawRect(Brush.verticalGradient(listOf(light.copy(alpha = 0f), light), -up, 0f), Offset(0f, -up), Size(size.width, up))
+    }
+    Column(modifier.then(shining).then(around)) {
         if (lit) Rule(palette.accent, finish.border)
-        if (lit) Box(Modifier.fillMaxWidth().drawBehind { val up = 14.dp.toPx(); drawRect(Brush.verticalGradient(listOf(light.copy(alpha = 0f), light), -up, 0f), Offset(0f, -up), Size(size.width, up)) })
         if (round == 0.dp && !lit) Rule()
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Tab("Cuentas", Pictures.Wallet, root !is Place.Movements && root !is Place.Panel && root !is Place.Banker) { navigator.tab(Place.Accounts) }
