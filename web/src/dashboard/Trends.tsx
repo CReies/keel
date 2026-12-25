@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { useTrends } from "../api/queries.ts";
+import { useTrends } from "../features/dashboard/facades/summary.ts";
 import type { CurrencyTrend } from "../api/types/CurrencyTrend";
 import type { MonthTrend } from "../api/types/MonthTrend";
 import { monthName } from "../shared/lib/dates.ts";

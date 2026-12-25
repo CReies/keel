@@ -1,4 +1,5 @@
-import { useAccounts, useCards } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
+import { useCards } from "../features/cards/facades/cards.ts";
 import type { CardSummary } from "../api/types/CardSummary";
 import { sectionOf } from "../accounts/model.ts";
 import { shortDate } from "../shared/lib/dates.ts";

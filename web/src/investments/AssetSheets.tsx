@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
 import { request } from "../infrastructure/http/client.ts";
-import { applyBatch, useFunds, useRates } from "../api/queries.ts";
+import { applyBatch } from "../features/transactions/services/transactions.ts";
+import { useFunds } from "../features/investments/facades/investments.ts";
+import { useRates } from "../features/investments/facades/rates.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { AssetDetail } from "../api/types/AssetDetail";
 import type { AssetKind } from "../api/types/AssetKind";

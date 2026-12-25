@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useCalendar, useSchedules } from "../api/queries.ts";
+import { useCalendar } from "../features/schedules/facades/calendar.ts";
+import { useSchedules } from "../features/schedules/facades/schedules.ts";
 import type { CalendarItem } from "../api/types/CalendarItem";
 import type { Schedule } from "../api/types/Schedule";
 import { addDays, dayAndMonth, dayName, monthName, monthOffset, today } from "../shared/lib/dates.ts";

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { request } from "../infrastructure/http/client.ts";
-import { useAccounts } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { Account } from "../api/types/Account";
 import type { ProductStatements } from "../api/types/ProductStatements";

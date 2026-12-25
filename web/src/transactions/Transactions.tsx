@@ -1,5 +1,7 @@
 import { useDeferredValue, useEffect, useId, useState } from "react";
-import { applyBatch, restore, useAccounts, useTransactions, useSuggestions } from "../api/queries.ts";
+import { applyBatch, restore } from "../features/transactions/services/transactions.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
+import { useTransactions, useSuggestions } from "../features/transactions/facades/transactions.ts";
 import { useCategories } from "../features/categories/facades/categories.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { BatchChange } from "../api/types/BatchChange";

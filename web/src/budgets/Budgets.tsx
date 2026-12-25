@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useBudgets } from "../api/queries.ts";
+import { useBudgets } from "../features/budgets/facades/budgets.ts";
 import { useCategories } from "../features/categories/facades/categories.ts";
 import type { BudgetMonth } from "../api/types/BudgetMonth";
 import type { CurrencyBudget } from "../api/types/CurrencyBudget";

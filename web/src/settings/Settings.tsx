@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { useSession } from "../api/queries.ts";
+import { useSession } from "../features/session/facades/session.ts";
 import { BankerSettings } from "../banker/BankerSettings.tsx";
 import { useLook } from "../offline/look.ts";
 import { CHAT, CONTRAST, DISKS, Icon, NEXT, SERVER, TAG, USER } from "../shared/ui/elements/Icon.tsx";

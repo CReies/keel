@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { messageOf, errorText } from "../shared/lib/errors.ts";
-import { useAccounts } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
 import { useCategories } from "../features/categories/facades/categories.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { Transaction } from "../api/types/Transaction";

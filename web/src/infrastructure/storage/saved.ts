@@ -46,12 +46,12 @@ export async function forgetSaved() {
 export const forgetOthers = (id: string) => inOthers(id, (d) => d.saved.clear()).catch(() => {});
 
 /** Asks Keel and keeps the answer. Out of reach, the last one kept. */
-export async function load<T>(queryKey: readonly unknown[], ask: string | (() => Promise<T>)): Promise<T> {
+export async function load<T>(queryKey: readonly unknown[], ask: () => Promise<T>): Promise<T> {
   const born = generation;
   const local = isOnline() ? undefined : await read(queryKey);
   if (local !== undefined) return local as T;
   try {
-    const data = await (typeof ask === "string" ? request<T>("GET", ask, undefined, PATIENCE) : ask());
+    const data = await ask();
     void write(queryKey, data, born);
     return data;
   } catch (e) {

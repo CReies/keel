@@ -42,3 +42,6 @@ export async function request<T>(method: string, path: string, body?: unknown, p
   }
   return data as T;
 }
+
+/** Asks for what is also kept on the device: if it takes too long, what was kept is seen instead. */
+export const read = <T>(path: string) => request<T>("GET", path, undefined, PATIENCE);

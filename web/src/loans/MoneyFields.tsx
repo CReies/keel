@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAccounts } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
 import type { Currency } from "../api/types/Currency";
 import type { LoanMoney } from "../api/types/LoanMoney";
 import type { Transaction } from "../api/types/Transaction";

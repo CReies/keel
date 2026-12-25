@@ -1,4 +1,4 @@
-import { useGoals } from "../api/queries.ts";
+import { useGoals } from "../features/goals/facades/goals.ts";
 import { Link } from "../shared/ui/elements/Link.tsx";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
 

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Around, Behind, Corner } from "./adornments/around.tsx";
-import { useSession } from "./api/queries.ts";
+import { useSession } from "./features/session/facades/session.ts";
 import { Login } from "./login/Login.tsx";
 import { CalendarPage } from "./schedules/Calendar.tsx";
 import { SchedulePage } from "./schedules/SchedulePage.tsx";

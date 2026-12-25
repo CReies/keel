@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { request } from "../infrastructure/http/client.ts";
-import { useAccounts, useGoals } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
+import { useGoals } from "../features/goals/facades/goals.ts";
 import { useCategories } from "../features/categories/facades/categories.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { Currency } from "../api/types/Currency";

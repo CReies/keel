@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLoans } from "../api/queries.ts";
+import { useLoans } from "../features/loans/facades/loans.ts";
 import type { Loan } from "../api/types/Loan";
 import { shortDate, today } from "../shared/lib/dates.ts";
 import { CURRENCY_NAME } from "../shared/lib/money.ts";

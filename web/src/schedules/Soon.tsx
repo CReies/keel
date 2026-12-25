@@ -1,4 +1,6 @@
-import { SOON_DAYS as DAYS, useAccounts, useSchedules, useSoon } from "../api/queries.ts";
+import { SOON_DAYS as DAYS, useSoon } from "../features/schedules/facades/calendar.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
+import { useSchedules } from "../features/schedules/facades/schedules.ts";
 import type { Currency } from "../api/types/Currency";
 import { sectionOf } from "../accounts/model.ts";
 import { Link } from "../shared/ui/elements/Link.tsx";

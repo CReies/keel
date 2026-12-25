@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
 import { request } from "../infrastructure/http/client.ts";
 import { useCategories } from "../features/categories/facades/categories.ts";
-import { useAccounts } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
 import type { RowStatus } from "../api/types/RowStatus";
 import type { ReadRow } from "../api/types/ReadRow";
 import type { Reading } from "../api/types/Reading";

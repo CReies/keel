@@ -25,7 +25,9 @@ test("the browser remembers who is in under the same name", async () => {
 
 test("what is seen without a connection is kept under the same keys", async () => {
   vi.useFakeTimers({ now: new Date("2026-03-15T17:00:00Z"), toFake: ["Date"] });
-  const { accountsQuery, cardQuery, usualQueries } = await import("../api/queries.ts");
+  const { usualQueries } = await import("./keep.ts");
+  const { accountsQuery } = await import("../features/accounts/facades/accounts.ts");
+  const { cardQuery } = await import("../features/cards/facades/cards.ts");
   expect([accountsQuery(), ...usualQueries(), cardQuery("x")].map((q) => q.queryKey)).toEqual([
     ["accounts"], ["categories"], ["suggestions"], ["cards"], ["schedules"], ["goals"], ["loans"], ["investments"], ["soon"],
     ["budgets", "2026-03-01"], ["summary", "2026-03-01", "2026-03-31", "previous"], ["trends", "2026-03-01"], ["card", "x"],
@@ -38,7 +40,7 @@ test("nothing that is kept waits forever for an answer", async () => {
     asked.push({ path, limited: o.signal instanceof AbortSignal });
     return Response.json([]);
   });
-  const { usualQueries } = await import("../api/queries.ts");
+  const { usualQueries } = await import("./keep.ts");
   for (const q of usualQueries()) await q.queryFn();
   expect(asked).toHaveLength(11);
   expect(asked.filter((a) => !a.limited)).toEqual([]);

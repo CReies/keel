@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { request } from "../infrastructure/http/client.ts";
-import { useAccounts, useSchedule } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
+import { useSchedule } from "../features/schedules/facades/schedules.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { PastOccurrence } from "../api/types/PastOccurrence";
 import type { Schedule } from "../api/types/Schedule";

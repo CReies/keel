@@ -1,7 +1,10 @@
 import { createContext, useContext, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
 import { request } from "../infrastructure/http/client.ts";
-import { applyBatch, restore, useAccounts, useRates, useSuggestions } from "../api/queries.ts";
+import { applyBatch, restore } from "../features/transactions/services/transactions.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
+import { useRates } from "../features/investments/facades/rates.ts";
+import { useSuggestions } from "../features/transactions/facades/transactions.ts";
 import { useCategories } from "../features/categories/facades/categories.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { TransactionInput } from "../api/types/TransactionInput";

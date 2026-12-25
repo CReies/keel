@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAccounts } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
 import type { CalendarItem } from "../api/types/CalendarItem";
 import type { Candidate } from "../api/types/Candidate";
 import type { PendingOccurrence } from "../api/types/PendingOccurrence";

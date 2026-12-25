@@ -1,4 +1,6 @@
-import { useAccounts, useRates, useSummary } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
+import { useRates } from "../features/investments/facades/rates.ts";
+import { useSummary } from "../features/dashboard/facades/summary.ts";
 import type { Account } from "../api/types/Account";
 import type { Currency } from "../api/types/Currency";
 import type { CurrencySummary } from "../api/types/CurrencySummary";

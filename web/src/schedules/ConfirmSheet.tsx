@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
-import { useAccounts } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
 import type { Schedule } from "../api/types/Schedule";
 import { shortDate, today } from "../shared/lib/dates.ts";
 import { format, parseAmount, toInput } from "../shared/lib/money.ts";

@@ -1,4 +1,4 @@
-import { useCard } from "../api/queries.ts";
+import { useCard } from "../features/cards/facades/cards.ts";
 import type { CardNature } from "../api/types/CardNature";
 import { shortDate } from "../shared/lib/dates.ts";
 import { Field } from "../shared/ui/blocks/Field.tsx";

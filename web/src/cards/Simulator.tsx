@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
-import { useSimulation } from "../api/queries.ts";
+import { useSimulation } from "../features/cards/facades/cards.ts";
 import type { Bill } from "../api/types/Bill";
 import type { Currency } from "../api/types/Currency";
 import type { PendingPurchase } from "../api/types/PendingPurchase";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSchedules } from "../api/queries.ts";
+import { useSchedules } from "../features/schedules/facades/schedules.ts";
 import type { Schedule } from "../api/types/Schedule";
 import type { ScheduleGroup } from "../api/types/ScheduleGroup";
 import type { ScheduleList } from "../api/types/ScheduleList";

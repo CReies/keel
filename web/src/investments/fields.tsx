@@ -1,4 +1,4 @@
-import { useAccounts } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
 import type { Currency } from "../api/types/Currency";
 import type { Place } from "../api/types/Place";
 import { newId } from "../shared/lib/id.ts";

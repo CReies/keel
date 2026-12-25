@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useGoals } from "../api/queries.ts";
+import { useGoals } from "../features/goals/facades/goals.ts";
 import type { Goal } from "../api/types/Goal";
 import type { GoalList } from "../api/types/GoalList";
 import { monthName, shortDate } from "../shared/lib/dates.ts";

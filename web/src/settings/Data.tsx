@@ -1,5 +1,5 @@
 import { request } from "../infrastructure/http/client.ts";
-import { useBackups } from "../api/queries.ts";
+import { useBackups } from "../features/settings/facades/backups.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { BackupFile } from "../api/types/BackupFile";
 import { dayOf, shortDate, timeOf } from "../shared/lib/dates.ts";

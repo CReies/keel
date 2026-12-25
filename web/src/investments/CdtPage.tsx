@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { request } from "../infrastructure/http/client.ts";
-import { useInvestments } from "../api/queries.ts";
+import { useInvestments } from "../features/investments/facades/investments.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { CdtView } from "../api/types/CdtView";
 import type { InvestmentAccount } from "../api/types/InvestmentAccount";

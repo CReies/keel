@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { request } from "../infrastructure/http/client.ts";
-import { useAccounts } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
 import type { IgnoreReason } from "../api/types/IgnoreReason";
 import type { ParsedCsv } from "../api/types/ParsedCsv";
 import type { Decimal } from "../api/types/Decimal";
