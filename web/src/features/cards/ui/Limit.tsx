@@ -1,10 +1,9 @@
 import type { CSSProperties } from "react";
-import type { Breakdown } from "../api/types/Breakdown";
-import type { CardSummary } from "../api/types/CardSummary";
-import type { Currency } from "../api/types/Currency";
-import { useAmountVisibility } from "../shared/lib/amounts.ts";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { LOW, breakdownLines, percentLeft } from "./model.ts";
+import type { CardSummary } from "../../../api/types/CardSummary";
+import type { Currency } from "../../../api/types/Currency";
+import { useAmountVisibility } from "../../../shared/lib/amounts.ts";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { LOW, percentLeft } from "../model/cards.ts";
 
 /** One segment per card, as wide as its limit. The dark part is what is left. */
 export function LimitBar({ cards, thin = false }: { cards: CardSummary[]; thin?: boolean }) {
@@ -37,20 +36,5 @@ export function LimitFoot({ limit, available, currency }: { limit: number; avail
         </span>
       )}
     </p>
-  );
-}
-
-export function BreakdownList({ breakdown, currency }: { breakdown: Breakdown; currency: Currency }) {
-  const lines = breakdownLines(breakdown);
-  if (!lines.length) return null;
-  return (
-    <ul className="breakdown">
-      {lines.map((l) => (
-        <li key={l.name}>
-          <span>{l.name}</span>
-          <Amount value={l.amount} currency={currency} />
-        </li>
-      ))}
-    </ul>
   );
 }

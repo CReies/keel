@@ -1,30 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../infrastructure/http/client.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { Bill } from "../api/types/Bill";
-import type { CardView } from "../api/types/CardView";
-import type { RealStatement } from "../api/types/RealStatement";
-import type { StatementInput } from "../api/types/StatementInput";
-import { today } from "../shared/lib/dates.ts";
-import { parseAmount, toInput } from "../shared/lib/money.ts";
-import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
-import { notify } from "../shared/lib/toasts.ts";
-import { AmountInput } from "../shared/ui/blocks/AmountInput.tsx";
-import { Field } from "../shared/ui/blocks/Field.tsx";
+import type { Bill } from "../../../api/types/Bill";
+import type { RealStatement } from "../../../api/types/RealStatement";
+import type { StatementInput } from "../../../api/types/StatementInput";
+import { today } from "../../../shared/lib/dates.ts";
+import { parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 
-type Props = { id: string; bill: Bill; real: RealStatement | null; open: boolean; onClose: () => void };
+type Props = { bill: Bill; real: RealStatement | null; pending: boolean; error: unknown; onSubmit: (d: StatementInput & { cutoff: string }) => void };
 
-/** What the bank charged in a cutoff, typed by hand. It rules over what Keel calculates. */
-export function StatementSheet(p: Props) {
-  return (
-    <Sheet title="Valores del extracto" open={p.open} onClose={p.onClose}>
-      <EditForm {...p} />
-    </Sheet>
-  );
-}
-
-function EditForm({ id, bill, real, onClose }: Props) {
+export function StatementForm({ bill, real, pending, error, onSubmit }: Props) {
   const [cutoff, setCutoff] = useState(bill.cutoff);
   const [due, setDue] = useState(real?.due ?? bill.due);
   const [minimum, setMinimum] = useState(real ? toInput(real.minimum) : "");
@@ -32,7 +18,6 @@ function EditForm({ id, bill, real, onClose }: Props) {
   const [interest, setInterest] = useState(real ? toInput(real.interest) : "");
   const [late, setLate] = useState(real?.late_interest ? toInput(real.late_interest) : "");
   const [submitted, setSubmitted] = useState(false);
-  const save = useWrite((d: StatementInput) => request<CardView>("PUT", `/cards/${id}/statements/${cutoff}`, d));
   const wrong = (text: string) => (submitted && parseAmount(text) === null ? "Escribe el monto." : undefined);
 
   function submit(e: FormEvent) {
@@ -40,15 +25,7 @@ function EditForm({ id, bill, real, onClose }: Props) {
     setSubmitted(true);
     const [m, t] = [parseAmount(minimum), parseAmount(total)];
     if (m === null || t === null) return;
-    save.mutate(
-      { due, minimum: m, total: t, interest: parseAmount(interest) ?? 0, late_interest: parseAmount(late) ?? 0 },
-      {
-        onSuccess() {
-          onClose();
-          notify("Valores del extracto guardados");
-        },
-      },
-    );
+    onSubmit({ cutoff, due, minimum: m, total: t, interest: parseAmount(interest) ?? 0, late_interest: parseAmount(late) ?? 0 });
   }
 
   return (
@@ -75,16 +52,7 @@ function EditForm({ id, bill, real, onClose }: Props) {
           {(a) => <AmountInput {...a} value={late} onChange={setLate} placeholder="0" />}
         </Field>
       </div>
-      <footer className="sheet-foot">
-        {save.isError && (
-          <p className="error" role="alert">
-            {messageOf(save.error)}
-          </p>
-        )}
-        <button className="button strong" disabled={save.isPending}>
-          {save.isPending ? "Guardando…" : "Guardar valores"}
-        </button>
-      </footer>
+      <SheetFoot error={error} pending={pending} label="Guardar valores" />
     </form>
   );
 }

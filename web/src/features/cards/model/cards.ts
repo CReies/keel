@@ -1,10 +1,10 @@
-import type { Breakdown } from "../api/types/Breakdown";
-import type { CardInput } from "../api/types/CardInput";
-import type { CardSummary } from "../api/types/CardSummary";
-import type { CardTerms } from "../api/types/CardTerms";
-import type { Currency } from "../api/types/Currency";
-import type { DatedRate } from "../api/types/DatedRate";
-import type { MissingRate } from "../api/types/MissingRate";
+import type { Breakdown } from "../../../api/types/Breakdown";
+import type { CardInput } from "../../../api/types/CardInput";
+import type { CardSummary } from "../../../api/types/CardSummary";
+import type { CardTerms } from "../../../api/types/CardTerms";
+import type { Currency } from "../../../api/types/Currency";
+import type { DatedRate } from "../../../api/types/DatedRate";
+import type { MissingRate } from "../../../api/types/MissingRate";
 
 export interface Totals {
   currency: Currency;
