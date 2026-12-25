@@ -31,7 +31,6 @@ function parse<T>(key: string): T | undefined {
 
 function paint(theme: string, colors: Colors) {
   const now = JSON.stringify({ theme, colors });
-  if (now === painted) return;
   painted = now;
   const t = THEMES.find((x) => x.id === theme) ?? THEMES[0];
   root.dataset.look = t.id;
@@ -44,6 +43,8 @@ function paint(theme: string, colors: Colors) {
 /** From one look to the other little by little, if the browser can and the person has not asked for less motion. */
 function dress(softly: boolean) {
   const o = worn(state);
+  // While it changes, the page does not answer: never for nothing.
+  if (painted === JSON.stringify({ theme: o.theme.id, colors: o.colors })) return;
   const put = () => paint(o.theme.id, o.colors);
   if (softly && document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(put);
   else put();

@@ -46,6 +46,9 @@ test("what Keel answers wins, except over what changed here meanwhile", () => {
   expect(s.pieces.one?.value?.name).toBe("Más nuevo");
   expect(s.pieces.two?.value?.name).toBe("Otro");
   expect(pending(s).map(([k]) => k)).toEqual(["two"]);
+  // The same answer again is not a change.
+  const quiet = receive(s, s, { one: mine });
+  expect(receive(quiet, quiet, { one: { ...mine } })).toBe(quiet);
   // Removed on another device.
   expect(receive(s, s, {}).pieces).toEqual({});
 });

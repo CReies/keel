@@ -60,7 +60,8 @@ export function receive(now: LookState, sent: LookState, theirs: Record<string, 
   const pieces: Record<string, Entry> = {};
   for (const [key, p] of Object.entries(now.pieces)) if (p.pending && p !== sent.pieces[key]) pieces[key] = p;
   for (const [key, value] of Object.entries(theirs)) pieces[key] ??= { value, at: 0 };
-  return { ...now, pieces };
+  // Almost always nothing changed: whoever is looking does not have to be told.
+  return JSON.stringify(pieces) === JSON.stringify(now.pieces) ? now : { ...now, pieces };
 }
 
 export const isSame = (a: Colors, b: Colors) => (["accent", "paper", "chart"] as const).every((k) => a[k] === b[k]);
