@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { useAccounts, useCategories, useTransactions } from "../api/queries.ts";
+import { useAccounts, useTransactions } from "../api/queries.ts";
+import { useCategories } from "../features/categories/facades/categories.ts";
 import type { Currency } from "../api/types/Currency";
 import type { Transaction } from "../api/types/Transaction";
-import { shortDate } from "../shared/dates.ts";
-import { useDebounced } from "../shared/debounce.ts";
-import { Amount, Failure, Field, Loading } from "../shared/ui.tsx";
+import { shortDate } from "../shared/lib/dates.ts";
+import { useDebounced } from "../shared/lib/debounce.ts";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
+import { Field } from "../shared/ui/blocks/Field.tsx";
 import { describe } from "./model.ts";
 
 /** Chooses an expense or income that is already recorded. */

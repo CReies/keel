@@ -42,3 +42,12 @@ export const monthOnly = (f: string) => MONTH_ONLY.format(asDate(f));
 const DAY_AND_MONTH = formatter({ day: "numeric", month: "long" });
 export const dayAndMonth = (f: string) => DAY_AND_MONTH.format(asDate(f));
 export const daysBetween = (from: string, to: string) => Math.round((asDate(to).getTime() - asDate(from).getTime()) / 86_400_000);
+
+/** `hoy`, `mañana`, `en 5 días`, `hace 2 días`. */
+export function relativeDay(date: string, today: string): string {
+  const n = daysBetween(today, date);
+  if (n === 0) return "hoy";
+  if (n === 1) return "mañana";
+  if (n === -1) return "ayer";
+  return n > 0 ? `en ${n} días` : `hace ${-n} días`;
+}

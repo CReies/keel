@@ -11,7 +11,9 @@
     "build": "tsc --noEmit && vite build",
     "build:phone": "vite build --config phone.config.ts",
     "themes": "node scripts/themes.ts",
+    "lint": "node scripts/lint.ts",
     "test": "vitest run",
+    "compare": "node e2e/compare.ts",
     "e2e": "pnpm run \"/^e2e:/\"",
     "e2e:mobile": "playwright test -c e2e/mobile.config.ts",
     "e2e:desktop": "playwright test -c e2e/desktop.config.ts"
@@ -32,6 +34,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
+    "oxlint": "1.99.0",
     "typescript": "7.1.2",
     "vite": "8.4.5",
     "vite-plugin-pwa": "2.0.0",

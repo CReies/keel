@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { request } from "../api/client.ts";
+import { request } from "../infrastructure/http/client.ts";
 import { useAccounts } from "../api/queries.ts";
 import type { IgnoreReason } from "../api/types/IgnoreReason";
 import type { ParsedCsv } from "../api/types/ParsedCsv";
@@ -8,10 +8,11 @@ import type { Decimal } from "../api/types/Decimal";
 import type { DateFormat } from "../api/types/DateFormat";
 import type { Reading } from "../api/types/Reading";
 import type { CsvOptions } from "../api/types/CsvOptions";
-import { pluralize } from "../shared/money.ts";
-import { newId } from "../shared/id.ts";
-import { Field, Loading, Failure } from "../shared/ui.tsx";
-import { Link } from "../shared/route.tsx";
+import { pluralize } from "../shared/lib/money.ts";
+import { newId } from "../shared/lib/id.ts";
+import { Field } from "../shared/ui/blocks/Field.tsx";
+import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
+import { Link } from "../shared/ui/elements/Link.tsx";
 import { ReviewReadings } from "./ReviewReadings.tsx";
 
 const FORMATS: Record<DateFormat, string> = { dmy: "Día, mes, año", mdy: "Mes, día, año", ymd: "Año, mes, día" };

@@ -1,8 +1,10 @@
 import { SOON_DAYS as DAYS, useAccounts, useSchedules, useSoon } from "../api/queries.ts";
 import type { Currency } from "../api/types/Currency";
 import { sectionOf } from "../accounts/model.ts";
-import { Link } from "../shared/route.tsx";
-import { Amount, BigFigure, Failure, Loading } from "../shared/ui.tsx";
+import { Link } from "../shared/ui/elements/Link.tsx";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
+import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { AgendaRow, Notices } from "./rows.tsx";
 
 /** What has to be paid soon, with the cards. Income only shows up if it waits for an answer or does not come from a schedule. */

@@ -3,8 +3,8 @@
  * Usage: node e2e/volume.ts http://127.0.0.1:8080 CODE [transactions]. The code is the first-use one.
  */
 import { chromium, devices, request, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { addDays, today } from "../src/shared/dates.ts";
-import { newId } from "../src/shared/id.ts";
+import { addDays, today } from "../src/shared/lib/dates.ts";
+import { newId } from "../src/shared/lib/id.ts";
 import { PASSWORD, configureCard, createAccount, createCdt, createGoal, createLoan, createSchedule, createStock, setBudget } from "./data.ts";
 
 const [baseURL, code, wanted = "10000"] = process.argv.slice(2);

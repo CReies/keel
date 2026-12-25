@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { changeLook, useLook } from "../offline/look.ts";
-import { done, tick } from "../shared/haptics.ts";
-import { newId } from "../shared/id.ts";
+import { done, tick } from "../shared/lib/haptics.ts";
+import { newId } from "../shared/lib/id.ts";
 import { ACTIVE, isAdorned, isSame, MAX_MINE, outfits, paletteOf, sceneOf, worn, type Outfit } from "../shared/look.ts";
 import { useShownMode } from "../shared/store.ts";
 import { SCENE_NAME, type Colors, type Mode } from "../shared/themes.ts";
 import { looksLikeAlert, wasAdjusted } from "../shared/tint.ts";
-import { notify } from "../shared/toasts.tsx";
-import { Field } from "../shared/ui.tsx";
+import { notify } from "../shared/lib/toasts.ts";
+import { Field } from "../shared/ui/blocks/Field.tsx";
 import { ColorChoice } from "./ColorChoice.tsx";
 import { MiniScreen } from "./MiniScreen.tsx";
 

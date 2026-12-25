@@ -1,46 +1,10 @@
-import type { ReactNode } from "react";
-import { messageOf } from "../api/client.ts";
 import { useAccounts } from "../api/queries.ts";
 import type { Currency } from "../api/types/Currency";
 import type { Place } from "../api/types/Place";
-import { today } from "../shared/dates.ts";
-import { newId } from "../shared/id.ts";
-import { CURRENCY_NAME } from "../shared/money.ts";
-import { AmountInput, Field } from "../shared/ui.tsx";
+import { newId } from "../shared/lib/id.ts";
+import { CURRENCY_NAME } from "../shared/lib/money.ts";
+import { Field } from "../shared/ui/blocks/Field.tsx";
 import { cashAccounts } from "./model.ts";
-
-/** A day that already happened. */
-export function PastDate({ label, value, onChange, help }: { label: string; value: string; onChange: (v: string) => void; help?: string | undefined }) {
-  return (
-    <Field label={label} help={help}>
-      {(a) => <input {...a} type="date" min="1990-01-01" max={today()} value={value} onChange={(e) => e.target.value && onChange(e.target.value)} />}
-    </Field>
-  );
-}
-
-export function DecimalField(p: { label: string; value: string; onChange: (v: string) => void; error?: string | undefined; help?: string | undefined }) {
-  return (
-    <Field label={p.label} error={p.error} help={p.help}>
-      {(a) => <AmountInput {...a} value={p.value} onChange={p.onChange} places={8} placeholder="0" />}
-    </Field>
-  );
-}
-
-export function SheetFoot({ error, pending, label, children }: { error: unknown; pending: boolean; label: string; children?: ReactNode }) {
-  return (
-    <footer className="sheet-foot">
-      {Boolean(error) && (
-        <p className="error" role="alert">
-          {messageOf(error)}
-        </p>
-      )}
-      <button className="button strong" disabled={pending}>
-        {pending ? "Guardando…" : label}
-      </button>
-      {children}
-    </footer>
-  );
-}
 
 const NEW = "new";
 

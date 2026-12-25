@@ -1,13 +1,15 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { queryClient } from "./api/queries.ts";
+import { queryClient } from "./infrastructure/query/client.ts";
 import { App } from "./App.tsx";
-import { resume } from "./offline/session.ts";
-import { startSync } from "./offline/sync.ts";
-import { startWorker } from "./offline/worker.ts";
+import { keep } from "./app/keep.ts";
+import { isLookWaiting, openLook, syncLook } from "./offline/look.ts";
+import { onOpen, resume } from "./infrastructure/storage/session.ts";
+import { startSync } from "./infrastructure/offline/sync.ts";
+import { startWorker } from "./infrastructure/worker.ts";
 import { readEffects } from "./shared/store.ts";
-import { Toasts } from "./shared/toasts.tsx";
+import { Toasts } from "./shared/ui/blocks/Toasts.tsx";
 import "./styles.css";
 
 const root = document.documentElement;
@@ -16,8 +18,9 @@ if (readEffects() === "on") {
   root.dataset.opening = "";
   setTimeout(() => delete root.dataset.opening, 1500);
 }
+onOpen(openLook);
 await resume(queryClient);
-startSync();
+startSync({ keep, look: { isWaiting: isLookWaiting, sync: syncLook } });
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

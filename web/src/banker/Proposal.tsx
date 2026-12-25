@@ -1,11 +1,13 @@
-import { request } from "../api/client.ts";
-import { useAccounts, useCategories, useWrite } from "../api/queries.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useAccounts } from "../api/queries.ts";
+import { useCategories } from "../features/categories/facades/categories.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { ProposalView } from "../api/types/ProposalView";
 import type { Transaction } from "../api/types/Transaction";
 import { asTransaction } from "../offline/entries.ts";
-import { dayName, shortDate, today } from "../shared/dates.ts";
-import { notifyError } from "../shared/toasts.tsx";
-import { Amount } from "../shared/ui.tsx";
+import { dayName, shortDate, today } from "../shared/lib/dates.ts";
+import { notifyError } from "../shared/lib/toasts.ts";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { KIND_NAME } from "../transactions/model.ts";
 import { useRecord } from "../transactions/RecordSheet.tsx";
 import { STATUS_NAME } from "./model.ts";

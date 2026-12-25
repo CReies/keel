@@ -1,13 +1,12 @@
 import { useSyncExternalStore } from "react";
-import { request } from "../api/client.ts";
+import { request, PATIENCE } from "../infrastructure/http/client.ts";
 import type { Look } from "../api/types/Look";
 import type { LookPiece } from "../api/types/LookPiece";
-import { today } from "../shared/dates.ts";
+import { today } from "../shared/lib/dates.ts";
 import { adornmentVariables, ADORNMENTS, change, isAdorned, marksOf, NO_LOOK, pending, receive, sceneOf, themeOf, toSend, variablesOf, WITH_ADORNMENTS, worn, type LookState } from "../shared/look.ts";
 import { paintPaper } from "../shared/store.ts";
 import { SCENE_HAS, THEMES, type Colors, type SceneId } from "../shared/themes.ts";
-import { ownerId } from "./owner.ts";
-import { PATIENCE } from "./saved.ts";
+import { ownerId } from "../infrastructure/storage/owner.ts";
 
 /**
  * Each person who uses this browser keeps their own look here, to see it at once and without a connection.

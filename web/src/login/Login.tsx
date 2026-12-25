@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from "react";
-import { messageOf, request } from "../api/client.ts";
-import { useWrite } from "../api/queries.ts";
+import { messageOf } from "../shared/lib/errors.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { LoginInput } from "../api/types/LoginInput";
 import type { SessionStatus } from "../api/types/SessionStatus";
 import type { SetupInput } from "../api/types/SetupInput";
-import { done } from "../shared/haptics.ts";
-import { MIN_PASSWORD, PasswordField } from "../shared/PasswordField.tsx";
-import { notify } from "../shared/toasts.tsx";
-import { Field } from "../shared/ui.tsx";
+import { done } from "../shared/lib/haptics.ts";
+import { MIN_PASSWORD, PasswordField } from "../shared/ui/blocks/PasswordField.tsx";
+import { notify } from "../shared/lib/toasts.ts";
+import { Field } from "../shared/ui/blocks/Field.tsx";
 
 /** The first time nobody has a password, so there is nothing to choose. */
 export function Login({ configured }: { configured: boolean }) {

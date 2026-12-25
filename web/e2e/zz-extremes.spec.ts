@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addDays, today } from "../src/shared/dates.ts";
+import { addDays, today } from "../src/shared/lib/dates.ts";
 import { configureCard, createAccount, post, createCdt, createExpense, createGoal, createLoan, createSchedule, createStock, payLoan, setBudget } from "./data.ts";
 
 /** Awkward but possible data. Runs last because it clutters the lists. */

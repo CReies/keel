@@ -1,6 +1,6 @@
 import { useGoals } from "../api/queries.ts";
-import { Link } from "../shared/route.tsx";
-import { Amount } from "../shared/ui.tsx";
+import { Link } from "../shared/ui/elements/Link.tsx";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
 
 /** In the dashboard: what is saved for something, and the way in. */
 export function GoalsLine() {

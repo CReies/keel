@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { addDays, today } from "../src/shared/dates.ts";
+import { addDays, today } from "../src/shared/lib/dates.ts";
 
 const fund = (kind: string, value: string) => ({
   tipo_entidad: "85", codigo_entidad: "14", codigo_negocio: "900001", principal_compartimento: "1", tipo_participacion: kind,

@@ -2,7 +2,7 @@ import type { Account } from "../api/types/Account";
 import type { EntryView } from "../api/types/EntryView";
 import type { Transaction } from "../api/types/Transaction";
 import type { TransactionInput } from "../api/types/TransactionInput";
-import type { Queued } from "./db.ts";
+import type { Queued } from "../infrastructure/storage/db.ts";
 
 /** 4 for every 1,000, rounded to the cent. The server calculates it again when it arrives. */
 export const gmfOf = (amount: number) => Math.floor((Math.max(0, amount) * 4 + 500) / 1000);

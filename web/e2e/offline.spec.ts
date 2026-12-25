@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { today } from "../src/shared/dates.ts";
+import { today } from "../src/shared/lib/dates.ts";
 import { createAccount, createExpense, balance, post, put, unique } from "./data.ts";
 
 test.use({ serviceWorkers: "allow" });

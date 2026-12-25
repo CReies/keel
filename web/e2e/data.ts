@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext, type Page, type PlaywrightWorkerArgs } from "@playwright/test";
-import { today, addDays } from "../src/shared/dates.ts";
-import { newId } from "../src/shared/id.ts";
+import { today, addDays } from "../src/shared/lib/dates.ts";
+import { newId } from "../src/shared/lib/id.ts";
 
 export const PASSWORD = "a made-up password";
 

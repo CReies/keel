@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { messageOf } from "../api/client.ts";
-import { Icon } from "../shared/Icon.tsx";
-import { newId } from "../shared/id.ts";
-import { useWide } from "../shared/store.ts";
+import { messageOf } from "../shared/lib/errors.ts";
+import { Icon } from "../shared/ui/elements/Icon.tsx";
+import { newId } from "../shared/lib/id.ts";
+import { useWide } from "../shared/lib/media.ts";
 import { clock, type Attached } from "./model.ts";
 import { asDataUrl, shrink } from "./photos.ts";
 import { useRecorder } from "./recorder.ts";

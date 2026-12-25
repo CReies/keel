@@ -6,7 +6,7 @@ import type { OccurrenceStatus } from "../api/types/OccurrenceStatus";
 import type { Recurrence } from "../api/types/Recurrence";
 import type { Schedule } from "../api/types/Schedule";
 import type { ScheduleStatus } from "../api/types/ScheduleStatus";
-import { addDays, dayAndMonth, daysBetween, monthOffset } from "../shared/dates.ts";
+import { addDays, dayAndMonth, daysBetween, monthOffset } from "../shared/lib/dates.ts";
 
 export const schedulePath = (id: string) => `/programado?id=${id}`;
 export const itemPath = (i: CalendarItem) => 
@@ -114,15 +114,6 @@ export const percentUp = (previous: number, amount: number) => Math.max(1, Math.
 
 /** An average does not need cents in pesos. */
 export const rounded = (value: number, currency: Currency) => (currency === "COP" ? Math.round(value / 100) * 100 : value);
-
-/** `hoy`, `mañana`, `en 5 días`, `hace 2 días`. */
-export function relativeDay(date: string, today: string): string {
-  const n = daysBetween(today, date);
-  if (n === 0) return "hoy";
-  if (n === 1) return "mañana";
-  if (n === -1) return "ayer";
-  return n > 0 ? `en ${n} días` : `hace ${-n} días`;
-}
 
 /** The weeks of a month from Monday to Sunday. `null` outside the month. */
 export function weeksOf(month: string): (string | null)[][] {

@@ -1,15 +1,14 @@
 import { hashKey, type QueryClient } from "@tanstack/react-query";
-import { ApiError, request } from "../api/client.ts";
-import type { Transaction } from "../api/types/Transaction";
-import { isOnline, reportSeen } from "./connection.ts";
+import { ApiError } from "../../shared/lib/errors.ts";
+import { PATIENCE, request } from "../http/client.ts";
+import type { Transaction } from "../../api/types/Transaction";
+import { isOnline, reportSeen } from "../offline/connection.ts";
 import { db, inOthers } from "./db.ts";
 import { isStillHere } from "./owner.ts";
 
 declare const __BUILD__: string;
 
 const KEEP = 45 * 86_400_000;
-/** Beyond this it is taken as out of reach. */
-export const PATIENCE = 8_000;
 
 // Logging out forgets everything: an answer on its way must not come back.
 let generation = 0;

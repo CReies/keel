@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useScene } from "../offline/look.ts";
-import { useEffects, useStill } from "../shared/store.ts";
+import { useEffects } from "../shared/store.ts";
+import { useStill } from "../shared/lib/media.ts";
 import { SCENE_HAS } from "../shared/themes.ts";
 import { CornerArt, Ends, Falling } from "./Adornments.tsx";
 

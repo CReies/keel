@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { messageOf, request } from "../api/client.ts";
-import { useWrite } from "../api/queries.ts";
+import { messageOf } from "../shared/lib/errors.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { ChosenCategory } from "../api/types/ChosenCategory";
 import type { FoundCategory } from "../api/types/FoundCategory";
 import type { SavedCategories } from "../api/types/SavedCategories";
-import { newId } from "../shared/id.ts";
-import { pluralize } from "../shared/money.ts";
-import { notify } from "../shared/toasts.tsx";
-import { Failure, Loading } from "../shared/ui.tsx";
+import { newId } from "../shared/lib/id.ts";
+import { pluralize } from "../shared/lib/money.ts";
+import { notify } from "../shared/lib/toasts.ts";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 
 const keyOf = (c: FoundCategory, child = "") => `${c.kind}\u0000${c.name}\u0000${child}`;
 

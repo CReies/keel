@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addDays, shortDate, today } from "../src/shared/dates.ts";
+import { addDays, shortDate, today } from "../src/shared/lib/dates.ts";
 import { balance, createAccount, createCard, createExpense, unique } from "./data.ts";
 import { CARD_STATEMENTS, pdf } from "./files.ts";
 

@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
-import { formatInput, parsePasted } from "../shared/money.ts";
-import { formatDecimal, fromPesos, parseDecimal, percentText, priceOf, priceOn, toPesos, unitsFor } from "./model.ts";
+import { formatInput, parsePasted } from "../shared/lib/money.ts";
+import { formatDecimal, fromPesos, parseDecimal, toPesos } from "../shared/lib/decimal.ts";
+import { percentText, priceOf, priceOn, unitsFor } from "./model.ts";
 
 test("reads and writes units without losing a digit", () => {
   expect(parseDecimal("2.345,678912")).toBe("2345.678912");

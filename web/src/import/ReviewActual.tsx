@@ -1,16 +1,19 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { messageOf, request } from "../api/client.ts";
+import { messageOf } from "../shared/lib/errors.ts";
+import { request } from "../infrastructure/http/client.ts";
 import { useAccounts } from "../api/queries.ts";
 import type { ActualAccount } from "../api/types/ActualAccount";
 import type { AccountTarget } from "../api/types/AccountTarget";
 import type { ProductStatements } from "../api/types/ProductStatements";
 import type { ActualImport } from "../api/types/ActualImport";
 import type { AccountKind } from "../api/types/AccountKind";
-import { pluralize } from "../shared/money.ts";
-import { shortDate } from "../shared/dates.ts";
-import { newId } from "../shared/id.ts";
-import { Field, Loading, Failure, Amount } from "../shared/ui.tsx";
+import { pluralize } from "../shared/lib/money.ts";
+import { shortDate } from "../shared/lib/dates.ts";
+import { newId } from "../shared/lib/id.ts";
+import { Field } from "../shared/ui/blocks/Field.tsx";
+import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { ACCOUNT_KINDS } from "../accounts/model.ts";
 import { Comparisons, List, ImportFooter, ImportResult, RowLine } from "./ui.tsx";
 

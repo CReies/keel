@@ -1,5 +1,5 @@
-import type { ErrorCode } from "./types/ErrorCode";
-import { shortDate } from "../shared/dates.ts";
+import type { ErrorCode } from "../../api/types/ErrorCode";
+import { shortDate } from "./dates.ts";
 
 type PlainCode = Exclude<ErrorCode["code"], "password_too_short" | "too_many_attempts" | "category_mismatch" | "account_without_transactions" | "money_already_recorded" | "not_enough_units" | "goal_over_assigned" | "loan_money_recorded">;
 
@@ -167,3 +167,17 @@ export function errorText(e: ErrorCode): string {
       return TEXTS[e.code];
   }
 }
+
+export class ApiError extends Error {
+  constructor(
+    readonly code: ErrorCode["code"] | "offline",
+    message: string,
+    /** What Keel answered, if it did. */
+    readonly detail?: ErrorCode,
+  ) {
+    super(message);
+  }
+}
+
+export const messageOf = (e: unknown) =>
+  e instanceof ApiError ? e.message : "Algo falló en la aplicación. Recarga la página.";

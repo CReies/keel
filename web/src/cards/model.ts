@@ -73,12 +73,6 @@ export function missingText(missing: MissingRate[]): string | null {
 /** `25.5` to `25,5 %`. */
 export const rateText = (annual: string) => `${annual.replace(".", ",")}\u00a0% EA`;
 
-/** What is typed for a rate, as the API expects it. `null` if it is not a rate. */
-export function parseRate(text: string): string | null {
-  const t = text.trim().replace(/\s*%$/, "").replace(",", ".");
-  return /^\d{1,3}(\.\d{1,4})?$/.test(t) ? t : null;
-}
-
 export const DEFAULT_TERMS: Omit<CardTerms, "cutoff_day" | "payment"> = {
   includes_cutoff_day: true,
   monthly_fee: 0,

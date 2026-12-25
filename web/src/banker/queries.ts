@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { request } from "../api/client.ts";
+import { request } from "../infrastructure/http/client.ts";
 import type { AssistantStatus } from "../api/types/AssistantStatus";
 import type { Conversation } from "../api/types/Conversation";
 import type { ConversationSummary } from "../api/types/ConversationSummary";

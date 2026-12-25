@@ -1,21 +1,27 @@
 import { createContext, useContext, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { messageOf, request } from "../api/client.ts";
-import { applyBatch, restore, useCategories, useAccounts, useWrite, useRates, useSuggestions } from "../api/queries.ts";
+import { messageOf } from "../shared/lib/errors.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { applyBatch, restore, useAccounts, useRates, useSuggestions } from "../api/queries.ts";
+import { useCategories } from "../features/categories/facades/categories.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { TransactionInput } from "../api/types/TransactionInput";
 import type { Transaction } from "../api/types/Transaction";
 import type { Split } from "../api/types/Split";
 import type { TransactionKind } from "../api/types/TransactionKind";
-import { notify, notifyError } from "../shared/toasts.tsx";
-import { CURRENCY_NAME, format, parseAmount, toInput } from "../shared/money.ts";
-import { shortDate, today } from "../shared/dates.ts";
-import { Sheet } from "../shared/Sheet.tsx";
-import { newId } from "../shared/id.ts";
-import { Field, AmountInput, CategoryOptions, softOf } from "../shared/ui.tsx";
-import { Link } from "../shared/route.tsx";
+import { notify, notifyError } from "../shared/lib/toasts.ts";
+import { CURRENCY_NAME, format, parseAmount, toInput } from "../shared/lib/money.ts";
+import { shortDate, today } from "../shared/lib/dates.ts";
+import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
+import { newId } from "../shared/lib/id.ts";
+import { Field } from "../shared/ui/blocks/Field.tsx";
+import { AmountInput } from "../shared/ui/blocks/AmountInput.tsx";
+import { CategoryOptions } from "../shared/ui/blocks/CategoryOptions.tsx";
+import { softOf } from "../features/categories/model/categories.ts";
+import { Link } from "../shared/ui/elements/Link.tsx";
 import { CardExtras, Installments } from "./CardFields.tsx";
 import { cardErrors, detailFor, draftOf, type CardUse } from "./card.ts";
-import { fromPesos, toPesos } from "../investments/model.ts";
-import { discard, record, rewrite, takeBack } from "../offline/outbox.ts";
+import { fromPesos, toPesos } from "../shared/lib/decimal.ts";
+import { discard, record, rewrite, takeBack } from "../infrastructure/offline/outbox.ts";
 import { KIND_NAME } from "./model.ts";
 
 /** Data a new transaction starts with. */

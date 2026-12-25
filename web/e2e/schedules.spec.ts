@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Calendar } from "../src/api/types/Calendar";
-import { addDays, monthOffset, shortDate, today } from "../src/shared/dates.ts";
+import { addDays, monthOffset, shortDate, today } from "../src/shared/lib/dates.ts";
 import { balance, createAccount, createCard, createExpense, createSchedule, post, unique } from "./data.ts";
 
 const money = (text: string) => new RegExp(`\\$\\s${text.replaceAll(".", "\\.")}(?![\\d.,])`);

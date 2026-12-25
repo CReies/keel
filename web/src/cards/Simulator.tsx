@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { messageOf } from "../api/client.ts";
+import { messageOf } from "../shared/lib/errors.ts";
 import { useSimulation } from "../api/queries.ts";
 import type { Bill } from "../api/types/Bill";
 import type { Currency } from "../api/types/Currency";
 import type { PendingPurchase } from "../api/types/PendingPurchase";
 import type { Simulation } from "../api/types/Simulation";
-import { shortDate, today } from "../shared/dates.ts";
-import { parseAmount, pluralize, toInput } from "../shared/money.ts";
-import { Amount, AmountInput, Field } from "../shared/ui.tsx";
+import { shortDate, today } from "../shared/lib/dates.ts";
+import { parseAmount, pluralize, toInput } from "../shared/lib/money.ts";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
+import { AmountInput } from "../shared/ui/blocks/AmountInput.tsx";
+import { Field } from "../shared/ui/blocks/Field.tsx";
 import { missingText } from "./model.ts";
 
 /** What paying an amount would do. Nothing is saved. */

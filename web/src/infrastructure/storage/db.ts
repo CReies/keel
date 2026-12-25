@@ -1,7 +1,7 @@
 import { Dexie, type EntityTable } from "dexie";
-import type { ErrorCode } from "../api/types/ErrorCode";
-import type { Transaction } from "../api/types/Transaction";
-import type { TransactionInput } from "../api/types/TransactionInput";
+import type { ErrorCode } from "../../api/types/ErrorCode";
+import type { Transaction } from "../../api/types/Transaction";
+import type { TransactionInput } from "../../api/types/TransactionInput";
 
 /** The last answer to a query, to see it without a connection. */
 export interface Saved {
@@ -55,11 +55,11 @@ export function db(): Database {
 }
 
 /** The other databases of this device, closed when it finishes. */
-export async function inOthers(id: string, use: (d: Database) => Promise<unknown>) {
+export async function inOthers(id: string, visit: (d: Database) => Promise<unknown>) {
   for (const name of await Dexie.getDatabaseNames()) {
     if (name === `${OLD}-${id}` || (name !== OLD && !name.startsWith(`${OLD}-`))) continue;
     const d = databaseOf(name);
-    await use(d).catch(() => {});
+    await visit(d).catch(() => {});
     d.close();
   }
 }

@@ -1,21 +1,21 @@
 import {
-  QueryCache,
-  QueryClient,
   keepPreviousData,
   useInfiniteQuery,
-  useMutation,
   useQuery,
-  useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { withQueued } from "../offline/entries.ts";
-import { useOutbox } from "../offline/outbox.ts";
+import { useOutbox } from "../infrastructure/offline/outbox.ts";
 import { filterRecent } from "../offline/filter.ts";
-import { load, PATIENCE, readRecent } from "../offline/saved.ts";
-import { receive } from "../offline/session.ts";
-import { isOnline } from "../offline/connection.ts";
-import { addDays, monthOffset, today } from "../shared/dates.ts";
-import { ApiError, request } from "./client.ts";
+import { load, readRecent } from "../infrastructure/storage/saved.ts";
+import { receive } from "../infrastructure/storage/session.ts";
+import { isOnline } from "../infrastructure/offline/connection.ts";
+import { addDays, monthOffset, today } from "../shared/lib/dates.ts";
+import { ApiError } from "../shared/lib/errors.ts";
+import { PATIENCE, request } from "../infrastructure/http/client.ts";
+import { queryClient } from "../infrastructure/query/client.ts";
+import { saved } from "../infrastructure/query/saved.ts";
+import { categoriesQuery } from "../features/categories/facades/categories.ts";
 import type { BatchChange } from "./types/BatchChange";
 import type { Reconciliation } from "./types/Reconciliation";
 import type { ImportRecord } from "./types/ImportRecord";
@@ -48,27 +48,6 @@ import type { Summary } from "./types/Summary";
 import type { Suggestions } from "./types/Suggestions";
 
 export const SOON_DAYS = 15;
-
-const isLogicError = (e: unknown) => e instanceof ApiError && !["offline", "internal"].includes(e.code);
-
-export const queryClient = new QueryClient({
-  queryCache: new QueryCache({
-    onError(e) {
-      // The session expired, or it is of someone else now: it is queried again and the page starts over.
-      if (e instanceof ApiError && ["no_session", "other_user"].includes(e.code)) {
-        void queryClient.invalidateQueries({ queryKey: ["session"] });
-      }
-    },
-  }),
-  defaultOptions: {
-    // The browser may believe there is no network and still reach the server: Keel finds out by asking.
-    queries: { staleTime: 30_000, networkMode: "always", retry: (n, e) => !isLogicError(e) && n < 1 },
-    mutations: { networkMode: "always" },
-  },
-});
-
-/** Kept on this device to see it without a connection. */
-const saved = <T>(queryKey: unknown[], path: string) => ({ queryKey, queryFn: () => load<T>(queryKey, path) });
 
 export const useSession = () =>
   useQuery({
@@ -137,9 +116,6 @@ export const useSimulation = (id: string, p: { amount: number; date: string; tar
     enabled: p !== null,
     placeholderData: keepPreviousData,
   });
-
-export const useCategories = () =>
-  useQuery(saved<Category[]>(["categories"], "/categories"));
 
 export const useSuggestions = () =>
   useQuery(saved<Suggestions>(["suggestions"], "/suggestions"));
@@ -213,19 +189,14 @@ export const useUsers = (enabled = true) =>
 export const usualQueries = () => {
   const month = monthOffset(today(), 0);
   return [
-    ...["categories", "suggestions", "cards", "schedules", "goals", "loans", "investments"].map((k) => saved([k], `/${k}`)),
+    categoriesQuery(),
+    ...["suggestions", "cards", "schedules", "goals", "loans", "investments"].map((k) => saved([k], `/${k}`)),
     soonQuery(),
     budgetsQuery(month),
     summaryQuery(month, addDays(monthOffset(month, 1), -1), "previous"),
     trendsQuery(month),
   ];
 };
-
-/** Writes and refreshes everything: a transaction changes balances, summary and lists at once. */
-export function useWrite<E, R>(fn: (input: E) => Promise<R>) {
-  const c = useQueryClient();
-  return useMutation({ mutationFn: fn, onSettled: () => c.invalidateQueries() });
-}
 
 export const applyBatch = (transactions: Transaction[], change: BatchChange) =>
   request<BatchResult>("POST", "/transactions/batch", {

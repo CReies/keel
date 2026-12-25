@@ -1,17 +1,20 @@
 import { useState, type FormEvent } from "react";
-import { messageOf, request } from "../api/client.ts";
-import { useUsers, useWrite } from "../api/queries.ts";
+import { messageOf } from "../shared/lib/errors.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useUsers } from "../api/queries.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { Invitation } from "../api/types/Invitation";
 import type { User } from "../api/types/User";
 import type { UserInput } from "../api/types/UserInput";
 import type { UserStatus } from "../api/types/UserStatus";
-import { dayOf, shortDate } from "../shared/dates.ts";
-import { done, tick } from "../shared/haptics.ts";
-import { ADD_USER, COPY, Icon, NEXT, SHARE, USER } from "../shared/Icon.tsx";
-import { newId } from "../shared/id.ts";
-import { Sheet } from "../shared/Sheet.tsx";
-import { notify, notifyError } from "../shared/toasts.tsx";
-import { Failure, Field, Loading } from "../shared/ui.tsx";
+import { dayOf, shortDate } from "../shared/lib/dates.ts";
+import { done, tick } from "../shared/lib/haptics.ts";
+import { ADD_USER, COPY, Icon, NEXT, SHARE, USER } from "../shared/ui/elements/Icon.tsx";
+import { newId } from "../shared/lib/id.ts";
+import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
+import { notify, notifyError } from "../shared/lib/toasts.ts";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
+import { Field } from "../shared/ui/blocks/Field.tsx";
 
 const stateOf = (u: User) => (u.admin ? "Administra este Keel" : !u.active ? "Desactivado, no puede entrar" : u.invited ? "Falta que use su código" : "Con acceso");
 

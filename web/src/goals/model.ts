@@ -1,8 +1,8 @@
 import type { Goal } from "../api/types/Goal";
 import type { GoalShare } from "../api/types/GoalShare";
 import type { Share } from "../api/types/Share";
-import { formatDecimal } from "../investments/model.ts";
-import { parseAmount, pluralize, toInput } from "../shared/money.ts";
+import { formatDecimal } from "../shared/lib/decimal.ts";
+import { parseAmount, pluralize, toInput } from "../shared/lib/money.ts";
 
 export const goalPath = (id: string) => `/objetivo?id=${id}`;
 

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { Account } from "../api/types/Account";
 import type { TransactionInput } from "../api/types/TransactionInput";
-import type { Queued } from "./db.ts";
+import type { Queued } from "../infrastructure/storage/db.ts";
 import { asTransaction, gmfOf, withQueued } from "./entries.ts";
 import { filterRecent } from "./filter.ts";
 

@@ -4,12 +4,12 @@ import type { CalendarItem } from "../api/types/CalendarItem";
 import type { Candidate } from "../api/types/Candidate";
 import type { PendingOccurrence } from "../api/types/PendingOccurrence";
 import type { Schedule } from "../api/types/Schedule";
-import { shortDate, today } from "../shared/dates.ts";
-import { Link } from "../shared/route.tsx";
-import { Amount } from "../shared/ui.tsx";
+import { shortDate, today, relativeDay } from "../shared/lib/dates.ts";
+import { Link } from "../shared/ui/elements/Link.tsx";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { useResolve } from "./actions.ts";
 import { ConfirmSheet } from "./ConfirmSheet.tsx";
-import { ISSUE_TEXT, itemPath, percentUp, relativeDay, schedulePath } from "./model.ts";
+import { ISSUE_TEXT, itemPath, percentUp, schedulePath } from "./model.ts";
 
 /** A date that can be answered. */
 export interface OpenDate {

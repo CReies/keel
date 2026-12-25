@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { addDays, monthOffset, today } from "../src/shared/dates.ts";
+import { addDays, monthOffset, today } from "../src/shared/lib/dates.ts";
 import { createAccount, createExpense, post, unique } from "./data.ts";
 
 const createCategory = async (api: APIRequestContext, name: string, parent_id: string | null = null) =>
@@ -113,6 +113,46 @@ test("moves a category from the settings, and says why when it cannot", async ({
   await expect(dialog.getByText("Tiene subcategorías")).toBeVisible();
   await page.goto(`/movimientos?category_id=${id}`);
   await expect(page.getByText(`Board ${m}`)).toBeVisible();
+});
+
+test("creates a category inside another one, archives it and brings it back", async ({ page }) => {
+  const name = `Puzzles ${unique()}`;
+  const saved = async () => {
+    const all: { name: string; kind: string; parent_id: string | null; archived: boolean }[] = await (await page.request.get("/api/categories")).json();
+    const { kind, parent_id, archived } = all.find((c) => c.name === name)!;
+    return { kind, parent_id, archived };
+  };
+  await page.goto("/finanzas");
+  await page.getByRole("button", { name: "Agregar categoría" }).click();
+  // The notices are dialogs too.
+  const dialog = page.getByRole("dialog", { name: /^(Agregar|Editar) categoría$/ });
+  await dialog.getByRole("button", { name: "Guardar categoría" }).click();
+  await expect(dialog.getByText("Escribe el nombre de la categoría.")).toBeVisible();
+  await dialog.getByLabel("Nombre").fill(name);
+  await dialog.getByLabel("Dentro de").selectOption("ocio");
+  await dialog.getByRole("button", { name: "Guardar categoría" }).click();
+  await expect(page.getByText("Categoría guardada")).toBeVisible();
+  await expect(dialog).toBeHidden();
+  expect(await saved()).toEqual({ kind: "expense", parent_id: "ocio", archived: false });
+  await page.getByRole("button", { name }).click();
+  await dialog.getByRole("button", { name: "Archivar categoría" }).click();
+  await expect(page.getByText("Categoría archivada")).toBeVisible();
+  await expect(dialog).toBeHidden();
+  expect(await saved()).toEqual({ kind: "expense", parent_id: "ocio", archived: true });
+  await page.getByRole("button", { name: `${name} (archivada)` }).click();
+  await dialog.getByRole("button", { name: "Reactivar categoría" }).click();
+  await expect(page.getByText("Categoría reactivada")).toBeVisible();
+  expect(await saved()).toEqual({ kind: "expense", parent_id: "ocio", archived: false });
+});
+
+test("the settings of the categories are read by their headings", async ({ page }) => {
+  await page.goto("/finanzas");
+  const categories = page.getByRole("region", { name: "Categorías" });
+  await expect(categories.getByRole("list", { name: "Gastos" }).getByRole("button", { name: "Mercado", exact: true })).toBeVisible();
+  await expect(categories.getByRole("list", { name: "Ingresos" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
 });
 
 test("brings the categories of Cashew and not its transactions", async ({ page }) => {

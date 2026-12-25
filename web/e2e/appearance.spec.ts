@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { addDays, monthOffset, today } from "../src/shared/dates.ts";
+import { addDays, monthOffset, today } from "../src/shared/lib/dates.ts";
 import { THEMES } from "../src/shared/themes.ts";
 import { createAccount, createCard, createCdt, createGoal, createLoan, createSchedule, createStock, payLoan, setBudget } from "./data.ts";
 import { NEQUI_STATEMENT, pdf } from "./files.ts";

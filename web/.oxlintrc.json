@@ -1,0 +1,102 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // `pnpm lint` compares what these rules find with `lint-pending.json`: what is still to be fixed, file by file.
+  "plugins": ["eslint", "typescript", "react", "jsx-a11y", "import", "oxc"],
+  "categories": { "correctness": "error" },
+  "options": { "reportUnusedDisableDirectives": "error" },
+  "ignorePatterns": ["dist", "src/api/types"],
+  "rules": {
+    "max-depth": ["error", 3],
+    "max-lines": ["error", 250],
+    "max-lines-per-function": ["error", 150],
+    "no-nested-ternary": "error",
+    "import/no-cycle": ["error", { "ignoreTypes": false }],
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "jsx-a11y/click-events-have-key-events": "error",
+    "jsx-a11y/no-static-element-interactions": "error",
+    "jsx-a11y/no-noninteractive-element-interactions": "error",
+    "jsx-a11y/no-noninteractive-element-to-interactive-role": "error",
+    // TypeScript already checks it, and knows the `?url` of Vite.
+    "import/default": "off"
+  },
+  // What each layer cannot import. A file is in a single one: another override with the same rule would replace this one.
+  // The folders of `src` that are not here have not been moved to this structure yet.
+  "overrides": [
+    {
+      "files": ["src/features/*/ui/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "regex": "^(@tanstack/|dexie)", "message": "The ui receives data and tells what happens." },
+          { "regex": "(^|/)(infrastructure|app|services|facades|containers)/", "message": "The ui receives data and tells what happens." },
+          { "regex": "^\\.\\./\\.\\./[^./][^/]*/ui/", "message": "What two features paint goes in shared/ui." },
+          { "regex": "/api/[^/]+$", "message": "Only the types of the API." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/features/*/containers/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "regex": "^(@tanstack/|dexie)", "message": "A container reads and writes through a facade." },
+          { "regex": "(^|/)(infrastructure|app|services)/", "message": "A container reads and writes through a facade." },
+          { "regex": "^\\.\\./\\.\\./[^./][^/]*/ui/", "message": "What two features paint goes in shared/ui." },
+          { "regex": "/api/[^/]+$", "message": "Only the types of the API." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/features/*/facades/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "regex": "(^|/)(ui|containers|app)/", "message": "A facade does not know who paints." },
+          { "regex": "/api/[^/]+$", "message": "Only the types of the API." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/features/*/services/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "regex": "^(react|react-dom|@base-ui/react|@tanstack/react-query)(/|$)", "message": "A service only talks to the outside." },
+          { "regex": "(^|/)(ui|containers|facades|app)/", "message": "A service only talks to the outside." },
+          { "regex": "/api/[^/]+$", "message": "Only the types of the API." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/features/*/model/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "regex": "^(react|react-dom|@base-ui/react|@tanstack/react-query|dexie)(/|$)", "message": "The model is pure.", "allowTypeImports": true },
+          { "regex": "(^|/)(ui|containers|facades|services|infrastructure|app)/", "message": "The model is pure.", "allowTypeImports": false },
+          { "regex": "/api/[^/]+$", "message": "Only the types of the API." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/shared/lib/**", "src/shared/ui/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "regex": "^(@tanstack/|dexie)", "message": "What is shared knows nothing about the data." },
+          { "regex": "(^|/)(features|infrastructure|app)/", "message": "What is shared does not depend on who uses it." },
+          { "regex": "/api/[^/]+$", "message": "Only the types of the API." }
+        ] }]
+      }
+    },
+    {
+      "files": ["src/infrastructure/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "regex": "(^|/)(features|app)/|/shared/ui/", "message": "The infrastructure does not know the features nor paints." },
+          { "regex": "/api/[^/]+$", "message": "Only the types of the API." }
+        ] }]
+      }
+    },
+    {
+      // Written by `pnpm themes`.
+      "files": ["src/shared/themes.ts", "src/adornments/drawings.ts"],
+      "rules": { "max-lines": "off" }
+    }
+  ]
+}

@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { useBudgets, useCategories } from "../api/queries.ts";
+import { useBudgets } from "../api/queries.ts";
+import { useCategories } from "../features/categories/facades/categories.ts";
 import type { BudgetMonth } from "../api/types/BudgetMonth";
 import type { CurrencyBudget } from "../api/types/CurrencyBudget";
-import { monthName, monthOffset, monthOnly, today } from "../shared/dates.ts";
-import { CURRENCY_NAME } from "../shared/money.ts";
-import { Progress } from "../shared/Progress.tsx";
-import { navigate, useSearch } from "../shared/route.tsx";
-import { Amount, BigFigure, Failure, Loading } from "../shared/ui.tsx";
+import { monthName, monthOffset, monthOnly, today } from "../shared/lib/dates.ts";
+import { CURRENCY_NAME } from "../shared/lib/money.ts";
+import { Progress } from "../shared/ui/elements/Progress.tsx";
+import { navigate, useSearch } from "../shared/lib/route.ts";
+import { Amount } from "../shared/ui/elements/Amount.tsx";
+import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
+import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { BudgetSheet, type BudgetTarget } from "./BudgetSheet.tsx";
 import { perDay, sortLines, type BudgetRow } from "./model.ts";
 

@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from "react";
-import { messageOf, request } from "../api/client.ts";
-import { useWrite } from "../api/queries.ts";
+import { messageOf } from "../shared/lib/errors.ts";
+import { request } from "../infrastructure/http/client.ts";
+import { useWrite } from "../infrastructure/query/write.ts";
 import type { Schedule } from "../api/types/Schedule";
 import type { ScheduleDetail } from "../api/types/ScheduleDetail";
-import { today } from "../shared/dates.ts";
-import { CURRENCY_NAME, parseAmount, toInput } from "../shared/money.ts";
-import { Sheet } from "../shared/Sheet.tsx";
-import { notify } from "../shared/toasts.tsx";
-import { AmountInput, Field } from "../shared/ui.tsx";
+import { today } from "../shared/lib/dates.ts";
+import { CURRENCY_NAME, parseAmount, toInput } from "../shared/lib/money.ts";
+import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
+import { notify } from "../shared/lib/toasts.ts";
+import { AmountInput } from "../shared/ui/blocks/AmountInput.tsx";
+import { Field } from "../shared/ui/blocks/Field.tsx";
 
 type Props = { schedule: Schedule; open: boolean; onClose: () => void };
 
