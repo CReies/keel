@@ -1,7 +1,7 @@
 import { useAccounts } from "../features/accounts/facades/accounts.ts";
 import { useCards } from "../features/cards/facades/cards.ts";
 import type { CardSummary } from "../api/types/CardSummary";
-import { sectionOf } from "../accounts/model.ts";
+import { sectionOf } from "../features/accounts/model/accounts.ts";
 import { shortDate } from "../shared/lib/dates.ts";
 import { Link } from "../shared/ui/elements/Link.tsx";
 import { Amount } from "../shared/ui/elements/Amount.tsx";

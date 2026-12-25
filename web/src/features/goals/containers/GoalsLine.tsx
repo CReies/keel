@@ -1,6 +1,7 @@
-import { useGoals } from "../features/goals/facades/goals.ts";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
+import type { GoalTotal } from "../../../api/types/GoalTotal";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { useGoals } from "../facades/goals.ts";
 
 /** In the dashboard: what is saved for something, and the way in. */
 export function GoalsLine() {
@@ -10,10 +11,15 @@ export function GoalsLine() {
     <div className="in-pesos">
       {(totals.length ? totals : [undefined]).map((t) => (
         <p key={t?.currency ?? ""} className="line">
-          <Link href="/objetivos">{t && t.currency !== "COP" ? "Ahorrado para objetivos, aparte" : t ? "Ahorrado para objetivos" : "Objetivos de ahorro"}</Link>
+          <Link href="/objetivos">{titleOf(t)}</Link>
           {t && <Amount value={t.assigned} currency={t.currency} />}
         </p>
       ))}
     </div>
   );
+}
+
+function titleOf(t: GoalTotal | undefined) {
+  if (!t) return "Objetivos de ahorro";
+  return t.currency === "COP" ? "Ahorrado para objetivos" : "Ahorrado para objetivos, aparte";
 }

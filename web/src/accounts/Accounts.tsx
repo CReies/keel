@@ -18,7 +18,7 @@ import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { Link } from "../shared/ui/elements/Link.tsx";
 import { useRecord } from "../transactions/RecordSheet.tsx";
-import { ACCOUNT_KINDS, accountPath, groupAccounts, type AccountGroup, type AccountSection } from "./model.ts";
+import { ACCOUNT_KINDS, accountPath, groupAccounts, type AccountGroup, type AccountSection } from "../features/accounts/model/accounts.ts";
 
 export function Accounts() {
   const q = useAccounts();

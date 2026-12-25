@@ -1,7 +1,7 @@
-import type { Account } from "../api/types/Account";
-import type { Currency } from "../api/types/Currency";
-import type { AccountKind } from "../api/types/AccountKind";
-import { CURRENCY_NAME } from "../shared/lib/money.ts";
+import type { Account } from "../../../api/types/Account";
+import type { AccountKind } from "../../../api/types/AccountKind";
+import type { Currency } from "../../../api/types/Currency";
+import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
 
 export const ACCOUNT_KIND_NAME: Record<AccountKind, string> = {
   bank: "Cuenta de banco",
@@ -19,8 +19,8 @@ export const ACCOUNT_KINDS = (Object.entries(ACCOUNT_KIND_NAME) as [AccountKind,
 export type AccountSection = "accounts" | "investments" | "lent" | "cards" | "borrowed";
 const SECTIONS: AccountSection[] = ["accounts", "investments", "lent", "cards", "borrowed"];
 
-export const sectionOf = (c: Account): AccountSection =>
-  c.loan ?? (c.kind === "card" ? "cards" : c.kind === "investment" ? "investments" : "accounts");
+const SECTION_OF: Partial<Record<AccountKind, AccountSection>> = { card: "cards", investment: "investments" };
+export const sectionOf = (c: Account): AccountSection => c.loan ?? SECTION_OF[c.kind] ?? "accounts";
 
 const PAGE: Partial<Record<AccountKind, string>> = { card: "tarjeta", investment: "inversiones", loan: "prestamo" };
 /** A card opens with its limit and cutoffs, an investment with what it holds and a loan with its payments; the rest, with their balance. */
@@ -49,3 +49,11 @@ export function groupAccounts(accounts: Account[]): AccountGroup[] {
     }),
   );
 }
+
+/** Where money can come from or arrive: not a card, another investment nor a loan. */
+export const cashAccounts = (accounts: Account[], currency: Currency) =>
+  accounts.filter((a) => !a.archived && a.currency === currency && a.kind !== "card" && a.kind !== "investment" && a.kind !== "loan");
+
+/** Those that can be chosen for something new: the ones of an account in use and the one it already has. */
+export const currenciesIn = (accounts: Account[], chosen: Currency) =>
+  (Object.keys(CURRENCY_NAME) as Currency[]).filter((c) => c === chosen || accounts.some((a) => a.currency === c && !a.archived));

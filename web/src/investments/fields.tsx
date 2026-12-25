@@ -4,7 +4,7 @@ import type { Place } from "../api/types/Place";
 import { newId } from "../shared/lib/id.ts";
 import { CURRENCY_NAME } from "../shared/lib/money.ts";
 import { Field } from "../shared/ui/blocks/Field.tsx";
-import { cashAccounts } from "./model.ts";
+import { cashAccounts } from "../features/accounts/model/accounts.ts";
 
 const NEW = "new";
 

@@ -42,8 +42,4 @@ export const investmentPath = (id: string) => `/inversiones?id=${id}`;
 export const cdtPath = (id: string) => `/cdt?id=${id}`;
 export const assetPath = (id: string) => `/activo?id=${id}`;
 
-/** Where money can come from or arrive: not a card, another investment nor a loan. */
-export const cashAccounts = (accounts: Account[], currency: Account["currency"]) =>
-  accounts.filter((a) => !a.archived && a.currency === currency && a.kind !== "card" && a.kind !== "investment" && a.kind !== "loan");
-
 export const inCurrency = (c: Account["currency"]) => CURRENCY_NAME[c].toLowerCase();

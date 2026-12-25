@@ -1,0 +1,53 @@
+import { useState } from "react";
+import { shortDate } from "../../../shared/lib/dates.ts";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { useGoals } from "../facades/goals.ts";
+import { goalPath } from "../model/goals.ts";
+import { OpenGoals } from "../ui/OpenGoals.tsx";
+import { GoalSheet } from "./GoalSheet.tsx";
+
+export function Goals() {
+  const q = useGoals();
+  const [adding, setAdding] = useState(false);
+  if (q.isPending) return <Loading />;
+  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  const { goals, closed } = q.data;
+  return (
+    <>
+      <header className="head">
+        <h1>Objetivos</h1>
+        <button type="button" className={goals.length ? "button" : "button strong"} onClick={() => setAdding(true)}>
+          Agregar objetivo
+        </button>
+      </header>
+      {goals.length ? (
+        <OpenGoals list={q.data} />
+      ) : (
+        <div className="empty">
+          <p>Di para qué ahorras y qué parte de tus cuentas es para eso. El dinero no se mueve: Keel solo cuida que no lo cuentes dos veces.</p>
+        </div>
+      )}
+      {closed.length > 0 && (
+        <details className="archived">
+          <summary>Terminados ({closed.length})</summary>
+          <ul>
+            {closed.map((g) => (
+              <li key={g.id}>
+                <Link className="line" href={goalPath(g.id)}>
+                  <span>
+                    {g.name}
+                    <span className="status muted">Terminó el {shortDate(g.closing!.date)}</span>
+                  </span>
+                  <Amount value={g.closing!.amount} currency={g.currency} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <GoalSheet open={adding} onClose={() => setAdding(false)} />
+    </>
+  );
+}

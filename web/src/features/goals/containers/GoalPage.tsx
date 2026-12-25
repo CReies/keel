@@ -1,23 +1,21 @@
 import { useState } from "react";
-import { request } from "../infrastructure/http/client.ts";
-import { useAccounts } from "../features/accounts/facades/accounts.ts";
-import { useGoals } from "../features/goals/facades/goals.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { Goal } from "../api/types/Goal";
-import type { GoalAccount } from "../api/types/GoalAccount";
-import { accountPath } from "../accounts/model.ts";
-import { DeleteButton } from "../shared/ui/blocks/DeleteButton.tsx";
-import { formatDecimal } from "../shared/lib/decimal.ts";
-import { shortDate } from "../shared/lib/dates.ts";
-import { Progress } from "../shared/ui/elements/Progress.tsx";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { navigate, useSearch } from "../shared/lib/route.ts";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
-import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
-import { GoalStatus } from "./Goals.tsx";
-import { CloseSheet, GoalSheet, SharesSheet } from "./GoalSheets.tsx";
+import type { Goal } from "../../../api/types/Goal";
+import type { GoalAccount } from "../../../api/types/GoalAccount";
+import { navigate, useSearch } from "../../../shared/lib/route.ts";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { DeleteButton } from "../../../shared/ui/blocks/DeleteButton.tsx";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { Progress } from "../../../shared/ui/elements/Progress.tsx";
+import { useAccounts } from "../../accounts/facades/accounts.ts";
+import { useDeleteGoal, useGoals, useReopenGoal } from "../facades/goals.ts";
+import { Ending } from "../ui/Ending.tsx";
+import { GoalPlaces } from "../ui/GoalPlaces.tsx";
+import { GoalStatus } from "../ui/GoalStatus.tsx";
+import { CloseSheet } from "./CloseSheet.tsx";
+import { GoalSheet } from "./GoalSheet.tsx";
+import { SharesSheet } from "./SharesSheet.tsx";
 
 export function GoalPage() {
   const id = new URLSearchParams(useSearch()).get("id");
@@ -41,8 +39,8 @@ export function GoalPage() {
 function Page({ goal: g, accounts }: { goal: Goal; accounts: GoalAccount[] }) {
   const [sheet, setSheet] = useState<"edit" | "shares" | "close" | null>(null);
   const { data: all = [] } = useAccounts();
-  const reopen = useWrite(() => request<Goal>("DELETE", `/goals/${g.id}/closing`));
-  const remove = useWrite(() => request<null>("DELETE", `/goals/${g.id}?version=${g.version}`));
+  const reopen = useReopenGoal(g);
+  const remove = useDeleteGoal(g);
   const close = () => setSheet(null);
   const { closing } = g;
   return (
@@ -60,46 +58,14 @@ function Page({ goal: g, accounts }: { goal: Goal; accounts: GoalAccount[] }) {
       </header>
       <BigFigure className="grand-total" value={closing?.amount ?? g.saved} currency={g.currency} />
       {closing ? (
-        <p>
-          Es lo que tenías ahorrado al terminar, el {shortDate(closing.date)}.
-          {closing.spent !== null && (
-            <>
-              {" "}
-              La compra costó <Amount value={closing.spent} currency={g.currency} />.
-            </>
-          )}
-        </p>
+        <Ending closing={closing} currency={g.currency} />
       ) : (
         <>
           <Progress value={g.saved} of={g.target} />
           <GoalStatus goal={g} />
         </>
       )}
-      {!closing && (
-        <section className="holding" aria-labelledby="t-places">
-          <h2 id="t-places">Dónde está</h2>
-          <ul className="breakdown">
-            {g.places.map((p) => {
-              const account = all.find((a) => a.id === p.account_id);
-              return (
-                <li key={p.account_id}>
-                  <span>
-                    {account && <Link href={accountPath(account)}>{account.name}</Link>}
-                    {p.share.by === "percent" && <span className="muted"> {formatDecimal(p.share.percent)} %</span>}
-                    {p.covered < p.wanted && (
-                      <span className="status error">
-                        Le asignaste <Amount value={p.wanted} currency={g.currency} />
-                      </span>
-                    )}
-                  </span>
-                  <Amount value={p.covered} currency={g.currency} />
-                </li>
-              );
-            })}
-          </ul>
-          {!g.places.length && <p className="muted">Todavía no has dicho qué dinero es para este objetivo.</p>}
-        </section>
-      )}
+      {!closing && <GoalPlaces goal={g} accounts={all} />}
       <div className="actions">
         {closing ? (
           <button

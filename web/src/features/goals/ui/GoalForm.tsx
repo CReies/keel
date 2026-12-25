@@ -1,0 +1,95 @@
+import { useState, type FormEvent } from "react";
+import type { Account } from "../../../api/types/Account";
+import type { Currency } from "../../../api/types/Currency";
+import type { Goal } from "../../../api/types/Goal";
+import type { GoalData } from "../../../api/types/GoalData";
+import type { GoalKind } from "../../../api/types/GoalKind";
+import type { GoalTotal } from "../../../api/types/GoalTotal";
+import { format, parseAmount, pluralize, toInput } from "../../../shared/lib/money.ts";
+import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
+import { CurrencyField } from "../../../shared/ui/blocks/CurrencyField.tsx";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
+import { currenciesIn } from "../../accounts/model/accounts.ts";
+
+const MONTHS = [1, 2, 3, 4, 5, 6, 9, 12];
+
+type Props = {
+  goal?: Goal;
+  accounts: Account[];
+  totals: GoalTotal[];
+  pending: boolean;
+  error: unknown;
+  onSubmit: (d: GoalData, currency: Currency) => void;
+};
+
+export function GoalForm({ goal: g, accounts, totals, pending, error, onSubmit }: Props) {
+  const [kind, setKind] = useState<GoalKind>(g?.kind ?? "saving");
+  const [name, setName] = useState(g?.name ?? "");
+  const [currency, setCurrency] = useState<Currency>(g?.currency ?? "COP");
+  const [months, setMonths] = useState(g?.months ?? 3);
+  const [typed, setTarget] = useState(g ? toInput(g.target) : undefined);
+  const [deadline, setDeadline] = useState(g?.deadline ?? "");
+  const [submitted, setSubmitted] = useState(false);
+  const emergency = kind === "emergency";
+  const expenses = totals.find((t) => t.currency === currency)?.monthly_expenses ?? null;
+  // Until something else is typed, the target is what those months cost.
+  const target = typed ?? (emergency && expenses ? toInput(Math.round((expenses * months) / 100) * 100) : "");
+  const value = parseAmount(target);
+  const shownName = name || (emergency ? "Fondo de emergencia" : "");
+  const errors = { name: shownName.trim() ? undefined : "Escribe para qué ahorras.", target: value ? undefined : "Escribe cuánto necesitas." };
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitted(true);
+    if (errors.name || errors.target) return;
+    onSubmit({ name: shownName.trim(), kind, target: value!, months: emergency ? months : null, deadline: deadline || null }, currency);
+  }
+
+  return (
+    <form className="form" onSubmit={submit} noValidate>
+      <fieldset className="segment">
+        <legend className="sr-only">Para qué es</legend>
+        {(["saving", "emergency"] as const).map((k) => (
+          <label key={k}>
+            <input type="radio" name="goal-kind" checked={kind === k} onChange={() => setKind(k)} />
+            <span>{k === "saving" ? "Una meta" : "Emergencias"}</span>
+          </label>
+        ))}
+      </fieldset>
+      <Field label="Nombre" error={submitted ? errors.name : undefined}>
+        {(a) => <input {...a} value={shownName} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
+      </Field>
+      {!g && <CurrencyField value={currency} currencies={currenciesIn(accounts, currency)} onChange={setCurrency} />}
+      {emergency && (
+        <Field label="Meses de gastos que cubre" help={expenses ? `Gastas en promedio ${format(expenses, currency)} al mes.` : "Todavía no hay un mes completo de gastos para calcularlo."}>
+          {(a) => (
+            <select
+              {...a}
+              value={months}
+              onChange={(e) => {
+                setMonths(Number(e.target.value));
+                if (expenses) setTarget(undefined);
+              }}
+            >
+              {(MONTHS.includes(months) ? MONTHS : [...MONTHS, months]).map((m) => (
+                <option key={m} value={m}>
+                  {pluralize(m, "mes", "meses")}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      )}
+      <div className="pair">
+        <Field label="Necesito" error={submitted ? errors.target : undefined}>
+          {(a) => <AmountInput {...a} value={target} onChange={setTarget} placeholder="0" />}
+        </Field>
+        <Field label="Para el (opcional)">
+          {(a) => <input {...a} type="date" min="1990-01-01" max="2100-12-31" value={deadline} onChange={(e) => setDeadline(e.target.value)} />}
+        </Field>
+      </div>
+      <SheetFoot error={error} pending={pending} label="Guardar objetivo" />
+    </form>
+  );
+}

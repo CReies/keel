@@ -3,7 +3,7 @@ import { useAccounts } from "../features/accounts/facades/accounts.ts";
 import type { Currency } from "../api/types/Currency";
 import type { LoanMoney } from "../api/types/LoanMoney";
 import type { Transaction } from "../api/types/Transaction";
-import { cashAccounts } from "../investments/model.ts";
+import { cashAccounts } from "../features/accounts/model/accounts.ts";
 import { newId } from "../shared/lib/id.ts";
 import { Field } from "../shared/ui/blocks/Field.tsx";
 import { MovementPicker } from "../transactions/MovementPicker.tsx";

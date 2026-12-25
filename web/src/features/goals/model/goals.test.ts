@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { draftOfShare, monthsText, readShare, readShares } from "./model.ts";
+import { draftOfShare, monthsText, readShare, readShares } from "./goals.ts";
 
 test("a share is read as an amount or as a percentage", () => {
   expect(readShare({ by: "amount", text: "1.250.000,5" })).toEqual({ by: "amount", amount: 125_000_050 });

@@ -18,7 +18,8 @@ import { Field } from "../shared/ui/blocks/Field.tsx";
 import { MoneyAccount, PlaceFields, placeDraft, usePlace } from "./fields.tsx";
 import { PastDate } from "../shared/ui/blocks/PastDate.tsx";
 import { SheetFoot } from "../shared/ui/blocks/SheetFoot.tsx";
-import { PAYOUT_NAME, cashAccounts, cdtPath } from "./model.ts";
+import { PAYOUT_NAME, cdtPath } from "./model.ts";
+import { cashAccounts } from "../features/accounts/model/accounts.ts";
 import { isPercent } from "../shared/lib/decimal.ts";
 
 type Mode = { cdt?: undefined; account?: string | undefined } | { cdt: CdtView; renewing: boolean };

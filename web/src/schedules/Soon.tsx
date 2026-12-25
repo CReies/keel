@@ -2,7 +2,7 @@ import { SOON_DAYS as DAYS, useSoon } from "../features/schedules/facades/calend
 import { useAccounts } from "../features/accounts/facades/accounts.ts";
 import { useSchedules } from "../features/schedules/facades/schedules.ts";
 import type { Currency } from "../api/types/Currency";
-import { sectionOf } from "../accounts/model.ts";
+import { sectionOf } from "../features/accounts/model/accounts.ts";
 import { Link } from "../shared/ui/elements/Link.tsx";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";

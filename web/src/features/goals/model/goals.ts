@@ -1,8 +1,8 @@
-import type { Goal } from "../api/types/Goal";
-import type { GoalShare } from "../api/types/GoalShare";
-import type { Share } from "../api/types/Share";
-import { formatDecimal } from "../shared/lib/decimal.ts";
-import { parseAmount, pluralize, toInput } from "../shared/lib/money.ts";
+import type { Goal } from "../../../api/types/Goal";
+import type { GoalShare } from "../../../api/types/GoalShare";
+import type { Share } from "../../../api/types/Share";
+import { formatDecimal } from "../../../shared/lib/decimal.ts";
+import { parseAmount, pluralize, toInput } from "../../../shared/lib/money.ts";
 
 export const goalPath = (id: string) => `/objetivo?id=${id}`;
 
@@ -12,8 +12,16 @@ export interface ShareDraft {
   text: string;
 }
 
-export const draftOfShare = (s: Share | undefined): ShareDraft =>
-  !s ? { by: "amount", text: "" } : s.by === "amount" ? { by: "amount", text: toInput(s.amount) } : { by: "percent", text: formatDecimal(s.percent) };
+export function draftOfShare(s: Share | undefined): ShareDraft {
+  if (!s) return { by: "amount", text: "" };
+  return s.by === "amount" ? { by: "amount", text: toInput(s.amount) } : { by: "percent", text: formatDecimal(s.percent) };
+}
+
+/** What is wrong with what was typed, if anything. */
+export function shareError(d: ShareDraft): string | undefined {
+  if (readShare(d) !== undefined) return undefined;
+  return d.by === "amount" ? "Ese monto no se puede leer." : "Escribe un porcentaje hasta 100.";
+}
 
 /** `null` if it is empty and `undefined` if it cannot be read. */
 export function readShare({ by, text }: ShareDraft): Share | null | undefined {

@@ -23,7 +23,7 @@ import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { Link } from "../shared/ui/elements/Link.tsx";
 import { useSearch } from "../shared/lib/route.ts";
-import { accountPath } from "./model.ts";
+import { accountPath } from "../features/accounts/model/accounts.ts";
 import { describe, transactionsPath } from "../transactions/model.ts";
 import { useRecord } from "../transactions/RecordSheet.tsx";
 import { AccountSheet } from "./Accounts.tsx";
