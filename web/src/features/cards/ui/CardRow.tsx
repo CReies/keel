@@ -1,6 +1,6 @@
 import type { CardSummary } from "../../../api/types/CardSummary";
-import { shortDate } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { LimitBar, LimitFoot } from "./Limit.tsx";
 
@@ -16,16 +16,16 @@ export function CardRow({ card: c }: { card: CardSummary }) {
   );
   if (!s) {
     return (
-      <div className="card-row">
+      <article className="card-row">
         {name}
         <p className="muted">
           Debes <Amount value={c.debt} currency={c.currency} />. Falta configurar el cupo y el corte.
         </p>
-      </div>
+      </article>
     );
   }
   return (
-    <div className="card-row">
+    <article className="card-row">
       {name}
       <div>
         <p className="available">
@@ -39,14 +39,14 @@ export function CardRow({ card: c }: { card: CardSummary }) {
           <>
             <p className={s.overdue ? "error" : "muted"}>
               {s.overdue ? "Pago vencido" : "Pago mínimo"}
-              {s.due && <> {s.overdue ? "del" : "hasta el"} {shortDate(s.due)}</>}
+              {s.due && <> {s.overdue ? "del" : "hasta el"} <Day date={s.due} /></>}
             </p>
             <strong><Amount value={s.minimum_pending} currency={c.currency} /></strong>
           </>
         ) : (
-          <p className="muted">Nada por pagar. Próximo corte: {shortDate(s.next_cutoff)}</p>
+          <p className="muted">Nada por pagar. Próximo corte: <Day date={s.next_cutoff} /></p>
         )}
       </div>
-    </div>
+    </article>
   );
 }

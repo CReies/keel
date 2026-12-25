@@ -17,8 +17,8 @@ import { SettingsSheet } from "./SettingsSheet.tsx";
 export function CardPage() {
   const id = new URLSearchParams(useSearch()).get("id") ?? "";
   const q = useCard(id);
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Tarjeta" />;
+  if (q.isError) return <Failure title="Tarjeta" error={q.error} onRetry={() => void q.refetch()} />;
   return <Page key={id} view={q.data} />;
 }
 

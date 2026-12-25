@@ -11,8 +11,8 @@ import { ToPay } from "../ui/ToPay.tsx";
 
 export function Cards() {
   const q = useCards();
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Tarjetas" />;
+  if (q.isError) return <Failure title="Tarjetas" error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data.length) return <NoCards />;
   return (
     <>

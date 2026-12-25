@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { CardCutoff } from "../../../api/types/CardCutoff";
 import type { Currency } from "../../../api/types/Currency";
-import { shortDate } from "../../../shared/lib/dates.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useDeleteStatement, useRecordCosts } from "../facades/cards.ts";
 import { missingText } from "../model/cards.ts";
 import { BreakdownList } from "../ui/BreakdownList.tsx";
@@ -21,7 +21,7 @@ export function CutoffDetail({ id, cutoff: { bill, real, unrecorded }, currency,
   return (
     <div className="cutoff">
       <p className="muted">
-        {shortDate(bill.cutoff)}. {real ? "Valores del extracto." : "Calculado por Keel."}
+        <Day date={bill.cutoff} />. {real ? "Valores del extracto." : "Calculado por Keel."}
       </p>
       <Figures minimum={shown.minimum} total={shown.total} due={shown.due} currency={currency} />
       {pending !== undefined && (

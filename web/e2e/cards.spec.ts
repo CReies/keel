@@ -18,7 +18,7 @@ test("the reference example is exact, with and without interest", async ({ page 
   await expect(page.getByRole("listitem").filter({ hasText: "Fridge" })).toContainText("quedan 2 de 3 cuotas");
   await page.goto(`/tarjeta?id=${interest}`);
   await expect(last(page)).toContainText(money("1.555.631"));
-  await expect(last(page).getByRole("listitem").filter({ hasText: "Intereses corrientes" })).toContainText(money("5.631"));
+  await expect(last(page).locator("dl > div").filter({ hasText: "Intereses corrientes" })).toContainText(money("5.631"));
 });
 
 test("configures a new card and buys in installments", async ({ page }) => {
@@ -72,7 +72,7 @@ test("simulates a payment and then records it as a transfer", async ({ page }) =
   await expect(simulator).toContainText(money("550.000"));
   await simulator.getByLabel("Si pago").fill("1950000");
   await expect(simulator).toContainText("Cubre el mínimo.");
-  await expect(simulator.getByRole("listitem").filter({ hasText: "Abona a cuotas futuras" })).toContainText(money("400.000"));
+  await expect(simulator.locator("dl > div").filter({ hasText: "Abona a cuotas futuras" })).toContainText(money("400.000"));
   await expect(simulator).toContainText("terminas 1 corte antes");
   expect(await balance(page, name)).toBe(-2_350_000);
 
@@ -100,7 +100,7 @@ test("the bank's figures rule and the difference is shown", async ({ page }) => 
   await expect(last(page)).toContainText("Valores del extracto.");
   await expect(last(page)).toContainText(money("1.552.000"));
   await last(page).getByText("Comparar con lo calculado").click();
-  await expect(last(page).getByRole("listitem").filter({ hasText: "Mínimo" })).toContainText(/\+\$\s2\.000/);
+  await expect(last(page).locator("dl > div").filter({ hasText: /^Mínimo/ })).toContainText(/\+\$\s2\.000/);
   await last(page).getByRole("button", { name: /^Registrar .* de intereses y cargos$/ }).click();
   await expect(page.getByText("Intereses y cargos registrados")).toBeVisible();
   await expect(last(page).getByRole("button", { name: /de intereses y cargos$/ })).toHaveCount(0);

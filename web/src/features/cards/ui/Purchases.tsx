@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { Currency } from "../../../api/types/Currency";
 import type { PendingPurchase } from "../../../api/types/PendingPurchase";
-import { shortDate } from "../../../shared/lib/dates.ts";
 import { pluralize } from "../../../shared/lib/money.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { rateText } from "../model/cards.ts";
 
 const SHOWN = 8;
@@ -34,7 +34,7 @@ const PurchaseRow = ({ purchase: p, currency }: RowProps) => (
     <span>
       {p.description || "Compra"}
       <span className="status muted">
-        {shortDate(p.date)}
+        <Day date={p.date} />
         {p.installments > 1 && <Installments purchase={p} currency={currency} />}
         {p.annual_rate && `, ${rateText(p.annual_rate)}`}
       </span>

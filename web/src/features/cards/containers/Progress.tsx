@@ -1,7 +1,8 @@
 import type { CardProgress } from "../../../api/types/CardProgress";
 import type { CardSummary } from "../../../api/types/CardSummary";
-import { shortDate, today } from "../../../shared/lib/dates.ts";
+import { today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useRecord } from "../../../transactions/RecordSheet.tsx";
 import { NextCutoffs } from "../ui/NextCutoffs.tsx";
 import { Purchases } from "../ui/Purchases.tsx";
@@ -46,7 +47,7 @@ export function Progress({ summary, detail }: { summary: CardSummary; detail: Ca
             {older.map((c) => (
               <details key={c.bill.cutoff} className="sum-group">
                 <summary className="line">
-                  <span>{shortDate(c.bill.cutoff)}</span>
+                  <Day date={c.bill.cutoff} />
                   <Amount value={(c.real ?? c.bill).minimum} currency={currency} />
                 </summary>
                 <CutoffDetail id={id} cutoff={c} currency={currency} />
