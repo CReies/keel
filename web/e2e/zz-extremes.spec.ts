@@ -42,6 +42,8 @@ const SIZES = [
 for (const [project, width, height] of SIZES) {
   test(`withstands long names and huge amounts at ${width} × ${height}`, async ({ page }, info) => {
     test.skip(info.project.name !== project, `A ${project} size`);
+    // It goes through every page.
+    test.slow();
     await page.setViewportSize({ width, height });
     for (const [path, name] of [["/", ""], ["/movimientos", "transactions"], ["/cuentas", "accounts"], [`/cuenta?id=${long}`, "account"], ["/tarjetas", "cards"], [`/tarjeta?id=${card}`, "card"], ["/programados", "schedules"], [`/programado?id=${schedule}`, "schedule"], ["/calendario", "calendar"], ["/inversiones", "investments"], [`/cdt?id=${cdt}`, "cdt"], [`/activo?id=${stock}`, "asset"], ["/objetivos", "goals"], [`/objetivo?id=${goal}`, "goal"], ["/presupuestos", "budgets"], ["/prestamos", "loans"], [`/prestamo?id=${loan}`, "loan"], ["/ajustes", "settings"], ["/mi-cuenta", "my-account"], ["/apariencia", "appearance"], ["/finanzas", "categories"], ["/asistente", "banker-settings"], ["/datos", "data"], ["/sistema", "system"], ["/usuarios", "users"], ["/importar", "import"]] as const) {
       await page.goto(path);
