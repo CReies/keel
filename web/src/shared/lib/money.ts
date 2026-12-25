@@ -10,7 +10,8 @@ const groupThousands = (integer: string) => integer.replace(/\B(?=(\d{3})+$)/g, 
 export function format(cents: number, currency: Currency = "COP", signed = false): string {
   const v = Math.abs(cents);
   const rest = v % 100;
-  const sign = cents < 0 ? "\u2212" : signed && cents > 0 ? "+" : "";
+  const plus = signed && cents > 0 ? "+" : "";
+  const sign = cents < 0 ? "\u2212" : plus;
   const decimals = rest ? `,${String(rest).padStart(2, "0")}` : "";
   return `${sign}${SYMBOL[currency]}\u00a0${groupThousands(String((v - rest) / 100))}${decimals}`;
 }

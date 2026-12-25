@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { navigate } from "../../lib/route.ts";
 
-export function Link({ href, stay = false, onClick, ...rest }: ComponentProps<"a"> & { href: string; stay?: boolean }) {
+export function Link({ href, stay = false, onClick, children, ...rest }: ComponentProps<"a"> & { href: string; stay?: boolean }) {
   return (
     <a
       href={href}
@@ -12,6 +12,8 @@ export function Link({ href, stay = false, onClick, ...rest }: ComponentProps<"a
         e.preventDefault();
         navigate(href, { stay });
       }}
-    />
+    >
+      {children}
+    </a>
   );
 }

@@ -72,7 +72,6 @@
     "src/settings/Settings.tsx": 1,
     "src/settings/Users.tsx": 2,
     "src/shared/calendar.ts": 2,
-    "src/shared/lib/money.ts": 1,
     "src/shared/look.ts": 1,
     "src/shared/store.ts": 2,
     "src/transactions/MovementPicker.tsx": 1,
@@ -84,9 +83,6 @@
   "import(no-cycle)": {
     "src/schedules/ConfirmSheet.tsx": 1,
     "src/schedules/rows.tsx": 1
-  },
-  "jsx-a11y(anchor-has-content)": {
-    "src/shared/ui/elements/Link.tsx": 1
   },
   "jsx-a11y(control-has-associated-label)": {
     "src/banker/BankerSettings.tsx": 2,
@@ -115,7 +111,6 @@
     "src/offline/ui.tsx": 2,
     "src/settings/ColorChoice.tsx": 1,
     "src/settings/Users.tsx": 1,
-    "src/shared/ui/blocks/states.tsx": 1,
     "src/transactions/RecordSheet.tsx": 2,
     "src/transactions/Transactions.tsx": 2
   },
