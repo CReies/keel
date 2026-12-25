@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -127,7 +126,7 @@ fun CardScreen(id: String) {
         item("pay") { Pay(card, Modifier.padding(top = 20.dp)) }
         if (detail == null) {
             item("loading") { Loading() }
-            return@LazyColumn
+            return@Page
         }
         item("cutoffs") { Cutoffs(id, detail, card.currency, Modifier.padding(top = 28.dp)) }
         if (card.debt > 0) item("simulator") { Simulator(id, card.currency, detail, status.minimumPending, card.debt, Modifier.padding(top = 28.dp)) }

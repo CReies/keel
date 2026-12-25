@@ -15,7 +15,7 @@ Finanzas personales en tu propio servidor. Keel es un servicio autoalojable: un 
 - **Importación y cuadre.** Extractos en PDF, CSV, Actual Budget y categorías de Cashew.
 - **Sin conexión.** Registras sin red y se envía solo, una vez.
 - **Varios usuarios.** Cada persona con sus propias finanzas, en una base de datos aparte.
-- **Apariencia.** Modo claro u oscuro y cinco temas: Keel, Pastel, Puntos, Neón y Cristal, cada uno con sus formas, gráficos, cifras y vibraciones. Sobre cualquiera guardas los tuyos, con tu acento, tu fondo y el color de tus gráficos, iguales en todos tus dispositivos si quieres.
+- **Apariencia.** Modo claro u oscuro y seis temas: Keel, Pastel, Puntos, Neón, Cristal y Estaciones, que cambia con la fecha, cada uno con sus formas, gráficos, cifras y vibraciones. Los adornos de temporada se pueden poner sobre cualquiera. Sobre cualquiera guardas los tuyos, con tu acento, tu fondo y el color de tus gráficos, iguales en todos tus dispositivos si quieres.
 - **Asistente opcional.** El Banker arma movimientos a partir de texto, fotos o notas de voz, en Keel o en Discord.
 - **Tus datos.** Exportación a CSV y copias de seguridad automáticas.
 

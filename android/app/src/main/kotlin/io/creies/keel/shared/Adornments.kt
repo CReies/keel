@@ -149,8 +149,16 @@ private fun DrawScope.pieces(list: List<Piece>, s: Scenery, moves: Boolean, own:
     }
 }
 
-private fun DrawScope.art(a: Art, x: Float, y: Float, s: Scenery, moves: Boolean) =
-    withTransform({ translate(x.dp.toPx(), y); scale(density, density, Offset.Zero) }) { pieces(a.pieces, s, moves) }
+private fun DrawScope.art(a: Art, x: Float, y: Float, s: Scenery, moves: Boolean) = inDp(x, y) { pieces(a.pieces, s, moves) }
+
+/** From there on, everything is in dp. `y` is where it was measured, in pixels. */
+private inline fun DrawScope.inDp(x: Float, y: Float, draw: DrawScope.() -> Unit) {
+    val unit = density
+    withTransform({
+        translate(x * unit, y)
+        scale(unit, unit, Offset.Zero)
+    }, draw)
+}
 
 const val TALL = 64f
 private const val LONG = 60f
@@ -170,7 +178,7 @@ private fun DrawScope.waves(list: List<Wave>, y: Float, s: Scenery, moves: Boole
             close()
         }
         val gone = if (moves && s.clock != null) s.clock.seconds * w.speed % LONG else 0f
-        withTransform({ translate((gone - w.phase - LONG).dp.toPx(), y); scale(density, density, Offset.Zero) }) { drawPath(path, s.color(w.dye)) }
+        inDp(gone - w.phase - LONG, y) { drawPath(path, s.color(w.dye)) }
     }
     val end = y + TALL.dp.toPx() - 1
     if (end < size.height) drawRect(s.color(list.last().dye), Offset(0f, end), Size(size.width, size.height - end))
@@ -250,7 +258,7 @@ fun Floor(modifier: Modifier = Modifier) {
     Canvas(modifier.fillMaxWidth().height(TALL.dp + under)) {
         if (!s.isReady) return@Canvas
         if (s.drawing.waves.isNotEmpty()) return@Canvas clipRect { waves(s.drawing.waves, 0f, s, moves) }
-        withTransform({ scale(size.width / 390f, density, Offset.Zero) }) { pieces(s.drawing.drift, s, moves) }
+        scale(size.width / 390f, density, Offset.Zero) { pieces(s.drawing.drift, s, moves) }
         val end = TALL.dp.toPx() - 1
         s.drawing.drift.lastOrNull()?.let { if (under > 0.dp) drawRect(s.color(it.dye), Offset(0f, end), Size(size.width, size.height - end)) }
     }
@@ -331,6 +339,7 @@ fun Falling() {
         val f = s.drawing.falls
         val wide = size.width / density
         val high = size.height / density
+        val unit = density
         val seeds = seedsOf(countOf(f, wide, high))
         val pictures = listOf(Dye.Flake0, Dye.Flake1).map { dye -> f.shapes.distinct().associateWith { pictureOf(it, f.size.getValue(it).to * density, s.color(dye), s) } }
         onDrawBehind {
@@ -340,7 +349,7 @@ fun Falling() {
                 val k = flakeAt(f, i, own, t, wide, high)
                 val picture = pictures[k.tone].getValue(k.shape)
                 val grown = k.scale / f.size.getValue(k.shape).to
-                withTransform({ translate(k.x * density, k.y * density); rotate(k.turn, Offset.Zero); scale(grown, grown, Offset.Zero) }) {
+                withTransform({ translate(k.x * unit, k.y * unit); rotate(k.turn, Offset.Zero); scale(grown, grown, Offset.Zero) }) {
                     drawImage(picture, Offset(-picture.width / 2f, -picture.height / 2f))
                 }
             }
@@ -351,6 +360,7 @@ fun Falling() {
 /** On the small screens: a few of those that go by, still, and what goes next to the figure. */
 fun Modifier.miniature(s: Scenery?): Modifier = if (s == null) this else drawBehind {
     val f = s.drawing.falls
+    val wide = size.width / density
     scale(density, Offset.Zero) {
         seedsOf(9).forEachIndexed { i, own ->
             val k = flakeAt(f, i, own, 0f, 150f, 190f)
@@ -358,7 +368,7 @@ fun Modifier.miniature(s: Scenery?): Modifier = if (s == null) this else drawBeh
                 pieces(piecesOf(k.shape), s, false, s.color(if (k.tone == 0) Dye.Flake0 else Dye.Flake1))
             }
         }
-        withTransform({ translate(this@drawBehind.size.width / density - 56, 8f); scale(0.52f, 0.52f, Offset.Zero) }) { pieces(s.drawing.corner, s, false) }
+        withTransform({ translate(wide - 56, 8f); scale(0.52f, 0.52f, Offset.Zero) }) { pieces(s.drawing.corner, s, false) }
         s.drawing.edge?.let { a -> repeat(2) { withTransform({ scale(0.62f, 0.62f, Offset.Zero); translate(it * a.width, 0f) }) { pieces(a.pieces, s, false) } } }
     }
 }

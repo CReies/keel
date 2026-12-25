@@ -43,12 +43,12 @@ fun rememberEffects(device: Device, needed: Boolean): Boolean {
     val on by device.effects.collectAsState()
     val spares by device.effectsSpare.collectAsState()
     if (!needed || !on || rememberStill()) return false
-    return !spares || !rememberSaving()
+    return !spares || !rememberSaver()
 }
 
 /** Whether the battery saver is on. */
 @Composable
-private fun rememberSaving(): Boolean {
+private fun rememberSaver(): Boolean {
     val context = LocalContext.current.applicationContext
     val power = remember(context) { context.getSystemService(PowerManager::class.java) }
     var saving by remember { mutableStateOf(power.isPowerSaveMode) }

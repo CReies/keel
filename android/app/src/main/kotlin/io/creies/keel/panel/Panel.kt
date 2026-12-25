@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -309,7 +308,7 @@ fun CategoryScreen(place: Place.CategoryPage) {
         item("period") { Stepper(place.period) { navigator.replace(place.copy(period = it)) } }
         if (shown == null) {
             item("empty") { Waiting(figures, connection.online) }
-            return@LazyColumn
+            return@Page
         }
         val spent = shown.summary.currencies.find { it.currency == place.currency }?.categories.orEmpty()
         val top = breakdown(spent, list).let { it.parts + it.refunds }.find { it.id == place.id }

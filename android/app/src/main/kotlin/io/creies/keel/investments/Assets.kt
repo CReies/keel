@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -123,7 +122,7 @@ fun AssetScreen(id: String) {
             item("actions") { AssetActions(d) }
         }
         item("gain") { Gains(a) }
-        if (d == null) return@LazyColumn
+        if (d == null) return@Page
         item("operations") {
             Column(Modifier.padding(start = Edge, end = Edge, top = 28.dp, bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
                 Title("Operaciones")
