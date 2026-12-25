@@ -39,7 +39,7 @@ import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.card
 import io.creies.keel.core.format.pluralize
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 
 private enum class Layout(val label: String) {
     Single("Con signo: menos es gasto"), Inverted("Con signo: más es gasto"), Split("En dos columnas")
@@ -62,13 +62,13 @@ fun readingFor(d: ParsedCsv, account: String): Reading =
 
 @Composable
 fun ReviewCsv(part: ImportPart.Csv, left: LazyListScope.() -> Unit, hasNext: Boolean, onDone: () -> Unit) {
-    val keel = LocalKeel.current
-    val accounts by keel.accounts.collectAsState(null)
+    val session = LocalSession.current
+    val accounts by session.accounts.collectAsState(null)
     var options by remember { mutableStateOf<CsvOptions?>(null) }
     var account by remember { mutableStateOf<String?>(null) }
     var template by remember { mutableStateOf("") }
     val open = rememberOpen()
-    val preview = rememberPreview(options) { keel.client.imports.parseCsv(part.text, options) }
+    val preview = rememberPreview(options) { session.client.imports.parseCsv(part.text, options) }
     val d = preview.value
     if (d == null) return preview.error?.let { Empty(it.message.orEmpty(), action = "Reintentar", onClick = preview.retry) } ?: Loading()
     val own = accounts.orEmpty().filter { !it.archived && it.kind != AccountKind.Loan }
@@ -84,7 +84,7 @@ fun ReviewCsv(part: ImportPart.Csv, left: LazyListScope.() -> Unit, hasNext: Boo
             preview.isStale || preview.error != null -> preview.error?.message ?: "Leyendo…"
             else -> null
         },
-        onImport = { if (template.isNotBlank()) keel.client.imports.saveTemplate(template.trim(), d.headers, o) },
+        onImport = { if (template.isNotBlank()) session.client.imports.saveTemplate(template.trim(), d.headers, o) },
     ) {
         left()
         item("columns") {

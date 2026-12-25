@@ -29,12 +29,12 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.format.pluralize
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
 
 private fun FoundCategory.key(child: String = "") = "$kind\u0000$name\u0000$child"
 
-/** The subcategories begin chosen and the rest do not: Keel already has its own main ones. */
+/** The subcategories begin chosen and the rest do not: Session already has its own main ones. */
 fun choose(found: List<FoundCategory>, changed: Set<String>): List<ChosenCategory> =
     found.mapNotNull { c ->
         c.children.filter { !it.exists && c.key(it.name) !in changed }.map { it.name }.takeIf { it.isNotEmpty() }?.let { ChosenCategory(c.name, c.kind, it) }
@@ -43,11 +43,11 @@ fun choose(found: List<FoundCategory>, changed: Set<String>): List<ChosenCategor
 /** The categories of Cashew that are missing. */
 @Composable
 fun ReviewCategories(part: ImportPart.Categories, left: LazyListScope.() -> Unit, hasNext: Boolean, onDone: () -> Unit) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val saving = rememberSaving()
     val open = rememberOpen()
     var changed by remember { mutableStateOf<Set<String>>(emptySet()) }
-    val preview = rememberPreview(part.id) { keel.client.imports.previewCategories(part.text) }
+    val preview = rememberPreview(part.id) { session.client.imports.previewCategories(part.text) }
     val found = preview.value
     if (found == null) return preview.error?.let { Empty(it.message.orEmpty(), action = "Reintentar", onClick = preview.retry) } ?: Loading()
     val groups = found.filter { c -> c.children.any { !it.exists } }
@@ -62,8 +62,8 @@ fun ReviewCategories(part: ImportPart.Categories, left: LazyListScope.() -> Unit
         saving.error?.let { Problem(it) }
         Action(if (saving.busy) "Creando…" else if (count > 0) "Crear ${pluralize(count, "categoría")}" else "Elige alguna", Modifier.fillMaxWidth().testTag("import-now"), Look.Strong, count > 0 && !saving.busy) {
             saving.save(isReady = true, onDone) {
-                val saved = keel.client.imports.saveCategories(chosen)
-                keel.notify("${pluralize(saved.created, "categoría")} en Keel")
+                val saved = session.client.imports.saveCategories(chosen)
+                session.notices.say("${pluralize(saved.created, "categoría")} en Keel")
             }
         }
         if (hasNext) Action("Seguir sin crearlas", look = Look.Quiet, onClick = onDone)

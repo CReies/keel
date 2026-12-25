@@ -1,43 +1,43 @@
 package io.creies.keel.schedules
 
-import io.creies.keel.Keel
 import io.creies.keel.api.Candidate
 import io.creies.keel.api.Resolution
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleStatus
 import io.creies.keel.offline.Occurrence
+import io.creies.keel.session.Session
 import io.creies.keel.transactions.HERE
 
 /** Answers a date, with a way back while it only affects that date. */
-suspend fun answer(keel: Keel, s: Schedule, due: String, r: Resolution) {
-    keel.agenda.saw(keel.client.schedules.answer(s.id, due, r))
+suspend fun answer(session: Session, s: Schedule, due: String, r: Resolution) {
+    session.agenda.saw(session.client.schedules.answer(s.id, due, r))
     val said = when (r) {
         is Resolution.Record -> "registrado"
         is Resolution.Link -> "enlazado"
         Resolution.Skip -> "omitido"
     }
     val changesPrice = r is Resolution.Link && r.updatePrice
-    keel.notify("${s.name} $said", if (changesPrice) null else suspend { reopen(keel, s, due) })
+    session.notices.say("${s.name} $said", if (changesPrice) null else suspend { reopen(session, s, due) })
 }
 
-suspend fun reopen(keel: Keel, s: Schedule, due: String) {
-    keel.agenda.saw(keel.client.schedules.reopen(s.id, due))
-    keel.notify("${s.name}: fecha abierta de nuevo")
+suspend fun reopen(session: Session, s: Schedule, due: String) {
+    session.agenda.saw(session.client.schedules.reopen(s.id, due))
+    session.notices.say("${s.name}: fecha abierta de nuevo")
 }
 
 /** Records a date, also without a connection. `others` are the similar ones the user already saw. */
-suspend fun confirm(keel: Keel, s: Schedule, due: String, date: String, amount: Long, updatePrice: Boolean, others: List<String>) {
+suspend fun confirm(session: Session, s: Schedule, due: String, date: String, amount: Long, updatePrice: Boolean, others: List<String>) {
     val input = inputOf(s, due, date, amount)
     val o = Occurrence(s.id, due, updatePrice, others)
-    val saved = keel.outbox.confirm(input, o)
-    if (saved != null) keel.agenda.saw(saved)
-    keel.notify(
+    val saved = session.outbox.confirm(input, o)
+    if (saved != null) session.agenda.saw(saved)
+    session.notices.say(
         if (saved != null) "${s.name} registrado" else HERE,
         if (updatePrice) null else suspend {
-            if (saved != null) reopen(keel, s, due)
+            if (saved != null) reopen(session, s, due)
             else {
-                keel.outbox.takeBack(input, o)
-                keel.notify("${s.name} sin registrar")
+                session.outbox.takeBack(input, o)
+                session.notices.say("${s.name} sin registrar")
             }
         },
     )
@@ -49,12 +49,12 @@ fun linkTo(s: Schedule, due: String, c: Candidate): Resolution.Link {
     return Resolution.Link(c.transactionId, s.subscription && c.amount != expected)
 }
 
-suspend fun setStatus(keel: Keel, s: Schedule, status: ScheduleStatus) {
-    keel.agenda.saw(keel.client.schedules.changeStatus(s, status))
+suspend fun setStatus(session: Session, s: Schedule, status: ScheduleStatus) {
+    session.agenda.saw(session.client.schedules.changeStatus(s, status))
     val said = when (status) {
         ScheduleStatus.Active -> "activo de nuevo"
         ScheduleStatus.Paused -> "en pausa"
         ScheduleStatus.Cancelled -> "cancelado"
     }
-    keel.notify("${s.name} $said")
+    session.notices.say("${s.name} $said")
 }

@@ -47,14 +47,14 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 
 /** What Keel would do, asked again with each change. Meanwhile, the last answer stays. */
 class Preview<T>(val value: T?, val error: ApiError?, val isStale: Boolean, val retry: () -> Unit)
 
 @Composable
 fun <T> rememberPreview(key: Any?, ask: suspend () -> T): Preview<T> {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     var answer by remember { mutableStateOf<Pair<Any?, T>?>(null) }
     var error by remember { mutableStateOf<ApiError?>(null) }
     var tries by remember { mutableIntStateOf(0) }
@@ -63,7 +63,7 @@ fun <T> rememberPreview(key: Any?, ask: suspend () -> T): Preview<T> {
         try {
             answer = key to ask()
         } catch (e: ApiError) {
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
             error = e
         }
     }

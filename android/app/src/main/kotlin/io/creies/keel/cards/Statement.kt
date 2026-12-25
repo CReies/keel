@@ -23,16 +23,16 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
 
 /** What the bank charged in a cutoff, typed by hand. It rules over what Keel calculates. */
 @Composable
 fun StatementScreen(place: Place.Statement) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val views by keel.agenda.views.collectAsState()
-    val connection by keel.connection.collectAsState()
+    val views by session.agenda.views.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val card = views[place.card]?.summary
     val c = remember { views[place.card]?.detail?.closed?.find { it.bill.cutoff == place.cutoff } }
@@ -54,8 +54,8 @@ fun StatementScreen(place: Place.Statement) {
         "Extracto del ${shortDate(place.cutoff)}", "Guardar valores", navigator::back,
         {
             saving.save(isReady, { navigator.leave(place) }) {
-                keel.agenda.saw(keel.client.cards.typeStatement(place.card, place.cutoff, StatementInput(due, parseAmount(minimum)!!, parseAmount(total)!!, costs[0]!!, costs[1]!!)))
-                keel.notify("Valores del extracto guardados")
+                session.agenda.saw(session.client.cards.typeStatement(place.card, place.cutoff, StatementInput(due, parseAmount(minimum)!!, parseAmount(total)!!, costs[0]!!, costs[1]!!)))
+                session.notices.say("Valores del extracto guardados")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
@@ -67,8 +67,8 @@ fun StatementScreen(place: Place.Statement) {
         AmountEntry("Intereses de mora", late, { late = it }, "late", error = wrong(late).takeIf { late.isNotEmpty() })
         if (real != null && !real.imported) Action("Quitar estos valores", Modifier.testTag("remove-statement"), Look.Danger, !saving.busy && connection.online) {
             saving.save(isReady = true, { navigator.leave(place) }) {
-                keel.agenda.saw(keel.client.cards.forgetStatement(place.card, place.cutoff))
-                keel.notify("Valores del extracto quitados")
+                session.agenda.saw(session.client.cards.forgetStatement(place.card, place.cutoff))
+                session.notices.say("Valores del extracto quitados")
             }
         }
     }

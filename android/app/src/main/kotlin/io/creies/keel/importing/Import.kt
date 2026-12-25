@@ -51,7 +51,7 @@ import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.navigation.LocalNavigator
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
@@ -59,11 +59,11 @@ import io.creies.keel.transactions.Buttons
 
 @Composable
 fun ImportScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val step by keel.importing.step.collectAsState()
+    val step by session.importing.step.collectAsState()
     Header("Importar", onBack = navigator::back) {
-        if (step is Step.Review) Action("Salir", Modifier.testTag("leave-import"), Look.Quiet) { keel.importing.leave() }
+        if (step is Step.Review) Action("Salir", Modifier.testTag("leave-import"), Look.Quiet) { session.importing.leave() }
     }
     when (val s = step) {
         is Step.Start -> Choose(s.error)
@@ -74,7 +74,7 @@ fun ImportScreen() {
         is Step.Password -> AskPassword(s)
         is Step.Review -> {
             val part = s.parts.first()
-            key(part.id) { Review(part, s.unrecognized, hasNext = s.parts.size > 1) { keel.importing.finish(part) } }
+            key(part.id) { Review(part, s.unrecognized, hasNext = s.parts.size > 1) { session.importing.finish(part) } }
         }
     }
 }
@@ -99,12 +99,12 @@ private fun Review(part: ImportPart, unrecognized: List<String>, hasNext: Boolea
 
 @Composable
 private fun Choose(error: String?) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val context = LocalContext.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     var history by remember { mutableStateOf<List<ImportRecord>?>(null) }
-    val asked = rememberAsked { history = keel.client.imports.imports() }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { keel.importing.choose(context, it) }
+    val asked = rememberAsked { history = session.client.imports.imports() }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { session.importing.choose(context, it) }
     Page(Modifier.fillMaxSize().testTag("imports"), 32.dp) {
         item("choose") {
             Column(Modifier.padding(start = Edge, end = Edge, bottom = 20.dp), Arrangement.spacedBy(12.dp)) {
@@ -112,7 +112,7 @@ private fun Choose(error: String?) {
                 if (error != null) Problem(error)
                 // By name: each app calls the type of a CSV in its own way.
                 Action("Elegir archivos", Modifier.testTag("choose-files"), Look.Strong, connection.online) { picker.launch(arrayOf("*/*")) }
-                Muted(if (connection.online) "Verás qué entra antes de guardar nada. Los PDF se abren en este celular y no salen de él: Keel solo recibe su texto." else "Para importar necesitas conexión con Keel.")
+                Muted(if (connection.online) "Verás qué entra antes de guardar nada. Los PDF se abren en este celular y no salen de él: Session solo recibe su texto." else "Para importar necesitas conexión con Keel.")
             }
         }
         val list = history
@@ -126,8 +126,8 @@ private fun Choose(error: String?) {
 
 @Composable
 private fun PastImport(i: ImportRecord) {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     var confirming by remember { mutableStateOf(false) }
     val many = pluralize(i.transactions, "movimiento")
@@ -145,8 +145,8 @@ private fun PastImport(i: ImportRecord) {
             Buttons {
                 Action(if (doing.busy) "Deshaciendo…" else "Deshacer importación", Modifier.testTag("undo-import-yes"), Look.Danger, !doing.busy && connection.online) {
                     doing.run(then = { confirming = false }) {
-                        val u = keel.client.imports.undoImport(i.id)
-                        keel.notify(if (u.kept.isEmpty()) "Importación deshecha" else "Importación deshecha. Quedan en uso: ${u.kept.joinToString(", ")}")
+                        val u = session.client.imports.undoImport(i.id)
+                        session.notices.say(if (u.kept.isEmpty()) "Importación deshecha" else "Importación deshecha. Quedan en uso: ${u.kept.joinToString(", ")}")
                     }
                 }
                 Action("Conservar", look = Look.Quiet) { confirming = false }
@@ -157,7 +157,7 @@ private fun PastImport(i: ImportRecord) {
 
 @Composable
 private fun AskPassword(s: Step.Password) {
-    val importing = LocalKeel.current.importing
+    val importing = LocalSession.current.importing
     val context = LocalContext.current
     // Never kept: it is used here and forgotten.
     var password by remember { mutableStateOf("") }

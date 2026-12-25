@@ -51,14 +51,14 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
-import io.creies.keel.mismatch
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.panel.MonthCard
 import io.creies.keel.plans.PlansBlock
 import io.creies.keel.schedules.SoonBlock
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.mismatch
 import io.creies.keel.shared.iconOf
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.TransactionList
@@ -106,20 +106,20 @@ fun currenciesOf(accounts: List<Account>, chosen: Currency = Currency.COP): List
 
 @Composable
 fun AccountsScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val all by keel.accounts.collectAsState(null)
-    val failure by keel.failure.collectAsState()
-    val server by keel.server.collectAsState()
+    val all by session.accounts.collectAsState(null)
+    val failure by session.sync.failure.collectAsState()
+    val server by session.sync.server.collectAsState()
     val hidden = LocalHidden.current
     ReportDrawnWhen { all != null || failure != null }
     Header("Cuentas") {
-        IconAction(if (hidden) Icons.EyeOff else Icons.Eye, if (hidden) "Mostrar montos" else "Ocultar montos") { keel.device.hide(!hidden) }
+        IconAction(if (hidden) Icons.EyeOff else Icons.Eye, if (hidden) "Mostrar montos" else "Ocultar montos") { session.device.hide(!hidden) }
         Action("Ajustes", look = Look.Quiet) { navigator.open(Place.Settings) }
     }
     val list = all
     if (list == null) {
-        failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { keel.sync() } } ?: Loading()
+        failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()
         return
     }
     val groups = remember(list) { groupsOf(list.filter { !it.archived }) }
@@ -190,9 +190,9 @@ private fun Reconciled(a: Account) {
 
 @Composable
 fun AccountScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by keel.accounts.collectAsState(null)
+    val accounts by session.accounts.collectAsState(null)
     val account = accounts?.find { it.id == id }
     Header(account?.name.orEmpty(), onBack = navigator::back)
     if (account == null) return if (accounts == null) Loading() else Empty("Esa cuenta no existe.")

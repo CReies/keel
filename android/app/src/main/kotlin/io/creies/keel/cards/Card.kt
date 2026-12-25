@@ -79,16 +79,16 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.schedules.changeOf
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.Form
 
 @Composable
 fun CardScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val cards by keel.agenda.cards.collectAsState()
-    val views by keel.agenda.views.collectAsState()
+    val cards by session.agenda.cards.collectAsState()
+    val views by session.agenda.views.collectAsState()
     val card = cards?.find { it.accountId == id }
     val view = views[id]
     fun configure() = navigator.open(Place.Configure(id, SystemClock.elapsedRealtime()))
@@ -148,9 +148,9 @@ private const val SHOWN = 8
 /** What is due now, with the payments still to be sent already taken off: nobody pays twice. */
 @Composable
 private fun Pay(card: CardSummary, modifier: Modifier) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val queued by keel.outbox.list.collectAsState()
+    val queued by session.outbox.list.collectAsState()
     val waiting = remember(queued, card) { changeOf(card.accountId, queued, today()).paid }
     val s = card.status ?: return
     Sheet(modifier.testTag("pay"), 3) {
@@ -293,10 +293,10 @@ private fun Figures(minimum: Long, total: Long, due: String, currency: Currency)
 /** The bank's figures rule when known. Keel's stay next to them with the difference. */
 @Composable
 private fun Closed(id: String, c: CardCutoff, currency: Currency) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val haptic = LocalHapticFeedback.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     var comparing by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val (bill, real) = c
@@ -313,12 +313,12 @@ private fun Closed(id: String, c: CardCutoff, currency: Currency) {
     if (c.unrecorded > 0) {
         Action("Registrar ${said(c.unrecorded, currency)} de intereses y cargos", Modifier.padding(horizontal = Edge).testTag("record-costs"), enabled = !busy && connection.online) {
             busy = true
-            keel.act(done = { why ->
+            session.writer.act(done = { why ->
                 busy = false
                 if (why == null) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             }) {
-                keel.agenda.saw(keel.client.cards.recordCosts(id, bill.cutoff))
-                keel.notify("Intereses y cargos registrados")
+                session.agenda.saw(session.client.cards.recordCosts(id, bill.cutoff))
+                session.notices.say("Intereses y cargos registrados")
             }
         }
     }
@@ -339,15 +339,15 @@ private fun Difference(bill: Bill, real: RealStatement, currency: Currency) {
         if (rows.all { it.second == it.third }) Text("Lo calculado coincide con el extracto.", margin, color = palette.inflow)
         else {
             Column {
-                rows.forEach { (name, bank, keel) ->
+                rows.forEach { (name, bank, session) ->
                     Column(margin) { Rule() }
-                    LineRow(end = { if (bank == keel) Muted("Igual") else Amount(bank - keel, currency, signed = true) }) {
+                    LineRow(end = { if (bank == session) Muted("Igual") else Amount(bank - session, currency, signed = true) }) {
                         Text(name)
-                        Muted("Banco ${said(bank, currency)}, Keel ${said(keel, currency)}")
+                        Muted("Banco ${said(bank, currency)}, Keel ${said(session, currency)}")
                     }
                 }
             }
-            if (real.followsGap) Muted("Falta el extracto anterior: Keel no conoce todas las compras que siguen en cuotas.", margin)
+            if (real.followsGap) Muted("Falta el extracto anterior: Session no conoce todas las compras que siguen en cuotas.", margin)
             missingText(bill.missingRates)?.let { Muted(it, margin) }
             Muted("Desde este corte se sigue con los valores del banco.", margin)
         }

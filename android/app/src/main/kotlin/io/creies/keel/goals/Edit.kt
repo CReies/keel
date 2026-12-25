@@ -44,7 +44,7 @@ import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.MovementPicker
 import io.creies.keel.transactions.categoryOptions
@@ -56,7 +56,7 @@ import kotlinx.serialization.builtins.serializer
 @Composable
 private fun goalOf(id: String, title: String): Goal? {
     val navigator = LocalNavigator.current
-    val list by LocalKeel.current.plans.goals.collectAsState()
+    val list by LocalSession.current.plans.goals.collectAsState()
     val g = list?.run { goals + closed }?.find { it.id == id }
     if (g == null) Column {
         Header(title, onBack = navigator::back, close = true)
@@ -69,12 +69,12 @@ private val MONTHS = listOf(1, 2, 3, 4, 5, 6, 9, 12)
 
 @Composable
 fun EditGoalScreen(place: Place.EditGoal) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val g = if (place.isNew) null else goalOf(place.id, "Editar objetivo") ?: return
-    val list by keel.plans.goals.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val list by session.plans.goals.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     var form by rememberSaveable(stateSaver = jsonSaver(GoalForm.serializer())) { mutableStateOf(formOf(g)) }
     val expenses = list?.totals?.find { it.currency == form.currency }?.monthlyExpenses?.takeIf { it > 0 }
@@ -83,8 +83,8 @@ fun EditGoalScreen(place: Place.EditGoal) {
         if (g == null) "Agregar objetivo" else "Editar objetivo", "Guardar objetivo", navigator::back,
         {
             saving.save(read.isReady, { if (g != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.GoalPage(place.id)) }) {
-                keel.plans.saw(if (g == null) keel.client.goals.addGoal(place.id, form.currency, read.data()) else keel.client.goals.changeGoal(g, read.data()))
-                keel.notify("Objetivo guardado")
+                session.plans.saw(if (g == null) session.client.goals.addGoal(place.id, form.currency, read.data()) else session.client.goals.changeGoal(g, read.data()))
+                session.notices.say("Objetivo guardado")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !connection.online,
@@ -107,11 +107,11 @@ private val DRAFTS = MapSerializer(String.serializer(), ShareDraft.serializer())
 
 @Composable
 fun ShareGoalScreen(place: Place.ShareGoal) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val g = goalOf(place.id, "Dinero del objetivo") ?: return
-    val list by keel.plans.goals.collectAsState()
-    val connection by keel.connection.collectAsState()
+    val list by session.plans.goals.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val accounts = list?.accounts.orEmpty().filter { it.currency == g.currency }
     var drafts by rememberSaveable(stateSaver = jsonSaver(DRAFTS)) { mutableStateOf(accounts.associate { a -> a.accountId to draftOf(g.places.find { it.accountId == a.accountId }?.share) }) }
@@ -120,8 +120,8 @@ fun ShareGoalScreen(place: Place.ShareGoal) {
         "Dinero del objetivo", "Guardar reparto", navigator::back,
         {
             saving.save(shares != null, { navigator.leave(place) }) {
-                keel.plans.saw(keel.client.goals.shareGoal(g, shares!!))
-                keel.notify("Reparto guardado")
+                session.plans.saw(session.client.goals.shareGoal(g, shares!!))
+                session.notices.say("Reparto guardado")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && shares == null, isOffline = !connection.online,
@@ -150,12 +150,12 @@ private enum class How(val label: String) { New("Registrar la compra"), Existing
 /** Ends a goal, with what was bought or without buying anything. */
 @Composable
 fun CloseGoalScreen(place: Place.CloseGoal) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val g = goalOf(place.id, "Terminar objetivo") ?: return
-    val accounts by keel.accounts.collectAsState(null)
-    val categories by keel.categories.collectAsState()
-    val connection by keel.connection.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val categories by session.categories.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     // Repeating it does not record the purchase twice.
     val id = rememberSaveable { newId() }
@@ -182,10 +182,10 @@ fun CloseGoalScreen(place: Place.CloseGoal) {
                     How.Existing -> Purchase.Existing(movement!!)
                     How.New -> Purchase.New(TransactionInput(id, date, TransactionKind.Expense, from!!.id, amount = value!!, categoryId = category, description = g.name, chargesGmf = from.chargesGmf))
                 }
-                keel.plans.saw(keel.client.goals.closeGoal(g.id, date, purchase))
-                keel.notify("${g.name} terminado") {
-                    keel.plans.saw(keel.client.goals.reopenGoal(g.id))
-                    keel.notify("Objetivo abierto de nuevo")
+                session.plans.saw(session.client.goals.closeGoal(g.id, date, purchase))
+                session.notices.say("${g.name} terminado") {
+                    session.plans.saw(session.client.goals.reopenGoal(g.id))
+                    session.notices.say("Objetivo abierto de nuevo")
                 }
             }
         },

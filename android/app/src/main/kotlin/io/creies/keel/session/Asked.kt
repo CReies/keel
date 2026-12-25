@@ -17,9 +17,9 @@ class Asked(val error: ApiError?, val retry: () -> Unit)
 /** Asks when a screen opens and each time something may have changed. Meanwhile, what was kept is in sight. */
 @Composable
 fun rememberAsked(vararg keys: Any?, ask: suspend () -> Unit): Asked {
-    val keel = LocalKeel.current
-    val changes by keel.changes.collectAsState()
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val changes by session.sync.changes.collectAsState()
+    val connection by session.connection.state.collectAsState()
     var error by remember(*keys) { mutableStateOf<ApiError?>(null) }
     var tries by remember { mutableIntStateOf(0) }
     LaunchedEffect(*keys, changes, connection.online, tries) {
@@ -28,7 +28,7 @@ fun rememberAsked(vararg keys: Any?, ask: suspend () -> Unit): Asked {
             ask()
             error = null
         } catch (e: ApiError) {
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
             error = e
         }
     }
@@ -38,7 +38,7 @@ fun rememberAsked(vararg keys: Any?, ask: suspend () -> Unit): Asked {
 /** While there is nothing to show yet. */
 @Composable
 fun Unseen(asked: Asked) {
-    val connection by LocalKeel.current.connection.collectAsState()
+    val connection by LocalSession.current.connection.state.collectAsState()
     when {
         !connection.online -> Empty("Se ve cuando haya conexión.")
         asked.error != null -> Empty(asked.error.message.orEmpty(), action = "Reintentar", onClick = asked.retry)

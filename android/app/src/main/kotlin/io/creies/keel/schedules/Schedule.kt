@@ -53,26 +53,26 @@ import io.creies.keel.core.format.shortMonth
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.transactions.Buttons
 
 @Composable
 fun ScheduleScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val list by keel.agenda.schedules.collectAsState()
-    val details by keel.agenda.details.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
-    val changes by keel.changes.collectAsState()
+    val list by session.agenda.schedules.collectAsState()
+    val details by session.agenda.details.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
+    val changes by session.sync.changes.collectAsState()
     LaunchedEffect(id, changes, connection.online) {
         if (!connection.online) return@LaunchedEffect
         try {
-            keel.agenda.refreshDetail(id)
+            session.agenda.refreshDetail(id)
         } catch (e: ApiError) {
             // The rest of the page does not need it.
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
         }
     }
     val s = list?.schedules?.find { it.id == id }
@@ -122,10 +122,10 @@ private fun Heading(text: String) = Title(text, Modifier.padding(start = Edge, e
 
 @Composable
 private fun Next(s: Schedule, modifier: Modifier) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
-    val queued by keel.outbox.list.collectAsState()
+    val connection by session.connection.state.collectAsState()
+    val queued by session.outbox.list.collectAsState()
     val doing = rememberDoing()
     Sheet(modifier.testTag("next"), 2) {
         val next = s.next
@@ -143,7 +143,7 @@ private fun Next(s: Schedule, modifier: Modifier) {
                 if ((s.id to next.date) in answeredIn(queued)) Muted("Ya lo registraste. Se envía cuando haya conexión.")
                 else Buttons {
                     Action("Registrar ya", Modifier.testTag("record-now"), enabled = !doing.busy) { navigator.open(Place.Confirm(s.id, next.date, SystemClock.elapsedRealtime())) }
-                    Action("Omitir esta vez", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { answer(keel, s, next.date, Resolution.Skip) } }
+                    Action("Omitir esta vez", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { answer(session, s, next.date, Resolution.Skip) } }
                 }
             }
         }
@@ -153,13 +153,13 @@ private fun Next(s: Schedule, modifier: Modifier) {
 /** Pausing, cancelling and deleting change what will be charged: only with Keel answering. */
 @Composable
 private fun Actions(s: Schedule, canDelete: Boolean) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     val enabled = !doing.busy && connection.online
     val active = s.status == ScheduleStatus.Active
-    fun set(status: ScheduleStatus) = doing.run { setStatus(keel, s, status) }
+    fun set(status: ScheduleStatus) = doing.run { setStatus(session, s, status) }
     Column(Modifier.padding(horizontal = Edge, vertical = 8.dp)) {
         Buttons {
             if (!active) Action("Reanudar", Modifier.testTag("resume"), Look.Strong, enabled) { set(ScheduleStatus.Active) }
@@ -169,9 +169,9 @@ private fun Actions(s: Schedule, canDelete: Boolean) {
             }
             if (canDelete) Action("Eliminar", Modifier.testTag("delete-schedule"), Look.Danger, enabled) {
                 doing.run(then = { navigator.leave(Place.SchedulePage(s.id)) }) {
-                    keel.client.schedules.deleteSchedule(s)
-                    keel.agenda.forget(s)
-                    keel.notify("${s.name} eliminado")
+                    session.client.schedules.deleteSchedule(s)
+                    session.agenda.forget(s)
+                    session.notices.say("${s.name} eliminado")
                 }
             }
         }
@@ -201,8 +201,8 @@ private fun Paid(history: List<PastOccurrence>, s: Schedule) {
 
 @Composable
 private fun Past(s: Schedule, o: PastOccurrence, modifier: Modifier) {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
@@ -210,7 +210,7 @@ private fun Past(s: Schedule, o: PastOccurrence, modifier: Modifier) {
             end = {
                 if (o.transactionId != null && o.amount != null) Amount(o.amount, s.currency)
                 else if (o.status == OccurrenceStatus.Skipped || o.status == OccurrenceStatus.Deleted) {
-                    Action("Volver a abrir", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { reopen(keel, s, o.date) } }
+                    Action("Volver a abrir", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { reopen(session, s, o.date) } }
                 }
             },
         ) {

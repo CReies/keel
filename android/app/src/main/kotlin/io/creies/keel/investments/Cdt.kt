@@ -71,7 +71,7 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
 import io.creies.keel.navigation.now
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
@@ -83,10 +83,10 @@ private fun Portfolio.find(cdt: String): Pair<InvestmentAccount, Cdt>? =
 
 @Composable
 fun CdtScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by keel.plans.portfolio.collectAsState()
-    val asked = rememberAsked { keel.plans.refreshPortfolio() }
+    val portfolio by session.plans.portfolio.collectAsState()
+    val asked = rememberAsked { session.plans.refreshPortfolio() }
     val (a, c) = portfolio?.find(id) ?: (null to null)
     Header(c?.name.orEmpty(), onBack = navigator::back) {
         if (c != null && c.closing == null) Action("Editar", Modifier.testTag("edit-cdt"), Look.Quiet) { navigator.open(Place.EditCdt(c.id, c.id, null, now())) }
@@ -164,9 +164,9 @@ private fun Pending(c: Cdt, currency: Currency) {
 
 @Composable
 private fun CdtActions(c: Cdt) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     val enabled = !doing.busy && connection.online
     // The order matters: what is pending has a place in the account before the end does.
@@ -181,15 +181,15 @@ private fun CdtActions(c: Cdt) {
             if (c.status == CdtStatus.Active) Action("Terminó antes", Modifier.testTag("close-cdt"), enabled = !waiting) { navigator.open(Place.ReceiveCdt(c.id, null, now())) }
             if (closing != null && closing.renewedInto == null) Action("Deshacer el cierre", enabled = enabled) {
                 doing.run {
-                    keel.plans.saw(keel.client.investments.forgetReceipt(c.id, null))
-                    keel.notify("Cierre deshecho")
+                    session.plans.saw(session.client.investments.forgetReceipt(c.id, null))
+                    session.notices.say("Cierre deshecho")
                 }
             }
             if (closing?.renewedInto == null) DeleteAction(c.name, enabled) {
                 doing.run(then = { navigator.leave(Place.CdtPage(c.id)) }) {
-                    keel.client.investments.deleteCdt(c)
-                    keel.plans.forget(c)
-                    keel.notify("${c.name} eliminado")
+                    session.client.investments.deleteCdt(c)
+                    session.plans.forget(c)
+                    session.notices.say("${c.name} eliminado")
                 }
             }
         }
@@ -200,16 +200,16 @@ private fun CdtActions(c: Cdt) {
 
 @Composable
 private fun Received(c: Cdt, r: ReceivedInterest, currency: Currency, modifier: Modifier) {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
         LineRow(icon = { Badge(Icons.Check, palette.muted) }, end = { Amount(r.amount, currency) }) { Text(shortDate(r.receivedOn)) }
         if (c.closing == null) Action("Quitar", Modifier.padding(start = 60.dp, bottom = 6.dp), Look.Quiet, !doing.busy && connection.online) {
             doing.run {
-                keel.plans.saw(keel.client.investments.forgetReceipt(c.id, r.date))
-                keel.notify("Intereses quitados")
+                session.plans.saw(session.client.investments.forgetReceipt(c.id, r.date))
+                session.notices.say("Intereses quitados")
             }
         }
     }
@@ -217,11 +217,11 @@ private fun Received(c: Cdt, r: ReceivedInterest, currency: Currency, modifier: 
 
 @Composable
 fun EditCdtScreen(place: Place.EditCdt) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by keel.plans.portfolio.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val portfolio by session.plans.portfolio.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val renewing = place.before != null && place.before != place.id
     val title = if (place.before == null) "Agregar CDT" else if (renewing) "Renovar CDT" else "Editar CDT"
@@ -239,14 +239,14 @@ fun EditCdtScreen(place: Place.EditCdt) {
         {
             saving.save(read.isReady, { if (place.before == place.id) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.CdtPage(place.id)) }) {
                 val name = form.name.trim()
-                keel.plans.saw(
+                session.plans.saw(
                     when {
-                        c == null -> keel.client.investments.addCdt(place.id, holder.holder(), name, read.terms(), source?.let { Funding(transaction, it.id, it.chargesGmf) })
-                        renewing -> keel.client.investments.renewCdt(c, place.id, form.opened, read.got!!, name, read.terms())
-                        else -> keel.client.investments.changeCdt(c, name, read.terms())
+                        c == null -> session.client.investments.addCdt(place.id, holder.holder(), name, read.terms(), source?.let { Funding(transaction, it.id, it.chargesGmf) })
+                        renewing -> session.client.investments.renewCdt(c, place.id, form.opened, read.got!!, name, read.terms())
+                        else -> session.client.investments.changeCdt(c, name, read.terms())
                     },
                 )
-                keel.notify(if (c == null) "CDT agregado" else if (renewing) "CDT renovado" else "CDT guardado")
+                session.notices.say(if (c == null) "CDT agregado" else if (renewing) "CDT renovado" else "CDT guardado")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !connection.online,
@@ -280,11 +280,11 @@ private fun Chips(content: @Composable () -> Unit) = FlowRow(horizontalArrangeme
 /** Records an interest payment or the end of the CDT, with what really arrived. */
 @Composable
 fun ReceiveCdtScreen(place: Place.ReceiveCdt) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by keel.plans.portfolio.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val portfolio by session.plans.portfolio.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val title = if (place.payment != null) "Registrar intereses" else "Registrar el vencimiento"
     val (a, c) = portfolio?.find(place.cdt) ?: return MissingForm(title, portfolio != null)
@@ -300,10 +300,10 @@ fun ReceiveCdtScreen(place: Place.ReceiveCdt) {
         title, "Registrar", navigator::back,
         {
             saving.save(value != null, { navigator.leave(place) }) {
-                keel.plans.saw(keel.client.investments.receive(c.id, place.payment, CdtReceipt(date, value!!, id, to)))
-                keel.notify(if (place.payment != null) "Intereses registrados" else "${c.name} terminado") {
-                    keel.plans.saw(keel.client.investments.forgetReceipt(c.id, place.payment))
-                    keel.notify("Deshecho")
+                session.plans.saw(session.client.investments.receive(c.id, place.payment, CdtReceipt(date, value!!, id, to)))
+                session.notices.say(if (place.payment != null) "Intereses registrados" else "${c.name} terminado") {
+                    session.plans.saw(session.client.investments.forgetReceipt(c.id, place.payment))
+                    session.notices.say("Deshecho")
                 }
             }
         },

@@ -40,7 +40,7 @@ data class Queued(
     val error: ErrorDetail? = null,
     /** The one Keel has, if it was changed there meanwhile. */
     val theirs: Transaction? = null,
-    /** It answers a schedule: Keel creates the transaction with its own identifier. */
+    /** It answers a schedule: Session creates the transaction with its own identifier. */
     val occurrence: Occurrence? = null,
 ) {
     val isSendable get() = discarded || (error == null && theirs == null && occurrence?.similar == null)

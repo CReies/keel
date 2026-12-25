@@ -43,7 +43,7 @@ import io.creies.keel.core.format.usdInput
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberSaving
@@ -142,10 +142,10 @@ class SetupReading(val form: SetupForm, private val key: String, private val voi
 
 @Composable
 fun SetUpBankerScreen(place: Place.SetUpBanker) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     var status by remember { mutableStateOf<AssistantStatus?>(null) }
-    val asked = rememberAsked { if (status == null) status = keel.client.assistant.assistant() }
+    val asked = rememberAsked { if (status == null) status = session.client.assistant.assistant() }
     val s = status
     if (s == null) return Column {
         Header("Banker", onBack = navigator::back, close = true)
@@ -172,9 +172,9 @@ private fun savedText(state: KeyState) = when (state) {
 
 @Composable
 private fun SetupFields(place: Place.SetUpBanker, s: AssistantStatus) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val was = s.settings
     var form by rememberSaveable(stateSaver = jsonSaver(SetupForm.serializer())) { mutableStateOf(formOf(s)) }
@@ -186,8 +186,8 @@ private fun SetupFields(place: Place.SetUpBanker, s: AssistantStatus) {
         "Banker", "Guardar", navigator::back,
         {
             saving.save(read.isReady, { navigator.leave(place) }) {
-                keel.client.assistant.setUpAssistant(read.input())
-                keel.notify("Banker configurado")
+                session.client.assistant.setUpAssistant(read.input())
+                session.notices.say("Banker configurado")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !connection.online,

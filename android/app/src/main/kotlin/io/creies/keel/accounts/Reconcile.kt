@@ -71,7 +71,7 @@ import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.Form
@@ -93,11 +93,11 @@ val Account.owes get() = kind == AccountKind.Card || loan == LoanDirection.Borro
 
 @Composable
 fun ReconcileScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
-    val changes by keel.changes.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
+    val changes by session.sync.changes.collectAsState()
     val doing = rememberDoing()
     val a = accounts?.find { it.id == id }
     Header(a?.let { "Cuadrar ${it.name}" } ?: "Cuadrar", onBack = navigator::back)
@@ -114,17 +114,17 @@ fun ReconcileScreen(id: String) {
         if (!connection.online) return@LaunchedEffect
         if (answer != null && answer?.first != (date to balance)) delay(PAUSE)
         try {
-            answer = (date to balance) to keel.client.accounts.reconcile(id, date, balance)
+            answer = (date to balance) to session.client.accounts.reconcile(id, date, balance)
             error = null
         } catch (e: ApiError) {
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
             error = e
         }
     }
     LaunchedEffect(id, changes, connection.online, tries) {
         if (!connection.online) return@LaunchedEffect
         try {
-            unverified = keel.client.transactions.transactions(Filter(account = id, verified = false), limit = 100)
+            unverified = session.client.transactions.transactions(Filter(account = id, verified = false), limit = 100)
         } catch (e: ApiError) {
             error = e
         }
@@ -166,8 +166,8 @@ fun ReconcileScreen(id: String) {
                             if (r.closings.any { it.date == date && it.balance == balance && it.change == 0L }) Muted("Ya está cuadrada a esta fecha.")
                             else Action("Cuadrar al ${shortDate(date)}", Modifier.testTag("close"), Look.Strong, !doing.busy && connection.online) {
                                 doing.run {
-                                    keel.client.accounts.close(id, date, balance)
-                                    keel.notify("Cuenta cuadrada")
+                                    session.client.accounts.close(id, date, balance)
+                                    session.notices.say("Cuenta cuadrada")
                                 }
                             }
                         }
@@ -188,10 +188,10 @@ fun ReconcileScreen(id: String) {
                         Action("Registrar el que falta", Modifier.testTag("record-missing")) { navigator.open(Place.Record(missing(a, difference, date), now())) }
                         Action("Ajustar la diferencia", Modifier.testTag("adjust"), enabled = !doing.busy && connection.online) {
                             doing.run {
-                                val m = keel.client.transactions.create(TransactionInput(newId(), date, TransactionKind.Adjustment, id, amount = difference, description = "Ajuste al cuadrar"))
-                                keel.notify("Ajuste guardado") {
-                                    keel.client.transactions.delete(m.id, m.version)
-                                    keel.notify("Ajuste eliminado")
+                                val m = session.client.transactions.create(TransactionInput(newId(), date, TransactionKind.Adjustment, id, amount = difference, description = "Ajuste al cuadrar"))
+                                session.notices.say("Ajuste guardado") {
+                                    session.client.transactions.delete(m.id, m.version)
+                                    session.notices.say("Ajuste eliminado")
                                 }
                             }
                         }
@@ -228,10 +228,10 @@ private fun titleOf(e: Explanation) = when (e.reason) {
 
 @Composable
 private fun Hint(e: Explanation, transactions: List<Transaction>, a: Account, date: String, modifier: Modifier) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val describe = rememberDescribe()
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     val own = e.ids.mapNotNull { id -> transactions.find { it.id == id } }
     val last = own.lastOrNull() ?: return
@@ -249,10 +249,10 @@ private fun Hint(e: Explanation, transactions: List<Transaction>, a: Account, da
         when (e.reason) {
             ExplanationReason.Duplicate -> Action("Eliminar el del ${shortDate(last.date)}", enabled = !doing.busy && connection.online) {
                 doing.run {
-                    keel.client.transactions.delete(last.id, last.version)
-                    keel.notify("Movimiento eliminado") {
-                        keel.client.transactions.restore(last.id)
-                        keel.notify("Movimiento recuperado")
+                    session.client.transactions.delete(last.id, last.version)
+                    session.notices.say("Movimiento eliminado") {
+                        session.client.transactions.restore(last.id)
+                        session.notices.say("Movimiento recuperado")
                     }
                 }
             }
@@ -299,15 +299,15 @@ private fun LazyListScope.unverified(page: TransactionPage, a: Account) {
 /** Empty while it cannot be done. */
 @Composable
 private fun rememberVerify(a: Account): ((List<Transaction>) -> Unit)? {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     if (doing.busy || !connection.online) return null
     return { list ->
         doing.run {
-            keel.client.transactions.verify(a.id, list, true)
-            keel.notify(if (list.size == 1) "Movimiento verificado" else "${pluralize(list.size, "movimiento")} verificados") {
-                keel.client.transactions.verify(a.id, list, false)
+            session.client.transactions.verify(a.id, list, true)
+            session.notices.say(if (list.size == 1) "Movimiento verificado" else "${pluralize(list.size, "movimiento")} verificados") {
+                session.client.transactions.verify(a.id, list, false)
             }
         }
     }
@@ -315,8 +315,8 @@ private fun rememberVerify(a: Account): ((List<Transaction>) -> Unit)? {
 
 @Composable
 private fun Closings(closings: List<Closing>, a: Account) {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     var open by rememberSaveable { mutableStateOf(false) }
     Column {
@@ -328,10 +328,10 @@ private fun Closings(closings: List<Closing>, a: Account) {
                 if (c.change != 0L) Problem("Cambió después")
                 Action("Quitar", look = Look.Quiet, enabled = !doing.busy && connection.online) {
                     doing.run {
-                        keel.client.accounts.reopenClosing(a.id, c.date)
-                        keel.notify("Cuadre quitado", if (c.change != 0L) null else suspend {
-                            keel.client.accounts.close(a.id, c.date, c.balance)
-                            keel.notify("Cuadre recuperado")
+                        session.client.accounts.reopenClosing(a.id, c.date)
+                        session.notices.say("Cuadre quitado", if (c.change != 0L) null else suspend {
+                            session.client.accounts.close(a.id, c.date, c.balance)
+                            session.notices.say("Cuadre recuperado")
                         })
                     }
                 }

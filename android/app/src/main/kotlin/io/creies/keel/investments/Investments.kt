@@ -55,7 +55,7 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.panel.percentText
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
@@ -65,10 +65,10 @@ import kotlin.math.roundToInt
 
 @Composable
 fun InvestmentsScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by keel.plans.portfolio.collectAsState()
-    val asked = rememberAsked { keel.plans.refreshPortfolio() }
+    val portfolio by session.plans.portfolio.collectAsState()
+    val asked = rememberAsked { session.plans.refreshPortfolio() }
     Header("Inversiones", onBack = navigator::back)
     val p = portfolio ?: return Unseen(asked)
     Page(Modifier.fillMaxSize().testTag("portfolio"), 32.dp) {
@@ -178,10 +178,10 @@ private fun Holding(name: String, notes: List<String>, icon: ImageVector, warnin
 /** The rates of the currencies in use, and the published values. */
 @Composable
 private fun Prices(p: Portfolio) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     val foreign = listOf(Currency.USD, Currency.EUR).filter { c -> accounts.orEmpty().any { it.currency == c && !it.archived } }
     val updates = Currency.USD in foreign || p.accounts.any { a -> a.assets.any { it.fundCode != null } }
@@ -197,9 +197,9 @@ private fun Prices(p: Portfolio) {
         }
         if (updates) Action(if (doing.busy) "Actualizando…" else "Actualizar precios", enabled = !doing.busy && connection.online) {
             doing.run {
-                val all = keel.client.investments.refreshPrices()
-                keel.plans.refreshPortfolio()
-                keel.notify(if (all) "Precios al día" else "Una fuente no respondió. Se conservan los últimos precios.")
+                val all = session.client.investments.refreshPrices()
+                session.plans.refreshPortfolio()
+                session.notices.say(if (all) "Precios al día" else "Una fuente no respondió. Se conservan los últimos precios.")
             }
         }
     }
@@ -207,11 +207,11 @@ private fun Prices(p: Portfolio) {
 
 @Composable
 fun InvestmentScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by keel.plans.portfolio.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
-    val asked = rememberAsked { keel.plans.refreshPortfolio() }
+    val portfolio by session.plans.portfolio.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val asked = rememberAsked { session.plans.refreshPortfolio() }
     val a = portfolio?.accounts?.find { it.id == id }
     Header(a?.name ?: accounts?.find { it.id == id }?.name.orEmpty(), onBack = navigator::back) {
         Action("Movimientos", look = Look.Quiet) { navigator.open(Place.AccountPage(id)) }

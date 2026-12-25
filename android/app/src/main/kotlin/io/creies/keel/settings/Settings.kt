@@ -43,12 +43,12 @@ import io.creies.keel.lastColdStart
 import io.creies.keel.login.ChangePin
 import io.creies.keel.login.askFingerprint
 import io.creies.keel.login.hasFingerprint
-import io.creies.keel.mismatch
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.schedules.ReminderSettings
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.mismatch
 import io.creies.keel.shared.worn
 import io.creies.keel.transactions.data.exportPath
 import kotlinx.serialization.Serializable
@@ -74,11 +74,11 @@ private fun iconOf(part: SettingsPart): ImageVector = when (part) {
 /** A short list: each one opens its own screen. */
 @Composable
 fun SettingsScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val mode by keel.device.theme.collectAsState()
-    val look by keel.wardrobe.look.collectAsState()
-    val person by keel.person.collectAsState()
+    val mode by session.device.theme.collectAsState()
+    val look by session.wardrobe.look.collectAsState()
+    val person by session.person.collectAsState()
     fun about(part: SettingsPart) = when (part) {
         SettingsPart.Account -> person?.name ?: "Usuario, contraseña y sesiones"
         SettingsPart.Look -> "Tema ${look.worn.name}, modo ${mode.label.lowercase()}, montos y widget"
@@ -98,14 +98,14 @@ fun SettingsScreen() {
 
 @Composable
 fun SettingsPageScreen(part: SettingsPart) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     var proving by rememberSaveable { mutableStateOf<Proof?>(null) }
     proving?.let { proof ->
         val close = { proving = null }
         return ChangePin(remove = proof == Proof.Remove, onClose = close) {
             close()
-            keel.notify(if (proof == Proof.Remove) "Keel ya no pide PIN" else "PIN cambiado")
+            session.notices.say(if (proof == Proof.Remove) "Keel ya no pide PIN" else "PIN cambiado")
         }
     }
     Header(part.label, onBack = navigator::back)
@@ -148,16 +148,16 @@ private enum class Proof { Remove, Change }
 
 @Composable
 private fun LockSettings(onProve: (Proof) -> Unit) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val context = LocalContext.current
-    val asks by keel.device.asksToOpen.collectAsState()
-    val fingerprint by keel.device.fingerprint.collectAsState()
+    val asks by session.device.asksToOpen.collectAsState()
+    val fingerprint by session.device.fingerprint.collectAsState()
     val readable = remember { hasFingerprint(context) }
-    Check("Pedir PIN al abrir", asks, Modifier.testTag("asks-pin")) { if (it) keel.device.setAsksToOpen(true) else onProve(Proof.Remove) }
+    Check("Pedir PIN al abrir", asks, Modifier.testTag("asks-pin")) { if (it) session.device.setAsksToOpen(true) else onProve(Proof.Remove) }
     if (!asks) return
     if (readable) {
         Check("Abrir también con huella o rostro", fingerprint) { on ->
-            if (on) askFingerprint(context, "Usar huella o rostro", "Cancelar") { keel.device.setFingerprint(true) } else keel.device.setFingerprint(false)
+            if (on) askFingerprint(context, "Usar huella o rostro", "Cancelar") { session.device.setFingerprint(true) } else session.device.setFingerprint(false)
         }
     } else Muted("Para abrir también con huella o rostro, regístralos primero en los ajustes de Android.")
     Action("Cambiar PIN") { onProve(Proof.Change) }
@@ -179,18 +179,18 @@ private fun seconds(millis: Long) = "${(millis + 50) / 1000},${(millis + 50) % 1
 
 @Composable
 private fun SystemSettings() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val context = LocalContext.current
-    val person by keel.person.collectAsState()
-    val recordedIn by keel.device.recordedIn.collectAsState()
-    val server by keel.server.collectAsState()
+    val person by session.person.collectAsState()
+    val recordedIn by session.device.recordedIn.collectAsState()
+    val server by session.sync.server.collectAsState()
     val start = remember { lastColdStart(context) }
     fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     if (person?.admin == true) Way("Usuarios", "Invita, desactiva y da códigos nuevos", Pictures.People, "users") { navigator.open(Place.Users) }
     Part("Tu Keel") {
-        Text(keel.address.orEmpty())
-        Action("Abrir la web") { open(keel.address.orEmpty()) }
+        Text(session.address.orEmpty())
+        Action("Abrir la web") { open(session.address.orEmpty()) }
     }
     Part("Versión") {
         Muted("App ${BuildConfig.VERSION_NAME}${server?.let { ", servidor $it" }.orEmpty()}")

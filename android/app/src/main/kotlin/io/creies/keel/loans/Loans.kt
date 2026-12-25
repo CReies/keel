@@ -56,7 +56,7 @@ import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
@@ -64,10 +64,10 @@ import io.creies.keel.transactions.Buttons
 
 @Composable
 fun LoansScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val loans by keel.plans.loans.collectAsState()
-    val asked = rememberAsked { keel.plans.refreshLoans() }
+    val loans by session.plans.loans.collectAsState()
+    val asked = rememberAsked { session.plans.refreshLoans() }
     var showsArchived by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditLoan(newId(), isNew = true, now()))
     Header("Préstamos", onBack = navigator::back) { IconAction(Pictures.Plus, "Agregar préstamo", Modifier.testTag("add-loan")) { add() } }
@@ -126,10 +126,10 @@ private fun LoanRow(l: Loan, modifier: Modifier) {
 
 @Composable
 fun LoanScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val loans by keel.plans.loans.collectAsState()
-    val asked = rememberAsked { keel.plans.refreshLoans() }
+    val loans by session.plans.loans.collectAsState()
+    val asked = rememberAsked { session.plans.refreshLoans() }
     val l = loans?.find { it.id == id }
     Header(l?.name.orEmpty(), onBack = navigator::back) {
         if (l != null && !l.archived) Action("Editar", Modifier.testTag("edit-loan"), Look.Quiet) { navigator.open(Place.EditLoan(l.id, isNew = false, now())) }
@@ -164,14 +164,14 @@ fun LoanScreen(id: String) {
 
 @Composable
 private fun LoanActions(l: Loan) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     val enabled = !doing.busy && connection.online
     fun archive(archived: Boolean) = doing.run {
-        keel.plans.saw(keel.client.loans.changeLoan(l.id, LoanEdit(l.version, l.name, l.annual, l.due, archived)))
-        keel.notify(if (archived) "Préstamo archivado" else "Préstamo reactivado")
+        session.plans.saw(session.client.loans.changeLoan(l.id, LoanEdit(l.version, l.name, l.annual, l.due, archived)))
+        session.notices.say(if (archived) "Préstamo archivado" else "Préstamo reactivado")
     }
     Column(Modifier.padding(horizontal = Edge, vertical = 8.dp)) {
         Buttons {
@@ -183,9 +183,9 @@ private fun LoanActions(l: Loan) {
             if (!l.archived) Action("Cuadrar", look = Look.Quiet) { navigator.open(Place.Reconcile(l.id)) }
             if (l.untouched) DeleteAction(l.name, enabled) {
                 doing.run(then = { navigator.leave(Place.LoanPage(l.id)) }) {
-                    keel.client.loans.deleteLoan(l)
-                    keel.plans.forget(l)
-                    keel.notify("${l.name} eliminado")
+                    session.client.loans.deleteLoan(l)
+                    session.plans.forget(l)
+                    session.notices.say("${l.name} eliminado")
                 }
             }
         }
@@ -195,10 +195,10 @@ private fun LoanActions(l: Loan) {
 
 @Composable
 private fun MovementRow(l: Loan, m: LoanMovement, modifier: Modifier) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     val color = if (m.kind == LoanMovementKind.Payment) palette.income else palette.muted
     Column(modifier) {
@@ -224,8 +224,8 @@ private fun MovementRow(l: Loan, m: LoanMovement, modifier: Modifier) {
             Action("Intereses", Modifier.testTag("interest"), Look.Quiet) { navigator.open(Place.LoanInterest(l.id, m.transactionId, now())) }
             Action("Quitar", Modifier.testTag("forget-payment"), Look.Quiet, !doing.busy && connection.online) {
                 doing.run {
-                    keel.plans.saw(keel.client.loans.forgetPayment(l.id, m.transactionId))
-                    keel.notify("Abono quitado")
+                    session.plans.saw(session.client.loans.forgetPayment(l.id, m.transactionId))
+                    session.notices.say("Abono quitado")
                 }
             }
         }

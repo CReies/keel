@@ -43,7 +43,7 @@ import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.Buttons
 import kotlin.math.abs
 
@@ -53,11 +53,11 @@ private const val SHOWN = 4
 /** What has to be paid soon, with the cards, and what would really be left. */
 @Composable
 fun SoonBlock(modifier: Modifier = Modifier) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val calendar by keel.agenda.soon.collectAsState()
-    val list by keel.agenda.schedules.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
+    val calendar by session.agenda.soon.collectAsState()
+    val list by session.agenda.schedules.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
     val c = calendar ?: return
     val schedules = list?.schedules.orEmpty()
     val items = remember(c) { soonItems(c) }

@@ -79,32 +79,32 @@ import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.panel.capital
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 
 private val DAYS = listOf("L", "M", "M", "J", "V", "S", "D")
 
 /** What has to be paid and what arrives, by day. Touching a day leaves only that one in the list. */
 @Composable
 fun CalendarScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val haptic = LocalHapticFeedback.current
     val current = monthOffset(today(), 0)
     var month by rememberSaveable { mutableStateOf(current) }
     var day by rememberSaveable { mutableStateOf<String?>(null) }
-    val months by keel.agenda.months.collectAsState()
-    val list by keel.agenda.schedules.collectAsState()
-    val connection by keel.connection.collectAsState()
-    val changes by keel.changes.collectAsState()
+    val months by session.agenda.months.collectAsState()
+    val list by session.agenda.schedules.collectAsState()
+    val connection by session.connection.state.collectAsState()
+    val changes by session.sync.changes.collectAsState()
     var error by remember(month) { mutableStateOf<ApiError?>(null) }
     var tries by remember { mutableStateOf(0) }
     LaunchedEffect(month, changes, connection.online, tries) {
         if (!connection.online) return@LaunchedEffect
         try {
-            keel.agenda.refreshMonth(month)
+            session.agenda.refreshMonth(month)
             error = null
         } catch (e: ApiError) {
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
             error = e
         }
     }

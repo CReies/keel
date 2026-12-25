@@ -82,7 +82,7 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
 import io.creies.keel.navigation.now
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
@@ -96,11 +96,11 @@ private fun unitsText(count: String) = if (LocalHidden.current) "Unidades oculta
 
 @Composable
 fun AssetScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val assets by keel.plans.assets.collectAsState()
-    val portfolio by keel.plans.portfolio.collectAsState()
-    val asked = rememberAsked(id) { keel.plans.refreshAsset(id) }
+    val assets by session.plans.assets.collectAsState()
+    val portfolio by session.plans.portfolio.collectAsState()
+    val asked = rememberAsked(id) { session.plans.refreshAsset(id) }
     val d = assets[id]
     // Without having opened it before, at least what the portfolio knows.
     val a = d?.asset ?: portfolio?.accounts?.firstNotNullOfOrNull { x -> x.assets.find { it.id == id } }
@@ -181,9 +181,9 @@ private fun PriceLine(d: AssetDetail, modifier: Modifier) {
 
 @Composable
 private fun AssetActions(d: AssetDetail) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     val a = d.asset
     fun operate(kind: OperationKind) = navigator.open(Place.Operate(a.id, kind, null, now()))
@@ -195,9 +195,9 @@ private fun AssetActions(d: AssetDetail) {
             Action("Escribir precio", Modifier.testTag("write-price"), Look.Quiet) { navigator.open(Place.WritePrice(a.id, now())) }
             if (d.operations.isEmpty()) DeleteAction(a.name, !doing.busy && connection.online) {
                 doing.run(then = { navigator.leave(Place.AssetPage(a.id)) }) {
-                    keel.client.investments.deleteAsset(a)
-                    keel.plans.forget(a)
-                    keel.notify("${a.name} eliminado")
+                    session.client.investments.deleteAsset(a)
+                    session.plans.forget(a)
+                    session.notices.say("${a.name} eliminado")
                 }
             }
         }
@@ -225,12 +225,12 @@ private fun Gains(a: Asset) {
 
 @Composable
 private fun TypedPrice(a: Asset, p: AssetPrice, modifier: Modifier) {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
-        LineRow(end = { Action("Quitar", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { keel.plans.saw(keel.client.investments.deletePrice(a.id, p.date)) } } }) {
+        LineRow(end = { Action("Quitar", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { session.plans.saw(session.client.investments.deletePrice(a.id, p.date)) } } }) {
             Text("${a.currency.symbol}\u00a0${formatDecimal(p.price)}")
             Muted(shortDate(p.date))
         }
@@ -239,11 +239,11 @@ private fun TypedPrice(a: Asset, p: AssetPrice, modifier: Modifier) {
 
 @Composable
 fun EditAssetScreen(place: Place.EditAsset) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val assets by keel.plans.assets.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val assets by session.plans.assets.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val a = if (place.isNew) null else assets[place.id]?.asset ?: return MissingForm("Editar inversión", isKnown = false)
     var kind by rememberSaveable { mutableStateOf(a?.kind ?: AssetKind.Fund) }
@@ -258,12 +258,12 @@ fun EditAssetScreen(place: Place.EditAsset) {
         {
             saving.save(isReady, { if (a != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.AssetPage(place.id)) }) {
                 val code = fund.takeIf { kind == AssetKind.Fund }
-                val d = if (a != null) keel.client.investments.changeAsset(a, name.trim(), kind, code) else keel.client.investments.addAsset(place.id, holder.holder(), name.trim(), kind, code)
-                keel.plans.saw(d)
-                keel.notify("Inversión guardada")
+                val d = if (a != null) session.client.investments.changeAsset(a, name.trim(), kind, code) else session.client.investments.addAsset(place.id, holder.holder(), name.trim(), kind, code)
+                session.plans.saw(d)
+                session.notices.say("Inversión guardada")
                 // It is already saved: if the source does not answer now, it will later.
                 if (code != null && code != a?.fundCode) try {
-                    keel.client.investments.refreshPrices()
+                    session.client.investments.refreshPrices()
                 } catch (_: ApiError) {
                 }
             }
@@ -280,7 +280,7 @@ fun EditAssetScreen(place: Place.EditAsset) {
 /** The participation is recognized by the value of its unit, which the platform also shows. */
 @Composable
 private fun FundPicker(value: String?, onChange: (String?) -> Unit, onName: (String) -> Unit) {
-    val client = LocalKeel.current.client
+    val client = LocalSession.current.client
     var text by rememberSaveable { mutableStateOf("") }
     var found by remember { mutableStateOf<List<Fund>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -329,10 +329,10 @@ private fun FundPicker(value: String?, onChange: (String?) -> Unit, onName: (Str
 /** Records a purchase, a sale or a dividend, or corrects one. */
 @Composable
 fun OperateScreen(place: Place.Operate) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val assets by keel.plans.assets.collectAsState()
-    val connection by keel.connection.collectAsState()
+    val assets by session.plans.assets.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val d = assets[place.asset] ?: return MissingForm("Registrar", isKnown = false)
     val a = d.asset
@@ -345,7 +345,7 @@ fun OperateScreen(place: Place.Operate) {
     var rate by remember { mutableStateOf<ExchangeRate?>(null) }
     if (a.currency != Currency.COP) LaunchedEffect(form.date) {
         rate = try {
-            keel.client.rates.rates(form.date).find { it.currency == a.currency }
+            session.client.rates.rates(form.date).find { it.currency == a.currency }
         } catch (_: ApiError) {
             null
         }
@@ -354,11 +354,11 @@ fun OperateScreen(place: Place.Operate) {
         "${if (o != null) "Editar" else "Registrar"} ${name.lowercase()}", "Guardar", navigator::back,
         {
             saving.save(read.isReady, { navigator.leave(place) }) {
-                keel.plans.saw(keel.client.investments.operate(a.id, read.operation(id, o?.version ?: 0)))
+                session.plans.saw(session.client.investments.operate(a.id, read.operation(id, o?.version ?: 0)))
                 // It was just created: its version is the first one.
-                keel.notify("$name: guardado", if (o != null) null else suspend {
-                    keel.plans.saw(keel.client.investments.deleteOperation(a.id, id, 1))
-                    keel.notify("Deshecho")
+                session.notices.say("$name: guardado", if (o != null) null else suspend {
+                    session.plans.saw(session.client.investments.deleteOperation(a.id, id, 1))
+                    session.notices.say("Deshecho")
                 })
             }
         },
@@ -382,10 +382,10 @@ fun OperateScreen(place: Place.Operate) {
         )
         if (o != null) Action("Eliminar", Modifier.testTag("delete"), Look.Danger, !saving.busy && connection.online) {
             saving.save(isReady = true, { navigator.leave(place) }) {
-                keel.plans.saw(keel.client.investments.deleteOperation(a.id, o.id, o.version))
-                keel.notify("$name: eliminado") {
-                    keel.plans.saw(keel.client.investments.operate(a.id, o.copy(version = 0)))
-                    keel.notify("Recuperado")
+                session.plans.saw(session.client.investments.deleteOperation(a.id, o.id, o.version))
+                session.notices.say("$name: eliminado") {
+                    session.plans.saw(session.client.investments.operate(a.id, o.copy(version = 0)))
+                    session.notices.say("Recuperado")
                 }
             }
         }

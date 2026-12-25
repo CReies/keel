@@ -127,12 +127,12 @@ private class Memory : Shelf {
 }
 
 class OutboxTest {
-    private val keel = FakeKeel()
+    private val session = FakeKeel()
     private val shelf = Memory()
     private var online = true
     private var asked = 0
     private val sent = mutableListOf<String>()
-    private fun open() = Outbox(keel, keel, shelf, { online }, { asked++ }, { sent += it.id })
+    private fun open() = Outbox(session, session, shelf, { online }, { asked++ }, { sent += it.id })
     private val outbox = open()
 
     @Test
@@ -145,7 +145,7 @@ class OutboxTest {
     @Test
     fun `without a connection it waits, survives an update of the app and arrives once`() = runBlocking {
         online = false
-        keel.reachable = false
+        session.reachable = false
         assertNull(outbox.record(input()))
         assertEquals(1, asked)
         // The app is closed, updated and opened again.
@@ -153,21 +153,21 @@ class OutboxTest {
         later.load()
         assertEquals(listOf("t"), later.list.value.map { it.id })
         assertEquals(0, later.flush())
-        keel.reachable = true
+        session.reachable = true
         assertEquals(1, later.flush())
         assertEquals(0, later.flush())
-        assertEquals(1, keel.saved.size)
+        assertEquals(1, session.saved.size)
         assertTrue(shelf.rows.isEmpty())
     }
 
     @Test
     fun `if the answer is lost it is sent again without repeating it`() = runBlocking {
-        keel.losesAnswers = true
+        session.losesAnswers = true
         assertNull(outbox.record(input()))
-        keel.losesAnswers = false
+        session.losesAnswers = false
         assertEquals(1, outbox.flush())
-        assertEquals(1, keel.saved.size)
-        assertEquals(1L, keel.saved.getValue("t").second)
+        assertEquals(1, session.saved.size)
+        assertEquals(1L, session.saved.getValue("t").second)
     }
 
     @Test
@@ -176,46 +176,46 @@ class OutboxTest {
         repeat(5) { outbox.record(input("t$it")) }
         val sent = List(4) { async { outbox.flush() } }.awaitAll()
         assertEquals(5, sent.sum())
-        assertEquals(5, keel.saved.size)
+        assertEquals(5, session.saved.size)
     }
 
     @Test
     fun `a correction made here wins if nobody touched it there`() = runBlocking {
-        keel.losesAnswers = true
+        session.losesAnswers = true
         outbox.record(input())
         outbox.rewrite(input(amount = 7_00))
-        keel.losesAnswers = false
+        session.losesAnswers = false
         assertEquals(1, outbox.flush())
-        assertEquals(7_00L, keel.saved.getValue("t").first.amount)
+        assertEquals(7_00L, session.saved.getValue("t").first.amount)
     }
 
     @Test
     fun `changed on both sides, the user chooses`() = runBlocking {
-        keel.losesAnswers = true
+        session.losesAnswers = true
         outbox.record(input())
         outbox.rewrite(input(amount = 7_00))
-        keel.losesAnswers = false
-        keel.replace(input(amount = 9_00), 1)
+        session.losesAnswers = false
+        session.replace(input(amount = 9_00), 1)
         assertEquals(0, outbox.flush())
         val q = outbox.list.value.single()
         assertEquals(2L, q.theirs?.version)
         // Meanwhile it changed again: it asks once more.
-        keel.replace(input(amount = 11_00), 2)
+        session.replace(input(amount = 11_00), 2)
         outbox.keepMine(q)
         assertEquals(3L, outbox.list.value.single().theirs?.version)
         outbox.keepMine(outbox.list.value.single())
         assertTrue(outbox.list.value.isEmpty())
-        assertEquals(7_00L, keel.saved.getValue("t").first.amount)
+        assertEquals(7_00L, session.saved.getValue("t").first.amount)
     }
 
     @Test
     fun `what is rejected waits for a correction`() = runBlocking {
         online = false
         outbox.record(input())
-        keel.rejects = "account_archived"
+        session.rejects = "account_archived"
         assertEquals(0, outbox.flush())
         assertEquals("account_archived", outbox.list.value.single().error?.code)
-        keel.rejects = null
+        session.rejects = null
         assertEquals(0, outbox.flush())
         outbox.rewrite(input(amount = 5_00))
         assertEquals(1, outbox.flush())
@@ -223,7 +223,7 @@ class OutboxTest {
 
     @Test
     fun `with a connection a rejection is told and nothing stays`() = runBlocking {
-        keel.rejects = "account_archived"
+        session.rejects = "account_archived"
         try {
             outbox.record(input())
             fail("it was accepted")
@@ -240,13 +240,13 @@ class OutboxTest {
         outbox.discard("never")
         assertTrue(shelf.rows.isEmpty())
         online = true
-        keel.losesAnswers = true
+        session.losesAnswers = true
         outbox.record(input("maybe"))
         outbox.discard("maybe")
         assertTrue(outbox.list.value.none { it.isWaiting })
-        keel.losesAnswers = false
+        session.losesAnswers = false
         assertEquals(0, outbox.flush())
-        assertEquals(setOf("maybe"), keel.deleted)
+        assertEquals(setOf("maybe"), session.deleted)
         assertTrue(shelf.rows.isEmpty())
     }
 
@@ -257,7 +257,7 @@ class OutboxTest {
         outbox.flush()
         outbox.takeBack(input())
         outbox.flush()
-        assertEquals(setOf("t"), keel.deleted)
+        assertEquals(setOf("t"), session.deleted)
     }
 
     private fun payment(amount: Long = 100_00) = input("s 2027-01-05", amount = amount)
@@ -266,7 +266,7 @@ class OutboxTest {
     @Test
     fun `a schedule confirmed without a connection arrives once`() = runBlocking {
         online = false
-        keel.reachable = false
+        session.reachable = false
         assertNull(outbox.confirm(payment(), january))
         // Again, from another screen: it is the same date.
         assertNull(outbox.confirm(payment(), january))
@@ -274,22 +274,22 @@ class OutboxTest {
         val later = open()
         later.load()
         assertEquals(january, later.list.value.single().occurrence)
-        keel.reachable = true
+        session.reachable = true
         assertEquals(1, later.flush())
         assertEquals(0, later.flush())
-        assertEquals(mapOf("2027-01-05" to 100_00L), keel.dates)
-        assertEquals(1, keel.answers)
+        assertEquals(mapOf("2027-01-05" to 100_00L), session.dates)
+        assertEquals(1, session.answers)
         assertEquals(listOf("s 2027-01-05"), sent)
-        assertTrue(keel.saved.isEmpty())
+        assertTrue(session.saved.isEmpty())
     }
 
     @Test
     fun `if the answer about a schedule is lost it is not recorded twice`() = runBlocking {
-        keel.losesAnswers = true
+        session.losesAnswers = true
         assertNull(outbox.confirm(payment(), january))
-        keel.losesAnswers = false
+        session.losesAnswers = false
         assertEquals(1, outbox.flush())
-        assertEquals(1, keel.dates.size)
+        assertEquals(1, session.dates.size)
         assertTrue(shelf.rows.isEmpty())
     }
 
@@ -297,17 +297,17 @@ class OutboxTest {
     fun `if the bank brought it meanwhile, the user is asked`() = runBlocking {
         online = false
         outbox.confirm(payment(), january)
-        keel.similar = Candidate("bank", "2027-01-05", 100_00, "INTERNET CO")
+        session.similar = Candidate("bank", "2027-01-05", 100_00, "INTERNET CO")
         assertEquals(0, outbox.flush())
         val q = outbox.list.value.single()
         assertEquals("bank", q.occurrence?.similar?.transactionId)
         assertFalse(q.isWaiting)
         assertEquals(0, outbox.flush())
-        assertTrue(keel.dates.isEmpty())
+        assertTrue(session.dates.isEmpty())
         // They are two payments: from then on that one is no longer a doubt.
         outbox.keepBoth(q)
         assertEquals(1, outbox.flush())
-        assertEquals(1, keel.dates.size)
+        assertEquals(1, session.dates.size)
     }
 
     @Test
@@ -321,7 +321,7 @@ class OutboxTest {
 
     @Test
     fun `with a connection a similar one is told at once and nothing stays`() = runBlocking {
-        keel.similar = Candidate("bank", "2027-01-05", 100_00, "")
+        session.similar = Candidate("bank", "2027-01-05", 100_00, "")
         try {
             outbox.confirm(payment(), january)
             fail("it was recorded")
@@ -330,14 +330,14 @@ class OutboxTest {
         }
         assertTrue(outbox.list.value.isEmpty())
         assertNotNull(outbox.confirm(payment(), january.copy(others = listOf("bank"))))
-        assertEquals(1, keel.dates.size)
+        assertEquals(1, session.dates.size)
     }
 
     @Test
     fun `a date recorded elsewhere with another amount is told`() = runBlocking {
         online = false
         outbox.confirm(payment(90_00), january)
-        keel.dates["2027-01-05"] = 100_00
+        session.dates["2027-01-05"] = 100_00
         assertEquals(0, outbox.flush())
         val q = outbox.list.value.single()
         assertEquals(RECORDED_OTHERWISE, q.error?.code)
@@ -345,7 +345,7 @@ class OutboxTest {
         outbox.discard(q.id)
         outbox.flush()
         assertTrue(outbox.list.value.isEmpty())
-        assertEquals(100_00L, keel.dates["2027-01-05"])
+        assertEquals(100_00L, session.dates["2027-01-05"])
     }
 
     @Test
@@ -358,18 +358,18 @@ class OutboxTest {
         outbox.flush()
         outbox.takeBack(payment(), january)
         outbox.flush()
-        assertTrue(keel.dates.isEmpty())
+        assertTrue(session.dates.isEmpty())
         assertTrue(shelf.rows.isEmpty())
     }
 
     @Test
     fun `without a session everything stays`() = runBlocking {
-        keel.rejects = "no_session"
+        session.rejects = "no_session"
         assertNull(outbox.record(input()))
         assertEquals(0, outbox.flush())
         assertNull(outbox.list.value.single().error)
         // The session became of someone else: it is still of who recorded it.
-        keel.rejects = "other_user"
+        session.rejects = "other_user"
         assertEquals(0, outbox.flush())
         assertNull(outbox.list.value.single().error)
     }

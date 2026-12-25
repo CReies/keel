@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.creies.keel.Keel
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.CardNature
 import io.creies.keel.api.ExchangeRate
@@ -73,7 +72,8 @@ import io.creies.keel.core.format.toPesos
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.Session
 import io.creies.keel.shared.marksOf
 import kotlin.math.abs
 
@@ -90,11 +90,11 @@ const val HERE = "Guardado en este celular. Se envía cuando haya conexión"
 /** Records a new transaction, edits one or, if it comes from the assistant, confirms it. */
 @Composable
 fun RecordScreen(first: Form, openedAt: Long) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by keel.accounts.collectAsState(null)
-    val categories by keel.categories.collectAsState()
-    val suggestions by keel.suggestions.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val categories by session.categories.collectAsState()
+    val suggestions by session.suggestions.collectAsState()
     var form by rememberSaveable(stateSaver = jsonSaver(Form.serializer())) { mutableStateOf(first) }
     var submitted by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -134,17 +134,17 @@ fun RecordScreen(first: Form, openedAt: Long) {
         if (read.amountError != null) amount.requestFocus()
         if (!read.isReady || saving) return
         val input = read.input()
-        if (form.isNew && form.notice == null && form.kind == TransactionKind.Expense) keel.device.setRecordedIn(SystemClock.elapsedRealtime() - openedAt)
+        if (form.isNew && form.notice == null && form.kind == TransactionKind.Expense) session.device.setRecordedIn(SystemClock.elapsedRealtime() - openedAt)
         saving = true
         error = null
-        keel.act(done = { why ->
+        session.writer.act(done = { why ->
             saving = false
             error = why
             if (why == null) {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 leave()
             }
-        }) { send(keel, form, input) }
+        }) { send(session, form, input) }
     }
 
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
@@ -164,10 +164,10 @@ fun RecordScreen(first: Form, openedAt: Long) {
                 if (!form.isNew && !form.proposal && form.kind != TransactionKind.Opening) {
                     Action(if (form.isWaiting) "Descartar" else "Eliminar", look = Look.Danger, enabled = !saving) {
                         saving = true
-                        keel.act(done = { why ->
+                        session.writer.act(done = { why ->
                             saving = false
                             if (why == null) leave()
-                        }) { remove(keel, form.original!!, form.isWaiting) }
+                        }) { remove(session, form.original!!, form.isWaiting) }
                     }
                 }
             }
@@ -175,47 +175,47 @@ fun RecordScreen(first: Form, openedAt: Long) {
     }
 }
 
-private suspend fun send(keel: Keel, form: Form, input: TransactionInput) {
+private suspend fun send(session: Session, form: Form, input: TransactionInput) {
     val said = SAVED.getValue(input.kind)
     val original = form.original
     when {
         form.proposal -> {
-            keel.client.assistant.confirm(input.id, input)
-            keel.notify(said)
+            session.client.assistant.confirm(input.id, input)
+            session.notices.say(said)
         }
         form.isWaiting -> {
-            keel.outbox.rewrite(input)
-            keel.notify(HERE)
+            session.outbox.rewrite(input)
+            session.notices.say(HERE)
         }
         original != null -> {
-            keel.client.transactions.replace(input, original.version)
-            keel.notify(said)
+            session.client.transactions.replace(input, original.version)
+            session.notices.say(said)
         }
-        else -> record(keel, input, form.notice)
+        else -> record(session, input, form.notice)
     }
 }
 
 /** A new one, that can be undone. If it comes from a notification of the bank, undoing it leaves it to be reviewed again. */
-suspend fun record(keel: Keel, input: TransactionInput, notice: String? = null) {
-    val saved = keel.outbox.record(input)
-    val next = notice?.let { keel.settle(it, input) }
-    keel.notify(listOfNotNull(if (saved != null) SAVED.getValue(input.kind) else HERE, next).joinToString(". ")) {
-        if (saved != null) keel.client.transactions.delete(saved.id, saved.version) else keel.outbox.takeBack(input)
-        if (notice != null) keel.inbox.reopen(notice)
-        keel.notify("${input.kind.label} sin guardar")
+suspend fun record(session: Session, input: TransactionInput, notice: String? = null) {
+    val saved = session.outbox.record(input)
+    val next = notice?.let { session.bank.settle(it, input) }
+    session.notices.say(listOfNotNull(if (saved != null) SAVED.getValue(input.kind) else HERE, next).joinToString(". ")) {
+        if (saved != null) session.client.transactions.delete(saved.id, saved.version) else session.outbox.takeBack(input)
+        if (notice != null) session.inbox.reopen(notice)
+        session.notices.say("${input.kind.label} sin guardar")
     }
 }
 
-private suspend fun remove(keel: Keel, m: Transaction, waiting: Boolean) {
+private suspend fun remove(session: Session, m: Transaction, waiting: Boolean) {
     if (waiting) {
-        keel.outbox.discard(m.id)
-        keel.notify("Movimiento descartado")
+        session.outbox.discard(m.id)
+        session.notices.say("Movimiento descartado")
         return
     }
-    keel.client.transactions.delete(m.id, m.version)
-    keel.notify("Movimiento eliminado") {
-        keel.client.transactions.restore(m.id)
-        keel.notify("Movimiento recuperado")
+    session.client.transactions.delete(m.id, m.version)
+    session.notices.say("Movimiento eliminado") {
+        session.client.transactions.restore(m.id)
+        session.notices.say("Movimiento recuperado")
     }
 }
 
@@ -274,9 +274,9 @@ private fun Description(form: Form, onChange: (Form) -> Unit, suggestions: Sugge
 /** With pesos on one side, the official rate suggests the other. What really arrived is typed. */
 @Composable
 private fun Arrival(form: Form, onChange: (Form) -> Unit, read: Reading, error: String?) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val target = read.target ?: return
-    val rates by produceState(emptyList<ExchangeRate>(), form.date) { value = runCatching { keel.client.rates.rates(form.date) }.getOrDefault(emptyList()) }
+    val rates by produceState(emptyList<ExchangeRate>(), form.date) { value = runCatching { session.client.rates.rates(form.date) }.getOrDefault(emptyList()) }
     AmountEntry("Llega en ${target.currency.label.lowercase()}", form.toAmount, { onChange(form.copy(toAmount = it)) }, "to-amount", error = error)
     val pesosLeave = read.currency == Currency.COP
     if (!pesosLeave && target.currency != Currency.COP) return
@@ -322,11 +322,11 @@ private fun More(form: Form, onChange: (Form) -> Unit, read: Reading, submitted:
 
 @Composable
 private fun CardExtras(form: Form, onChange: (Form) -> Unit, read: Reading, use: CardUse, submitted: Boolean) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val d = form.card
     if (use == CardUse.Payment || use == CardUse.Refund) {
         val card = read.card?.id ?: return
-        val views by keel.agenda.views.collectAsState()
+        val views by session.agenda.views.collectAsState()
         val purchases = views[card]?.detail?.purchases.orEmpty()
         if (purchases.isEmpty() && d.target == null) return
         val none = if (use == CardUse.Refund) "Sin elegir" else "Lo que decida el banco"

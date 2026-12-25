@@ -106,10 +106,10 @@ class LookTest {
     @Test
     fun theAdornmentsAreOffUntilTheyAreAskedForOverAnyTheme() {
         assertFalse(LookState().isAdorned)
-        assertNull(sceneOf(keel, false, "2026-12-24"))
+        assertNull(sceneOf(session, false, "2026-12-24"))
         val on = LookState().change(mapOf(ADORNMENTS to WITH_ADORNMENTS), 1)
         assertTrue(on.isAdorned)
-        assertEquals(Scene.Christmas, sceneOf(keel, true, "2026-12-24"))
+        assertEquals(Scene.Christmas, sceneOf(session, true, "2026-12-24"))
         // They are not a theme, and the first screen has them too without saying whose they are.
         assertEquals(THEMES.size, on.outfits.size)
         assertEquals("keel", on.worn.id)
@@ -141,23 +141,23 @@ class LookTest {
         assertEquals(seedsOf(20).map { it.toList() }, seedsOf(110).take(20).map { it.toList() })
     }
 
-    private val keel = THEMES.first()
+    private val session = THEMES.first()
 
     @Test
     fun withoutChoosingItIsTheFirstThemeAsItIs() {
-        assertSame(keel.light, keel.palette(Colors(), dark = false))
+        assertSame(session.light, session.palette(Colors(), dark = false))
         // One that this version does not know.
-        assertSame(keel.dark, keel.palette(Colors(accent = "not-yet"), dark = true))
-        assertEquals(keel.light.accent, keel.light.chart())
+        assertSame(session.dark, session.palette(Colors(accent = "not-yet"), dark = true))
+        assertEquals(session.light.accent, session.light.chart())
     }
 
     @Test
     fun saysWhenAColorHadToChange() {
-        assertFalse(wasAdjusted("#7a1fa2", keel.palette(Colors("#7a1fa2"), dark = false).accent))
-        assertTrue(wasAdjusted("#7a1fa2", keel.palette(Colors("#7a1fa2"), dark = true).accent))
+        assertFalse(wasAdjusted("#7a1fa2", session.palette(Colors("#7a1fa2"), dark = false).accent))
+        assertTrue(wasAdjusted("#7a1fa2", session.palette(Colors("#7a1fa2"), dark = true).accent))
         assertFalse(wasAdjusted("blue", Color.Red))
-        assertTrue(keel.palette(Colors("#d01c1c"), dark = false).looksLikeAlert())
-        assertFalse(keel.palette(Colors("plum"), dark = true).looksLikeAlert())
+        assertTrue(session.palette(Colors("#d01c1c"), dark = false).looksLikeAlert())
+        assertFalse(session.palette(Colors("plum"), dark = true).looksLikeAlert())
     }
 
     @Test
@@ -179,15 +179,15 @@ class LookTest {
         assertTrue((0 until 8).map { p.toneOf(it) }.map { it.color to it.dot }.toSet().size >= 7)
     }
 
-    private val mine = LookPiece(keel.id, "Mío", accent = "#39ff14")
+    private val mine = LookPiece(session.id, "Mío", accent = "#39ff14")
 
     @Test
     fun aThemeRemembersItsColorsWhileAnotherOneIsInUse() {
-        var s = LookState().change(mapOf(keel.id to LookPiece(keel.id, accent = "blue")), 1)
+        var s = LookState().change(mapOf(session.id to LookPiece(session.id, accent = "blue")), 1)
         s = s.change(mapOf("one" to mine, ACTIVE to LookPiece("one")), 2)
         assertEquals("Mío", s.worn.name)
         assertEquals(Colors("#39ff14"), s.worn.colors)
-        s = s.change(mapOf("one" to null, ACTIVE to LookPiece(keel.id)), 3)
+        s = s.change(mapOf("one" to null, ACTIVE to LookPiece(session.id)), 3)
         assertEquals(Colors("blue"), s.worn.colors)
         assertEquals(THEMES.size, s.outfits.size)
     }

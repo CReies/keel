@@ -29,15 +29,15 @@ import io.creies.keel.core.format.timeOf
 import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 
 /** On every screen: that what is seen may be old, and what is still to be sent. */
 @Composable
 internal fun ConnectionNotice(place: Place) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
-    val queued by keel.outbox.list.collectAsState()
+    val connection by session.connection.state.collectAsState()
+    val queued by session.outbox.list.collectAsState()
     val waiting = queued.filter { !it.discarded }
     val stuck = waiting.count { !it.isSendable }
     val pending = if (connection.online) stuck else waiting.size

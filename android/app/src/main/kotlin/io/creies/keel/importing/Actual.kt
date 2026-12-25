@@ -34,18 +34,18 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
 
 @Composable
 fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNext: Boolean, onDone: () -> Unit) {
-    val keel = LocalKeel.current
-    val all by keel.accounts.collectAsState(null)
+    val session = LocalSession.current
+    val all by session.accounts.collectAsState(null)
     val saving = rememberSaving()
     val open = rememberOpen()
     var targets by remember { mutableStateOf<List<AccountTarget>>(emptyList()) }
     val statements = remember { part.statements.flatMap { it.statements } }
-    val preview = rememberPreview(targets) { keel.client.imports.actual(part.file.data, ActualOptions(statements, targets), confirm = false) }
+    val preview = rememberPreview(targets) { session.client.imports.actual(part.file.data, ActualOptions(statements, targets), confirm = false) }
     var done by remember { mutableStateOf<ActualImport?>(null) }
     done?.let { d ->
         return ImportResult(d.created, d.accounts.mapNotNull { x -> (x.target.target as? Target.Use)?.let { ImportedAccount(x.name, Place.AccountPage(it.accountId), Currency.COP, x.comparisons) } }, hasNext, onDone)
@@ -61,7 +61,7 @@ fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNex
             saving.error ?: preview.error?.message,
         ) {
             var answer: ActualImport? = null
-            saving.save(preview.error == null, { done = answer }) { answer = keel.client.imports.actual(part.file.data, ActualOptions(statements, targets), confirm = true) }
+            saving.save(preview.error == null, { done = answer }) { answer = session.client.imports.actual(part.file.data, ActualOptions(statements, targets), confirm = true) }
         }
     }) {
         left()

@@ -41,16 +41,16 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
 import io.creies.keel.shared.MarkBadge
 import io.creies.keel.shared.marksOf
 
 @Composable
 fun CategoriesScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val categories by keel.categories.collectAsState()
+    val categories by session.categories.collectAsState()
     var kind by rememberSaveable { mutableStateOf(CategoryKind.Expense) }
     var showsArchived by rememberSaveable { mutableStateOf(false) }
     Header("Categorías", onBack = navigator::back) {
@@ -83,10 +83,10 @@ fun inTree(list: List<Category>): List<Category> = list.filter { it.parentId == 
 
 @Composable
 fun EditCategoryScreen(place: Place.EditCategory) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val categories by keel.categories.collectAsState()
-    val connection by keel.connection.collectAsState()
+    val categories by session.categories.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val all = categories.orEmpty()
     val c = place.id?.let { id -> all.find { it.id == id } }
@@ -101,8 +101,8 @@ fun EditCategoryScreen(place: Place.EditCategory) {
     val parents = all.filter { it.kind == kind && it.parentId == null && it.id != c?.id && (!it.archived || it.id == parent) }
     val error = "Escribe el nombre de la categoría.".takeIf { name.isBlank() }
     fun send(archived: Boolean, notice: String) = saving.save(error == null, { navigator.leave(place) }) {
-        if (c == null) keel.client.categories.addCategory(name.trim(), kind, parent) else keel.client.categories.changeCategory(c.id, name.trim(), archived, parent)
-        keel.notify(notice)
+        if (c == null) session.client.categories.addCategory(name.trim(), kind, parent) else session.client.categories.changeCategory(c.id, name.trim(), archived, parent)
+        session.notices.say(notice)
     }
     FormPage(
         if (c == null) "Agregar categoría" else "Editar categoría", "Guardar categoría", navigator::back, { send(c?.archived ?: false, "Categoría guardada") },

@@ -39,7 +39,7 @@ import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.Line
@@ -53,8 +53,8 @@ private const val FEW = 20
 fun ReviewReadings(
     file: String, readings: List<Reading>, hasNext: Boolean, onDone: () -> Unit, blockedBy: String? = null, onImport: suspend () -> Unit = {}, header: LazyListScope.() -> Unit,
 ) {
-    val keel = LocalKeel.current
-    val accounts by keel.accounts.collectAsState(null)
+    val session = LocalSession.current
+    val accounts by session.accounts.collectAsState(null)
     val describe = rememberDescribe()
     val saving = rememberSaving()
     val open = rememberOpen()
@@ -64,7 +64,7 @@ fun ReviewReadings(
     val body = remember(file, readings, skip, separate) {
         Readings(file, readings.map { it.copy(skip = skip[it.accountId].orEmpty().sorted(), separate = separate[it.accountId].orEmpty().sorted()) })
     }
-    val preview = rememberPreview(body) { if (body.readings.isEmpty()) emptyList() else keel.client.imports.previewReading(body) }
+    val preview = rememberPreview(body) { if (body.readings.isEmpty()) emptyList() else session.client.imports.previewReading(body) }
     var done by remember { mutableStateOf<List<ReadingResult>?>(null) }
     // A few new ones are seen without asking; many would hide the rest.
     var opened by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -87,7 +87,7 @@ fun ReviewReadings(
                 var answer = emptyList<ReadingResult>()
                 saving.save(preview.error == null, { done = answer }) {
                     onImport()
-                    answer = keel.client.imports.confirmReading(body)
+                    answer = session.client.imports.confirmReading(body)
                 }
             }
         }),
@@ -134,8 +134,8 @@ private fun matchText(f: ReadRow, describe: (Transaction) -> Line): String {
 
 @Composable
 fun ReviewStatements(part: ImportPart.Statements, left: LazyListScope.() -> Unit, hasNext: Boolean, onDone: () -> Unit) {
-    val keel = LocalKeel.current
-    val accounts by keel.accounts.collectAsState(null)
+    val session = LocalSession.current
+    val accounts by session.accounts.collectAsState(null)
     val doing = rememberDoing()
     var targets by remember { mutableStateOf(part.products.associate { it.product to it.accountId }) }
     val chosen = targets.values.filterNotNull()
@@ -158,9 +158,9 @@ fun ReviewStatements(part: ImportPart.Statements, left: LazyListScope.() -> Unit
                 if (account == null) Action("Crear la cuenta ${p.product.label}", Modifier.testTag("create-${p.product.name}"), enabled = !doing.busy) {
                     val (balance, date) = openingFor(p.statements.first())
                     doing.run {
-                        val a = keel.client.accounts.addAccount(NewAccount(newId(), p.product.label, p.product.kind, Currency.COP, chargesGmf = false, balance, date))
+                        val a = session.client.accounts.addAccount(NewAccount(newId(), p.product.label, p.product.kind, Currency.COP, chargesGmf = false, balance, date))
                         targets = targets + (p.product to a.id)
-                        keel.notify("Cuenta ${a.name} creada")
+                        session.notices.say("Cuenta ${a.name} creada")
                     }
                 }
                 p.gaps.forEach { (a, b) -> Problem("Falta un extracto entre el ${shortDate(a)} y el ${shortDate(b)}.") }

@@ -39,7 +39,7 @@ import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.formOf
@@ -47,10 +47,10 @@ import io.creies.keel.transactions.formOf
 /** Creates an account or edits the one it receives. */
 @Composable
 fun EditAccountScreen(place: Place.EditAccount) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val a = if (place.isNew) null else accounts?.find { it.id == place.id }
     if (a == null && !place.isNew) {
@@ -73,9 +73,9 @@ fun EditAccountScreen(place: Place.EditAccount) {
         if (a == null) "Agregar cuenta" else "Editar cuenta", "Guardar cuenta", navigator::back,
         {
             saving.save(isReady, { navigator.leave(place) }) {
-                if (a == null) keel.client.accounts.addAccount(NewAccount(place.id, name.trim(), kind, currency, gmf, opening!!, date))
-                else keel.client.accounts.changeAccount(a, name.trim(), kind, gmf, a.archived)
-                keel.notify("Cuenta guardada")
+                if (a == null) session.client.accounts.addAccount(NewAccount(place.id, name.trim(), kind, currency, gmf, opening!!, date))
+                else session.client.accounts.changeAccount(a, name.trim(), kind, gmf, a.archived)
+                session.notices.say("Cuenta guardada")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
@@ -97,14 +97,14 @@ fun EditAccountScreen(place: Place.EditAccount) {
             if (!a.archived) Action("Corregir saldo inicial", Modifier.testTag("fix-opening"), enabled = enabled) {
                 var found: Transaction? = null
                 saving.save(isReady = true, { found?.let { navigator.replace(Place.Record(formOf(it), now())) } }) {
-                    found = keel.client.transactions.transactions(Filter(account = a.id, kind = TransactionKind.Opening), limit = 1).transactions.firstOrNull()
-                    if (found == null) keel.notify("Esta cuenta empezó en cero, sin saldo inicial.")
+                    found = session.client.transactions.transactions(Filter(account = a.id, kind = TransactionKind.Opening), limit = 1).transactions.firstOrNull()
+                    if (found == null) session.notices.say("Esta cuenta empezó en cero, sin saldo inicial.")
                 }
             }
             Action(if (a.archived) "Reactivar cuenta" else "Archivar cuenta", Modifier.testTag("archive"), Look.Quiet, enabled) {
                 saving.save(isReady, { navigator.leave(place) }) {
-                    keel.client.accounts.changeAccount(a, name.trim(), kind, gmf, !a.archived)
-                    keel.notify(if (a.archived) "Cuenta reactivada" else "Cuenta archivada")
+                    session.client.accounts.changeAccount(a, name.trim(), kind, gmf, !a.archived)
+                    session.notices.say(if (a.archived) "Cuenta reactivada" else "Cuenta archivada")
                 }
             }
         }

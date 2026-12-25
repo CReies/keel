@@ -41,7 +41,7 @@ import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.offline.asTransaction
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.formOf
 import kotlin.math.abs
@@ -49,10 +49,10 @@ import kotlin.math.abs
 /** What the assistant understood. Nothing is saved until the user confirms it. */
 @Composable
 fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by keel.accounts.collectAsState(null)
-    val categories by keel.categories.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val categories by session.categories.collectAsState()
     var busy by remember(p.status) { mutableStateOf(false) }
     val d = p.data
     val account = accounts?.find { it.id == d.accountId }
@@ -67,7 +67,7 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
 
     fun run(f: suspend () -> Unit) {
         busy = true
-        keel.act(done = {
+        session.writer.act(done = {
             busy = false
             onChanged()
         }, f)
@@ -104,15 +104,15 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
         if (open) {
             if (p.changesSaved) Muted("Al confirmar, cambia el que ya guardaste.")
             Buttons {
-                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), Look.Strong, !busy) { run { keel.client.assistant.confirm(p.id) } }
+                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), Look.Strong, !busy) { run { session.client.assistant.confirm(p.id) } }
                 Action("Editar", Modifier.testTag("edit"), enabled = !busy) { navigator.open(Place.Record(formOf(asTransaction(d), proposal = true), SystemClock.elapsedRealtime())) }
-                Action("Cancelar", look = Look.Quiet, enabled = !busy) { run { keel.client.assistant.cancel(p.id) } }
+                Action("Cancelar", look = Look.Quiet, enabled = !busy) { run { session.client.assistant.cancel(p.id) } }
             }
         } else {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(p.status.label, Modifier.testTag("status"), fontWeight = Strong)
                 if (p.status == ProposalStatus.Confirmed) {
-                    Action(if (p.changesSaved) "Dejarlo como estaba" else "Deshacer", look = Look.Quiet, enabled = !busy) { run { keel.client.assistant.undo(p.id) } }
+                    Action(if (p.changesSaved) "Dejarlo como estaba" else "Deshacer", look = Look.Quiet, enabled = !busy) { run { session.client.assistant.undo(p.id) } }
                 }
             }
         }

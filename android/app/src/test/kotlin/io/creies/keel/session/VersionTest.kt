@@ -1,4 +1,4 @@
-package io.creies.keel
+package io.creies.keel.session
 
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

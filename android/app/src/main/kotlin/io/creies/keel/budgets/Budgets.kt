@@ -64,7 +64,7 @@ import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberSaving
@@ -76,10 +76,10 @@ import kotlin.math.abs
 
 @Composable
 fun BudgetsScreen(month: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val months by keel.plans.budgets.collectAsState()
-    val asked = rememberAsked(month) { keel.plans.refreshBudgets(month) }
+    val months by session.plans.budgets.collectAsState()
+    val asked = rememberAsked(month) { session.plans.refreshBudgets(month) }
     val b = months[month]
     fun add() = navigator.open(Place.EditBudget(month, null, Currency.COP, now()))
     Header("Presupuestos", onBack = navigator::back) {
@@ -126,7 +126,7 @@ private fun Used(spent: Long, limit: Long, color: Color, height: Dp, modifier: M
 @Composable
 private fun Lines(c: CurrencyBudget, month: String) {
     val navigator = LocalNavigator.current
-    val categories by LocalKeel.current.categories.collectAsState()
+    val categories by LocalSession.current.categories.collectAsState()
     val marks = remember(categories) { marksOf(categories.orEmpty()) }
     val rows = remember(c, categories) { sortLines(c.lines, categories.orEmpty()) }
     Column {
@@ -159,12 +159,12 @@ private fun Lines(c: CurrencyBudget, month: String) {
 
 @Composable
 fun EditBudgetScreen(place: Place.EditBudget) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val months by keel.plans.budgets.collectAsState()
-    val categories by keel.categories.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
+    val months by session.plans.budgets.collectAsState()
+    val categories by session.categories.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val b = months[place.month]
     val line = remember { b?.currencies?.find { it.currency == place.currency }?.lines?.find { it.categoryId == place.category } }
@@ -176,9 +176,9 @@ fun EditBudgetScreen(place: Place.EditBudget) {
     val average = category?.let { averageOf(it, currency, b?.averages.orEmpty(), categories.orEmpty()) } ?: 0
     val isReady = value != null && category != null
     suspend fun send(limit: Long?) {
-        val month = keel.client.budgets.budget(BudgetInput(category!!, currency, place.month, limit))
-        keel.plans.saw(place.month, month)
-        keel.notify(if (limit == null) "Presupuesto quitado" else "Presupuesto guardado")
+        val month = session.client.budgets.budget(BudgetInput(category!!, currency, place.month, limit))
+        session.plans.saw(place.month, month)
+        session.notices.say(if (limit == null) "Presupuesto quitado" else "Presupuesto guardado")
     }
     FormPage(
         if (line == null) "Agregar presupuesto" else "Presupuesto de $name", "Guardar presupuesto", navigator::back,

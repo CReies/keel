@@ -53,7 +53,7 @@ import io.creies.keel.navigation.Navigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.isForm
 import io.creies.keel.navigation.opening
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.Form
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
@@ -63,20 +63,20 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun Shell() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val gate = LocalGate.current
     val navigator = rememberSaveable(saver = Navigator.saver) { Navigator() }
     val bar = remember { SnackbarHostState() }
     val clock = scenery?.clock
     LaunchedEffect(clock) { clock?.greet() }
     LaunchedEffect(Unit) {
-        keel.greeting?.let {
-            keel.greeting = null
+        session.notices.greeting?.let {
+            session.notices.greeting = null
             launch { bar.showSnackbar(it, duration = SnackbarDuration.Long) }
         }
-        keel.notices.collect { n ->
+        session.notices.all.collect { n ->
             val r = bar.showSnackbar(n.text, if (n.undo != null) "Deshacer" else null, duration = if (n.undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
-            if (r == SnackbarResult.ActionPerformed) n.undo?.let { undo -> keel.act { undo() } }
+            if (r == SnackbarResult.ActionPerformed) n.undo?.let { undo -> session.writer.act { undo() } }
         }
     }
     val toRecord = gate.wantsToRecord
@@ -94,8 +94,8 @@ internal fun Shell() {
     val asked = gate.wantsToReview
     LaunchedEffect(asked) {
         if (asked == null) return@LaunchedEffect
-        val desk = withContext(Dispatchers.IO) { keel.inbox.load() }
-        val accounts = keel.accounts.filterNotNull().first()
+        val desk = withContext(Dispatchers.IO) { session.inbox.load() }
+        val accounts = session.accounts.filterNotNull().first()
         val n = desk.notices.find { it.id == asked }
         when {
             n == null || (n.done && n.saved == null) -> navigator.tab(Place.Notices)
@@ -103,7 +103,7 @@ internal fun Shell() {
             n.movement?.let(desk.memory::of) == null -> navigator.tab(Place.Banker(n.conversation, n.id))
             else -> {
                 navigator.tab(Place.Notices)
-                navigator.open(Place.Record(formOf(n, accounts, desk.memory, keel.suggestions.value), SystemClock.elapsedRealtime()))
+                navigator.open(Place.Record(formOf(n, accounts, desk.memory, session.suggestions.value), SystemClock.elapsedRealtime()))
             }
         }
         gate.wantsToReview = null

@@ -41,7 +41,7 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.shared.MarkBadge
 import io.creies.keel.shared.marksOf
@@ -50,7 +50,7 @@ import io.creies.keel.transactions.Buttons
 /** With the drawing of its category, like the transactions it records. */
 @Composable
 fun ScheduleBadge(s: Schedule) {
-    val categories by LocalKeel.current.categories.collectAsState()
+    val categories by LocalSession.current.categories.collectAsState()
     val marks = remember(categories) { marksOf(categories.orEmpty()) }
     MarkBadge(
         marks[s.categoryId],
@@ -65,9 +65,9 @@ fun ScheduleBadge(s: Schedule) {
 /** A date that arrived and waits for an answer. */
 @Composable
 fun PendingRow(s: Schedule, o: PendingOccurrence, modifier: Modifier = Modifier, named: Boolean = true) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     Column(modifier.testTag("pending")) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
@@ -83,7 +83,7 @@ fun PendingRow(s: Schedule, o: PendingOccurrence, modifier: Modifier = Modifier,
         Column(Modifier.padding(horizontal = Edge)) {
             Buttons {
                 Action("Confirmar", Modifier.testTag("confirm"), Look.Strong, !doing.busy) { navigator.open(Place.Confirm(s.id, o.date, SystemClock.elapsedRealtime())) }
-                Action("Omitir", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { answer(keel, s, o.date, Resolution.Skip) } }
+                Action("Omitir", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { answer(session, s, o.date, Resolution.Skip) } }
             }
         }
     }
@@ -113,23 +113,23 @@ private fun Increase(s: Schedule, i: PriceIncrease) {
 
 @Composable
 private fun Charged(s: Schedule, m: Mismatch) {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     Sheet(Modifier.testTag("mismatch")) {
         Text("${s.name} está dos veces", fontWeight = Strong)
         Muted("El banco cobró ${said(m.charged.amount, s.currency)} el ${shortDate(m.charged.date)}, y aquí quedó registrado ${said(m.recorded, s.currency)}.")
-        Action("Dejar solo el del banco", enabled = !doing.busy && connection.online) { doing.run { answer(keel, s, m.date, Resolution.Link(m.charged.transactionId, updatePrice = true)) } }
+        Action("Dejar solo el del banco", enabled = !doing.busy && connection.online) { doing.run { answer(session, s, m.date, Resolution.Link(m.charged.transactionId, updatePrice = true)) } }
     }
 }
 
 /** Something to pay or receive on a date. */
 @Composable
 fun AgendaRow(i: CalendarItem, schedule: Schedule?, modifier: Modifier = Modifier, showsDate: Boolean = false, ruled: Boolean = true) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by keel.accounts.collectAsState(null)
-    val queued by keel.outbox.list.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val queued by session.outbox.list.collectAsState()
     val now = today()
     val late = i.source == CalendarSource.Card && i.status == CalendarStatus.Due && i.date < now
     val waits = i.source == CalendarSource.Schedule && queued.isNotEmpty() && (i.id to i.date) in answeredIn(queued)

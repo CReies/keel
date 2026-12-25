@@ -45,17 +45,17 @@ import io.creies.keel.lookOf
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.placeWidget
 import io.creies.keel.restyleWidgets
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 
 /** How the widget looks. What is chosen changes at once on the home screen. */
 @Composable
 fun WidgetScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val corner = RoundedCornerShape(finish.corners.card + 4.dp)
-    val chosen by keel.device.widgetStyle.collectAsState()
+    val chosen by session.device.widgetStyle.collectAsState()
     Header("Widget", onBack = navigator::back)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).ends(32.dp).padding(horizontal = Edge), Arrangement.spacedBy(14.dp)) {
         Muted("Registra desde la pantalla de inicio, sin buscar la app. No muestra tus saldos.")
@@ -66,7 +66,7 @@ fun WidgetScreen() {
                 Column(
                     Modifier.fillMaxWidth().clip(corner).background(palette.sheet).border(if (on) 2.dp else finish.border, if (on) palette.accent else palette.rule, corner)
                         .selectable(on, role = Role.RadioButton) {
-                            keel.device.setWidgetStyle(style)
+                            session.device.setWidgetStyle(style)
                             restyleWidgets(context, style)
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         }.testTag("style-${style.name}").padding(14.dp),

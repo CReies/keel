@@ -79,7 +79,7 @@ import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.plans.PlansLines
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import kotlin.math.abs
 
 /** The figures of a period. While another one arrives, the last one that was seen. */
@@ -89,20 +89,20 @@ private class Asked(val shown: Shown?, val error: ApiError?, val retry: () -> Un
 
 @Composable
 private fun rememberFigures(period: Period): Asked {
-    val keel = LocalKeel.current
-    val month by keel.board.month.collectAsState()
-    val others by keel.board.others.collectAsState()
-    val changes by keel.changes.collectAsState()
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val month by session.board.month.collectAsState()
+    val others by session.board.others.collectAsState()
+    val changes by session.sync.changes.collectAsState()
+    val connection by session.connection.state.collectAsState()
     var error by remember(period) { mutableStateOf<ApiError?>(null) }
     var tries by remember { mutableStateOf(0) }
     LaunchedEffect(period, changes, connection.online, tries) {
         if (!connection.online) return@LaunchedEffect
         try {
-            keel.board.refresh(period)
+            session.board.refresh(period)
             error = null
         } catch (e: ApiError) {
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
             error = e
         }
     }
@@ -116,21 +116,21 @@ private fun rememberFigures(period: Period): Asked {
 
 @Composable
 fun PanelScreen(period: Period) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val figures = rememberFigures(period)
-    val changes by keel.changes.collectAsState()
-    val connection by keel.connection.collectAsState()
-    val trends by keel.board.trends.collectAsState()
-    val categories by keel.categories.collectAsState()
-    val queued by keel.outbox.list.collectAsState()
+    val changes by session.sync.changes.collectAsState()
+    val connection by session.connection.state.collectAsState()
+    val trends by session.board.trends.collectAsState()
+    val categories by session.categories.collectAsState()
+    val queued by session.outbox.list.collectAsState()
     LaunchedEffect(changes, connection.online) {
         if (!connection.online) return@LaunchedEffect
         try {
-            keel.board.refreshTrends()
+            session.board.refreshTrends()
         } catch (e: ApiError) {
             // The figures above already say it.
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
         }
     }
     Header("Panel") {
@@ -303,11 +303,11 @@ private fun Pace(m: CurrencySummary, shown: Shown) {
 /** What was spent inside a main category. It can be followed from month to month. */
 @Composable
 fun CategoryScreen(place: Place.CategoryPage) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val figures = rememberFigures(place.period)
-    val connection by keel.connection.collectAsState()
-    val categories by keel.categories.collectAsState()
+    val connection by session.connection.state.collectAsState()
+    val categories by session.categories.collectAsState()
     val list = categories.orEmpty()
     Header(list.find { it.id == place.id }?.name ?: "Categoría", onBack = navigator::back)
     val shown = figures.shown
@@ -341,10 +341,10 @@ fun CategoryScreen(place: Place.CategoryPage) {
 /** On the first screen: how the month is going, in one look. */
 @Composable
 fun MonthCard(modifier: Modifier = Modifier) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val p = palette
-    val kept by keel.board.month.collectAsState()
+    val kept by session.board.month.collectAsState()
     val period = Period.monthOf()
     val s = kept?.takeIf { it.period.from == period.from } ?: return
     val m = s.currencies.firstOrNull() ?: return

@@ -54,7 +54,7 @@ import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.panel.ReadRow
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberAsked
 import kotlin.math.abs
 
@@ -91,7 +91,7 @@ private fun figureOf(p: Portfolio?): Figure? {
 /** On the first screen: the way into what is planned, with how it is going. */
 @Composable
 fun PlansBlock(modifier: Modifier = Modifier) {
-    val plans = LocalKeel.current.plans
+    val plans = LocalSession.current.plans
     val navigator = LocalNavigator.current
     val goals by plans.goals.collectAsState()
     val months by plans.budgets.collectAsState()
@@ -141,7 +141,7 @@ private fun Tile(name: String, icon: ImageVector, own: Color, figure: Figure?, i
 /** In the panel: what is left of the month to spend, and the way to the goals. */
 @Composable
 fun PlansLines(month: String, modifier: Modifier = Modifier) {
-    val plans = LocalKeel.current.plans
+    val plans = LocalSession.current.plans
     val navigator = LocalNavigator.current
     val months by plans.budgets.collectAsState()
     val goals by plans.goals.collectAsState()

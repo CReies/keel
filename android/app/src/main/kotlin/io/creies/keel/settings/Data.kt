@@ -37,7 +37,7 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.timeOf
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
@@ -54,22 +54,22 @@ private fun whenOf(b: BackupFile) = "${shortDate(dayOf(b.createdAt))}, ${timeOf(
 /** Asks where to leave a file of Keel and brings it there. Nothing else of the phone is read or written. */
 @Composable
 fun rememberDownload(type: String, notice: String): (name: String, path: String) -> Unit {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val context = LocalContext.current
     var path by rememberSaveable { mutableStateOf("") }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(type)) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val from = path
-        keel.notify("Descargando…")
-        keel.act {
+        session.notices.say("Descargando…")
+        session.writer.act {
             try {
-                keel.client.http.download(from) { context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException() }
+                session.client.http.download(from) { context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException() }
             } catch (e: ApiError) {
                 // Half a file is of no use.
                 runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
                 throw e
             }
-            keel.notify(notice)
+            session.notices.say(notice)
         }
     }
     return { name, from ->
@@ -80,13 +80,13 @@ fun rememberDownload(type: String, notice: String): (name: String, path: String)
 
 @Composable
 fun BackupsScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     val download = rememberDownload("application/octet-stream", "Copia descargada")
     var list by remember { mutableStateOf<List<BackupFile>?>(null) }
-    val asked = rememberAsked { list = keel.client.backups.backups() }
+    val asked = rememberAsked { list = session.client.backups.backups() }
     Header("Copias de seguridad", onBack = navigator::back)
     val all = list ?: return Unseen(asked)
     Page(Modifier.fillMaxSize().testTag("backup-list"), 32.dp) {
@@ -96,8 +96,8 @@ fun BackupsScreen() {
                 Muted("Trae tus finanzas completas: guárdala en un lugar que sea solo tuyo.")
                 Action(if (doing.busy) "Copiando…" else "Copiar ahora", Modifier.testTag("copy-now"), Look.Strong, !doing.busy && connection.online) {
                     doing.run {
-                        list = keel.client.backups.backUp()
-                        keel.notify("Copia guardada")
+                        list = session.client.backups.backUp()
+                        session.notices.say("Copia guardada")
                     }
                 }
             }

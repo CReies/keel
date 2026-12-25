@@ -42,7 +42,7 @@ import io.creies.keel.core.design.theme.wasAdjusted
 import io.creies.keel.core.format.newId
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.shared.ACTIVE
 import io.creies.keel.shared.MAX_MINE
 import io.creies.keel.shared.isAdorned
@@ -55,12 +55,12 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditLookScreen(place: Place.EditLook) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val haptic = LocalHapticFeedback.current
     val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
-    val look by keel.wardrobe.look.collectAsState()
+    val look by session.wardrobe.look.collectAsState()
     // As it was when it was opened: another device may change it, or remove it, meanwhile.
     val outfit = remember { look.outfits.let { all -> all.find { it.id == place.id } ?: all.first() } }
     var accent by rememberSaveable { mutableStateOf(outfit.colors.accent) }
@@ -84,9 +84,9 @@ fun EditLookScreen(place: Place.EditLook) {
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         scope.launch {
             activity?.window?.dissolve(time)
-            keel.changeLook(changes)
+            session.dresser.change(changes)
             navigator.back()
-            if (said != null) keel.notify(said, undo?.let { { keel.changeLook(it) } })
+            if (said != null) session.notices.say(said, undo?.let { { session.dresser.change(it) } })
         }
     }
 

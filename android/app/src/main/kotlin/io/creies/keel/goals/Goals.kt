@@ -65,7 +65,7 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
@@ -93,10 +93,10 @@ fun GoalRing(g: Goal, color: Color, modifier: Modifier = Modifier, size: Dp = 46
 
 @Composable
 fun GoalsScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val list by keel.plans.goals.collectAsState()
-    val asked = rememberAsked { keel.plans.refreshGoals() }
+    val list by session.plans.goals.collectAsState()
+    val asked = rememberAsked { session.plans.refreshGoals() }
     var showsClosed by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditGoal(newId(), isNew = true, now()))
     Header("Objetivos", onBack = navigator::back) { IconAction(Pictures.Plus, "Agregar objetivo", Modifier.testTag("add-goal")) { add() } }
@@ -125,7 +125,7 @@ fun GoalsScreen() {
 
 @Composable
 private fun NoGoals(onAdd: () -> Unit) = Empty(
-    "Di para qué ahorras y qué parte de tus cuentas es para eso. El dinero no se mueve: Keel solo cuida que no lo cuentes dos veces.",
+    "Di para qué ahorras y qué parte de tus cuentas es para eso. El dinero no se mueve: Session solo cuida que no lo cuentes dos veces.",
     action = "Agregar objetivo", look = Look.Strong, onClick = onAdd,
 )
 
@@ -180,11 +180,11 @@ fun GoalStatus(g: Goal) {
 
 @Composable
 fun GoalScreen(id: String) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val list by keel.plans.goals.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
-    val asked = rememberAsked { keel.plans.refreshGoals() }
+    val list by session.plans.goals.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val asked = rememberAsked { session.plans.refreshGoals() }
     val g = list?.run { goals + closed }?.find { it.id == id }
     Header(g?.name.orEmpty(), onBack = navigator::back) {
         if (g != null && g.closing == null) Action("Editar", Modifier.testTag("edit-goal"), Look.Quiet) { navigator.open(Place.EditGoal(g.id, isNew = false, now())) }
@@ -228,9 +228,9 @@ fun GoalScreen(id: String) {
 
 @Composable
 private fun GoalActions(g: Goal, canShare: Boolean) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     val enabled = !doing.busy && connection.online
     Column(Modifier.padding(horizontal = Edge, vertical = 12.dp)) {
@@ -238,8 +238,8 @@ private fun GoalActions(g: Goal, canShare: Boolean) {
             if (g.closing != null) {
                 Action("Volver a abrir", Modifier.testTag("reopen-goal"), enabled = enabled) {
                     doing.run {
-                        keel.plans.saw(keel.client.goals.reopenGoal(g.id))
-                        keel.notify("Objetivo abierto de nuevo")
+                        session.plans.saw(session.client.goals.reopenGoal(g.id))
+                        session.notices.say("Objetivo abierto de nuevo")
                     }
                 }
             } else {
@@ -249,9 +249,9 @@ private fun GoalActions(g: Goal, canShare: Boolean) {
             }
             DeleteAction(g.name, enabled) {
                 doing.run(then = { navigator.leave(Place.GoalPage(g.id)) }) {
-                    keel.client.goals.deleteGoal(g)
-                    keel.plans.forget(g)
-                    keel.notify("${g.name} eliminado")
+                    session.client.goals.deleteGoal(g)
+                    session.plans.forget(g)
+                    session.notices.say("${g.name} eliminado")
                 }
             }
         }

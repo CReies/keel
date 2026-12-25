@@ -41,7 +41,7 @@ import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.ThemeChoice
 import io.creies.keel.shared.ADORNMENTS
 import io.creies.keel.shared.Outfit
@@ -52,11 +52,11 @@ import io.creies.keel.shared.worn
 
 @Composable
 fun LookSettings() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val haptic = LocalHapticFeedback.current
-    val mode by keel.device.theme.collectAsState()
-    val look by keel.wardrobe.look.collectAsState()
+    val mode by session.device.theme.collectAsState()
+    val look by session.wardrobe.look.collectAsState()
     val all = remember(look) { look.gallery }
     val worn = remember(look) { look.worn.id }
     Part("Tema") {
@@ -69,30 +69,30 @@ fun LookSettings() {
         Muted("Toca un tema para cambiar sus colores o guardar uno tuyo.")
         Check("Usar el mismo tema en todos mis dispositivos", look.sync, Modifier.testTag("sync-look")) {
             haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-            keel.followLook(it)
+            session.dresser.follow(it)
         }
     }
     Part("Adornos y efectos") {
         val now = remember { seasonOf(today()).scene.label }
         Check("Adornos de temporada en cualquier tema", look.isAdorned, Modifier.testTag("adornments")) {
             haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-            keel.changeLook(mapOf(ADORNMENTS to if (it) WITH_ADORNMENTS else null))
+            session.dresser.change(mapOf(ADORNMENTS to if (it) WITH_ADORNMENTS else null))
         }
         Muted("Ahora, $now. El tema Estaciones ya los trae.")
-        val effects by keel.device.effects.collectAsState()
-        val spares by keel.device.effectsSpare.collectAsState()
+        val effects by session.device.effects.collectAsState()
+        val spares by session.device.effectsSpare.collectAsState()
         Check("Efectos en movimiento", effects, Modifier.testTag("effects")) {
             haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-            keel.device.setEffects(it)
+            session.device.setEffects(it)
         }
-        if (effects) Check("Apagarlos con el ahorro de batería", spares, Modifier.testTag("effects-saver"), keel.device::setEffectsSpare)
+        if (effects) Check("Apagarlos con el ahorro de batería", spares, Modifier.testTag("effects-saver"), session.device::setEffectsSpare)
         Muted(if (rememberStill()) "Tu celular tiene quitadas las animaciones: los efectos están apagados." else "Lo que cae, brilla o se mece. Solo en este celular.")
     }
     Part("Modo") {
-        Segment(ThemeChoice.entries.map { it to it.label }, mode, keel.device::setTheme)
+        Segment(ThemeChoice.entries.map { it to it.label }, mode, session.device::setTheme)
         Muted("El modo es solo de este celular.")
     }
-    Part("Montos") { Check("Ocultar los montos", LocalHidden.current, onChange = keel.device::hide) }
+    Part("Montos") { Check("Ocultar los montos", LocalHidden.current, onChange = session.device::hide) }
     Way("Widget", "Registra desde la pantalla de inicio. Elige su estilo", Pictures.Phone, "widget") { navigator.open(Place.WidgetStyles) }
 }
 

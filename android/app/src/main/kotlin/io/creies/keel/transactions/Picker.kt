@@ -45,7 +45,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.network.ApiError
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
 import kotlinx.coroutines.delay
 
@@ -59,8 +59,8 @@ fun MovementPicker(
     /** Whether what was bought with a card also counts. */
     cards: Boolean = false,
 ) {
-    val keel = LocalKeel.current
-    val accounts by keel.accounts.collectAsState(null)
+    val session = LocalSession.current
+    val accounts by session.accounts.collectAsState(null)
     val describe = rememberDescribe()
     var text by rememberSaveable { mutableStateOf("") }
     var page by remember { mutableStateOf<TransactionPage?>(null) }
@@ -70,7 +70,7 @@ fun MovementPicker(
     LaunchedEffect(text.trim(), kind, tries) {
         if (page != null) delay(PAUSE)
         try {
-            page = keel.client.transactions.transactions(Filter(text = text.trim(), kind = kind))
+            page = session.client.transactions.transactions(Filter(text = text.trim(), kind = kind))
             trouble = null
         } catch (e: ApiError) {
             trouble = e.message
@@ -96,7 +96,7 @@ fun MovementPicker(
             val next = now.next
             if (next != null) Action("Ver más", look = Look.Quiet, enabled = !doing.busy) {
                 doing.run {
-                    val more = keel.client.transactions.transactions(Filter(text = text.trim(), kind = kind), before = next)
+                    val more = session.client.transactions.transactions(Filter(text = text.trim(), kind = kind), before = next)
                     if (page?.next == next) page = TransactionPage(now.transactions + more.transactions, more.next)
                 }
             }

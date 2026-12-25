@@ -38,12 +38,12 @@ class Listener : NotificationListenerService() {
     private fun take(n: StatusBarNotification) {
         val app = BankApp.of(n.packageName) ?: return
         if (n.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
-        val keel = (application as KeelApp).keel
-        if (!keel.isIn || !keel.device.reads.value || n.postTime < keel.device.readsSince) return
+        val session = (application as KeelApp).session
+        if (!session.isIn || !session.device.reads.value || n.postTime < session.device.readsSince) return
         val extras = n.notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
-        keel.scope.launch { keel.arrived(n.key, app, title, text, n.postTime) }
+        session.scope.launch { session.bank.arrived(n.key, app, title, text, n.postTime) }
     }
 
     companion object {
@@ -64,12 +64,12 @@ class Listener : NotificationListenerService() {
 class Undo : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra(NOTICE) ?: return
-        val keel = (context.applicationContext as KeelApp).keel
-        if (!keel.isIn || !keel.isOwn(intent.getStringExtra(OWNER))) return
+        val session = (context.applicationContext as KeelApp).session
+        if (!session.isIn || !session.isOwn(intent.getStringExtra(OWNER))) return
         val going = goAsync()
-        keel.scope.launch {
+        session.scope.launch {
             try {
-                keel.undoNotice(id)
+                session.bank.undo(id)
             } finally {
                 going.finish()
             }

@@ -8,16 +8,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import io.creies.keel.Keel
 
 /** Runs one thing at a time, with the phone saying how it went. */
-class Doing(private val keel: Keel, private val haptic: HapticFeedback) {
+class Doing(private val session: Session, private val haptic: HapticFeedback) {
     var busy by mutableStateOf(false)
         private set
 
     fun run(then: () -> Unit = {}, f: suspend () -> Unit) {
         busy = true
-        keel.act(done = { why ->
+        session.writer.act(done = { why ->
             busy = false
             haptic.performHapticFeedback(if (why == null) HapticFeedbackType.Confirm else HapticFeedbackType.Reject)
             if (why == null) then()
@@ -27,13 +26,13 @@ class Doing(private val keel: Keel, private val haptic: HapticFeedback) {
 
 @Composable
 fun rememberDoing(): Doing {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val haptic = LocalHapticFeedback.current
-    return remember { Doing(keel, haptic) }
+    return remember { Doing(session, haptic) }
 }
 
 /** What every form does when saving: once at a time, telling why not, and leaving if it went well. */
-class Saving(private val keel: Keel, private val feel: (HapticFeedbackType) -> Unit) {
+class Saving(private val session: Session, private val feel: (HapticFeedbackType) -> Unit) {
     var submitted by mutableStateOf(false)
     var busy by mutableStateOf(false)
         private set
@@ -46,7 +45,7 @@ class Saving(private val keel: Keel, private val feel: (HapticFeedbackType) -> U
         if (!isReady) return feel(HapticFeedbackType.Reject)
         busy = true
         error = null
-        keel.act(done = { why ->
+        session.writer.act(done = { why ->
             busy = false
             error = why
             if (why == null) {
@@ -62,7 +61,7 @@ class Saving(private val keel: Keel, private val feel: (HapticFeedbackType) -> U
 
 @Composable
 fun rememberSaving(): Saving {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val haptic = LocalHapticFeedback.current
-    return remember { Saving(keel, haptic::performHapticFeedback) }
+    return remember { Saving(session, haptic::performHapticFeedback) }
 }

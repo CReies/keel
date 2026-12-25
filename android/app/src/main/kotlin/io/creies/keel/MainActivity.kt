@@ -59,8 +59,8 @@ class MainActivity : ComponentActivity() {
         setRecentsScreenshotEnabled(false)
         if (savedInstanceState == null) read(intent, Process.getStartElapsedRealtime())
         setContent {
-            val keel by app.keels.collectAsState()
-            App(keel, gate) { dark, paper -> useBars(dark, paper) }
+            val session by app.sessions.collectAsState()
+            App(session, gate) { dark, paper -> useBars(dark, paper) }
         }
         lifecycleScope.launch(Dispatchers.IO) {
             // After the first screen, so as not to delay it.
@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun isOwn(intent: Intent) = app.keel.isOwn(intent.getStringExtra(OWNER))
+    private fun isOwn(intent: Intent) = app.session.isOwn(intent.getStringExtra(OWNER))
 
     override fun onStart() {
         super.onStart()

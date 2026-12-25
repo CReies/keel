@@ -38,7 +38,7 @@ import io.creies.keel.core.design.effects.below
 import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.settings.rememberDownload
 import io.creies.keel.transactions.data.exportPath
 
@@ -49,7 +49,7 @@ fun categoryOptions(categories: List<Category>): List<Option<String?>> = categor
 fun MovementsScreen(filter: Filter) {
     val navigator = LocalNavigator.current
     var choosing by rememberSaveable { mutableStateOf(false) }
-    val connection by LocalKeel.current.connection.collectAsState()
+    val connection by LocalSession.current.connection.state.collectAsState()
     val export = rememberDownload("text/csv", "Movimientos exportados")
     val change = { f: Filter -> navigator.replace(Place.Movements(f)) }
     if (choosing) return Filters(filter, change) { choosing = false }
@@ -70,10 +70,10 @@ fun MovementsScreen(filter: Filter) {
 
 @Composable
 private fun Filters(f: Filter, onChange: (Filter) -> Unit, onDone: () -> Unit) {
-    val keel = LocalKeel.current
-    val accounts by keel.accounts.collectAsState(null)
-    val categories by keel.categories.collectAsState()
-    val suggestions by keel.suggestions.collectAsState()
+    val session = LocalSession.current
+    val accounts by session.accounts.collectAsState(null)
+    val categories by session.categories.collectAsState()
+    val suggestions by session.suggestions.collectAsState()
     BackHandler(onBack = onDone)
     Header("Filtros", onBack = onDone, close = true)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 8.dp).padding(bottom = below), Arrangement.spacedBy(16.dp)) {

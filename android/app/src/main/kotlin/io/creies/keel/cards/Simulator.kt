@@ -45,16 +45,16 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.Buttons
 import kotlinx.coroutines.delay
 
 /** What paying an amount would do. Nothing is saved. */
 @Composable
 fun Simulator(id: String, currency: Currency, detail: CardProgress, minimum: Long, debt: Long, modifier: Modifier = Modifier) {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
-    val changes by keel.changes.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
+    val changes by session.sync.changes.collectAsState()
     var text by rememberSaveable { mutableStateOf("") }
     var date by rememberSaveable { mutableStateOf(today()) }
     var target by rememberSaveable { mutableStateOf<String?>(null) }
@@ -66,10 +66,10 @@ fun Simulator(id: String, currency: Currency, detail: CardProgress, minimum: Lon
         // While it is typed.
         delay(300)
         try {
-            result = keel.client.cards.simulate(id, amount, date, target)
+            result = session.client.cards.simulate(id, amount, date, target)
             error = null
         } catch (e: ApiError) {
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
             error = e.message
         }
     }

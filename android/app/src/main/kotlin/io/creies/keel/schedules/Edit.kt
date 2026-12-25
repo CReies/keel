@@ -45,7 +45,7 @@ import io.creies.keel.core.network.SIMILAR
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.categoryOptions
 import kotlin.math.abs
@@ -54,7 +54,7 @@ import kotlin.math.abs
 @Composable
 private fun scheduleOf(id: String, title: String): Schedule? {
     val navigator = LocalNavigator.current
-    val list by LocalKeel.current.agenda.schedules.collectAsState()
+    val list by LocalSession.current.agenda.schedules.collectAsState()
     val s = list?.schedules?.find { it.id == id }
     if (s == null) Column {
         Header(title, onBack = navigator::back, close = true)
@@ -66,15 +66,15 @@ private fun scheduleOf(id: String, title: String): Schedule? {
 /** Records one date, with the amount and the day it really had. It also works without a connection. */
 @Composable
 fun ConfirmScreen(place: Place.Confirm) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val s = scheduleOf(place.schedule, "Registrar") ?: return
-    val accounts by keel.accounts.collectAsState(null)
-    val connection by keel.connection.collectAsState()
-    val details by keel.agenda.details.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val connection by session.connection.state.collectAsState()
+    val details by session.agenda.details.collectAsState()
     val saving = rememberSaving()
     // One already confirmed here, to be corrected before it leaves.
-    val waiting = remember { keel.outbox.list.value.find { q -> q.occurrence?.let { it.schedule == s.id && it.due == place.due } == true && !q.discarded } }
+    val waiting = remember { session.outbox.list.value.find { q -> q.occurrence?.let { it.schedule == s.id && it.due == place.due } == true && !q.discarded } }
     val expected = remember { s.pending.find { it.date == place.due }?.amount ?: s.next?.takeIf { it.date == place.due }?.amount ?: s.amount }
     var amount by rememberSaveable { mutableStateOf(toInput(waiting?.input?.amount ?: expected)) }
     var date by rememberSaveable { mutableStateOf(waiting?.input?.date ?: minOf(place.due, today())) }
@@ -91,9 +91,9 @@ fun ConfirmScreen(place: Place.Confirm) {
         {
             saving.save(value != null, leave) {
                 try {
-                    confirm(keel, s, place.due, date, value!!, difference != 0L && update, listOfNotNull(candidate?.transactionId) + waiting?.occurrence?.others.orEmpty())
+                    confirm(session, s, place.due, date, value!!, difference != 0L && update, listOfNotNull(candidate?.transactionId) + waiting?.occurrence?.others.orEmpty())
                 } catch (e: ApiError) {
-                    if (e.code == SIMILAR) keel.agenda.refreshDetail(s.id)
+                    if (e.code == SIMILAR) session.agenda.refreshDetail(s.id)
                     throw e
                 }
             }
@@ -103,9 +103,9 @@ fun ConfirmScreen(place: Place.Confirm) {
         Muted("Del ${shortDate(place.due)}")
         if (candidate != null) Similar(candidate, s, enabled = !saving.busy && connection.online) {
             saving.save(isReady = true, leave) {
-                answer(keel, s, place.due, linkTo(s, place.due, candidate))
+                answer(session, s, place.due, linkTo(s, place.due, candidate))
                 // If it was waiting here, it is that one.
-                keel.outbox.list.value.find { it.id == waiting?.id }?.let { keel.outbox.keepTheirs(it) }
+                session.outbox.list.value.find { it.id == waiting?.id }?.let { session.outbox.keepTheirs(it) }
             }
         }
         AmountEntry(
@@ -127,10 +127,10 @@ private fun ColumnScope.Similar(c: Candidate, s: Schedule, enabled: Boolean, onL
 
 @Composable
 fun NewPriceScreen(place: Place.NewPrice) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val s = scheduleOf(place.schedule, "Cambiar el monto") ?: return
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     var amount by rememberSaveable { mutableStateOf(toInput(s.amount)) }
     var from by rememberSaveable { mutableStateOf(s.pending.firstOrNull()?.date ?: s.next?.date ?: today()) }
@@ -139,8 +139,8 @@ fun NewPriceScreen(place: Place.NewPrice) {
         "Cambiar el monto", "Cambiar monto", navigator::back,
         {
             saving.save(value != null, { navigator.leave(place) }) {
-                keel.agenda.saw(keel.client.schedules.changePrice(s, value!!, from))
-                keel.notify("Monto cambiado")
+                session.agenda.saw(session.client.schedules.changePrice(s, value!!, from))
+                session.notices.say("Monto cambiado")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && value == null, isOffline = !connection.online,
@@ -154,13 +154,13 @@ private val KINDS = listOf(TransactionKind.Expense to "Pago", TransactionKind.In
 
 @Composable
 fun EditScheduleScreen(place: Place.EditSchedule) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val s = if (place.isNew) null else scheduleOf(place.id, "Editar programado") ?: return
-    val accounts by keel.accounts.collectAsState(null)
-    val categories by keel.categories.collectAsState()
-    val suggestions by keel.suggestions.collectAsState()
-    val connection by keel.connection.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val categories by session.categories.collectAsState()
+    val suggestions by session.suggestions.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     var form by rememberSaveable(stateSaver = jsonSaver(ScheduleForm.serializer())) { mutableStateOf(formOf(s, today())) }
     val all = accounts
@@ -171,8 +171,8 @@ fun EditScheduleScreen(place: Place.EditSchedule) {
             // Created, what follows is seeing it.
             saving.save(read.isReady, { if (s != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.SchedulePage(place.id)) }) {
                 val data = read.data()
-                keel.agenda.saw(if (s == null) keel.client.schedules.schedule(place.id, data, read.amount!!) else keel.client.schedules.reschedule(s.id, data, s.version))
-                keel.notify(if (s == null) "${data.name} programado" else "Programado guardado")
+                session.agenda.saw(if (s == null) session.client.schedules.schedule(place.id, data, read.amount!!) else session.client.schedules.reschedule(s.id, data, s.version))
+                session.notices.say(if (s == null) "${data.name} programado" else "Programado guardado")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !connection.online,

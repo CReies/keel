@@ -58,7 +58,7 @@ import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 
 /** One segment per card, as wide as its limit. The colored part is what is left. */
 @Composable
@@ -96,12 +96,12 @@ fun LimitFoot(limit: Long, available: Long, currency: Currency) {
 
 @Composable
 fun CardsScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val cards by keel.agenda.cards.collectAsState()
-    val failure by keel.failure.collectAsState()
+    val cards by session.agenda.cards.collectAsState()
+    val failure by session.sync.failure.collectAsState()
     Header("Tarjetas", onBack = navigator::back)
-    val list = cards ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { keel.sync() } } ?: Loading()
+    val list = cards ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()
     if (list.isEmpty()) return Empty("Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos desde Ajustes.")
     Page(Modifier.fillMaxSize().testTag("cards"), 24.dp) {
         val totals = totalsOf(list)
@@ -128,7 +128,7 @@ private fun Total(t: Totals, first: Boolean, modifier: Modifier) {
 @Composable
 private fun ToPay(t: Totals) {
     if (t.minimum == 0L) return Text("No tienes pagos mínimos pendientes.")
-    val accounts by LocalKeel.current.accounts.collectAsState(null)
+    val accounts by LocalSession.current.accounts.collectAsState(null)
     if (t.overdue) Problem("Hay un pago vencido.")
     val until = t.due?.let { if (t.ready.count { c -> c.status?.due != null } > 1) "; el primer pago vence el ${shortDate(it)}" else " hasta el ${shortDate(it)}" }.orEmpty()
     Text("De lo usado, debes pagar ${said(t.minimum, t.currency)}$until.")

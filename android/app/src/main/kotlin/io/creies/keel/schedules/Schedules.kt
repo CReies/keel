@@ -45,7 +45,7 @@ import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 
 private val GROUPS = listOf<Pair<String, (Schedule) -> Boolean>>(
     "Suscripciones" to { it.subscription },
@@ -56,17 +56,17 @@ private val GROUPS = listOf<Pair<String, (Schedule) -> Boolean>>(
 
 @Composable
 fun SchedulesScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val data by keel.agenda.schedules.collectAsState()
-    val failure by keel.failure.collectAsState()
+    val data by session.agenda.schedules.collectAsState()
+    val failure by session.sync.failure.collectAsState()
     var showsRest by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditSchedule(newId(), isNew = true, SystemClock.elapsedRealtime()))
     Header("Programados", onBack = navigator::back) {
         IconAction(Pictures.Calendar, "Calendario") { navigator.open(Place.Calendar) }
         IconAction(Pictures.Plus, "Programar", Modifier.testTag("add-schedule")) { add() }
     }
-    val (schedules, totals) = data ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { keel.sync() } } ?: Loading()
+    val (schedules, totals) = data ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()
     if (schedules.isEmpty()) {
         return Empty("Agrega tus suscripciones, el arriendo o la nómina. Keel los registra en su fecha, solo o preguntándote, y te muestra cuándo toca pagar.", action = "Programar", look = Look.Strong) { add() }
     }

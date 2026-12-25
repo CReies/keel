@@ -35,17 +35,17 @@ import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 
 private val NUMBER = KeyboardOptions(keyboardType = KeyboardType.Number)
 
 @Composable
 fun ConfigureScreen(place: Place.Configure) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val haptic = LocalHapticFeedback.current
-    val views by keel.agenda.views.collectAsState()
-    val connection by keel.connection.collectAsState()
+    val views by session.agenda.views.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val view = views[place.card] ?: return Loading()
     // The ones that were read when it opened: if they change meanwhile, Keel says so when saving.
     val before = remember { view.settings }
@@ -59,7 +59,7 @@ fun ConfigureScreen(place: Place.Configure) {
         submitted = true
         if (!read.isReady || saving) return haptic.performHapticFeedback(HapticFeedbackType.Reject)
         saving = true
-        keel.act(done = { why ->
+        session.writer.act(done = { why ->
             saving = false
             error = why
             if (why == null) {
@@ -67,8 +67,8 @@ fun ConfigureScreen(place: Place.Configure) {
                 navigator.leave(place)
             }
         }) {
-            keel.agenda.saw(keel.client.cards.configure(place.card, read.input()))
-            keel.notify("Tarjeta guardada")
+            session.agenda.saw(session.client.cards.configure(place.card, read.input()))
+            session.notices.say("Tarjeta guardada")
         }
     }
     FormPage("Configurar tarjeta", "Guardar tarjeta", navigator::back, ::save, saving, error, isIncomplete = submitted && !read.isReady, isOffline = !connection.online) {

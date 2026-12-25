@@ -76,7 +76,7 @@ import io.creies.keel.core.design.theme.groove
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.format
-import io.creies.keel.session.LocalKeel
+import io.creies.keel.session.LocalSession
 import io.creies.keel.shared.MarkBadge
 import io.creies.keel.shared.marksOf
 import kotlin.math.PI
@@ -92,13 +92,13 @@ private const val SHOWN = 7
 /** How much each category weighs in what was spent, as a pie or as bars. Both say the same. */
 @Composable
 fun CategoryBreakdown(b: Breakdown, currency: Currency, categories: List<Category>, period: Period, title: String?, onOpen: (Part) -> Unit) {
-    val keel = LocalKeel.current
-    val pie by keel.device.pie.collectAsState()
+    val session = LocalSession.current
+    val pie by session.device.pie.collectAsState()
     Column {
         if (b.parts.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Edge), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 if (title != null) Title(title, Modifier.weight(1f))
-                Segment(listOf(true to "Torta", false to "Barras"), pie, keel.device::setPie, if (title != null) Modifier.widthIn(max = 180.dp) else Modifier)
+                Segment(listOf(true to "Torta", false to "Barras"), pie, session.device::setPie, if (title != null) Modifier.widthIn(max = 180.dp) else Modifier)
             }
             val key = "$period $currency"
             if (pie) Pie(b, currency, categories, key, onOpen) else Bars(b, currency, categories, key, onOpen)
