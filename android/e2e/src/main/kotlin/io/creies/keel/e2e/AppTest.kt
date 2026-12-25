@@ -502,7 +502,13 @@ class AppTest {
     private fun toTheTop() {
         // The screen before may still be leaving, and a single gesture may stop halfway.
         Thread.sleep(600)
-        repeat(3) { device.findObject(By.scrollable(true))?.scroll(Direction.UP, 5f) }
+        repeat(3) {
+            try {
+                device.findObject(By.scrollable(true))?.scroll(Direction.UP, 5f)
+            } catch (_: StaleObjectException) {
+                Thread.sleep(300)
+            }
+        }
         Thread.sleep(600)
     }
 
