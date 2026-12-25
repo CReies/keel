@@ -199,7 +199,9 @@ fun App(keel: Keel, gate: Gate, useBars: (dark: Boolean, paper: Color) -> Unit) 
     val look by keel.wardrobe.look.collectAsState()
     val worn = remember(look, gate.day) { look.wornOn(gate.day) }
     val scene = remember(look, gate.day) { sceneOf(worn.theme, look.isAdorned, gate.day) }
-    val effects = rememberEffects(keel.device, needed = scene != null || worn.theme.style.feel == Feel.Spark)
+    val moves by keel.device.effects.collectAsState()
+    val spares by keel.device.effectsSpare.collectAsState()
+    val effects = rememberEffects(moves, spares, needed = scene != null || worn.theme.style.feel == Feel.Spark)
     val clock = rememberClock(runs = effects && scene != null)
     val scenery = rememberScenery(worn.theme, worn.colors, dark, scene, clock)
     LaunchedEffect(Unit) {

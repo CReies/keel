@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
-import io.creies.keel.shared.Device
 import kotlinx.coroutines.delay
 
 /** Whether what only decorates may move. */
@@ -40,9 +38,7 @@ fun rememberStill(): Boolean {
 
 /** What the person chose, the battery saver and what the phone was told. Only asked for when something could move. */
 @Composable
-fun rememberEffects(device: Device, needed: Boolean): Boolean {
-    val on by device.effects.collectAsState()
-    val spares by device.effectsSpare.collectAsState()
+fun rememberEffects(on: Boolean, spares: Boolean, needed: Boolean): Boolean {
     if (!needed || !on || rememberStill()) return false
     return !spares || !rememberSaver()
 }
