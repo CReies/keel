@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths: ["android/**", "themes/**", "crates/**", "Cargo.*", "web/e2e/model.ts", "web/src/import/**", "web/phone/**", "web/phone.config.ts", "web/pnpm-lock.yaml", ".github/workflows/android.yml"]
     tags: ["v*"]
+  pull_request:
+    paths: ["android/**", "themes/**", "crates/**", "Cargo.*", "web/e2e/model.ts", "web/src/import/**", "web/phone/**", "web/phone.config.ts", "web/pnpm-lock.yaml", ".github/workflows/android.yml"]
   # The tests of the app in the emulator, that take longer. All of them: `gh workflow run android.yml --ref main`.
   workflow_dispatch:
     inputs:
