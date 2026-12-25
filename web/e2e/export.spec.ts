@@ -26,3 +26,21 @@ test("copies everything and downloads the copy", async ({ page }) => {
   expect(download.suggestedFilename()).toMatch(/^keel-\d{4}-\d\d-\d\d\.db$/);
   expect((await readFile(await download.path())).subarray(0, 15).toString()).toBe("SQLite format 3");
 });
+
+/** Cancels at the last step: deleting would empty what the other tests use. The server's test deletes. */
+test("deleting every transaction asks twice", async ({ page }) => {
+  const m = unique();
+  const id = await createAccount(page.request, `Kept ${m}`, 0);
+  await createExpense(page.request, id, 1000, `Stays ${m}`, { category_id: "mercado" });
+  let asked = 0;
+  page.on("request", (r) => void (r.url().endsWith("/transactions/delete-all") && asked++));
+  await page.goto("/datos");
+  await page.getByRole("button", { name: "Eliminar todos los movimientos" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("button", { name: "Sí, eliminar todos" })).toBeVisible();
+  await page.getByRole("button", { name: "Cerrar" }).click();
+  await expect(page.getByRole("button", { name: "Sí, eliminar todos" })).toBeHidden();
+  expect(asked).toBe(0);
+  await page.goto(`/movimientos?text=${m}`);
+  await expect(page.getByText(`Stays ${m}`)).toBeVisible();
+});

@@ -139,6 +139,7 @@ pub fn create_app(state: Hub) -> Router {
         .route("/transactions", get(transactions::list).post(transactions::create))
         .route("/transactions/export", get(export::transactions))
         .route("/transactions/batch", post(transactions::batch))
+        .route("/transactions/delete-all", post(transactions::delete_all))
         .route("/transactions/restore", post(transactions::restore))
         .route(
             "/transactions/{id}",

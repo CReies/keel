@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { request } from "../api/client.ts";
 import { useBackups, useWrite } from "../api/queries.ts";
 import type { BackupFile } from "../api/types/BackupFile";
+import type { BatchResult } from "../api/types/BatchResult";
 import { dayOf, shortDate, timeOf } from "../shared/dates.ts";
 import { Link } from "../shared/route.tsx";
+import { Sheet } from "../shared/Sheet.tsx";
 import { notify, notifyError } from "../shared/toasts.tsx";
 import { Failure, Loading } from "../shared/ui.tsx";
 import { exportPath } from "../transactions/model.ts";
@@ -27,7 +30,52 @@ export function Data() {
         </a>
       </section>
       <Backups />
+      <DeleteAll />
     </>
+  );
+}
+
+/** Asks twice: once to explain what goes and what stays, and once more before doing it. */
+function DeleteAll() {
+  const [step, setStep] = useState<"closed" | "explained" | "sure">("closed");
+  const remove = useWrite(() => request<BatchResult>("POST", "/transactions/delete-all"));
+  const close = () => setStep("closed");
+  function confirm() {
+    remove.mutate(undefined, {
+      onSuccess({ applied }) {
+        close();
+        notify(applied === 1 ? "1 movimiento eliminado" : `${applied} movimientos eliminados`);
+      },
+      onError: notifyError,
+    });
+  }
+  return (
+    <section>
+      <h2>Empezar de cero</h2>
+      <p className="muted">Elimina todos tus movimientos. Tus cuentas quedan con su saldo inicial.</p>
+      <button type="button" className="button danger" onClick={() => setStep("explained")}>
+        Eliminar todos los movimientos
+      </button>
+      <Sheet title={step === "sure" ? "¿Seguro?" : "Eliminar todos los movimientos"} open={step !== "closed"} onClose={close}>
+        {step === "sure" ? (
+          <>
+            <p>No se puede deshacer desde aquí.</p>
+            <button type="button" className="button danger" disabled={remove.isPending} onClick={confirm}>
+              {remove.isPending ? "Eliminando…" : "Sí, eliminar todos"}
+            </button>
+          </>
+        ) : (
+          <>
+            <p>
+              Se eliminan todos los movimientos de todas tus cuentas. Se conservan las cuentas y sus saldos iniciales, las categorías, los presupuestos, los objetivos y los programados. Antes se guarda una copia de seguridad.
+            </p>
+            <button type="button" className="button" onClick={() => setStep("sure")}>
+              Continuar
+            </button>
+          </>
+        )}
+      </Sheet>
+    </section>
   );
 }
 
@@ -73,7 +121,7 @@ function Backups() {
                     <span>
                       {when(r)}
                       <span className="status muted">
-                        {r.name.startsWith("before-import") ? "Antes de importar. " : r.name.startsWith("before-undo") ? "Antes de deshacer. " : ""}
+                        {r.name.startsWith("before-import") ? "Antes de importar. " : r.name.startsWith("before-undo") ? "Antes de deshacer. " : r.name.startsWith("before-delete-all") ? "Antes de eliminar todo. " : ""}
                         {inMegabytes.format(r.bytes / 1e6)} MB
                       </span>
                     </span>
