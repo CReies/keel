@@ -12,8 +12,8 @@ import { NewLoanSheet } from "./NewLoanSheet.tsx";
 export function Loans() {
   const q = useLoans();
   const [adding, setAdding] = useState(false);
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Préstamos" />;
+  if (q.isError) return <Failure title="Préstamos" error={q.error} onRetry={() => void q.refetch()} />;
   const active = q.data.filter((l) => !l.archived);
   const archived = q.data.filter((l) => l.archived);
   const groups = [...Map.groupBy(active, (l) => `${l.direction} ${l.currency}`).values()].sort((a, b) => b[0]!.direction.localeCompare(a[0]!.direction));
@@ -34,8 +34,8 @@ export function Loans() {
         const { direction, currency } = list[0]!;
         const title = DIRECTION_NAME[direction] + (currency === "COP" ? "" : ` en ${CURRENCY_NAME[currency].toLowerCase()}`);
         return (
-          <section key={title} className="sum" aria-label={title}>
-            <h2>{title}</h2>
+          <section key={title} className="sum" aria-labelledby={`t-${direction}-${currency}`}>
+            <h2 id={`t-${direction}-${currency}`}>{title}</h2>
             <BigFigure className="grand-total" value={list.reduce((s, l) => s + l.owed, 0)} currency={currency} />
             <ul>
               {list.map((l) => (

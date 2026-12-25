@@ -4,6 +4,7 @@ import type { LoanMovement } from "../../../api/types/LoanMovement";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useForgetPayment } from "../facades/loans.ts";
 import { movementName } from "../model/loans.ts";
@@ -20,7 +21,7 @@ export function MovementRow({ loan: l, movement: m }: { loan: Loan; movement: Lo
       <div>
         <span>{movementName(m)}</span>
         <p className="muted">
-          {shortDate(m.date)}
+          <Day date={m.date} />
           {account && `, ${account}`}
           {m.interest > 0 && (
             <>

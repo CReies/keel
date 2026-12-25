@@ -1,14 +1,16 @@
 import { useState } from "react";
 import type { Loan } from "../../../api/types/Loan";
-import { relativeDay, shortDate, today } from "../../../shared/lib/dates.ts";
+import { relativeDay, today } from "../../../shared/lib/dates.ts";
 import { formatDecimal } from "../../../shared/lib/decimal.ts";
 import { navigate, useSearch } from "../../../shared/lib/route.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { DeleteButton } from "../../../shared/ui/blocks/DeleteButton.tsx";
-import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { Failure, Loading, Missing } from "../../../shared/ui/blocks/states.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { Pair } from "../../../shared/ui/elements/Pair.tsx";
 import { Progress } from "../../../shared/ui/elements/Progress.tsx";
 import { useChangeLoan, useDeleteLoan, useLoans } from "../facades/loans.ts";
 import { loanTotal, situationOf } from "../model/loans.ts";
@@ -20,19 +22,10 @@ import { PaymentSheet } from "./PaymentSheet.tsx";
 export function LoanPage() {
   const id = new URLSearchParams(useSearch()).get("id");
   const q = useLoans();
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Préstamo" />;
+  if (q.isError) return <Failure title="Préstamo" error={q.error} onRetry={() => void q.refetch()} />;
   const loan = q.data.find((l) => l.id === id);
-  if (!loan) {
-    return (
-      <div className="empty">
-        <p>Ese préstamo no existe.</p>
-        <Link className="button" href="/prestamos">
-          Ver préstamos
-        </Link>
-      </div>
-    );
-  }
+  if (!loan) return <Missing title="Préstamo" text="Ese préstamo no existe." href="/prestamos" back="Ver préstamos" />;
   return <Page key={loan.id} loan={loan} />;
 }
 
@@ -68,27 +61,20 @@ function Page({ loan: l }: { loan: Loan }) {
       <Progress value={l.repaid} of={loanTotal(l)} />
       <p>
         {situationOf(l)}
-        {l.owed > 0 && l.due && ` ${l.due < today() ? "Debía terminar" : "Termina"} el ${shortDate(l.due)}, ${relativeDay(l.due, today())}.`}
+        {l.owed > 0 && l.due && (
+          <>
+            {l.due < today() ? " Debía terminar" : " Termina"} el <Day date={l.due} />, {relativeDay(l.due, today())}.
+          </>
+        )}
       </p>
       <dl className="figures">
-        <div>
-          <dt>Pagado</dt>
-          <dd>
-            <Amount value={l.repaid} currency={l.currency} />
-          </dd>
-        </div>
-        <div>
-          <dt>Intereses</dt>
-          <dd>
-            <Amount value={l.interest} currency={l.currency} />
-          </dd>
-        </div>
-        {l.annual && (
-          <div>
-            <dt>Tasa E.A.</dt>
-            <dd>{formatDecimal(l.annual)} %</dd>
-          </div>
-        )}
+        <Pair name="Pagado">
+          <Amount value={l.repaid} currency={l.currency} />
+        </Pair>
+        <Pair name="Intereses">
+          <Amount value={l.interest} currency={l.currency} />
+        </Pair>
+        {l.annual && <Pair name="Tasa E.A.">{formatDecimal(l.annual)} %</Pair>}
       </dl>
       <div className="actions">
         <NextStep loan={l} pending={edit.isPending} onPay={() => setSheet("pay")} onArchive={archive} />

@@ -1,6 +1,7 @@
 import type { Loan } from "../../../api/types/Loan";
-import { shortDate, today } from "../../../shared/lib/dates.ts";
+import { today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { Progress } from "../../../shared/ui/elements/Progress.tsx";
 import { loanPath, loanTotal } from "../model/loans.ts";
@@ -22,7 +23,11 @@ export function LoanRow({ loan: l }: { loan: Loan }) {
             Pagado <Amount value={l.repaid} currency={l.currency} /> de <Amount value={loanTotal(l)} currency={l.currency} />.
           </>
         )}
-        {l.due && l.owed > 0 && ` ${late ? "Debía terminar" : "Termina"} el ${shortDate(l.due)}.`}
+        {l.due && l.owed > 0 && (
+          <>
+            {late ? " Debía terminar" : " Termina"} el <Day date={l.due} />.
+          </>
+        )}
       </p>
     </li>
   );
