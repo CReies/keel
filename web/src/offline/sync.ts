@@ -4,6 +4,7 @@ import type { SessionStatus } from "../api/types/SessionStatus";
 import { pluralize } from "../shared/money.ts";
 import { notify } from "../shared/toasts.tsx";
 import { isOnline, onConnection } from "./connection.ts";
+import { isLookWaiting, syncLook } from "./look.ts";
 import { flush, isSendable, onDrain, queued } from "./outbox.ts";
 import { watchOwner } from "./owner.ts";
 import { loadRecent, PATIENCE } from "./saved.ts";
@@ -36,8 +37,9 @@ const ping = () => request<SessionStatus>("GET", "/session", undefined, PATIENCE
 
 function check() {
   if (document.visibilityState === "hidden") return;
-  if (!isOnline()) void ping();
-  else if (queued().some(isSendable)) void catchUp();
+  if (!isOnline()) return void ping();
+  if (isLookWaiting()) void syncLook();
+  if (queued().some(isSendable)) void catchUp();
 }
 
 /** Keeps what is most used, seen or not, to have it without a connection. */
@@ -62,11 +64,18 @@ export function startSync() {
   watchOwner();
   onDrain(catchUp);
   onConnection((now, before) => {
-    if (now.online && !before.online) void catchUp().then(keepSoon);
+    if (now.online && !before.online) {
+      void catchUp().then(keepSoon);
+      void syncLook();
+    }
     if (!now.online && before.online) setTimeout(check, SECOND_TRY);
   });
   addEventListener("online", () => void ping());
-  document.addEventListener("visibilitychange", check);
+  document.addEventListener("visibilitychange", () => {
+    check();
+    // It may have changed on another device.
+    if (document.visibilityState === "visible" && isOnline()) void syncLook();
+  });
   setInterval(check, EVERY);
   // After any write everything is asked again; what is not on screen, a moment later.
   queryClient.getMutationCache().subscribe((e) => e.type === "updated" && e.action.type === "success" && keepSoon());
@@ -76,6 +85,7 @@ export function startSync() {
     if (e.type !== "updated" || e.query.queryKey[0] !== "session") return;
     const now = (e.query.state.data as SessionStatus | undefined)?.active;
     if (now && !active) {
+      void syncLook();
       if (queued().some(isSendable)) void catchUp();
       keepSoon();
     }

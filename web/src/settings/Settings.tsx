@@ -1,11 +1,13 @@
 import type { ComponentType } from "react";
 import { useSession } from "../api/queries.ts";
 import { BankerSettings } from "../banker/BankerSettings.tsx";
+import { useLook } from "../offline/look.ts";
 import { CHAT, CONTRAST, DISKS, Icon, NEXT, SERVER, TAG, USER } from "../shared/Icon.tsx";
+import { worn } from "../shared/look.ts";
 import { Link, usePath } from "../shared/route.tsx";
-import { useTheme, useWide } from "../shared/store.ts";
+import { useMode, useWide } from "../shared/store.ts";
 import { Account } from "./Account.tsx";
-import { Appearance, THEME_NAME } from "./Appearance.tsx";
+import { Appearance, MODE_NAME } from "./Appearance.tsx";
 import { Categories } from "./Categories.tsx";
 import { Data } from "./Data.tsx";
 import { System } from "./System.tsx";
@@ -60,10 +62,11 @@ export function Settings() {
 
 function Menu({ here }: { here: string | undefined }) {
   const user = useSession().data?.user;
-  const theme = useTheme();
+  const mode = useMode();
+  const look = worn(useLook());
   const about: Record<string, string> = {
     "/mi-cuenta": user?.name ?? "",
-    "/apariencia": `Tema ${THEME_NAME[theme].toLowerCase()} y montos`,
+    "/apariencia": `Tema ${look.name}, modo ${MODE_NAME[mode].toLowerCase()} y montos`,
     "/finanzas": "Categorías",
     "/asistente": "Proveedor, tope, conversaciones y Discord",
     "/datos": "Importar, exportar y copias",

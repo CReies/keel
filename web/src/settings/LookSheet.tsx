@@ -1,0 +1,131 @@
+import { useState, type FormEvent } from "react";
+import { changeLook, useLook } from "../offline/look.ts";
+import { done, tick } from "../shared/haptics.ts";
+import { newId } from "../shared/id.ts";
+import { ACTIVE, isSame, MAX_MINE, outfits, paletteOf, worn, type Outfit } from "../shared/look.ts";
+import { useShownMode } from "../shared/store.ts";
+import type { Colors, Mode } from "../shared/themes.ts";
+import { looksLikeAlert, wasAdjusted } from "../shared/tint.ts";
+import { notify } from "../shared/toasts.tsx";
+import { Field } from "../shared/ui.tsx";
+import { ColorChoice } from "./ColorChoice.tsx";
+import { MiniScreen } from "./MiniScreen.tsx";
+
+const MODE_NAME: Record<Mode, string> = { light: "Claro", dark: "Oscuro" };
+
+/** Everything is tried here first: nothing changes in Keel until it is used or saved. */
+export function LookEditor({ outfit, onDone }: { outfit: Outfit; onDone: () => void }) {
+  const look = useLook();
+  const mode = useShownMode();
+  const [colors, setColors] = useState(outfit.colors);
+  const [name, setName] = useState(outfit.name);
+  const [saving, setSaving] = useState(false);
+  const [mine, setMine] = useState("");
+  const { theme } = outfit;
+  const p = paletteOf(theme, colors, mode);
+  const isWorn = worn(look).id === outfit.id;
+  const changed = !isSame(colors, outfit.colors) || (outfit.mine && name.trim() !== outfit.name);
+  const plain = isSame(colors, {});
+  const full = outfits(look).filter((o) => o.mine).length >= MAX_MINE;
+
+  const set = (part: keyof Colors) => (v: string | undefined) => {
+    const next = { ...colors };
+    if (v) next[part] = v;
+    else delete next[part];
+    setColors(next);
+  };
+  const adjusted = (part: keyof Colors, used: string) =>
+    wasAdjusted(colors[part], used) ? `Lo ajustamos para que se lea bien en modo ${MODE_NAME[mode].toLowerCase()}.` : undefined;
+
+  const alarming = colors.accent && looksLikeAlert(p) ? "Se parece al rojo de las alertas. Puedes usarlo, pero será más difícil distinguirlas." : undefined;
+
+  function use(e: FormEvent) {
+    e.preventDefault();
+    if (outfit.mine && !name.trim()) return;
+    done();
+    changeLook({
+      ...(changed && { [outfit.id]: { theme: theme.id, ...(outfit.mine && { name: name.trim() }), ...colors } }),
+      ...(!isWorn && { [ACTIVE]: { theme: outfit.id } }),
+    });
+    onDone();
+  }
+  function saveAs(e: FormEvent) {
+    e.preventDefault();
+    if (!mine.trim()) return;
+    done();
+    const id = newId();
+    changeLook({ [id]: { theme: theme.id, name: mine.trim(), ...colors }, [ACTIVE]: { theme: id } });
+    onDone();
+    notify(`«${mine.trim()}» quedó en tus temas`);
+  }
+  function remove() {
+    tick();
+    const back = { theme: theme.id, name: outfit.name, ...outfit.colors };
+    changeLook({ [outfit.id]: null, ...(isWorn && { [ACTIVE]: { theme: theme.id } }) });
+    onDone();
+    notify(`Eliminaste «${outfit.name}»`, async () => changeLook({ [outfit.id]: back, ...(isWorn && { [ACTIVE]: { theme: outfit.id } }) }));
+  }
+
+  return (
+    <>
+      <div className="mini-pair">
+        {(["light", "dark"] as const).map((m) => (
+          <figure key={m}>
+            <MiniScreen theme={theme} colors={colors} mode={m} />
+            <figcaption className="muted">{MODE_NAME[m]}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <form className="form" onSubmit={use}>
+        {outfit.mine && (
+          <Field label="Nombre" error={name.trim() ? undefined : "Ponle un nombre."}>
+            {(a) => <input {...a} value={name} maxLength={40} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
+          </Field>
+        )}
+        <ColorChoice part="accent" label="Acento" value={colors.accent} own={theme[mode].accent} used={p.accent} note={[adjusted("accent", p.accent), alarming].filter(Boolean).join(" ") || undefined} onChange={set("accent")} />
+        <ColorChoice part="paper" label="Fondo" value={colors.paper} own={theme[mode].paper} used={p.paper} note={adjusted("paper", p.paper)} onChange={set("paper")} />
+        <ColorChoice part="chart" label="Gráficos" value={colors.chart} own={theme[mode].bar} used={p.bar} note={adjusted("chart", p.bar)} onChange={set("chart")} />
+        <p className="muted">Los colores de ingresos, gastos y alertas no cambian, para que siempre digan lo mismo.</p>
+        <div className="actions">
+          {!plain && (
+            <button type="button" className="button" onClick={() => { tick(); setColors({}); }}>
+              Restablecer
+            </button>
+          )}
+          {!plain && !saving && !full && (
+            <button type="button" className="button" onClick={() => { tick(); setSaving(true); }}>
+              {outfit.mine ? "Guardar como otro" : "Guardar como tema mío"}
+            </button>
+          )}
+          {outfit.mine && (
+            <button type="button" className="button danger" onClick={remove}>
+              Eliminar
+            </button>
+          )}
+        </div>
+        {!saving && (
+          <footer className="sheet-foot">
+            <button className="button strong" disabled={isWorn && !changed}>
+              {!isWorn ? "Usar este tema" : changed ? "Guardar" : "En uso"}
+            </button>
+          </footer>
+        )}
+      </form>
+      {saving && (
+        <form className="form" onSubmit={saveAs}>
+          <Field label="Nombre del tema">
+            {(a) => <input {...a} value={mine} maxLength={40} autoFocus autoComplete="off" placeholder="Mi tema" onChange={(e) => setMine(e.target.value)} />}
+          </Field>
+          <footer className="sheet-foot">
+            <button type="button" className="button" onClick={() => setSaving(false)}>
+              Cancelar
+            </button>
+            <button className="button strong" disabled={!mine.trim()}>
+              Guardar y usar
+            </button>
+          </footer>
+        </form>
+      )}
+    </>
+  );
+}

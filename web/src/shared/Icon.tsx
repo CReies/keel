@@ -18,3 +18,4 @@ export const PHONE = "M8 2.5h8A1.5 1.5 0 0 1 17.5 4v16a1.5 1.5 0 0 1-1.5 1.5H8A1
 export const BROWSER = "M4.5 5h15a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM3.5 9.5h17M7 7.3h.01M10 7.3h.01";
 export const COPY = "M9.5 8.5h10v12h-10ZM14.5 8.5v-5h-10v12h5";
 export const SHARE = "M12 15V3.5M7.5 8 12 3.5 16.5 8M5.5 12.5v8h13v-8";
+export const PENCIL = "m5 19 .8-4L16.4 4.4a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L9 18.2ZM14.5 6.3l3.2 3.2";

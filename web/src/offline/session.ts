@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { SessionStatus } from "../api/types/SessionStatus";
 import { adoptOld, openOwn } from "./db.ts";
+import { openLook } from "./look.ts";
 import { watchOutbox } from "./outbox.ts";
 import { handOver, own, ownerId, remembered, startOver } from "./owner.ts";
 import { forgetOthers, forgetSaved, hydrate } from "./saved.ts";
@@ -8,6 +9,7 @@ import { forgetOthers, forgetSaved, hydrate } from "./saved.ts";
 async function open(id: string) {
   own(id);
   openOwn(id);
+  openLook(id);
   await watchOutbox();
 }
 
