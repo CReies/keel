@@ -42,10 +42,11 @@ function PaymentForm({ loan: l, onClose }: Props) {
   const save = usePayLoan(l.id);
   const value = money.existing ? paidIn(money.draft.movement) : parseAmount(amount);
   const cost = interest ? parseAmount(interest) : 0;
+  const missing = money.existing ? "Elige el movimiento." : "Elige una cuenta o un movimiento.";
   const errors = {
     amount: money.existing || value ? undefined : "Escribe cuánto.",
     interest: cost === null ? "Ese monto no se puede leer." : undefined,
-    movement: money.incomplete ? "Elige el movimiento." : undefined,
+    money: money.money ? undefined : missing,
   };
   const shown = (e: string | undefined) => (submitted ? e : undefined);
   const left = value && cost !== null ? l.owed - value + cost : null;
@@ -72,7 +73,7 @@ function PaymentForm({ loan: l, onClose }: Props) {
         label={borrowed ? "Pagaste desde" : "Te pagaron en"}
         currency={l.currency}
         kind={borrowed ? "expense" : "income"}
-        error={shown(errors.movement)}
+        error={shown(errors.money)}
         duplicated={isDuplicate(save.error)}
       />
       {!money.existing && (

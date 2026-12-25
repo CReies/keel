@@ -12,6 +12,7 @@ export function MoneyFields(p: {
   kind: "income" | "expense";
   /** The answer when the money did not go through any account. */
   none?: string;
+  /** Of the account or, if it is already recorded, of the movement. */
   error?: string | undefined;
   duplicated: boolean;
 }) {
@@ -19,7 +20,7 @@ export function MoneyFields(p: {
   const change = (c: Partial<MoneyDraft>) => setDraft({ ...draft, ...c });
   return (
     <>
-      <Field label={p.label}>
+      <Field label={p.label} error={existing ? undefined : p.error}>
         {(a) => (
           <select {...a} value={place} onChange={(e) => change({ place: e.target.value, repeated: false })}>
             {options.map((o) => (

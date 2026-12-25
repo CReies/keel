@@ -108,3 +108,18 @@ test("uses the movements of the bank instead of counting them twice", async ({ p
   expect(await balance(page, `Credit ${m}`)).toBe(-880_000);
   expect(await balance(page, `Bank ${m}`)).toBe(880_000);
 });
+
+test("says what is missing when no account has the currency of the loan", async ({ page }) => {
+  const m = unique();
+  const id = await createLoan(page.request, `Credit ${m}`, "borrowed", 500_000);
+  await page.route("**/api/accounts", async (r) => {
+    const accounts: Account[] = await (await r.fetch()).json();
+    await r.fulfill({ json: accounts.filter((a) => a.kind === "loan") });
+  });
+  await page.goto(`/prestamo?id=${id}`);
+  await page.getByRole("button", { name: "Registrar abono" }).click();
+  await dialog(page).getByLabel("Pagaste en total").fill("100000");
+  await dialog(page).getByRole("button", { name: "Registrar abono" }).click();
+  await expect(dialog(page).getByText("Elige una cuenta o un movimiento.")).toBeVisible();
+  await expect(dialog(page).getByLabel("Pagaste desde")).toHaveAttribute("aria-invalid", "true");
+});
