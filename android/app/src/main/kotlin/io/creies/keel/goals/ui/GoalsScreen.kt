@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.cards.Fact
 import io.creies.keel.core.design.charts.Portions
-import io.creies.keel.core.design.charts.toneOf
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
 import io.creies.keel.core.design.components.BigFigure

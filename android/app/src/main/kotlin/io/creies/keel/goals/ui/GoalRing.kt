@@ -30,7 +30,7 @@ fun colorOf(g: Goal, goals: List<Goal>): Color {
 }
 
 @Composable
-private fun toneOf(g: Goal, goals: List<Goal>) = if (g.isDone) Tone(palette.income) else palette.toneOf(goals.indexOfFirst { it.id == g.id }.coerceAtLeast(0))
+internal fun toneOf(g: Goal, goals: List<Goal>) = if (g.isDone) Tone(palette.income) else palette.toneOf(goals.indexOfFirst { it.id == g.id }.coerceAtLeast(0))
 
 private fun pictureOf(g: Goal): ImageVector = if (g.kind == GoalKind.Emergency) Pictures.Shield else Pictures.Savings
 
