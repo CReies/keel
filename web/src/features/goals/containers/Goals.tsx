@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { shortDate } from "../../../shared/lib/dates.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useGoals } from "../facades/goals.ts";
 import { goalPath } from "../model/goals.ts";
@@ -11,8 +11,8 @@ import { GoalSheet } from "./GoalSheet.tsx";
 export function Goals() {
   const q = useGoals();
   const [adding, setAdding] = useState(false);
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Objetivos" />;
+  if (q.isError) return <Failure title="Objetivos" error={q.error} onRetry={() => void q.refetch()} />;
   const { goals, closed } = q.data;
   return (
     <>
@@ -38,7 +38,7 @@ export function Goals() {
                 <Link className="line" href={goalPath(g.id)}>
                   <span>
                     {g.name}
-                    <span className="status muted">Terminó el {shortDate(g.closing!.date)}</span>
+                    <span className="status muted">Terminó el <Day date={g.closing!.date} /></span>
                   </span>
                   <Amount value={g.closing!.amount} currency={g.currency} />
                 </Link>

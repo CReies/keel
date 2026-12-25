@@ -11,18 +11,18 @@ import { accountPath } from "../../accounts/model/accounts.ts";
 export const GoalPlaces = ({ goal: g, accounts }: { goal: Goal; accounts: Account[] }) => (
   <section className="holding" aria-labelledby="t-places">
     <h2 id="t-places">Dónde está</h2>
-    <ul className="breakdown">
+    <dl className="breakdown">
       {g.places.map((p) => (
         <Place key={p.account_id} place={p} account={accounts.find((a) => a.id === p.account_id)} currency={g.currency} />
       ))}
-    </ul>
+    </dl>
     {!g.places.length && <p className="muted">Todavía no has dicho qué dinero es para este objetivo.</p>}
   </section>
 );
 
 const Place = ({ place: p, account, currency }: { place: GoalPlace; account: Account | undefined; currency: Currency }) => (
-  <li>
-    <span>
+  <div>
+    <dt>
       {account && <Link href={accountPath(account)}>{account.name}</Link>}
       {p.share.by === "percent" && <span className="muted"> {formatDecimal(p.share.percent)} %</span>}
       {p.covered < p.wanted && (
@@ -30,7 +30,9 @@ const Place = ({ place: p, account, currency }: { place: GoalPlace; account: Acc
           Le asignaste <Amount value={p.wanted} currency={currency} />
         </span>
       )}
-    </span>
-    <Amount value={p.covered} currency={currency} />
-  </li>
+    </dt>
+    <dd>
+      <Amount value={p.covered} currency={currency} />
+    </dd>
+  </div>
 );

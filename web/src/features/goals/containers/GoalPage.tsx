@@ -4,7 +4,7 @@ import type { GoalAccount } from "../../../api/types/GoalAccount";
 import { navigate, useSearch } from "../../../shared/lib/route.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { DeleteButton } from "../../../shared/ui/blocks/DeleteButton.tsx";
-import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { Failure, Loading, Missing } from "../../../shared/ui/blocks/states.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { Progress } from "../../../shared/ui/elements/Progress.tsx";
@@ -20,19 +20,10 @@ import { SharesSheet } from "./SharesSheet.tsx";
 export function GoalPage() {
   const id = new URLSearchParams(useSearch()).get("id");
   const q = useGoals();
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Objetivo" />;
+  if (q.isError) return <Failure title="Objetivo" error={q.error} onRetry={() => void q.refetch()} />;
   const goal = [...q.data.goals, ...q.data.closed].find((g) => g.id === id);
-  if (!goal) {
-    return (
-      <div className="empty">
-        <p>Ese objetivo no existe.</p>
-        <Link className="button" href="/objetivos">
-          Ver objetivos
-        </Link>
-      </div>
-    );
-  }
+  if (!goal) return <Missing title="Objetivo" text="Ese objetivo no existe." href="/objetivos" back="Ver objetivos" />;
   return <Page key={goal.id} goal={goal} accounts={q.data.accounts.filter((a) => a.currency === goal.currency)} />;
 }
 
