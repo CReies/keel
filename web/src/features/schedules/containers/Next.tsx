@@ -4,6 +4,7 @@ import type { ScheduleStatus } from "../../../api/types/ScheduleStatus";
 import { relativeDay, shortDate, today } from "../../../shared/lib/dates.ts";
 import { navigate } from "../../../shared/lib/route.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { DeleteButton } from "../../../shared/ui/blocks/DeleteButton.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { useStatus } from "../facades/actions.ts";
 import { useDeleteSchedule } from "../facades/schedules.ts";
@@ -44,20 +45,17 @@ export function Next({ schedule: s, deletable }: { schedule: Schedule; deletable
           </button>
         )}
         {deletable && (
-          <button
-            type="button"
-            className="button danger"
-            disabled={remove.isPending}
-            onClick={() =>
+          <DeleteButton
+            name={s.name}
+            pending={remove.isPending}
+            onConfirm={() =>
               // The page is gone once it refreshes: this hangs from the promise, which outlives it.
               void remove.mutateAsync(undefined).then(() => {
                 navigate("/programados", { replace: true });
                 notify(`${s.name} eliminado`);
               }, notifyError)
             }
-          >
-            Eliminar
-          </button>
+          />
         )}
       </div>
     </section>
