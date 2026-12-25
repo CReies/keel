@@ -129,7 +129,7 @@ class LookTest {
         val last = s.anonymous()
         assertEquals(Colors("#39ff14"), last.worn.colors)
         assertFalse(json.encodeToString(LookState.serializer(), last).contains("Mío"))
-        assertEquals(1, last.outfits.size)
+        assertEquals(THEMES.size, last.outfits.size)
         assertEquals(LookState(), LookState().anonymous())
     }
 

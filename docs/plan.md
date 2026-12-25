@@ -178,7 +178,7 @@ El método de interés, el primer cobro, el redondeo de las cuotas y el destino 
 ## Apariencia: decisiones
 
 - Los valores de cada tema están una sola vez, en `themes/`. De ahí se generan las variables de la web, la paleta de la app y los colores con que arranca Android.
-- Un tema no es solo colores: también sus esquinas, bordes, sombras, ritmo de las animaciones, letra de las cifras y estilo de los gráficos.
+- Un tema no es solo colores: también sus esquinas, bordes, sombras, ritmo de las animaciones, letra de las cifras, estilo de los gráficos y vibraciones. Keel es el de siempre; Pastel rellena las tarjetas con el color de cada categoría; Puntos dibuja con puntos y un solo acento.
 - Cada persona puede cambiar el acento, el fondo y el color principal de los gráficos, y guardar el resultado como un tema suyo, con nombre. Se elige un color y Keel calcula el de claro y el de oscuro.
 - Todo se lee: 4,5 de contraste en los textos y 3 en lo que se dibuja. Si el color elegido no alcanza, se ajusta y se avisa. Una prueba recorre los temas, los dos modos y los colores posibles.
 - El color de alerta, el de ingresos y el de gastos no se cambian: dicen algo. Si el acento se parece al de alerta, se avisa, pero se permite.
