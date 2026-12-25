@@ -115,6 +115,15 @@ impl Hub {
 
     /// The finances of one person, opened the first time they are needed.
     pub async fn person(&self, id: &str) -> ApiResult<AppState> {
+        if let Some(e) = self.open.lock().await.get(id) {
+            return Ok(e.clone());
+        }
+        // In its own task: whoever asked may leave halfway, and nobody else can open it until it ends.
+        let (hub, id) = (self.clone(), id.to_owned());
+        tokio::spawn(async move { hub.open_person(&id).await }).await.map_err(internal)?
+    }
+
+    async fn open_person(&self, id: &str) -> ApiResult<AppState> {
         let mut open = self.open.lock().await;
         if let Some(e) = open.get(id) {
             return Ok(e.clone());

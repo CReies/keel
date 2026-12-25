@@ -922,3 +922,27 @@ async fn the_tasks_attend_everyone_and_ask_for_each_price_once() {
         .unwrap();
     assert_eq!(n, 0);
 }
+
+/// A page that is closed or reloaded while the finances of someone are opened for the first time.
+#[tokio::test(flavor = "multi_thread")]
+async fn leaving_while_it_opens_does_not_break_the_next_request() {
+    let a = TestApp::new().await;
+    for wait in 0..12 {
+        let person = id();
+        let new = person.clone();
+        a.hub
+            .system
+            .write(move |c| {
+                c.execute(
+                    "INSERT INTO users (id, name, admin, created_at) VALUES (?1, ?1, 0, ?2)",
+                    rusqlite::params![new, NOW],
+                )?;
+                Ok(())
+            })
+            .await
+            .unwrap();
+        let left = tokio::time::timeout(Duration::from_millis(wait), a.hub.person(&person)).await;
+        drop(left);
+        assert!(a.hub.person(&person).await.is_ok(), "after {wait} ms");
+    }
+}

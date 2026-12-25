@@ -19,6 +19,8 @@ export default async function (config: FullConfig) {
     let output = "";
     const read = (t: Buffer) => {
       output += t.toString();
+      // What fails inside Keel is not in what it answers.
+      for (const line of t.toString().split("\n")) if (line.includes(" ERROR ")) console.error(line);
       const code = /password: ([0-9a-f]+)/.exec(output)?.[1];
       if (code && output.includes("is ready")) resolve(code);
     };

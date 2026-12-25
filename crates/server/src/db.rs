@@ -189,6 +189,11 @@ fn migrate(
     }
     for (i, sql) in migrations.iter().enumerate().skip(current) {
         let tx = c.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        // Another program may have done it since it was read.
+        let done: i64 = tx.pragma_query_value(None, "user_version", |f| f.get(0))?;
+        if usize::try_from(done).is_ok_and(|d| d > i) {
+            continue;
+        }
         tx.execute_batch(sql)?;
         tx.pragma_update(None, "user_version", i64::try_from(i + 1).unwrap_or(i64::MAX))?;
         tx.commit()?;
