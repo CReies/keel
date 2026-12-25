@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,13 +62,13 @@ import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Loading
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.below
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.groove
 import io.creies.keel.shared.palette
@@ -112,7 +111,7 @@ fun CardScreen(id: String) {
     }
     val detail = view?.detail
     var all by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize().testTag("card-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("card-page"), 32.dp) {
         item("limit") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
                 Muted("Cupo disponible${if (status.last4.isEmpty()) "" else ", termina en ${status.last4}"}")

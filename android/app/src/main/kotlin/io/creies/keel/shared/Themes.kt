@@ -4,6 +4,21 @@ package io.creies.keel.shared
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
+enum class Season { Winter, Spring, Summer, Autumn }
+
+/** What there is to see on a day: its season, or a special date. */
+enum class Scene(val label: String, /** Next to a leading figure. */ val corner: Boolean = false, /** Along the top. */ val edge: Boolean = false, /** Where a page ends. */ val ground: Boolean = false) {
+    Winter("Invierno"),
+    Spring("Primavera", corner = true),
+    Summer("Verano", corner = true, ground = true),
+    Autumn("Otoño", ground = true),
+    Love("Amor y Amistad", corner = true),
+    Halloween("Halloween", corner = true, ground = true),
+    Candles("Velitas", corner = true, ground = true),
+    Christmas("Navidad", edge = true),
+    Fireworks("Año Nuevo", corner = true, ground = true),
+}
+
 /** The first one is the one of whoever has not chosen. */
 val THEMES = listOf(
     Theme(
@@ -70,6 +85,7 @@ val THEMES = listOf(
             grid = 0.dp,
             chart = ChartStyle(ChartKind.Bars, stroke = 2.dp, corner = 3.dp),
         ),
+        adornments = Both(Adornments(listOf(Color(0xffffffff), Color(0xffdbe5dc)), listOf(Color(0xffd9518b), Color(0xffd99a16), Color(0xff2f8a63), Color(0xff5a5cc4)), wood = Color(0xff74877c), flame = Color(0xffffb52e)), Adornments(listOf(Color(0xff345046), Color(0xff33435a)), listOf(Color(0xffe87aa5), Color(0xffe0ac4a), Color(0xff5cc496), Color(0xffa5a8f5)), wood = Color(0xff7f978a), flame = Color(0xffffb52e))),
     ),
     Theme(
         id = "pastel", name = "Pastel",
@@ -135,6 +151,7 @@ val THEMES = listOf(
             grid = 0.dp,
             chart = ChartStyle(ChartKind.Round, stroke = 3.dp, corner = 8.dp),
         ),
+        adornments = Both(Adornments(listOf(Color(0xfffbdde4), Color(0xffe6defa)), listOf(Color(0xffe79ab5), Color(0xffefc25f), Color(0xff7cc3a1), Color(0xffa794e0)), wood = Color(0xffa58a78), flame = Color(0xffffb52e)), Adornments(listOf(Color(0xff472f3b), Color(0xff3a3152)), listOf(Color(0xffd98aa6), Color(0xffd9b05c), Color(0xff6cc79d), Color(0xffb09bea)), wood = Color(0xff8d7566), flame = Color(0xffffb52e))),
     ),
     Theme(
         id = "dots", name = "Puntos",
@@ -200,6 +217,7 @@ val THEMES = listOf(
             grid = 14.dp,
             chart = ChartStyle(ChartKind.Dots, stroke = 4.dp, corner = 0.dp),
         ),
+        adornments = Both(Adornments(listOf(Color(0xffececec), Color(0xffe2e2e2)), listOf(Color(0xffc4122c), Color(0xff0b0b0b), Color(0xff7a7a7a), Color(0xffbdbdbd)), wood = Color(0xff7a7a7a), flame = Color(0xffc4122c)), Adornments(listOf(Color(0xff2b2b2b), Color(0xff222222)), listOf(Color(0xffff5257), Color(0xffffffff), Color(0xff8a8a8a), Color(0xff5c5c5c)), wood = Color(0xff8a8a8a), flame = Color(0xffff5257))),
     ),
     Theme(
         id = "neon", name = "Neón",
@@ -265,6 +283,7 @@ val THEMES = listOf(
             grid = 0.dp,
             chart = ChartStyle(ChartKind.Lit, stroke = 2.5.dp, corner = 4.dp),
         ),
+        adornments = Both(Adornments(listOf(Color(0xffdff3f6), Color(0xffece4fb)), listOf(Color(0xffc1108c), Color(0xffe08a00), Color(0xff4a7a00), Color(0xff00738a)), wood = Color(0xff74788f), flame = Color(0xffffb52e)), Adornments(listOf(Color(0xff1d3a4d), Color(0xff2b2550)), listOf(Color(0xffff5bd9), Color(0xffffb347), Color(0xffb9f53f), Color(0xff2ee6ea)), wood = Color(0xff74788f), flame = Color(0xffffb52e))),
     ),
     Theme(
         id = "glass", name = "Cristal",
@@ -330,6 +349,74 @@ val THEMES = listOf(
             grid = 0.dp,
             chart = ChartStyle(ChartKind.Glass, stroke = 2.5.dp, corner = 6.dp),
         ),
+        adornments = Both(Adornments(listOf(Color(0xffffffff), Color(0xffdfe6ff)), listOf(Color(0xffe879ae), Color(0xffe0a63a), Color(0xff3fae8c), Color(0xff6b7be0)), wood = Color(0xff8a91b0), flame = Color(0xffffb52e)), Adornments(listOf(Color(0xff30406a), Color(0xff2a3358)), listOf(Color(0xffff9fcb), Color(0xfff0c674), Color(0xff7fe0bd), Color(0xffb3c0ff)), wood = Color(0xffa0a6c4), flame = Color(0xffffb52e))),
+    ),
+    Theme(
+        id = "seasons", name = "Estaciones",
+        light = Palette(
+            paper = Color(0xffe6eef7),
+            sheet = Color(0xfffafcff),
+            ink = Color(0xff14233a),
+            muted = Color(0xff475870),
+            rule = Color(0xffc3d0e0),
+            border = Color(0xff6d819b),
+            track = Color(0xffd5dfec),
+            accent = Color(0xff1f5c99),
+            onAccent = Color(0xffffffff),
+            fill = Color(0xff1f5c99),
+            onFill = Color(0xffffffff),
+            alert = Color(0xffa3261b),
+            inflow = Color(0xff006e64),
+            bar = Color(0xff1f5c99),
+            line = Color(0xff1f5c99),
+            income = Color(0xff0f6e5d),
+            spend = Color(0xffac4b84),
+            hues = listOf(Color(0xff257de0), Color(0xffd9561a), Color(0xff009077), Color(0xffa87400), Color(0xffd54e88), Color(0xff008a17), Color(0xff6a4ce2), Color(0xffd93a3c)),
+            onHue = Color(0xffffffff),
+            soft = listOf(),
+            tubes = listOf(),
+        ),
+        dark = Palette(
+            paper = Color(0xff14202f),
+            sheet = Color(0xff1d2c3f),
+            ink = Color(0xffeef4fb),
+            muted = Color(0xffb6c6d9),
+            rule = Color(0xff34475f),
+            border = Color(0xff7e94ae),
+            track = Color(0xff243346),
+            accent = Color(0xffa9d0ff),
+            onAccent = Color(0xff0c2340),
+            fill = Color(0xffa9d0ff),
+            onFill = Color(0xff0c2340),
+            alert = Color(0xffffb3a6),
+            inflow = Color(0xff5cc4b4),
+            bar = Color(0xffa9d0ff),
+            line = Color(0xffa9d0ff),
+            income = Color(0xff52baab),
+            spend = Color(0xffffbbcf),
+            hues = listOf(Color(0xff3c94f6), Color(0xffec6b2a), Color(0xff00a888), Color(0xffd28e05), Color(0xfff25c99), Color(0xff0aac23), Color(0xff9887ef), Color(0xffef6566)),
+            onHue = Color(0xff13241d),
+            soft = listOf(),
+            tubes = listOf(),
+        ),
+        style = Style(
+            corners = Corners(small = 3.dp, control = 6.dp, button = 6.dp, segment = 6.dp, chip = 24.dp, badge = 99.dp, bubble = 10.dp, card = 12.dp, sheet = 14.dp, bar = 0.dp),
+            border = 1.dp,
+            shadow = 0.dp,
+            surface = 1f,
+            blur = 0.dp,
+            glow = 0.dp,
+            pace = 1f,
+            feel = Feel.Calm,
+            figures = Figures.Sans,
+            chosen = Chosen.Ink,
+            controls = Controls.Line,
+            cards = Cards.Line,
+            grid = 0.dp,
+            chart = ChartStyle(ChartKind.Bars, stroke = 2.dp, corner = 3.dp),
+        ),
+        adornments = Both(Adornments(listOf(Color(0xffffffff), Color(0xffd3e2f2)), listOf(Color(0xffd0342c), Color(0xffe0a100), Color(0xff2c8a4b), Color(0xff2f6fd0)), wood = Color(0xff6d819b), flame = Color(0xffffb52e)), Adornments(listOf(Color(0xff33475f), Color(0xff283a50)), listOf(Color(0xffff6b5e), Color(0xffffcf5c), Color(0xff5fd68a), Color(0xff7db4ff)), wood = Color(0xff7d92ac), flame = Color(0xffffb52e))),
+        season = Season.Winter,
     ),
 )
 

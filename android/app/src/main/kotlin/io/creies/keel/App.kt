@@ -51,7 +51,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -61,11 +60,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -139,11 +138,16 @@ import io.creies.keel.settings.WidgetScreen
 import io.creies.keel.shared.Behind
 import io.creies.keel.shared.Cards
 import io.creies.keel.shared.Edge
+import io.creies.keel.shared.Falling
+import io.creies.keel.shared.Feel
 import io.creies.keel.shared.Felt
+import io.creies.keel.shared.Floor
 import io.creies.keel.shared.IconAction
 import io.creies.keel.shared.KeelTheme
 import io.creies.keel.shared.LocalBelow
+import io.creies.keel.shared.LocalEffects
 import io.creies.keel.shared.LocalHidden
+import io.creies.keel.shared.LocalScenery
 import io.creies.keel.shared.Move
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Pictures
@@ -152,23 +156,31 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.ThemeChoice
 import io.creies.keel.shared.below
 import io.creies.keel.shared.dayOf
+import io.creies.keel.shared.edged
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.grid
 import io.creies.keel.shared.haloAlpha
+import io.creies.keel.shared.isAdorned
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pane
 import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.rememberBehind
+import io.creies.keel.shared.rememberClock
+import io.creies.keel.shared.rememberEffects
+import io.creies.keel.shared.rememberScenery
+import io.creies.keel.shared.sceneOf
+import io.creies.keel.shared.scenery
 import io.creies.keel.shared.seenBehind
 import io.creies.keel.shared.shortDate
 import io.creies.keel.shared.timeOf
 import io.creies.keel.shared.today
 import io.creies.keel.shared.transitionOf
-import io.creies.keel.shared.worn
+import io.creies.keel.shared.wornOn
 import io.creies.keel.transactions.Form
 import io.creies.keel.transactions.MovementsScreen
 import io.creies.keel.transactions.RecordScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -185,23 +197,30 @@ fun App(keel: Keel, gate: Gate, useBars: (dark: Boolean, paper: Color) -> Unit) 
     val system = isSystemInDarkTheme()
     val dark = if (theme == ThemeChoice.System) system else theme == ThemeChoice.Dark
     val look by keel.wardrobe.look.collectAsState()
-    val worn = remember(look) { look.worn }
+    val worn = remember(look, gate.day) { look.wornOn(gate.day) }
+    val scene = remember(look, gate.day) { sceneOf(worn.theme, look.isAdorned, gate.day) }
+    val effects = rememberEffects(keel.device, needed = scene != null || worn.theme.style.feel == Feel.Spark)
+    val clock = rememberClock(runs = effects && scene != null)
+    val scenery = rememberScenery(worn.theme, worn.colors, dark, scene, clock)
+    LaunchedEffect(Unit) {
+        // Keel may stay open from one day to the next.
+        while (true) {
+            delay(10 * 60_000L)
+            gate.day = today()
+        }
+    }
     val asks by keel.device.asksToOpen.collectAsState()
     val hasPin by keel.device.hasPin.collectAsState()
     val hidden by keel.device.hidden.collectAsState()
     KeelTheme(worn.theme, worn.colors, dark) {
         val paper = palette.paper
         LaunchedEffect(dark, paper) { useBars(dark, paper) }
-        CompositionLocalProvider(LocalKeel provides keel, LocalGate provides gate, LocalHidden provides hidden) {
+        CompositionLocalProvider(LocalKeel provides keel, LocalGate provides gate, LocalHidden provides hidden, LocalScenery provides scenery, LocalEffects provides effects) {
             Felt {
                 Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = palette.paper, contentColor = palette.ink) {
                     // The first frame does not wait for it.
-                    var started by remember { mutableStateOf(false) }
-                    LaunchedEffect(Unit) {
-                        repeat(2) { withFrameNanos {} }
-                        started = true
-                    }
-                    if (started) Box(Modifier.fillMaxSize().grid())
+                    if (clock.started) Box(Modifier.fillMaxSize().grid())
+                    Falling()
                     // Someone else may get in next: nothing of the last screen stays.
                     key(keel.key) {
                         val places = rememberSaveableStateHolder()
@@ -228,6 +247,8 @@ private fun Shell() {
     val gate = LocalGate.current
     val navigator = rememberSaveable(saver = Navigator.saver) { Navigator() }
     val bar = remember { SnackbarHostState() }
+    val clock = scenery?.clock
+    LaunchedEffect(clock) { clock?.greet() }
     LaunchedEffect(Unit) {
         keel.greeting?.let {
             keel.greeting = null
@@ -284,9 +305,10 @@ private fun Shell() {
         val behind = rememberBehind(navigator.here)
         val density = LocalDensity.current
         var covered by remember { mutableStateOf(0.dp) }
-        Stacked(floats, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding()) {
+        Stacked(floats, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).edged().imePadding()) {
             CompositionLocalProvider(LocalBelow provides if (floats && hasBar) covered else 0.dp) {
             Box(Modifier.fillMaxSize()) {
+                Floor(Modifier.align(Alignment.BottomCenter))
                 AnimatedContent(
                     navigator.places,
                     Modifier.fillMaxSize().seenBehind(behind.takeIf { hasBar }),
@@ -406,7 +428,7 @@ private fun BottomBar(navigator: Navigator, behind: Behind?, modifier: Modifier)
     val cards = finish.cards
     val around = when {
         cards == Cards.Glass -> Modifier.navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 8.dp).pane(behind, round)
-        round == 0.dp -> Modifier.navigationBarsPadding()
+        round == 0.dp -> (scenery?.let { Modifier.background(if (it.isOwn) palette.sheet else palette.paper) } ?: Modifier).navigationBarsPadding()
         else -> Modifier.clip(RoundedCornerShape(topStart = round, topEnd = round)).background(palette.sheet).navigationBarsPadding()
     }
     val lit = cards == Cards.Lit

@@ -3210,6 +3210,198 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   }
 }
 
+/*
+ * Adornments: always behind, and nobody touches them. What passes behind a text is soft; the strong colors have a
+ * room of their own, which is kept from the start so that nothing moves when the drawings arrive.
+ */
+.falling,
+.adornment {
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+}
+.falling {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.adornment {
+  /* What the menu takes at the bottom of a phone. */
+  --under: calc(0.8rem + 49px + env(safe-area-inset-bottom));
+  inset: auto 0 0;
+  height: calc(64px + var(--under));
+  overflow: hidden;
+}
+.adornment > svg {
+  position: absolute;
+}
+.floor::after,
+.ground[style]::after {
+  content: "";
+  position: absolute;
+  inset: 63px 0 0;
+  background: var(--last);
+}
+.ground,
+.edge {
+  position: absolute;
+  /* Out of sight, nothing of it is painted. */
+  content-visibility: auto;
+}
+.ground > .left {
+  left: 0.5rem;
+}
+.ground > .middle {
+  left: calc(50% - 36px);
+}
+.ground > .right {
+  right: 0.5rem;
+}
+.edge {
+  inset: env(safe-area-inset-top) 0 auto;
+  display: flex;
+  height: 28px;
+  > svg {
+    position: static;
+    flex: none;
+  }
+}
+.corner {
+  position: absolute;
+  right: 0;
+  bottom: 50%;
+  translate: 0 50%;
+  pointer-events: none;
+}
+:root[data-scene] .shell {
+  position: relative;
+  min-height: 100dvh;
+}
+:root[data-has~="ground"] .shell main {
+  padding-bottom: calc(6.5rem + 64px + env(safe-area-inset-bottom));
+}
+:root[data-has~="edge"] .shell main {
+  padding-top: calc(1rem + 18px + env(safe-area-inset-top));
+}
+:root[data-has~="corner"] {
+  .grand-total {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 60px;
+    padding-right: 104px;
+  }
+  /* Only next to the first one of a page. */
+  .grand-total ~ .grand-total,
+  main :has(.grand-total) ~ * .grand-total {
+    display: block;
+    min-height: 0;
+    padding-right: 0;
+    > .corner {
+      display: none;
+    }
+  }
+}
+:root[data-cards="glass"] .adornment {
+  --under: calc(1.4rem + 50px + env(safe-area-inset-bottom));
+}
+/* What goes by is not seen through what is there to be read. */
+:root[data-look="seasons"] {
+  --nav: var(--sheet);
+  :where(.chart, .soon, .simulator, .connection, .card-row, .agenda-row:has(> .track), .sum + .sum) {
+    --block: var(--sheet);
+  }
+}
+.mini {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.mini-adornments {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@media (min-width: 1024px) {
+  .adornment,
+  :root[data-cards="glass"] .adornment {
+    --under: 0px;
+    left: 13.5rem;
+  }
+  :root[data-has~="ground"] .shell main {
+    padding-bottom: calc(3rem + 64px);
+  }
+  :root[data-has~="edge"] .shell main {
+    padding-top: calc(2rem + 12px);
+  }
+}
+/* A few pictures per second are enough for something this quiet, and cost much less than sixty. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-effects="on"] .shell .moves {
+    animation: calc(var(--time, 3s)) steps(12) calc(var(--phase, 0) * -3s) infinite;
+    &.spin {
+      animation-name: whirl;
+      animation-duration: 60s;
+      animation-timing-function: steps(720);
+    }
+    &.twinkle {
+      animation-name: twinkle;
+    }
+    &.flicker {
+      animation-name: flicker;
+      animation-duration: 1.7s;
+    }
+    &.sway {
+      animation-name: sway;
+      animation-duration: 6s;
+      animation-timing-function: steps(24);
+    }
+    &.beat {
+      animation-name: beat;
+    }
+    &.waves {
+      animation-name: drift;
+      animation-timing-function: linear;
+      will-change: transform;
+    }
+    &.burst {
+      animation: none;
+    }
+  }
+  :root[data-effects="on"][data-greeting] .shell .moves.burst {
+    animation: burst 1.4s calc(300ms + var(--phase) * 1.6s) var(--ease-out) backwards;
+  }
+}
+@keyframes whirl {
+  to { transform: rotate(360deg); }
+}
+@keyframes twinkle {
+  0%, 60%, 100% { opacity: 1; }
+  80% { opacity: 0.35; }
+}
+@keyframes flicker {
+  0%, 100% { transform: none; }
+  30% { transform: scale(0.94, 1.08); }
+  60% { transform: scale(1.05, 0.93); }
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes beat {
+  0%, 40%, 100% { transform: none; }
+  20% { transform: scale(1.08); }
+}
+@keyframes drift {
+  to { transform: translateX(60px); }
+}
+@keyframes burst {
+  from { transform: scale(0); opacity: 0; }
+  30% { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

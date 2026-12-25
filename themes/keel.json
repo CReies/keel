@@ -13,6 +13,10 @@
     "bar": "#8fc1a9", "line": "#eff4eb", "income": "#36a378", "spend": "#c9822a",
     "hues": ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"], "onHue": "#13241d", "soft": [], "tubes": []
   },
+  "adornments": {
+    "light": { "soft": ["#ffffff", "#dbe5dc"], "strong": ["#d9518b", "#d99a16", "#2f8a63", "#5a5cc4"], "wood": "#74877c", "flame": "#ffb52e" },
+    "dark": { "soft": ["#345046", "#33435a"], "strong": ["#e87aa5", "#e0ac4a", "#5cc496", "#a5a8f5"], "wood": "#7f978a", "flame": "#ffb52e" }
+  },
   "style": {
     "corners": { "small": 3, "control": 6, "button": 6, "segment": 6, "chip": 24, "badge": 99, "bubble": 10, "card": 12, "sheet": 14, "bar": 0 },
     "border": 1,

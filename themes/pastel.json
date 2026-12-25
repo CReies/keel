@@ -15,6 +15,10 @@
     "hues": ["#eb9f78", "#b09bea", "#76bdd6", "#d9b05c", "#ea93b0", "#6cc79d", "#8fb0ec", "#ea918c"], "onHue": "#211d2a",
     "soft": ["#3a3152", "#29403a", "#423a26", "#2a3a4e", "#472f3b", "#46332c"], "tubes": []
   },
+  "adornments": {
+    "light": { "soft": ["#fbdde4", "#e6defa"], "strong": ["#e79ab5", "#efc25f", "#7cc3a1", "#a794e0"], "wood": "#a58a78", "flame": "#ffb52e" },
+    "dark": { "soft": ["#472f3b", "#3a3152"], "strong": ["#d98aa6", "#d9b05c", "#6cc79d", "#b09bea"], "wood": "#8d7566", "flame": "#ffb52e" }
+  },
   "style": {
     "corners": { "small": 8, "control": 20, "button": 26, "segment": 22, "chip": 24, "badge": 16, "bubble": 22, "card": 28, "sheet": 28, "bar": 28 },
     "border": 1,

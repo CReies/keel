@@ -25,11 +25,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.creies.keel.panel.paneOf
-import io.creies.keel.shared.ChartKind
 import io.creies.keel.shared.Cards
+import io.creies.keel.shared.ChartKind
 import io.creies.keel.shared.Colors
 import io.creies.keel.shared.Dot
 import io.creies.keel.shared.KeelTheme
+import io.creies.keel.shared.Scene
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Theme
 import io.creies.keel.shared.card
@@ -45,14 +46,17 @@ import io.creies.keel.shared.groove
 import io.creies.keel.shared.halo
 import io.creies.keel.shared.haloAlpha
 import io.creies.keel.shared.leading
+import io.creies.keel.shared.miniature
 import io.creies.keel.shared.palette
+import io.creies.keel.shared.rememberScenery
 
 private val BARS = listOf(0.38f, 0.64f, 0.46f, 0.82f, 0.58f, 1f)
 private val LINE = listOf(0.83f, 0.63f, 0.71f, 0.38f, 0.46f, 0.13f)
 
 /** A little of everything a theme changes, with made-up amounts. */
 @Composable
-fun MiniScreen(theme: Theme, colors: Colors, dark: Boolean, modifier: Modifier = Modifier) = KeelTheme(theme, colors, dark) {
+fun MiniScreen(theme: Theme, colors: Colors, dark: Boolean, scene: Scene?, modifier: Modifier = Modifier) = KeelTheme(theme, colors, dark) {
+    val scenery = rememberScenery(theme, colors, dark, scene, clock = null)
     val p = palette
     val f = finish
     val track = groove
@@ -60,7 +64,7 @@ fun MiniScreen(theme: Theme, colors: Colors, dark: Boolean, modifier: Modifier =
     val light = chartLight
     val small = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp)
     Column(
-        modifier.fillMaxWidth().clip(f.card).background(p.paper).grid().border(1.dp, p.rule, f.card).padding(12.dp).clearAndSetSemantics {},
+        modifier.fillMaxWidth().clip(f.card).background(p.paper).grid().miniature(scenery).border(1.dp, p.rule, f.card).padding(12.dp).clearAndSetSemantics {},
         Arrangement.spacedBy(6.dp),
     ) {
         Text("Tengo", color = p.muted, style = small)

@@ -116,7 +116,11 @@ fun Amount(cents: Long, currency: Currency, modifier: Modifier = Modifier, signe
 
 /** Leading figure. It shrinks to fit whole: an amount is never clipped. */
 @Composable
-fun BigFigure(cents: Long, currency: Currency, modifier: Modifier = Modifier) {
+fun BigFigure(cents: Long, currency: Currency, modifier: Modifier = Modifier, /** The first of its page, with what there is next to it. */ first: Boolean = true) {
+    if (first && scenery?.scene?.corner == true) return Row(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        BigFigure(cents, currency, Modifier.weight(1f), first = false)
+        Corner()
+    }
     val hidden = LocalHidden.current
     val assembled = if (finish.figures == Figures.Dots) rememberDrawing("figure") else null
     BasicText(

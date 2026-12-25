@@ -1,10 +1,8 @@
 package io.creies.keel.settings
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -38,12 +36,12 @@ import io.creies.keel.shared.Look
 import io.creies.keel.shared.MarkBadge
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Option
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pick
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Segment
 import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.below
 import io.creies.keel.shared.marksOf
 import io.creies.keel.shared.rememberSaving
 import io.creies.keel.shared.said
@@ -62,7 +60,7 @@ fun CategoriesScreen() {
     val marks = remember(all) { marksOf(all) }
     val list = remember(all, kind) { inTree(all.filter { it.kind == kind }) }
     val archived = list.count { it.archived }
-    LazyColumn(Modifier.fillMaxSize().testTag("category-list"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("category-list"), 32.dp) {
         item("kind") { Segment(listOf(CategoryKind.Expense to "Gastos", CategoryKind.Income to "Ingresos"), kind, { kind = it }, Modifier.padding(start = Edge, end = Edge, bottom = 12.dp)) }
         items(list.filter { showsArchived || !it.archived }, { it.id }) { c ->
             Column(Modifier.animateItem().padding(start = if (c.parentId != null) 28.dp else 0.dp)) {

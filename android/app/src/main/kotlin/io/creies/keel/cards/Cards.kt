@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -46,11 +44,11 @@ import io.creies.keel.shared.Header
 import io.creies.keel.shared.Loading
 import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
-import io.creies.keel.shared.below
 import io.creies.keel.shared.dots
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.groove
@@ -105,20 +103,21 @@ fun CardsScreen() {
     Header("Tarjetas", onBack = navigator::back)
     val list = cards ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { keel.sync() } } ?: Loading()
     if (list.isEmpty()) return Empty("Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos desde Ajustes.")
-    LazyColumn(Modifier.fillMaxSize().testTag("cards"), contentPadding = PaddingValues(bottom = 24.dp + below)) {
-        totalsOf(list).forEach { t ->
-            if (t.ready.isNotEmpty()) item("total ${t.currency}") { Total(t, Modifier.padding(bottom = 20.dp)) }
+    Page(Modifier.fillMaxSize().testTag("cards"), 24.dp) {
+        val totals = totalsOf(list)
+        totals.forEach { t ->
+            if (t.ready.isNotEmpty()) item("total ${t.currency}") { Total(t, t == totals.first { it.ready.isNotEmpty() }, Modifier.padding(bottom = 20.dp)) }
             itemsIndexed(t.ready + t.pending, { _, it -> it.accountId }) { i, it -> CardRow(it, turnOf(i), Modifier.padding(bottom = 12.dp).animateItem()) }
         }
     }
 }
 
 @Composable
-private fun Total(t: Totals, modifier: Modifier) {
+private fun Total(t: Totals, first: Boolean, modifier: Modifier) {
     val n = t.ready.size
     Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
         Muted("Cupo disponible en ${if (n == 1) "tu tarjeta" else "tus $n tarjetas"}")
-        BigFigure(t.available, t.currency)
+        BigFigure(t.available, t.currency, first = first)
         LimitBar(t.ready)
         LimitFoot(t.limit, t.available, t.currency)
         ToPay(t)

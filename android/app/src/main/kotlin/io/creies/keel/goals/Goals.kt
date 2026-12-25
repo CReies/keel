@@ -2,12 +2,10 @@ package io.creies.keel.goals
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
@@ -53,6 +51,7 @@ import io.creies.keel.shared.Icons
 import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Portions
 import io.creies.keel.shared.Problem
@@ -61,7 +60,6 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Tone
 import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.below
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.formatDecimal
 import io.creies.keel.shared.iconOf
@@ -106,11 +104,11 @@ fun GoalsScreen() {
     val (goals, closed) = all
     if (goals.isEmpty() && closed.isEmpty()) return NoGoals(::add)
     val used = all.totals.filter { t -> goals.any { it.currency == t.currency } }
-    LazyColumn(Modifier.fillMaxSize().testTag("goal-list"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("goal-list"), 32.dp) {
         if (goals.isEmpty()) item("none") { NoGoals(::add) }
         used.forEach { t ->
             val own = goals.filter { it.currency == t.currency }
-            item("total ${t.currency}") { Assigned(t, own, goals, Modifier.padding(bottom = 12.dp)) }
+            item("total ${t.currency}") { Assigned(t, own, goals, t == used.first(), Modifier.padding(bottom = 12.dp)) }
             itemsIndexed(own, { _, it -> it.id }) { i, it -> GoalRow(it, i, colorOf(it, goals), Modifier.animateItem()) }
         }
         val accounts = all.accounts.filter { a -> used.any { it.currency == a.currency } }
@@ -133,11 +131,11 @@ private fun NoGoals(onAdd: () -> Unit) = Empty(
 
 /** What is saved for something, and what is still for nothing in particular. */
 @Composable
-private fun Assigned(t: GoalTotal, own: List<Goal>, goals: List<Goal>, modifier: Modifier) {
+private fun Assigned(t: GoalTotal, own: List<Goal>, goals: List<Goal>, first: Boolean, modifier: Modifier) {
     val parts = own.filter { it.saved > 0 }.map { it.saved to toneOf(it, goals) }
     val whole = parts.sumOf { it.first } + maxOf(0, t.free)
     Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
-        BigFigure(t.assigned, t.currency)
+        BigFigure(t.assigned, t.currency, first = first)
         Text("Ahorrado para tus objetivos. Tienes ${said(t.free, t.currency)} sin objetivo.")
         Portions(parts, whole)
     }
@@ -194,7 +192,7 @@ fun GoalScreen(id: String) {
     val all = list ?: return Unseen(asked)
     if (g == null) return Empty("Ese objetivo no existe.")
     val color = colorOf(g, all.goals)
-    LazyColumn(Modifier.fillMaxSize().testTag("goal-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("goal-page"), 32.dp) {
         item("head") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
                 val closing = g.closing

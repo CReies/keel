@@ -1,0 +1,136 @@
+{
+  "shapes": {
+    "dot": [{ "d": "M-1 0A1 1 0 1 0 1 0A1 1 0 1 0-1 0Z", "fill": "own" }],
+    "flake": [{ "d": "M0-9V9M-3-6.5L0-4L3-6.5M-3 6.5L0 4L3 6.5", "stroke": "own", "width": 1.5, "turns": 3, "over": 180 }],
+    "petal": [{ "d": "M0-9C6-6 7 3 0 9C-7 3-6-6 0-9Z", "fill": "own" }],
+    "leaf": [
+      { "d": "M0-12C9-7 9 5 0 11C-9 5-9-7 0-12Z", "fill": "own" },
+      { "d": "M0-7V16M0 0L4-3M0 0L-4-3M0 6L4 3M0 6L-4 3", "stroke": "paper", "width": 1.2 }
+    ],
+    "heart": [{ "d": "M0 8C-11 0-9-8-4-8C-1.5-8 0-6 0-4.5C0-6 1.5-8 4-8C9-8 11 0 0 8Z", "fill": "own" }],
+    "bat": [{ "d": "M0 5C-2 1-5 1-7 4C-9 0-13-1-18 1C-16-5-10-9-5-6L-3-9L-1.5-6.5H1.5L3-9L5-6C10-9 16-5 18 1C13-1 9 0 7 4C5 1 2 1 0 5Z", "fill": "own" }],
+    "flower": [
+      { "d": "M0-16C6-13 7-4 0 2C-7-4-6-13 0-16Z", "fill": "own", "turns": 5 },
+      { "d": "M-3 0A3 3 0 1 0 3 0A3 3 0 1 0-3 0Z", "fill": "sheet" }
+    ],
+    "pumpkin": [
+      { "d": "M2-17Q1-22 6-24", "stroke": "strong2", "width": 4 },
+      { "d": "M-24 0A12 16 0 1 0 0 0A12 16 0 1 0-24 0ZM0 0A12 16 0 1 0 24 0A12 16 0 1 0 0 0Z", "fill": "strong0" },
+      { "d": "M-12 0A12 17 0 1 0 12 0A12 17 0 1 0-12 0Z", "fill": "strong1" }
+    ],
+    "bulb": [
+      { "d": "M-9 0A9 9 0 1 0 9 0A9 9 0 1 0-9 0Z", "fill": "own", "alpha": 0.25 },
+      { "d": "M-4 0A4 5.5 0 1 0 4 0A4 5.5 0 1 0-4 0Z", "fill": "own" }
+    ],
+    "flame": [
+      { "d": "M-16 0A16 16 0 1 0 16 0A16 16 0 1 0-16 0Z", "fill": "flame", "alpha": 0.6, "fades": true },
+      { "d": "M0-12C6-3 5 5 0 5S-6-3 0-12Z", "fill": "flame" }
+    ],
+    "burst": [
+      { "d": "M0-13V-30", "stroke": "own", "width": 2.5, "turns": 14 },
+      { "d": "M-2.2-38A2.2 2.2 0 1 0 2.2-38A2.2 2.2 0 1 0-2.2-38Z", "fill": "other", "turns": 7 },
+      { "d": "M14.5-34.2A2.2 2.2 0 1 0 18.9-34.2A2.2 2.2 0 1 0 14.5-34.2Z", "fill": "own", "turns": 7 }
+    ]
+  },
+  "scenes": {
+    "winter": {
+      "name": "Invierno",
+      "falls": { "shapes": ["dot", "dot", "dot", "dot", "flake"], "count": 46, "size": { "dot": [1.5, 4.5], "flake": [0.7, 1.4] }, "speed": [12, 34], "wind": [-5, 7], "sway": [9, 0], "spin": 24, "tilt": 60 },
+      "floor": { "kind": "drift", "layers": [{ "d": "M0 64V32C60 6 110 38 170 26S300 2 390 32V64Z", "paint": "flake0" }, { "d": "M0 64V48C80 28 150 54 230 42S340 34 390 48V64Z", "paint": "flake1" }] }
+    },
+    "spring": {
+      "name": "Primavera",
+      "falls": { "shapes": ["petal"], "count": 26, "size": { "petal": [0.6, 1.2] }, "speed": [14, 30], "wind": [-14, -4], "sway": [16, 0], "spin": 50, "tilt": 360 },
+      "corner": [
+        { "d": "M392 58C350 66 322 84 292 82M340 72C332 88 330 96 318 104", "stroke": "wood", "width": 4, "at": [-250.8, -44, 0.88] },
+        { "of": "flower", "own": "strong0", "at": [6.2, 26.4, 0.79, 292] },
+        { "of": "flower", "own": "strong0", "at": [29, 47.5, 0.7, 318] },
+        { "of": "flower", "own": "strong0", "at": [53.7, 15.8, 0.88, 346] },
+        { "of": "flower", "own": "strong0", "at": [76.6, 29.9, 0.7, 12] }
+      ]
+    },
+    "summer": {
+      "name": "Verano",
+      "falls": { "shapes": ["dot"], "count": 14, "size": { "dot": [1.5, 4] }, "speed": [-9, -3], "wind": [-3, 3], "sway": [6, 0], "spin": 0, "tilt": 0 },
+      "floor": { "kind": "waves", "layers": [{ "y": 26, "paint": "flake1", "phase": 30, "speed": 5 }] },
+      "corner": [
+        { "d": "M-16.3 0A16.3 16.3 0 1 0 16.3 0A16.3 16.3 0 1 0-16.3 0Z", "fill": "strong1", "at": [62, 30] },
+        { "d": "M0-22.5V-28.5", "stroke": "strong1", "width": 2.7, "turns": 12, "at": [62, 30], "move": "spin", "from": [0, 0] }
+      ],
+      "ground": { "waves": [{ "y": 12, "paint": "strong3", "phase": 30, "speed": 7 }, { "y": 28, "paint": "strong2", "phase": 8, "speed": 10 }, { "y": 44, "paint": "strong3", "phase": 30, "speed": 6 }] }
+    },
+    "autumn": {
+      "name": "Otoño",
+      "falls": { "shapes": ["leaf"], "count": 17, "size": { "leaf": [0.6, 1.1] }, "speed": [16, 32], "wind": [-10, 6], "sway": [22, 0], "spin": 40, "tilt": 360 },
+      "ground": {
+        "left": { "width": 118, "parts": [
+          { "of": "leaf", "own": "strong0", "at": [30, 36, 1, 150] }, { "of": "leaf", "own": "strong0", "at": [14, 54, 1.3, 70] }, { "of": "leaf", "own": "strong1", "at": [42, 55, 1.2, 110] }, { "of": "leaf", "own": "strong2", "at": [72, 57, 1, 60] }, { "of": "leaf", "own": "strong0", "at": [103, 57, 1.2, 100] }
+        ] },
+        "right": { "width": 118, "parts": [
+          { "of": "leaf", "own": "strong2", "at": [60, 36, 1, 30] }, { "of": "leaf", "own": "strong1", "at": [18, 57, 1.1, 80] }, { "of": "leaf", "own": "strong2", "at": [48, 55, 1.3, 120] }, { "of": "leaf", "own": "strong0", "at": [78, 54, 1.2, 60] }, { "of": "leaf", "own": "strong1", "at": [104, 52, 1.4, 100] }
+        ] }
+      }
+    },
+    "love": {
+      "name": "Amor y Amistad",
+      "falls": { "shapes": ["heart"], "count": 13, "size": { "heart": [0.8, 1.6] }, "speed": [-20, -8], "wind": [-3, 3], "sway": [12, 0], "spin": 8, "tilt": 20 },
+      "corner": [
+        { "of": "heart", "own": "strong0", "at": [66, 24, 1.7, 12], "move": "beat", "from": [66, 24] },
+        { "of": "heart", "own": "strong0", "alpha": 0.6, "at": [34, 44, 1, -14], "move": "beat", "from": [34, 44], "phase": 0.4 }
+      ]
+    },
+    "halloween": {
+      "name": "Halloween",
+      "falls": { "shapes": ["bat"], "count": 9, "size": { "bat": [0.8, 1.3] }, "speed": [-3, 3], "wind": [16, 36], "sway": [0, 14], "spin": 0, "tilt": 15 },
+      "corner": [
+        { "of": "bat", "own": "strong3", "at": [34, 18, 1.3, -10], "move": "sway", "from": [34, 0] },
+        { "of": "bat", "own": "strong3", "at": [74, 44, 0.9, 12], "move": "sway", "from": [74, 20], "phase": 0.5 }
+      ],
+      "ground": {
+        "left": { "width": 118, "parts": [{ "of": "pumpkin", "at": [44, 45, 1.15] }, { "of": "pumpkin", "at": [88, 51, 0.75] }] },
+        "right": { "width": 72, "parts": [{ "of": "pumpkin", "at": [34, 47, 1.05] }] }
+      }
+    },
+    "candles": {
+      "name": "Velitas",
+      "falls": { "shapes": ["dot"], "count": 16, "size": { "dot": [1.2, 3.2] }, "speed": [-14, -5], "wind": [-3, 3], "sway": [7, 0], "spin": 0, "tilt": 0 },
+      "corner": [
+        { "d": "M336 58V74", "stroke": "wood", "width": 1.5, "at": [-208.8, -46.4, 0.8], "move": "sway", "from": [336, 58] },
+        { "d": "M294 104A42 42 0 1 0 378 104A42 42 0 1 0 294 104Z", "fill": "flame", "alpha": 0.55, "fades": true, "at": [-208.8, -46.4, 0.8], "move": "flicker", "from": [336, 104] },
+        { "d": "M322 82L328 74H344L350 82V122L344 130H328L322 122Z", "fill": "strong0", "at": [-208.8, -46.4, 0.8], "move": "sway", "from": [336, 58] },
+        { "d": "M332 86H340A4 4 0 0 1 344 90V114A4 4 0 0 1 340 118H332A4 4 0 0 1 328 114V90A4 4 0 0 1 332 86Z", "fill": "flame", "at": [-208.8, -46.4, 0.8], "move": "sway", "from": [336, 58] }
+      ],
+      "ground": {
+        "left": { "width": 150, "parts": [
+          { "d": "M24 30H36V64H24Z", "fill": "strong0" }, { "d": "M56 40H68V64H56Z", "fill": "strong1" }, { "d": "M88 26H100V64H88Z", "fill": "strong3" }, { "d": "M120 36H132V64H120Z", "fill": "strong0" },
+          { "of": "flame", "at": [30, 22], "move": "flicker", "from": [30, 27] }, { "of": "flame", "at": [62, 32], "move": "flicker", "from": [62, 37], "phase": 0.3 }, { "of": "flame", "at": [94, 18], "move": "flicker", "from": [94, 23], "phase": 0.6 }, { "of": "flame", "at": [126, 28], "move": "flicker", "from": [126, 33], "phase": 0.85 }
+        ] },
+        "right": { "width": 182, "parts": [
+          { "d": "M16 34H28V64H16Z", "fill": "strong1" }, { "d": "M48 24H60V64H48Z", "fill": "strong3" }, { "d": "M80 38H92V64H80Z", "fill": "strong0" }, { "d": "M112 28H124V64H112Z", "fill": "strong1" }, { "d": "M144 40H156V64H144Z", "fill": "strong3" },
+          { "of": "flame", "at": [22, 26], "move": "flicker", "from": [22, 31], "phase": 0.2 }, { "of": "flame", "at": [54, 16], "move": "flicker", "from": [54, 21], "phase": 0.5 }, { "of": "flame", "at": [86, 30], "move": "flicker", "from": [86, 35], "phase": 0.75 }, { "of": "flame", "at": [118, 20], "move": "flicker", "from": [118, 25], "phase": 0.1 }, { "of": "flame", "at": [150, 32], "move": "flicker", "from": [150, 37], "phase": 0.4 }
+        ] }
+      }
+    },
+    "christmas": {
+      "name": "Navidad",
+      "falls": { "shapes": ["dot", "dot", "dot", "dot", "flake"], "count": 34, "size": { "dot": [1.5, 4.5], "flake": [0.7, 1.4] }, "speed": [12, 34], "wind": [-5, 7], "sway": [9, 0], "spin": 24, "tilt": 60 },
+      "floor": { "kind": "drift", "layers": [{ "d": "M0 64V42C70 24 140 52 210 38S330 28 390 46V64Z", "paint": "flake0" }] },
+      "edge": { "width": 260, "parts": [
+        { "d": "M0 1Q32.5 19 65 1Q97.5 19 130 1Q162.5 19 195 1Q227.5 19 260 1", "stroke": "wood", "width": 1.5 },
+        { "of": "bulb", "own": "strong0", "at": [10.8, 14], "move": "twinkle", "from": [0, 0] }, { "of": "bulb", "own": "strong1", "at": [32.5, 18], "move": "twinkle", "from": [0, 0], "phase": 0.25 }, { "of": "bulb", "own": "strong2", "at": [54.2, 14], "move": "twinkle", "from": [0, 0], "phase": 0.5 }, { "of": "bulb", "own": "strong3", "at": [75.8, 14], "move": "twinkle", "from": [0, 0], "phase": 0.75 },
+        { "of": "bulb", "own": "strong0", "at": [97.5, 18], "move": "twinkle", "from": [0, 0] }, { "of": "bulb", "own": "strong1", "at": [119.2, 14], "move": "twinkle", "from": [0, 0], "phase": 0.25 }, { "of": "bulb", "own": "strong2", "at": [140.8, 14], "move": "twinkle", "from": [0, 0], "phase": 0.5 }, { "of": "bulb", "own": "strong3", "at": [162.5, 18], "move": "twinkle", "from": [0, 0], "phase": 0.75 },
+        { "of": "bulb", "own": "strong0", "at": [184.2, 14], "move": "twinkle", "from": [0, 0] }, { "of": "bulb", "own": "strong1", "at": [205.8, 14], "move": "twinkle", "from": [0, 0], "phase": 0.25 }, { "of": "bulb", "own": "strong2", "at": [227.5, 18], "move": "twinkle", "from": [0, 0], "phase": 0.5 }, { "of": "bulb", "own": "strong3", "at": [249.2, 14], "move": "twinkle", "from": [0, 0], "phase": 0.75 }
+      ] }
+    },
+    "fireworks": {
+      "name": "Año Nuevo",
+      "falls": { "shapes": ["dot"], "count": 26, "size": { "dot": [1.5, 4] }, "speed": [10, 24], "wind": [-4, 5], "sway": [8, 0], "spin": 0, "tilt": 0 },
+      "corner": [{ "of": "burst", "own": "strong0", "other": "strong1", "at": [62, 30, 0.72], "move": "burst", "from": [62, 30] }],
+      "ground": {
+        "left": { "width": 118, "parts": [{ "of": "burst", "own": "strong2", "other": "strong3", "at": [60, 36, 0.62], "move": "burst", "from": [60, 36], "phase": 0.3 }] },
+        "middle": { "width": 72, "parts": [{ "of": "burst", "own": "strong1", "other": "strong2", "at": [36, 32, 0.74], "move": "burst", "from": [36, 32], "phase": 0.5 }] },
+        "right": { "width": 118, "parts": [{ "of": "burst", "own": "strong3", "other": "strong0", "at": [58, 36, 0.66], "move": "burst", "from": [58, 36], "phase": 0.7 }] }
+      }
+    }
+  }
+}

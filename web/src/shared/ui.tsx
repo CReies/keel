@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { Corner } from "../adornments/lazy.tsx";
 import { messageOf } from "../api/client.ts";
 import type { Category } from "../api/types/Category";
 import type { Currency } from "../api/types/Currency";
@@ -23,6 +24,7 @@ export function BigFigure({ value, currency, className }: { value: number; curre
   return (
     <p className={`big-figure ${className}`} style={{ "--length": format(value, currency).length } as CSSProperties}>
       <Amount value={value} currency={currency} />
+      {className === "grand-total" && <Corner />}
     </p>
   );
 }

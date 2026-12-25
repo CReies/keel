@@ -3,12 +3,10 @@ package io.creies.keel.budgets
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,13 +51,13 @@ import io.creies.keel.shared.Look
 import io.creies.keel.shared.MarkBadge
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Option
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pick
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.below
 import io.creies.keel.shared.card
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.marksOf
@@ -95,7 +93,7 @@ fun BudgetsScreen(month: String) {
     }
     if (b == null) return Unseen(asked)
     if (b.currencies.isEmpty()) return Empty("Pon cuánto quieres gastar al mes en una categoría y mira cuánto te queda.", action = "Agregar presupuesto", look = Look.Strong) { add() }
-    LazyColumn(Modifier.fillMaxSize().testTag("budget-list"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("budget-list"), 32.dp) {
         b.currencies.forEach { c ->
             item("head ${c.currency}") { Head(c, b, Modifier.padding(bottom = 16.dp)) }
             item("lines ${c.currency}") { Lines(c, month) }
@@ -108,7 +106,7 @@ private fun Head(c: CurrencyBudget, month: BudgetMonth, modifier: Modifier) {
     val left = c.limit - c.spent
     val daily = perDay(left, month.daysLeft)
     Column(modifier.padding(horizontal = Edge, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-        BigFigure(abs(left), c.currency)
+        BigFigure(abs(left), c.currency, first = c == month.currencies.first())
         Text(
             listOfNotNull(
                 if (left < 0) "Es lo que te pasaste." else "Es lo que te queda.",

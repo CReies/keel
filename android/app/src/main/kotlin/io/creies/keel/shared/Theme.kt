@@ -31,7 +31,19 @@ import kotlin.math.roundToInt
 
 /** A look for Keel. The values are in `Themes.kt`, made from `themes/`, which the web shares. */
 @Immutable
-class Theme(val id: String, val name: String, val light: Palette, val dark: Palette, val style: Style)
+class Theme(
+    val id: String, val name: String, val light: Palette, val dark: Palette, val style: Style, val adornments: Both<Adornments>,
+    /** Only the one that changes with the date. */ val season: Season? = null,
+)
+
+@Immutable
+class Both<T>(val light: T, val dark: T) {
+    fun of(isDark: Boolean) = if (isDark) dark else light
+}
+
+/** The colors of the adornments. What is `soft` may pass behind a text; the rest is only where there is none. */
+@Immutable
+class Adornments(val soft: List<Color>, val strong: List<Color>, val wood: Color, val flame: Color)
 
 @Immutable
 data class Palette(

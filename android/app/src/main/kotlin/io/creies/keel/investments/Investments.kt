@@ -3,12 +3,10 @@ package io.creies.keel.investments
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -45,6 +43,7 @@ import io.creies.keel.shared.Icons
 import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Portions
 import io.creies.keel.shared.Problem
@@ -52,7 +51,6 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Tone
 import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.below
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.percentOf
@@ -73,12 +71,12 @@ fun InvestmentsScreen() {
     val asked = rememberAsked { keel.plans.refreshPortfolio() }
     Header("Inversiones", onBack = navigator::back)
     val p = portfolio ?: return Unseen(asked)
-    LazyColumn(Modifier.fillMaxSize().testTag("portfolio"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("portfolio"), 32.dp) {
         if (p.accounts.isEmpty()) item("none") { Text("Agrega tus CDT, fondos y acciones para ver cuánto valen hoy y cuánto han ganado.", Modifier.padding(horizontal = Edge, vertical = 16.dp)) }
         p.totals.forEach { t ->
             item("total ${t.currency}") {
                 Column(Modifier.padding(start = Edge, end = Edge, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
-                    BigFigure(t.value, t.currency)
+                    BigFigure(t.value, t.currency, first = t == p.totals.first())
                     Gain(t.gain, t.value, t.currency)
                     Spread(p.accounts.filter { it.currency == t.currency })
                 }
@@ -220,7 +218,7 @@ fun InvestmentScreen(id: String) {
     }
     if (portfolio == null) return Unseen(asked)
     if (a == null) return Empty("Esta cuenta no tiene inversiones activas.")
-    LazyColumn(Modifier.fillMaxSize().testTag("investment-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("investment-page"), 32.dp) {
         item("head") {
             Column(Modifier.padding(start = Edge, end = Edge, bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
                 BigFigure(a.value, a.currency)

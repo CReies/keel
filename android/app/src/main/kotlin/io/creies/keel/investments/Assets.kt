@@ -3,7 +3,6 @@ package io.creies.keel.investments
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,6 +63,7 @@ import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
@@ -72,7 +72,6 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.below
 import io.creies.keel.shared.chartLight
 import io.creies.keel.shared.dashOf
 import io.creies.keel.shared.daysBetween
@@ -111,7 +110,7 @@ fun AssetScreen(id: String) {
     }
     if (a == null) return Unseen(asked)
     val typed = d?.prices.orEmpty().filter { it.source == PriceSource.Manual }
-    LazyColumn(Modifier.fillMaxSize().testTag("asset-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("asset-page"), 32.dp) {
         item("head") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
                 BigFigure(a.value, a.currency)

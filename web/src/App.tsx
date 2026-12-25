@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Around, Behind } from "./adornments/lazy.tsx";
 import { useSession } from "./api/queries.ts";
 import { Login } from "./login/Login.tsx";
 import { CalendarPage } from "./schedules/Calendar.tsx";
@@ -72,6 +73,15 @@ const INNER_VIEWS = [
 ];
 
 export function App() {
+  return (
+    <>
+      <Behind />
+      <Inside />
+    </>
+  );
+}
+
+function Inside() {
   const s = useSession();
   if (s.isPending) return <Loading />;
   if (s.isError) return <Failure error={s.error} onRetry={() => void s.refetch()} />;
@@ -167,6 +177,7 @@ function Shell() {
         )}
         <view.View />
       </main>
+      <Around />
     </div>
   );
 }

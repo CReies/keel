@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { followOthers, useLook } from "../offline/look.ts";
+import { adorn, followOthers, useLook } from "../offline/look.ts";
 import { tick } from "../shared/haptics.ts";
-import { outfits, worn, type Outfit } from "../shared/look.ts";
+import { seasonOf } from "../shared/calendar.ts";
+import { today } from "../shared/dates.ts";
+import { isAdorned, outfits, sceneOf, worn, type Outfit } from "../shared/look.ts";
 import { Sheet } from "../shared/Sheet.tsx";
-import { MODES, setAmountVisibility, setMode, useAmountVisibility, useMode, useShownMode } from "../shared/store.ts";
+import { MODES, setAmountVisibility, setEffects, setMode, useAmountVisibility, useEffects, useMode, useShownMode, useStill } from "../shared/store.ts";
+import { SCENE_NAME } from "../shared/themes.ts";
 import { LookEditor } from "./LookSheet.tsx";
 import { MiniScreen } from "./MiniScreen.tsx";
 
@@ -15,6 +18,7 @@ export function Appearance() {
   return (
     <>
       <Themes />
+      <Adornments />
       <section>
         <fieldset className="segment">
           <legend>Modo</legend>
@@ -50,6 +54,42 @@ export function Appearance() {
   );
 }
 
+function Adornments() {
+  const adorned = isAdorned(useLook());
+  const effects = useEffects();
+  const still = useStill();
+  return (
+    <section>
+      <h2>Adornos y efectos</h2>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={adorned}
+          onChange={(e) => {
+            tick();
+            adorn(e.target.checked);
+          }}
+        />
+        Adornos de temporada en cualquier tema
+      </label>
+      <p className="muted">Ahora, {SCENE_NAME[seasonOf(today()).scene]}. El tema Estaciones ya los trae.</p>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={effects === "on" && !still}
+          disabled={still}
+          onChange={(e) => {
+            tick();
+            setEffects(e.target.checked ? "on" : "off");
+          }}
+        />
+        Efectos en movimiento
+      </label>
+      <p className="muted">{still ? "Este dispositivo pide menos animaciones: los efectos están apagados." : "Lo que cae, brilla o se mece. Solo en este dispositivo."}</p>
+    </section>
+  );
+}
+
 function Themes() {
   const look = useLook();
   const mode = useShownMode();
@@ -73,7 +113,7 @@ function Themes() {
                 setOpen(true);
               }}
             >
-              <MiniScreen theme={o.theme} colors={o.colors} mode={mode} />
+              <MiniScreen theme={o.theme} colors={o.colors} mode={mode} scene={sceneOf(o.theme, isAdorned(look))} />
               <span className="look-name">{o.name}</span>
               <span className="muted">{o.id === inUse.id ? "En uso" : o.mine ? "Tuyo" : "De Keel"}</span>
             </button>

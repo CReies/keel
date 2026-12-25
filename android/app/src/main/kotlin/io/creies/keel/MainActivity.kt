@@ -29,6 +29,7 @@ import io.creies.keel.bank.REVIEW
 import io.creies.keel.schedules.DUE
 import io.creies.keel.schedules.placeOf
 import io.creies.keel.shared.ThemeChoice
+import io.creies.keel.shared.today
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -60,6 +61,9 @@ class Gate {
 
     /** The reminder of a payment that was tapped. */
     var wantsToPay by mutableStateOf<Place?>(null)
+
+    /** To dress it with the season. Not known until it changes: the first screen does not need it. */
+    var day by mutableStateOf<String?>(null)
 
     /** The camera or the gallery were opened from here: coming back is not coming from outside. */
     var isOutOnPurpose = false
@@ -127,6 +131,7 @@ class MainActivity : ComponentActivity() {
         val left = leftAt
         if (left != null && !gate.isOutOnPurpose && SystemClock.elapsedRealtime() - left > AWAY) gate.isOpen = false
         gate.isOutOnPurpose = false
+        if (left != null) gate.day = today()
         app.show()
     }
 

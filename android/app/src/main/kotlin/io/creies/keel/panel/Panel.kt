@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,13 +53,13 @@ import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Loading
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Segment
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.addDays
-import io.creies.keel.shared.below
 import io.creies.keel.shared.blockColor
 import io.creies.keel.shared.card
 import io.creies.keel.shared.cardColor
@@ -138,14 +137,14 @@ fun PanelScreen(period: Period) {
     }
     val shown = figures.shown
     val known = trends?.filter { it.months.size > 1 }.orEmpty()
-    LazyColumn(Modifier.fillMaxSize().testTag("panel"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("panel"), 32.dp) {
         item("period") { Stepper(period) { navigator.replace(Place.Panel(it)) } }
         when {
             shown == null -> item("empty") { Waiting(figures, connection.online) }
             shown.summary.currencies.isEmpty() -> item("none") { Empty("Sin ingresos ni gastos en estas fechas ni en las anteriores.") }
             else -> shown.summary.currencies.forEach { m ->
                 val faded = if (shown.isOld) 0.5f else 1f
-                item("figures ${m.currency}") { Spending(m, shown, Modifier.alpha(faded)) }
+                item("figures ${m.currency}") { Spending(m, shown, m == shown.summary.currencies.first(), Modifier.alpha(faded)) }
                 if (queued.any { !it.discarded }) item("waiting ${m.currency}") { Muted("Lo que está por enviar todavía no suma aquí.", Modifier.padding(horizontal = Edge, vertical = 6.dp)) }
                 item("pace ${m.currency}") { Box(Modifier.alpha(faded)) { Pace(m, shown) } }
                 item("categories ${m.currency}") {
@@ -209,10 +208,10 @@ private fun Stepper(period: Period, onChange: (Period) -> Unit) {
 }
 
 @Composable
-private fun Spending(m: CurrencySummary, shown: Shown, modifier: Modifier = Modifier) {
+private fun Spending(m: CurrencySummary, shown: Shown, first: Boolean, modifier: Modifier = Modifier) {
     Column(modifier.padding(horizontal = Edge, vertical = 8.dp)) {
         Muted("Gastos")
-        BigFigure(m.expenses, m.currency)
+        BigFigure(m.expenses, m.currency, first = first)
         Comparison(m, shown.period, shown.summary)
     }
 }
@@ -306,7 +305,7 @@ fun CategoryScreen(place: Place.CategoryPage) {
     val list = categories.orEmpty()
     Header(list.find { it.id == place.id }?.name ?: "Categoría", onBack = navigator::back)
     val shown = figures.shown
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize(), 32.dp) {
         item("period") { Stepper(place.period) { navigator.replace(place.copy(period = it)) } }
         if (shown == null) {
             item("empty") { Waiting(figures, connection.online) }

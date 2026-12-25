@@ -149,6 +149,22 @@ class Device(context: Context) {
         file.edit { putString("theme", value.name) }
     }
 
+    /** What moves in the background, and what greets when Keel opens. */
+    private val moving = MutableStateFlow(file.getBoolean("effects", true))
+    val effects: StateFlow<Boolean> = moving
+    fun setEffects(value: Boolean) {
+        moving.value = value
+        file.edit { putBoolean("effects", value) }
+    }
+
+    /** Whether they stop with the battery saver. */
+    private val sparing = MutableStateFlow(file.getBoolean("effects_saver", true))
+    val effectsSpare: StateFlow<Boolean> = sparing
+    fun setEffectsSpare(value: Boolean) {
+        sparing.value = value
+        file.edit { putBoolean("effects_saver", value) }
+    }
+
     private val chosenWidget = MutableStateFlow(WidgetStyle.entries.firstOrNull { it.name == file.getString("widget", null) } ?: WidgetStyle.Keel)
     val widgetStyle: StateFlow<WidgetStyle> = chosenWidget
     fun setWidgetStyle(value: WidgetStyle) {

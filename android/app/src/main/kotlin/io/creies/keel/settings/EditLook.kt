@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,12 +39,14 @@ import io.creies.keel.shared.SUGGESTIONS
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.dissolve
 import io.creies.keel.shared.finish
+import io.creies.keel.shared.isAdorned
 import io.creies.keel.shared.isDark
 import io.creies.keel.shared.looksLikeAlert
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.outfits
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.piece
+import io.creies.keel.shared.sceneOf
 import io.creies.keel.shared.wasAdjusted
 import io.creies.keel.shared.worn
 import kotlinx.coroutines.launch
@@ -71,6 +74,7 @@ fun EditLookScreen(place: Place.EditLook) {
     val own = if (dark) theme.dark else theme.light
     val colors = Colors(accent, paper, chart)
     val p = remember(colors, dark) { theme.palette(colors, dark) }
+    val scene = remember(look) { sceneOf(theme, look.isAdorned, null) }
     val isWorn = remember(look) { look.worn.id == outfit.id }
     val changed = colors != outfit.colors || (outfit.mine && name.trim() != outfit.name)
     val isPlain = colors == Colors()
@@ -123,13 +127,14 @@ fun EditLookScreen(place: Place.EditLook) {
             if (!WindowInsets.isImeVisible) Row(Modifier.padding(horizontal = Edge, vertical = 8.dp), Arrangement.spacedBy(12.dp)) {
                 listOf(false to "Claro", true to "Oscuro").forEach { (night, label) ->
                     Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                        MiniScreen(theme, colors, night)
+                        MiniScreen(theme, colors, night, scene)
                         Muted(label)
                     }
                 }
             }
         },
     ) {
+        if (theme.season != null && scene != null) Text("Cambia sola con la fecha: ahora es ${scene.label}.", Modifier.testTag("season-now"))
         if (outfit.mine) TextEntry("Nombre", name, { name = it }, "look-name", error = if (name.isBlank()) "Ponle un nombre." else null, limit = 40)
         ColorChoice("Acento", "accent", accent, own.accent, p.accent, SUGGESTIONS.accent, listOfNotNull(adjusted(accent, p.accent), tooAlike).joinToString(" ")) { accent = it }
         ColorChoice("Fondo", "paper", paper, own.paper, p.paper, SUGGESTIONS.paper, adjusted(paper, p.paper).orEmpty()) { paper = it }

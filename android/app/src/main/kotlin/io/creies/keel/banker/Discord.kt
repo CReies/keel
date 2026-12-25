@@ -43,7 +43,7 @@ import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.below
+import io.creies.keel.shared.ends
 import io.creies.keel.shared.rememberAsked
 import io.creies.keel.transactions.Buttons
 import kotlinx.coroutines.delay
@@ -82,7 +82,7 @@ fun DiscordScreen() {
     val enabled = !doing.busy && connection.online
     val broken = s.token == KeyState.Unreadable || s.rejected
     val isNew = s.token == KeyState.Missing
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(start = Edge, end = Edge, bottom = 32.dp + below), Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).ends(32.dp).padding(horizontal = Edge), Arrangement.spacedBy(16.dp)) {
         Text("Háblale también desde Discord, por mensaje privado con el bot de este Keel. A cada persona le responde sobre lo suyo. Lo que escribas ahí, las fotos y las notas de voz quedan además en Discord.")
         when {
             isNew -> if (!isAdmin) Muted("Todavía no hay un bot. Lo configura quien administra este Keel.")

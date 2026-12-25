@@ -3,12 +3,10 @@ package io.creies.keel.accounts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -60,12 +58,12 @@ import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Loading
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.below
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.parseAmount
@@ -139,7 +137,7 @@ fun ReconcileScreen(id: String) {
     val matches = !comparing && difference == 0L
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(matches) { if (matches) haptic.performHapticFeedback(HapticFeedbackType.Confirm) }
-    LazyColumn(Modifier.fillMaxSize().imePadding().testTag("reconcile"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().imePadding().testTag("reconcile"), 32.dp) {
         r.closings.firstOrNull()?.takeIf { it.change != 0L }?.let { last ->
             item("changed") {
                 Changed(last, a) {

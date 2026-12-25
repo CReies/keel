@@ -1,11 +1,13 @@
 import type { LookPiece } from "../api/types/LookPiece";
 import type { LookPieceChange } from "../api/types/LookPieceChange";
-import { SUGGESTIONS, THEMES, type Colors, type Mode, type Palette, type Theme } from "./themes.ts";
-import { tint } from "./tint.ts";
+import { seasonOf } from "./calendar.ts";
+import { today } from "./dates.ts";
+import { SCENE_COLORS, SEASONS, SUGGESTIONS, THEMES, type Colors, type Mode, type Palette, type SceneId, type Theme } from "./themes.ts";
+import { behind, tint } from "./tint.ts";
 
 /**
  * How a person wants Keel to look, in pieces: the theme in use, the colors chosen for each theme of Keel and
- * the themes they made. Each piece is changed, sent and received on its own.
+ * the themes they made, and whether there are adornments over any of them. Each piece is changed, sent and received on its own.
  */
 export type Entry = { value: LookPiece | null; at: number; pending?: boolean };
 export type LookState = {
@@ -14,13 +16,32 @@ export type LookState = {
   pieces: Record<string, Entry>;
 };
 export const ACTIVE = "active";
+/** Its `theme` only says `on`: a version that does not know it leaves it alone. */
+export const ADORNMENTS = "adornments";
+export const WITH_ADORNMENTS: LookPiece = { theme: "on" };
 export const MAX_MINE = 30;
 export const NO_LOOK: LookState = { sync: true, pieces: {} };
 
 /** A theme as it is worn: one of Keel with its colors, or one the person made. */
 export type Outfit = { id: string; name: string; theme: Theme; colors: Colors; mine: boolean };
 
-const themeOf = (id: string) => THEMES.find((t) => t.id === id);
+/** The one that changes with the date is made once for each thing there is to see. */
+const dressed = new Map<string, Theme>();
+export function inSeason(theme: Theme, date: string): Theme {
+  if (!theme.season) return theme;
+  const { season, scene } = seasonOf(date);
+  let t = dressed.get(scene);
+  if (!t) dressed.set(scene, (t = { ...theme, ...SEASONS[season], adornments: SCENE_COLORS[scene], season }));
+  return t;
+}
+export const themeOf = (id: string, date?: string) => {
+  const t = THEMES.find((x) => x.id === id);
+  return t?.season ? inSeason(t, date ?? today()) : t;
+};
+
+export const isAdorned = (s: LookState) => s.pieces[ADORNMENTS]?.value?.theme === WITH_ADORNMENTS.theme;
+/** What there is to see with a theme, if it has it or the person wants it over all of them. */
+export const sceneOf = (theme: Theme, adorned: boolean, date?: string): SceneId | undefined => (theme.season || adorned ? seasonOf(date ?? today()).scene : undefined);
 
 function colorsOf(p: LookPiece | null | undefined): Colors {
   const c: Colors = {};
@@ -28,18 +49,18 @@ function colorsOf(p: LookPiece | null | undefined): Colors {
   return c;
 }
 
-export function outfits(s: LookState): Outfit[] {
-  const own = THEMES.map((theme) => ({ id: theme.id, name: theme.name, theme, colors: colorsOf(s.pieces[theme.id]?.value), mine: false }));
+export function outfits(s: LookState, date?: string): Outfit[] {
+  const own = THEMES.map(({ id }) => themeOf(id, date)!).map((theme) => ({ id: theme.id, name: theme.name, theme, colors: colorsOf(s.pieces[theme.id]?.value), mine: false }));
   const made = Object.entries(s.pieces).flatMap(([id, { value }]) => {
     // One made on a newer version, from a theme that is not here yet, waits without being lost.
-    const theme = value?.name && themeOf(value.theme);
+    const theme = value?.name && themeOf(value.theme, date);
     return theme ? [{ id, name: value.name!, theme, colors: colorsOf(value), mine: true }] : [];
   });
   return [...own, ...made.sort((a, b) => a.name.localeCompare(b.name, "es") || a.id.localeCompare(b.id))];
 }
 
-export function worn(s: LookState): Outfit {
-  const all = outfits(s);
+export function worn(s: LookState, date?: string): Outfit {
+  const all = outfits(s, date);
   return all.find((o) => o.id === s.pieces[ACTIVE]?.value?.theme) ?? all[0]!;
 }
 
@@ -81,9 +102,21 @@ export function variablesOf(theme: Theme, colors: Colors): Record<string, string
   return all;
 }
 
+/** The colors of the adornments over a theme: what passes behind a text always lets it be read. */
+export function adornmentVariables(theme: Theme, colors: Colors): Record<string, string> {
+  const [day, night] = [adornmentColors(theme, colors, "light"), adornmentColors(theme, colors, "dark")];
+  return Object.fromEntries(Object.keys(day).map((k) => [`--${k}`, `light-dark(${day[k]}, ${night[k]})`]));
+}
+export function adornmentColors(theme: Theme, colors: Colors, mode: Mode): Record<string, string> {
+  const p = paletteOf(theme, colors, mode);
+  const { soft, strong, wood, flame } = theme.adornments[mode];
+  return { ...Object.fromEntries([...soft.map((c, i) => [`flake${i}`, behind(p, c)]), ...strong.map((c, i) => [`strong${i}`, c])]), wood, flame };
+}
+
 /** What a theme changes in how things are laid out: `styles.css` asks for it by name. The first one has nothing to say. */
-export const marksOf = ({ id, style }: Theme) => ({
+export const marksOf = ({ id, style, season }: Theme) => ({
   "data-look": id,
+  "data-season": season,
   "data-cards": style.cards === "plain" ? undefined : style.cards,
   "data-chart": style.chart.kind === "bars" ? undefined : style.chart.kind,
   "data-feel": style.feel === "calm" ? undefined : style.feel,

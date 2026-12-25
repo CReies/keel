@@ -2,12 +2,10 @@ package io.creies.keel.loans
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -48,13 +46,13 @@ import io.creies.keel.shared.Icons
 import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Ring
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.below
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.relativeDay
@@ -76,7 +74,7 @@ fun LoansScreen() {
     val list = loans ?: return Unseen(asked)
     val groups = remember(list) { groupsOf(list) }
     val archived = list.filter { it.archived }
-    LazyColumn(Modifier.fillMaxSize().testTag("loan-list"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("loan-list"), 32.dp) {
         if (groups.isEmpty()) item("none") {
             Empty("Anota lo que debes y lo que te deben. Los abonos no son gastos ni ingresos: solo los intereses.", action = "Agregar préstamo", look = Look.Strong) { add() }
         }
@@ -84,7 +82,7 @@ fun LoansScreen() {
             item(g.title) {
                 Column(Modifier.padding(start = Edge, end = Edge, top = if (i == 0) 0.dp else 28.dp, bottom = 12.dp)) {
                     Title(g.title)
-                    BigFigure(g.loans.sumOf { it.owed }, g.currency)
+                    BigFigure(g.loans.sumOf { it.owed }, g.currency, first = i == 0)
                 }
             }
             items(g.loans, { it.id }) { LoanRow(it, Modifier.animateItem()) }
@@ -138,7 +136,7 @@ fun LoanScreen(id: String) {
     }
     if (loans == null) return Unseen(asked)
     if (l == null) return Empty("Ese préstamo no existe.")
-    LazyColumn(Modifier.fillMaxSize().testTag("loan-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("loan-page"), 32.dp) {
         item("head") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
                 BigFigure(l.owed, l.currency)

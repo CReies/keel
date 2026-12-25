@@ -28,18 +28,26 @@ import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
 import io.creies.keel.now
+import io.creies.keel.shared.ADORNMENTS
 import io.creies.keel.shared.Check
 import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Outfit
 import io.creies.keel.shared.Pictures
+import io.creies.keel.shared.Scene
 import io.creies.keel.shared.Segment
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.ThemeChoice
+import io.creies.keel.shared.WITH_ADORNMENTS
 import io.creies.keel.shared.finish
-import io.creies.keel.shared.isDark
 import io.creies.keel.shared.gallery
+import io.creies.keel.shared.isAdorned
+import io.creies.keel.shared.isDark
 import io.creies.keel.shared.palette
+import io.creies.keel.shared.rememberStill
+import io.creies.keel.shared.sceneOf
+import io.creies.keel.shared.seasonOf
+import io.creies.keel.shared.today
 import io.creies.keel.shared.worn
 
 @Composable
@@ -54,7 +62,7 @@ fun LookSettings() {
     Part("Tema") {
         all.chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(16.dp)) {
-                pair.forEach { o -> Card(o, o.id == worn, Modifier.weight(1f)) { navigator.open(Place.EditLook(o.id, now())) } }
+                pair.forEach { o -> Card(o, o.id == worn, sceneOf(o.theme, look.isAdorned, null), Modifier.weight(1f)) { navigator.open(Place.EditLook(o.id, now())) } }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
@@ -63,6 +71,22 @@ fun LookSettings() {
             haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
             keel.followLook(it)
         }
+    }
+    Part("Adornos y efectos") {
+        val now = remember { seasonOf(today()).scene.label }
+        Check("Adornos de temporada en cualquier tema", look.isAdorned, Modifier.testTag("adornments")) {
+            haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+            keel.changeLook(mapOf(ADORNMENTS to if (it) WITH_ADORNMENTS else null))
+        }
+        Muted("Ahora, $now. El tema Estaciones ya los trae.")
+        val effects by keel.device.effects.collectAsState()
+        val spares by keel.device.effectsSpare.collectAsState()
+        Check("Efectos en movimiento", effects, Modifier.testTag("effects")) {
+            haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+            keel.device.setEffects(it)
+        }
+        if (effects) Check("Apagarlos con el ahorro de batería", spares, Modifier.testTag("effects-saver"), keel.device::setEffectsSpare)
+        Muted(if (rememberStill()) "Tu celular tiene quitadas las animaciones: los efectos están apagados." else "Lo que cae, brilla o se mece. Solo en este celular.")
     }
     Part("Modo") {
         Segment(ThemeChoice.entries.map { it to it.label }, mode, keel.device::setTheme)
@@ -73,13 +97,13 @@ fun LookSettings() {
 }
 
 @Composable
-private fun Card(o: Outfit, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Card(o: Outfit, on: Boolean, scene: Scene?, modifier: Modifier, onClick: () -> Unit) {
     val ring = RoundedCornerShape(finish.corners.card + 5.dp)
     Column(
         modifier.clip(ring).clickable(onClickLabel = "Personalizar", role = Role.Button, onClick = onClick).semantics { selected = on }.testTag("look-${if (o.mine) "mine" else o.id}"),
         Arrangement.spacedBy(2.dp),
     ) {
-        Column(Modifier.border(3.dp, if (on) palette.accent else Color.Transparent, ring).padding(5.dp)) { MiniScreen(o.theme, o.colors, isDark) }
+        Column(Modifier.border(3.dp, if (on) palette.accent else Color.Transparent, ring).padding(5.dp)) { MiniScreen(o.theme, o.colors, isDark, scene) }
         Text(o.name, Modifier.padding(horizontal = 5.dp), fontWeight = Strong)
         Muted(if (on) "En uso" else if (o.mine) "Tuyo" else "De Keel", Modifier.padding(start = 5.dp, end = 5.dp, bottom = 5.dp))
     }

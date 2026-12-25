@@ -5,11 +5,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +41,7 @@ import io.creies.keel.shared.Header
 import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
@@ -51,7 +50,6 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.below
 import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pluralize
@@ -107,7 +105,7 @@ private fun Choose(error: String?) {
     var history by remember { mutableStateOf<List<ImportRecord>?>(null) }
     val asked = rememberAsked { history = keel.client.imports() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { keel.importing.choose(context, it) }
-    LazyColumn(Modifier.fillMaxSize().testTag("imports"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("imports"), 32.dp) {
         item("choose") {
             Column(Modifier.padding(start = Edge, end = Edge, bottom = 20.dp), Arrangement.spacedBy(12.dp)) {
                 Text("Extractos en PDF, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y archivos CSV. Del CSV de Cashew entran las categorías.")

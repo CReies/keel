@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,11 +64,11 @@ import io.creies.keel.shared.Loading
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Move
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Tone
-import io.creies.keel.shared.below
 import io.creies.keel.shared.chosenColor
 import io.creies.keel.shared.dayAndMonth
 import io.creies.keel.shared.dayName
@@ -126,7 +125,7 @@ fun CalendarScreen() {
     fun of(i: CalendarItem): Schedule? = if (i.source == CalendarSource.Schedule) schedules.find { it.id == i.id } else null
     val days = remember(c, day) { c?.items.orEmpty().filter { day == null || it.date == day }.groupBy { it.date }.toList() }
     val style = finish
-    LazyColumn(Modifier.fillMaxSize().testTag("calendar-page"), contentPadding = PaddingValues(bottom = 24.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("calendar-page"), 24.dp) {
         item("month") {
             AnimatedContent(month, transitionSpec = { transitionOf(if (targetState > initialState) Move.Deeper else Move.Back, style) }, label = "month") { m ->
                 Month(m, months[m]?.items.orEmpty(), day, onMove = { go(monthOffset(month, it)) }) {

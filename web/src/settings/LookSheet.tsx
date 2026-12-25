@@ -2,9 +2,9 @@ import { useState, type FormEvent } from "react";
 import { changeLook, useLook } from "../offline/look.ts";
 import { done, tick } from "../shared/haptics.ts";
 import { newId } from "../shared/id.ts";
-import { ACTIVE, isSame, MAX_MINE, outfits, paletteOf, worn, type Outfit } from "../shared/look.ts";
+import { ACTIVE, isAdorned, isSame, MAX_MINE, outfits, paletteOf, sceneOf, worn, type Outfit } from "../shared/look.ts";
 import { useShownMode } from "../shared/store.ts";
-import type { Colors, Mode } from "../shared/themes.ts";
+import { SCENE_NAME, type Colors, type Mode } from "../shared/themes.ts";
 import { looksLikeAlert, wasAdjusted } from "../shared/tint.ts";
 import { notify } from "../shared/toasts.tsx";
 import { Field } from "../shared/ui.tsx";
@@ -23,6 +23,7 @@ export function LookEditor({ outfit, onDone }: { outfit: Outfit; onDone: () => v
   const [mine, setMine] = useState("");
   const { theme } = outfit;
   const p = paletteOf(theme, colors, mode);
+  const scene = sceneOf(theme, isAdorned(look));
   const isWorn = worn(look).id === outfit.id;
   const changed = !isSame(colors, outfit.colors) || (outfit.mine && name.trim() !== outfit.name);
   const plain = isSame(colors, {});
@@ -71,12 +72,13 @@ export function LookEditor({ outfit, onDone }: { outfit: Outfit; onDone: () => v
       <div className="mini-pair">
         {(["light", "dark"] as const).map((m) => (
           <figure key={m}>
-            <MiniScreen theme={theme} colors={colors} mode={m} />
+            <MiniScreen theme={theme} colors={colors} mode={m} scene={scene} />
             <figcaption className="muted">{MODE_NAME[m]}</figcaption>
           </figure>
         ))}
       </div>
       <form className="form" onSubmit={use}>
+        {theme.season && scene && <p className="muted">Cambia sola con la fecha: ahora es {SCENE_NAME[scene]}.</p>}
         {outfit.mine && (
           <Field label="Nombre" error={name.trim() ? undefined : "Ponle un nombre."}>
             {(a) => <input {...a} value={name} maxLength={40} autoComplete="off" onChange={(e) => setName(e.target.value)} />}

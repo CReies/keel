@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ACTIVE, change, NO_LOOK, outfits, pending, receive, toSend, variablesOf, worn, type LookState } from "./look.ts";
+import { ACTIVE, adornmentColors, ADORNMENTS, change, isAdorned, marksOf, NO_LOOK, outfits, pending, receive, sceneOf, toSend, variablesOf, WITH_ADORNMENTS, worn, type LookState } from "./look.ts";
 import { THEMES } from "./themes.ts";
 
 const KEEL = THEMES[0].id;
@@ -59,4 +59,31 @@ test("a device on its own neither sends nor takes, and catches up later", () => 
   expect(receive(s, s, { one: mine })).toBe(s);
   s = { ...s, sync: true };
   expect(toSend(s, 11)).toEqual([{ key: ACTIVE, value: { theme: KEEL }, ago: 10 }]);
+});
+
+test("the one of the seasons changes with the date, and everything made from it", () => {
+  const s = change(NO_LOOK, { one: { theme: "seasons", name: "Mi campo", accent: "blue" }, [ACTIVE]: { theme: "one" } }, 1);
+  const on = (date: string) => worn(s, date).theme;
+  expect([on("2026-01-10"), on("2026-04-10"), on("2026-07-10"), on("2026-10-10")].map((t) => t.season)).toEqual(["winter", "spring", "summer", "autumn"]);
+  expect(new Set(["2026-01-10", "2026-04-10", "2026-07-10", "2026-10-10"].map((d) => on(d).light.paper)).size).toBe(4);
+  // A special date has its own adornments, with the colors of its season.
+  const [autumn, halloween] = [on("2026-10-10"), on("2026-10-31")];
+  expect(halloween.light).toEqual(autumn.light);
+  expect(halloween.adornments).not.toEqual(autumn.adornments);
+  expect(marksOf(halloween)["data-season"]).toBe("autumn");
+  expect(on("2026-10-31")).toBe(halloween);
+  expect(sceneOf(halloween, false, "2026-10-31")).toBe("halloween");
+});
+
+test("the adornments are off until they are asked for, over any theme", () => {
+  expect(isAdorned(NO_LOOK)).toBe(false);
+  expect(sceneOf(THEMES[0], false, "2026-12-24")).toBeUndefined();
+  let s = change(NO_LOOK, { [ADORNMENTS]: WITH_ADORNMENTS }, 1);
+  expect([isAdorned(s), sceneOf(THEMES[0], true, "2026-12-24")]).toEqual([true, "christmas"]);
+  // They are not a theme.
+  expect(outfits(s)).toHaveLength(THEMES.length);
+  expect(toSend(s, 1)).toEqual([{ key: ADORNMENTS, value: { theme: "on" }, ago: 0 }]);
+  s = change(s, { [ADORNMENTS]: null }, 2);
+  expect(isAdorned(s)).toBe(false);
+  expect(Object.keys(adornmentColors(THEMES[0], {}, "dark"))).toEqual(["flake0", "flake1", "strong0", "strong1", "strong2", "strong3", "wood", "flame"]);
 });

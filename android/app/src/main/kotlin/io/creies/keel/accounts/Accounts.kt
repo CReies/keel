@@ -3,12 +3,10 @@ package io.creies.keel.accounts
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +39,7 @@ import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Badge
 import io.creies.keel.shared.BigFigure
+import io.creies.keel.shared.Corner
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
 import io.creies.keel.shared.Header
@@ -51,11 +50,11 @@ import io.creies.keel.shared.Loading
 import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.below
 import io.creies.keel.shared.iconOf
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
@@ -127,7 +126,7 @@ fun AccountsScreen() {
     val archived = remember(list) { list.filter { it.archived } }
     var showsArchived by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditAccount(newId(), isNew = true, AccountKind.Bank, now()))
-    LazyColumn(Modifier.fillMaxSize().testTag("account-list"), contentPadding = PaddingValues(bottom = 24.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("account-list"), 24.dp) {
         mismatch(BuildConfig.KEEL_VERSION, server)?.let { item("version") { Muted(it, Modifier.padding(horizontal = Edge, vertical = 8.dp)) } }
         item("month") { MonthCard(Modifier.padding(top = 4.dp, bottom = 24.dp)) }
         item("notices") { NoticesLine(Modifier.padding(bottom = 24.dp)) }
@@ -140,6 +139,8 @@ fun AccountsScreen() {
                     val loans = sectionOf(g.accounts.first()).let { it == Section.Lent || it == Section.Borrowed }
                     if (sectionOf(g.accounts.first()) == Section.Investments) Action("Ver todo", look = Look.Quiet) { navigator.open(Place.Investments) }
                     if (loans) Action("Abonos", look = Look.Quiet) { navigator.open(Place.Loans) }
+                    // This screen has no leading figure.
+                    if (i == 0 && sectionOf(g.accounts.first()) == Section.Accounts) Corner(Modifier.padding(end = 10.dp), 44.dp)
                     if (cards) Action("Cupos y pagos", Modifier.testTag("cards-link"), Look.Quiet) { navigator.open(Place.Cards) }
                 }
             }

@@ -193,7 +193,7 @@ private const val GREETING = 2500L
 /** Like a tube when it is turned on, only when Keel opens. It never waits: what is there can be read and touched. */
 @Composable
 fun Modifier.turningOn(): Modifier {
-    val starts = finish.feel == Feel.Spark && remember { SystemClock.elapsedRealtime() - openedAt < GREETING }
+    val starts = finish.feel == Feel.Spark && LocalEffects.current && remember { SystemClock.elapsedRealtime() - openedAt < GREETING }
     if (!starts) return this
     val light = remember { Animatable(0.35f) }
     LaunchedEffect(Unit) {

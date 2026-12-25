@@ -45,27 +45,33 @@ export function paintPaper(theme: Theme, colors: Colors) {
 
 export const [useAmountVisibility, setAmountVisibility, readAmountVisibility] = createPreference("keel-amounts", ["visible", "hidden"], () => {});
 
+/** What moves in the background, and what greets when Keel opens. Of this device. */
+export const [useEffects, setEffects, readEffects] = createPreference("keel-effects", ["on", "off"], (v) => {
+  root.dataset.effects = v;
+});
+
+function useMedia(q: MediaQueryList) {
+  return useSyncExternalStore(
+    (f) => {
+      q.addEventListener("change", f);
+      return () => q.removeEventListener("change", f);
+    },
+    () => q.matches,
+  );
+}
+
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+/** Whether whoever uses the device asked it for less motion: then nothing moves, whatever is chosen here. */
+export const useStill = () => useMedia(still);
+
 const night = matchMedia("(prefers-color-scheme: dark)");
 /** The one on screen, whether chosen or of the device. */
 export function useShownMode(): Mode {
   const mode = useMode();
-  const dark = useSyncExternalStore(
-    (f) => {
-      night.addEventListener("change", f);
-      return () => night.removeEventListener("change", f);
-    },
-    () => night.matches,
-  );
+  const dark = useMedia(night);
   return mode === "system" ? (dark ? "dark" : "light") : mode;
 }
 
 const wide = matchMedia("(min-width: 1024px)");
 /** The computer has its own layout, not a stretched version of the phone's. */
-export const useWide = () =>
-  useSyncExternalStore(
-    (f) => {
-      wide.addEventListener("change", f);
-      return () => wide.removeEventListener("change", f);
-    },
-    () => wide.matches,
-  );
+export const useWide = () => useMedia(wide);

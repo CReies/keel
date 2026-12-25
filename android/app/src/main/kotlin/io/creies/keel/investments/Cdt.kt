@@ -3,10 +3,8 @@ package io.creies.keel.investments
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -57,6 +55,7 @@ import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Option
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pick
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Rule
@@ -64,7 +63,6 @@ import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Unseen
 import io.creies.keel.shared.addDays
-import io.creies.keel.shared.below
 import io.creies.keel.shared.daysBetween
 import io.creies.keel.shared.formatDecimal
 import io.creies.keel.shared.newId
@@ -96,7 +94,7 @@ fun CdtScreen(id: String) {
     if (portfolio == null) return Unseen(asked)
     if (a == null || c == null) return Empty("Ese CDT no existe.")
     val closing = c.closing
-    LazyColumn(Modifier.fillMaxSize().testTag("cdt-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("cdt-page"), 32.dp) {
         item("head") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
                 BigFigure(closing?.amount ?: c.value, a.currency)

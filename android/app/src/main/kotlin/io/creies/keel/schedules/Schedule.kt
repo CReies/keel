@@ -3,10 +3,8 @@ package io.creies.keel.schedules
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,10 +44,10 @@ import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Loading
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.below
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.relativeDay
 import io.creies.keel.shared.rememberDrawing
@@ -84,7 +82,7 @@ fun ScheduleScreen(id: String) {
     val detail = details[id]
     val history = detail?.history.orEmpty()
     fun nameOf(account: String?) = accounts?.find { it.id == account }?.name.orEmpty()
-    LazyColumn(Modifier.fillMaxSize().testTag("schedule-page"), contentPadding = PaddingValues(bottom = 32.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("schedule-page"), 32.dp) {
         item("head") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(4.dp)) {
                 BigFigure(s.amount, s.currency)

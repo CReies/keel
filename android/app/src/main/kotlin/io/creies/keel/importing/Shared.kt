@@ -2,12 +2,10 @@ package io.creies.keel.importing
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
@@ -41,11 +39,11 @@ import io.creies.keel.shared.Icons
 import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.below
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.said
@@ -76,7 +74,7 @@ fun <T> rememberPreview(key: Any?, ask: suspend () -> T): Preview<T> {
 @Composable
 fun ReviewPage(footer: @Composable (() -> Unit)?, content: LazyListScope.() -> Unit) {
     Column(Modifier.fillMaxSize().imePadding()) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("review"), contentPadding = PaddingValues(bottom = 24.dp + below), content = content)
+        Page(Modifier.weight(1f).fillMaxWidth().testTag("review"), 24.dp, content = content)
         if (footer != null) {
             Rule()
             Column(Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(6.dp)) { footer() }

@@ -185,6 +185,24 @@ fun Theme.palette(chosen: Colors, dark: Boolean): Palette {
     return if (chart == null) p else readable(chart, everywhere, MARK, dark).let { p.copy(bar = it, line = it, hasOwnChart = true) }
 }
 
+private fun mix(a: Color, b: Color, part: Double): Color {
+    val from = a.toArgb()
+    val to = b.toArgb()
+    fun channel(shift: Int) = floor((from shr shift and 0xff) * (1 - part) + (to shr shift and 0xff) * part + 0.5).toInt()
+    return Color(channel(16), channel(8), channel(0))
+}
+
+/** What passes behind a text, as close to the background as it takes to read everything over it. */
+fun Palette.behind(color: Color): Color {
+    val texts = listOf(ink, muted, accent, alert, inflow) + tubes
+    val marks = listOf(bar, line, income, spend) + hues
+    for (i in 20 downTo 1) {
+        val c = mix(paper, color, i / 20.0)
+        if (texts.all { contrast(it, c) >= TEXT } && marks.all { contrast(it, c) >= MARK }) return c
+    }
+    return paper
+}
+
 /** What was chosen could not be used as it is in this mode. A suggestion already has one for each. */
 fun wasAdjusted(chosen: String?, used: Color): Boolean {
     if (chosen == null || !isHex(chosen)) return false

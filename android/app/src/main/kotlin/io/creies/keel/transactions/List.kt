@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
@@ -48,8 +46,8 @@ import io.creies.keel.schedules.answer
 import io.creies.keel.schedules.linkTo
 import io.creies.keel.schedules.rememberDoing
 import io.creies.keel.shared.Action
-import io.creies.keel.shared.Cards
 import io.creies.keel.shared.Amount
+import io.creies.keel.shared.Cards
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
 import io.creies.keel.shared.LineRow
@@ -57,12 +55,12 @@ import io.creies.keel.shared.Loading
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.MarkBadge
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.below
 import io.creies.keel.shared.dayName
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.marksOf
@@ -146,7 +144,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
     }
 
     fun open(m: Transaction) = navigator.open(Place.Record(formOf(m), SystemClock.elapsedRealtime()))
-    LazyColumn(Modifier.fillMaxSize(), state, PaddingValues(bottom = 24.dp + below)) {
+    Page(Modifier.fillMaxSize(), 24.dp, state) {
         item("header") { header() }
         if (waiting.isNotEmpty()) {
             item("waiting") { Title("Por enviar", Modifier.padding(start = Edge, end = Edge, top = 16.dp, bottom = 6.dp)) }

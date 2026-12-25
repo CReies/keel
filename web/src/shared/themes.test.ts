@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { files, written } from "../../scripts/themes.ts";
 import { paletteOf } from "./look.ts";
-import { SUGGESTIONS, THEMES, type Colors, type Mode, type Palette } from "./themes.ts";
-import { contrast, hexOf, isHex, lchOf, looksLikeAlert, MARK, TEXT, wasAdjusted } from "./tint.ts";
+import { SCENE_COLORS, SEASONS, SUGGESTIONS, THEMES, type Colors, type Mode, type Palette, type SceneId, type SeasonId, type Theme } from "./themes.ts";
+import { behind, contrast, hexOf, isHex, lchOf, looksLikeAlert, MARK, TEXT, wasAdjusted } from "./tint.ts";
 
 const MODES: Mode[] = ["light", "dark"];
 
@@ -35,14 +35,25 @@ test("what is written comes from themes/", () => {
   for (const [path, text] of Object.entries(files())) expect(written(path), `${path}: run pnpm themes`).toBe(text);
 });
 
-describe.each(THEMES)("$id", (theme) => {
+const CHANGING = THEMES.find((t) => t.season)!;
+/** Each theme, and the one that changes in each season. */
+const ALL: (Theme & { called: string })[] = [
+  ...THEMES.filter((t) => !t.season).map((t) => ({ ...t, called: t.id })),
+  ...(Object.keys(SEASONS) as SeasonId[]).map((season) => ({ ...CHANGING, ...SEASONS[season], season, called: `${CHANGING.id} in ${season}` })),
+];
+/** With what passes behind the texts, what is not read over it. */
+const failuresOver = (p: Palette, flakes: string[]) => flakes.flatMap((flake) => failures({ ...p, paper: flake, sheet: flake, soft: [], border: "#000000", track: flake }).filter((f) => !/^(border|paper)/.test(f)));
+
+describe.each(ALL)("$called", (theme) => {
   test.each(MODES)("is read by itself and with everything that is suggested, %s", (mode) => {
     const some = (part: keyof Colors) => [undefined, ...SUGGESTIONS[part].map((s) => s.id)];
     for (const accent of some("accent"))
       for (const paper of some("paper"))
         for (const chart of some("chart")) {
           const colors = Object.fromEntries(Object.entries({ accent, paper, chart }).filter(([, v]) => v)) as Colors;
-          expect(failures(paletteOf(theme, colors, mode)), JSON.stringify(colors)).toEqual([]);
+          const p = paletteOf(theme, colors, mode);
+          expect(failures(p), JSON.stringify(colors)).toEqual([]);
+          expect(failuresOver(p, theme.adornments[mode].soft.map((c) => behind(p, c))), JSON.stringify(colors)).toEqual([]);
         }
   });
 
@@ -54,6 +65,11 @@ describe.each(THEMES)("$id", (theme) => {
           const other = hexOf([1 - l, c, (h + 140) % 360]);
           for (const colors of [{ paper: any }, { paper: any, accent: other, chart: any }]) expect(failures(paletteOf(theme, colors, mode)), JSON.stringify(colors)).toEqual([]);
         }
+  });
+
+  test.each(MODES)("what goes by behind the texts is seen, %s", (mode) => {
+    const flakes = theme.adornments[mode].soft.map((c) => behind(theme[mode], c));
+    for (const c of flakes) expect(c).not.toBe(theme[mode].paper);
   });
 
   test.each(MODES)("income, spending and alerts stay apart, %s", (mode) => {
@@ -109,4 +125,14 @@ test("says when the accent looks like an alert", () => {
 test("goes from one way of writing a color to the other", () => {
   for (const hex of ["#000000", "#ffffff", "#3a3ca6", "#ff2bd6", "#7f7f7f", "#00ff00"]) expect(hexOf(lchOf(hex))).toBe(hex);
   expect(["#12345", "#ABCDEF", "123456", "#12345g"].some(isHex)).toBe(false);
+});
+
+test("each thing there is to see lets everything be read, as it was drawn", () => {
+  const seasonOfScene: Record<SceneId, SeasonId> = { winter: "winter", spring: "spring", summer: "summer", autumn: "autumn", love: "autumn", halloween: "autumn", candles: "winter", christmas: "winter", fireworks: "winter" };
+  for (const [scene, colors] of Object.entries(SCENE_COLORS))
+    for (const mode of MODES) {
+      const p = SEASONS[seasonOfScene[scene as SceneId]][mode];
+      expect(colors[mode].soft.map((c) => behind(p, c)), `${scene}, ${mode}`).toEqual(colors[mode].soft);
+      expect(looksLikeAlert(p), scene).toBe(false);
+    }
 });

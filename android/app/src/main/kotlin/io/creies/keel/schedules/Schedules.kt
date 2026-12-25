@@ -3,12 +3,10 @@ package io.creies.keel.schedules
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,10 +37,10 @@ import io.creies.keel.shared.LineRow
 import io.creies.keel.shared.Loading
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.below
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pluralize
@@ -74,7 +72,7 @@ fun SchedulesScreen() {
     }
     val (live, rest) = schedules.partition { it.isLive }
     val pending = schedules.flatMap { s -> s.pending.map { s to it } }.sortedBy { it.second.date }
-    LazyColumn(Modifier.fillMaxSize().testTag("schedule-list"), contentPadding = PaddingValues(bottom = 24.dp + below)) {
+    Page(Modifier.fillMaxSize().testTag("schedule-list"), 24.dp) {
         if (totals.isNotEmpty()) item("totals") { Totals(totals, Modifier.padding(bottom = 20.dp)) }
         item("notices") { PriceNotices(schedules, Modifier.padding(bottom = 20.dp)) }
         if (pending.isNotEmpty()) {
@@ -106,7 +104,7 @@ private fun Totals(totals: List<ScheduleTotal>, modifier: Modifier) {
     Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(6.dp)) {
         Muted(if (subscriptions.isEmpty()) "Al mes" else "Suscripciones al mes")
         subscriptions.forEach { t ->
-            BigFigure(rounded(t.monthly, t.currency), t.currency)
+            BigFigure(rounded(t.monthly, t.currency), t.currency, first = t == subscriptions.first())
             Muted("${pluralize(t.count, "suscripción", "suscripciones")}, ${said(rounded(t.yearly, t.currency), t.currency)} al año.")
         }
         totals.groupBy { it.currency }.forEach { (currency, list) ->
