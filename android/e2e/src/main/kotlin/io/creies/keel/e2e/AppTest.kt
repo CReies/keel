@@ -1099,8 +1099,10 @@ class AppTest {
         }
         fun screens(name: String) {
             tab("Cuentas")
-            text("Wallet")
+            // It is still where it was left.
+            find(By.scrollable(true))
             toTheTop()
+            text("Wallet")
             shot("$name-1-cuentas")
             downTo(By.text("Debo pagar pronto"))
             shot("$name-2-pagar-pronto")
@@ -1109,6 +1111,7 @@ class AppTest {
             tab("Panel")
             tag("pace")
             shot("$name-4-panel")
+            downTo(By.text("Torta")).click()
             tag("panel").scrollUntil(Direction.DOWN, Until.findObject(By.res("pie")))
             tag("panel").scroll(Direction.DOWN, 0.3f)
             Thread.sleep(1_000)
