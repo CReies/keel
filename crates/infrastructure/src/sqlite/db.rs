@@ -5,20 +5,20 @@ use std::sync::{Arc, Mutex, PoisonError};
 use thiserror::Error;
 
 const MIGRATIONS: &[&str] = &[
-    include_str!("../migrations/001_base.sql"),
-    include_str!("../migrations/002_import_and_reconciliation.sql"),
-    include_str!("../migrations/003_cards.sql"),
-    include_str!("../migrations/004_schedules.sql"),
-    include_str!("../migrations/005_investments.sql"),
-    include_str!("../migrations/006_plans.sql"),
-    include_str!("../migrations/007_assistant.sql"),
-    include_str!("../migrations/008_corrections.sql"),
-    include_str!("../migrations/009_devices.sql"),
-    include_str!("../migrations/010_concepts.sql"),
+    include_str!("../../migrations/001_base.sql"),
+    include_str!("../../migrations/002_import_and_reconciliation.sql"),
+    include_str!("../../migrations/003_cards.sql"),
+    include_str!("../../migrations/004_schedules.sql"),
+    include_str!("../../migrations/005_investments.sql"),
+    include_str!("../../migrations/006_plans.sql"),
+    include_str!("../../migrations/007_assistant.sql"),
+    include_str!("../../migrations/008_corrections.sql"),
+    include_str!("../../migrations/009_devices.sql"),
+    include_str!("../../migrations/010_concepts.sql"),
 ];
 
 /// Of the database with the users, which holds no finances.
-const SYSTEM_MIGRATIONS: &[&str] = &[include_str!("../migrations/system/001_users.sql")];
+const SYSTEM_MIGRATIONS: &[&str] = &[include_str!("../../migrations/system/001_users.sql")];
 
 pub const FILE: &str = "keel.db";
 pub const SYSTEM_FILE: &str = "system.db";

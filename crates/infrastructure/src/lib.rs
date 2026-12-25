@@ -10,7 +10,6 @@ pub mod categories;
 pub mod clock;
 pub mod concepts;
 pub mod config;
-pub mod db;
 pub mod discord;
 pub mod error;
 pub mod export;
@@ -26,6 +25,7 @@ pub mod reconciliation;
 pub mod schedules;
 pub mod secrets;
 pub mod session;
+pub mod sqlite;
 pub mod summary;
 pub mod transactions;
 pub mod trends;
@@ -33,8 +33,10 @@ pub mod users;
 pub mod web;
 
 pub use hub::Hub;
+pub use sqlite::db;
 
 use axum::{extract::FromRequestParts, http::request::Parts};
+use keel_application::Database;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -51,6 +53,13 @@ pub struct AppState {
     /// Asks for the prices without waiting for the next round.
     pub price_wanted: Arc<tokio::sync::Notify>,
     pub funds: Arc<prices::FundList>,
+}
+
+impl AppState {
+    /// What the use cases can reach of this person.
+    pub fn finances(&self) -> impl Database {
+        self.db.clone()
+    }
 }
 
 /// Only [`session::require`] puts it in the request: a route without a session has no database.

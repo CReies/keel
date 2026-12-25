@@ -3,200 +3,15 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use keel_domain::{
-    money::AmountOutOfRange,
-    transactions::{TransactionError, TransactionKind},
-};
-use serde::Serialize;
+use keel_application::error::AppError;
+pub use keel_application::error::ErrorCode;
+use keel_domain::{money::AmountOutOfRange, transactions::TransactionError};
 use thiserror::Error;
-use ts_rs::TS;
 
 pub type ApiResult<T> = Result<T, ApiError>;
 
-/// What the API answers when something fails. The web turns each code into its text.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[serde(tag = "code", rename_all = "snake_case")]
-#[ts(export)]
-pub enum ErrorCode {
-    // Session and users.
-    AdminOnly,
-    NoSession,
-    OtherSite,
-    /// The session is not of the user the device was showing.
-    OtherUser,
-    PasswordNotSet,
-    PasswordTooShort {
-        min: usize,
-    },
-    TooManyAttempts {
-        seconds: i64,
-    },
-    UserInactive,
-    UserNameTaken,
-    UserNotFound,
-    WrongPassword,
-    WrongSetupCode,
-    // Accounts and closings.
-    AccountArchived,
-    AccountChanged,
-    AccountHasBalance,
-    AccountNameTaken,
-    AccountNotFound,
-    DifferenceRemains,
-    FutureClosing,
-    // Investments.
-    AccountHasInvestments,
-    AssetHasOperations,
-    AssetNameTaken,
-    AssetNotFound,
-    CdtClosed,
-    CdtHasPayments,
-    CdtNotFound,
-    CdtPaymentNotPending,
-    CdtPaymentsPending,
-    CdtRenewed,
-    FutureInvestment,
-    InvalidCdtTerms,
-    InvalidOperation,
-    InvalidPrice,
-    InvestmentChanged,
-    MoneyAlreadyRecorded {
-        date: String,
-    },
-    NotAnInvestment,
-    NotEnoughUnits {
-        date: String,
-    },
-    PricesUnavailable,
-    // Cards.
-    CardNotConfigured,
-    FutureStatement,
-    InvalidCardTerms,
-    InvalidInstallments,
-    InvalidStatement,
-    NotACard,
-    OnlyLastFourDigits,
-    PaymentDateOutOfRange,
-    PurchaseNotFound,
-    StatementImported,
-    StatementNotFound,
-    // Goals and budgets.
-    BudgetExceedsParent,
-    EmergencyFundExists,
-    GoalChanged,
-    GoalClosed,
-    GoalNotFound,
-    /// The account does not have that much without a goal.
-    GoalOverAssigned {
-        account: String,
-    },
-    InvalidGoal,
-    // Loans.
-    InvalidLoan,
-    LoanChanged,
-    LoanCurrency,
-    LoanHasMovements,
-    LoanMoneyRecorded {
-        date: String,
-    },
-    LoanNotFound,
-    LoanOverpaid,
-    LoanPending,
-    // Categories.
-    CategoryMismatch {
-        category: String,
-        kind: TransactionKind,
-    },
-    CategoryHasChildren,
-    CategoryNameTaken,
-    CategoryNotAllowed,
-    CategoryNotFound,
-    InvalidParentCategory,
-    SystemCategory,
-    // Schedules.
-    CardPaymentScheduled,
-    InvalidRecurrence,
-    OccurrenceNotFound,
-    OccurrenceResolved,
-    PriceDateTaken,
-    ScheduleChanged,
-    ScheduleCurrency,
-    ScheduleHasHistory,
-    ScheduleNotFound,
-    ScheduleStart,
-    TransactionDoesNotMatch,
-    TransactionLinked,
-    // Transactions.
-    AmountNotPositive,
-    AmountTooLarge,
-    AmountsMismatch,
-    BatchSize,
-    MissingTarget,
-    MissingTargetAmount,
-    OpeningCannotConvert,
-    OpeningNeedsAccount,
-    SameAccount,
-    SplitNotAllowed,
-    SplitsMismatch,
-    TagTooLong,
-    TargetNotAllowed,
-    TextTooLong,
-    TooManyTags,
-    TransactionAlreadySaved,
-    TransactionChanged,
-    TransactionNotFound,
-    ZeroAdjustment,
-    ZeroSplit,
-    // Imports.
-    AccountWithoutTransactions {
-        name: String,
-    },
-    ActualTooLarge,
-    CsvColumnsNotFound,
-    ImportNotFound,
-    MissingFile,
-    MissingSeparator,
-    NotActualExport,
-    NotCsv,
-    SeparatorNotSupported,
-    UploadFailed,
-    // Assistant.
-    AssistantBusy,
-    AssistantInterrupted,
-    AssistantKeyRejected,
-    AssistantLimit,
-    AssistantModelNotFound,
-    AssistantNoCredit,
-    AssistantNoPhotos,
-    AssistantNoVoice,
-    AssistantNotAccepted,
-    AssistantOff,
-    AssistantRefused,
-    AssistantUnavailable,
-    ConversationNotFound,
-    DiscordOff,
-    DiscordTokenRejected,
-    DiscordUnavailable,
-    FileNotSupported,
-    NothingHeard,
-    ProposalClosed,
-    ProposalExpired,
-    ProposalNotFound,
-    ProviderNotAllowed,
-    VoiceKeyMissing,
-    // General.
-    BackupNotFound,
-    DateOutOfRange,
-    FutureDate,
-    Internal,
-    InvalidData,
-    InvalidDate,
-    InvalidId,
-    InvalidPage,
-    NameLength,
-    RouteNotFound,
-}
-
+/// The same as [`AppError`], for the modules that still mix routes, rules and SQL: only here can it
+/// come from SQLite and become an answer.
 #[derive(Debug, Error)]
 pub enum ApiError {
     #[error("invalid: {0:?}")]
@@ -241,27 +56,43 @@ impl From<rusqlite::Error> for ApiError {
     }
 }
 
+impl From<AppError> for ApiError {
+    fn from(e: AppError) -> Self {
+        match e {
+            AppError::Invalid(x) => Self::Invalid(x),
+            AppError::Forbidden(x) => Self::Forbidden(x),
+            AppError::NotFound(x) => Self::NotFound(x),
+            AppError::Conflict(x) => Self::Conflict(x),
+            AppError::TooManyAttempts(x) => Self::TooManyAttempts(x),
+            AppError::Internal(x) => Self::Internal(x),
+            AppError::NoSession => Self::NoSession,
+        }
+    }
+}
+
+impl From<ApiError> for AppError {
+    fn from(e: ApiError) -> Self {
+        match e {
+            ApiError::Invalid(x) => Self::Invalid(x),
+            ApiError::Forbidden(x) => Self::Forbidden(x),
+            ApiError::NotFound(x) => Self::NotFound(x),
+            ApiError::Conflict(x) => Self::Conflict(x),
+            ApiError::TooManyAttempts(x) => Self::TooManyAttempts(x),
+            ApiError::Internal(x) => Self::Internal(x),
+            ApiError::NoSession => Self::NoSession,
+        }
+    }
+}
+
 impl From<TransactionError> for ApiError {
     fn from(e: TransactionError) -> Self {
-        Self::Invalid(match e {
-            TransactionError::AmountNotPositive => ErrorCode::AmountNotPositive,
-            TransactionError::ZeroAdjustment => ErrorCode::ZeroAdjustment,
-            TransactionError::AmountTooLarge => ErrorCode::AmountTooLarge,
-            TransactionError::SplitNotAllowed => ErrorCode::SplitNotAllowed,
-            TransactionError::ZeroSplit => ErrorCode::ZeroSplit,
-            TransactionError::SplitsMismatch => ErrorCode::SplitsMismatch,
-            TransactionError::MissingTarget => ErrorCode::MissingTarget,
-            TransactionError::TargetNotAllowed => ErrorCode::TargetNotAllowed,
-            TransactionError::SameAccount => ErrorCode::SameAccount,
-            TransactionError::MissingTargetAmount => ErrorCode::MissingTargetAmount,
-            TransactionError::AmountsMismatch => ErrorCode::AmountsMismatch,
-        })
+        AppError::from(e).into()
     }
 }
 
 impl From<AmountOutOfRange> for ApiError {
-    fn from(_: AmountOutOfRange) -> Self {
-        Self::Invalid(ErrorCode::AmountTooLarge)
+    fn from(e: AmountOutOfRange) -> Self {
+        AppError::from(e).into()
     }
 }
 
