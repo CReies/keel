@@ -1,7 +1,7 @@
 use crate::cards::{self, CardDetail};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::web::JsonBody;
-use crate::{AppState, accounts, backups, categories, session};
+use crate::{AppState, accounts, categories, session};
 use axum::{
     Json,
     extract::{Path, Query},
@@ -491,31 +491,6 @@ pub async fn batch(e: AppState, JsonBody(d): JsonBody<Batch>) -> ApiResult<Json<
     }
     let now = e.clock.seconds();
     e.db.write(move |c| Ok(Json(apply_batch(c, &d, now)?))).await
-}
-
-/// Starts over: every transaction but the opening balances, with a backup taken just before.
-pub async fn delete_all(e: AppState) -> ApiResult<Json<BatchResult>> {
-    backups::before(&e, "delete-all").await?;
-    let now = e.clock.seconds();
-    e.db.write(move |c| {
-        // Counted before: the interest of a loan follows its payment on its own.
-        let sql =
-            "SELECT count(*) FROM transactions WHERE deleted_at IS NULL AND kind <> 'opening'";
-        let applied: i64 = c.query_row(sql, [], |f| f.get(0))?;
-        c.execute(
-            "UPDATE transactions SET deleted_at = ?1, updated_at = ?1, version = version + 1
-             WHERE deleted_at IS NULL AND kind <> 'opening'",
-            [now],
-        )?;
-        // What was imported and is gone can be imported again.
-        c.execute(
-            "DELETE FROM imported WHERE kind = 'transaction'
-               AND entity_id IN (SELECT id FROM transactions WHERE deleted_at IS NOT NULL)",
-            [],
-        )?;
-        Ok(Json(BatchResult { applied: usize::try_from(applied).unwrap_or(0), skipped: 0 }))
-    })
-    .await
 }
 
 #[derive(Debug, Deserialize, TS)]

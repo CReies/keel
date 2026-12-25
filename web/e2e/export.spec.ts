@@ -28,18 +28,18 @@ test("copies everything and downloads the copy", async ({ page }) => {
 });
 
 /** Cancels at the last step: deleting would empty what the other tests use. The server's test deletes. */
-test("deleting every transaction asks twice", async ({ page }) => {
+test("deleting everything asks twice", async ({ page }) => {
   const m = unique();
   const id = await createAccount(page.request, `Kept ${m}`, 0);
   await createExpense(page.request, id, 1000, `Stays ${m}`, { category_id: "mercado" });
   let asked = 0;
-  page.on("request", (r) => void (r.url().endsWith("/transactions/delete-all") && asked++));
+  page.on("request", (r) => void (r.url().endsWith("/start-over") && asked++));
   await page.goto("/datos");
-  await page.getByRole("button", { name: "Eliminar todos los movimientos" }).click();
+  await page.getByRole("button", { name: "Eliminar todo", exact: true }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.getByRole("button", { name: "Sí, eliminar todos" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sí, eliminar todo" })).toBeVisible();
   await page.getByRole("button", { name: "Cerrar" }).click();
-  await expect(page.getByRole("button", { name: "Sí, eliminar todos" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Sí, eliminar todo" })).toBeHidden();
   expect(asked).toBe(0);
   await page.goto(`/movimientos?text=${m}`);
   await expect(page.getByText(`Stays ${m}`)).toBeVisible();

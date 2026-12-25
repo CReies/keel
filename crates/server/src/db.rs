@@ -147,6 +147,15 @@ fn prepare(c: &Connection) -> rusqlite::Result<()> {
     c.pragma_update(None, "cache_size", -8000)
 }
 
+/// Someone's database as a new installation has it, only in memory.
+pub fn blank() -> rusqlite::Result<Connection> {
+    let c = Connection::open_in_memory()?;
+    for sql in MIGRATIONS {
+        c.execute_batch(sql)?;
+    }
+    Ok(c)
+}
+
 /// Whether it is the database with the users, and not the finances of someone.
 pub fn is_system(c: &Connection) -> Result<bool, DbError> {
     let sql = "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'users'";

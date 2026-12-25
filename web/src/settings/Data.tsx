@@ -2,7 +2,6 @@ import { useState } from "react";
 import { request } from "../api/client.ts";
 import { useBackups, useWrite } from "../api/queries.ts";
 import type { BackupFile } from "../api/types/BackupFile";
-import type { BatchResult } from "../api/types/BatchResult";
 import { dayOf, shortDate, timeOf } from "../shared/dates.ts";
 import { Link } from "../shared/route.tsx";
 import { Sheet } from "../shared/Sheet.tsx";
@@ -30,21 +29,21 @@ export function Data() {
         </a>
       </section>
       <Backups />
-      <DeleteAll />
+      <StartOver />
     </>
   );
 }
 
 /** Asks twice: once to explain what goes and what stays, and once more before doing it. */
-function DeleteAll() {
+function StartOver() {
   const [step, setStep] = useState<"closed" | "explained" | "sure">("closed");
-  const remove = useWrite(() => request<BatchResult>("POST", "/transactions/delete-all"));
+  const remove = useWrite(() => request("POST", "/start-over"));
   const close = () => setStep("closed");
   function confirm() {
     remove.mutate(undefined, {
-      onSuccess({ applied }) {
+      onSuccess() {
         close();
-        notify(applied === 1 ? "1 movimiento eliminado" : `${applied} movimientos eliminados`);
+        notify("Todo eliminado");
       },
       onError: notifyError,
     });
@@ -52,23 +51,24 @@ function DeleteAll() {
   return (
     <section>
       <h2>Empezar de cero</h2>
-      <p className="muted">Elimina todos tus movimientos. Tus cuentas quedan con su saldo inicial.</p>
+      <p className="muted">Deja Keel como recién instalado, para volver a importar tus datos.</p>
       <button type="button" className="button danger" onClick={() => setStep("explained")}>
-        Eliminar todos los movimientos
+        Eliminar todo
       </button>
-      <Sheet title={step === "sure" ? "¿Seguro?" : "Eliminar todos los movimientos"} open={step !== "closed"} onClose={close}>
+      <Sheet title={step === "sure" ? "¿Seguro?" : "Eliminar todo"} open={step !== "closed"} onClose={close}>
         {step === "sure" ? (
           <>
             <p>No se puede deshacer desde aquí.</p>
             <button type="button" className="button danger" disabled={remove.isPending} onClick={confirm}>
-              {remove.isPending ? "Eliminando…" : "Sí, eliminar todos"}
+              {remove.isPending ? "Eliminando…" : "Sí, eliminar todo"}
             </button>
           </>
         ) : (
           <>
             <p>
-              Se eliminan todos los movimientos de todas tus cuentas. Se conservan las cuentas y sus saldos iniciales, las categorías, los presupuestos, los objetivos y los programados. Antes se guarda una copia de seguridad.
+              Se eliminan las cuentas y sus saldos, los movimientos, las tarjetas, los programados, las inversiones, los objetivos, los presupuestos, los préstamos, lo importado y las conversaciones con el Banker. Las categorías vuelven a las iniciales.
             </p>
+            <p>Se conservan tu contraseña, tus dispositivos, la apariencia y la configuración del Banker. Antes se guarda una copia de seguridad.</p>
             <button type="button" className="button" onClick={() => setStep("sure")}>
               Continuar
             </button>

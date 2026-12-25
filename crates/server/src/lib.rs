@@ -26,6 +26,7 @@ pub mod reconciliation;
 pub mod schedules;
 pub mod secrets;
 pub mod session;
+pub mod start_over;
 pub mod summary;
 pub mod transactions;
 pub mod trends;

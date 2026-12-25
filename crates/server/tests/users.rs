@@ -481,7 +481,7 @@ async fn no_route_reaches_what_belongs_to_another() {
     w.get("/session", &[]).await;
     w.get("/health", &[]).await;
     // At the end: it leaves the others with nothing to read.
-    w.ok("POST", "/transactions/delete-all", &[], none.clone()).await;
+    w.ok("POST", "/start-over", &[], none.clone()).await;
     w.step("POST", "/setup", &[], json!({ "code": "made-up", "password": PASSWORD }), 422).await;
 
     assert!(w.unexpected.is_empty(), "{:#?}", w.unexpected);
