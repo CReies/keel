@@ -2,11 +2,11 @@ package io.creies.keel.plans
 
 import io.creies.keel.api.Asset
 import io.creies.keel.api.AssetDetail
-import io.creies.keel.api.BudgetMonth
 import io.creies.keel.api.Cdt
 import io.creies.keel.api.Client
 import io.creies.keel.api.Loan
 import io.creies.keel.api.Portfolio
+import io.creies.keel.budgets.domain.BudgetMonth
 import io.creies.keel.core.database.Kept
 import io.creies.keel.core.database.KeptEach
 import io.creies.keel.core.database.Store

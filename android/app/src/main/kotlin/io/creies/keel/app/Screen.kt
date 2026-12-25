@@ -13,8 +13,8 @@ import io.creies.keel.bank.NoticesScreen
 import io.creies.keel.banker.BankerScreen
 import io.creies.keel.banker.DiscordScreen
 import io.creies.keel.banker.SetUpBankerScreen
-import io.creies.keel.budgets.BudgetsScreen
-import io.creies.keel.budgets.EditBudgetScreen
+import io.creies.keel.budgets.ui.BudgetsScreen
+import io.creies.keel.budgets.ui.EditBudgetScreen
 import io.creies.keel.cards.CardScreen
 import io.creies.keel.cards.CardsScreen
 import io.creies.keel.cards.ConfigureScreen

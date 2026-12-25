@@ -20,10 +20,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.BudgetMonth
 import io.creies.keel.api.Loan
 import io.creies.keel.api.LoanDirection
 import io.creies.keel.api.Portfolio
+import io.creies.keel.budgets.domain.BudgetMonth
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
