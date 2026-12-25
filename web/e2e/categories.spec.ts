@@ -115,6 +115,16 @@ test("moves a category from the settings, and says why when it cannot", async ({
   await expect(page.getByText(`Board ${m}`)).toBeVisible();
 });
 
+test("the settings of the categories are read by their headings", async ({ page }) => {
+  await page.goto("/finanzas");
+  const categories = page.getByRole("region", { name: "Categorías" });
+  await expect(categories.getByRole("list", { name: "Gastos" }).getByRole("button", { name: "Mercado", exact: true })).toBeVisible();
+  await expect(categories.getByRole("list", { name: "Ingresos" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
+});
+
 test("brings the categories of Cashew and not its transactions", async ({ page }) => {
   const m = unique();
   const id = await createCategory(page.request, `Hobby ${m}`, "ocio");

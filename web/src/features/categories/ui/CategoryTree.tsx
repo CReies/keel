@@ -3,24 +3,28 @@ import type { Branch } from "../model/categories.ts";
 
 type OnEdit = (c: Category) => void;
 
-export function CategoryTree({ branches, onEdit }: { branches: Branch[]; onEdit: OnEdit }) {
+export function CategoryTree({ labelledBy, branches, onEdit }: { labelledBy: string; branches: Branch[]; onEdit: OnEdit }) {
   return (
-    <ul className="tree">
+    <ul className="tree" aria-labelledby={labelledBy}>
       {branches.map(({ category, children }) => (
         <li key={category.id}>
           <Name category={category} onEdit={onEdit} />
-          <ul>
-            {children.map((c) => (
-              <li key={c.id}>
-                <Name category={c} onEdit={onEdit} />
-              </li>
-            ))}
-          </ul>
+          {children.length > 0 && <Inside of={children} onEdit={onEdit} />}
         </li>
       ))}
     </ul>
   );
 }
+
+const Inside = ({ of, onEdit }: { of: Category[]; onEdit: OnEdit }) => (
+  <ul>
+    {of.map((c) => (
+      <li key={c.id}>
+        <Name category={c} onEdit={onEdit} />
+      </li>
+    ))}
+  </ul>
+);
 
 function Name({ category: c, onEdit }: { category: Category; onEdit: OnEdit }) {
   if (c.system) return <span className="muted">{c.name}</span>;
