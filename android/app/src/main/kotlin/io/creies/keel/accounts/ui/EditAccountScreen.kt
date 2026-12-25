@@ -6,15 +6,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.accounts.domain.NewAccount
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.AmountEntry
 import io.creies.keel.core.design.components.Buttons
@@ -32,81 +29,63 @@ import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.format.Currency
-import io.creies.keel.core.format.parseAmount
-import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.WhenSaved
+import io.creies.keel.session.screenModel
 import io.creies.keel.transactions.domain.Filter
-import io.creies.keel.transactions.domain.Transaction
 import io.creies.keel.transactions.domain.TransactionKind
 import io.creies.keel.transactions.domain.formOf
 
 /** Creates an account or edits the one it receives. */
 @Composable
 fun EditAccountScreen(place: Place.EditAccount) {
-    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by session.accounts.collectAsState(null)
-    val connection by session.connection.state.collectAsState()
-    val saving = rememberSaving()
-    val a = if (place.isNew) null else accounts?.find { it.id == place.id }
+    val all by LocalSession.current.accounts.collectAsState(null)
+    val a = if (place.isNew) null else all?.find { it.id == place.id }
     if (a == null && !place.isNew) {
         Header("Editar cuenta", onBack = navigator::back, close = true)
-        return if (accounts == null) Loading() else Empty("Esa cuenta no existe.")
+        return if (all == null) Loading() else Empty("Esa cuenta no existe.")
     }
-    var name by rememberSaveable { mutableStateOf(a?.name.orEmpty()) }
-    var kind by rememberSaveable { mutableStateOf(a?.kind ?: place.kind) }
-    var currency by rememberSaveable { mutableStateOf(a?.currency ?: Currency.COP) }
-    var chargesGmf by rememberSaveable { mutableStateOf(a?.chargesGmf ?: false) }
-    var balance by rememberSaveable { mutableStateOf("") }
-    var date by rememberSaveable { mutableStateOf(today()) }
-    val opening = if (balance.isEmpty()) 0L else parseAmount(balance)
-    val nameError = "Escribe el nombre de la cuenta.".takeIf { name.isBlank() }
-    val balanceError = "Ese monto no se puede leer.".takeIf { opening == null }
-    val isReady = nameError == null && balanceError == null
-    val enabled = !saving.busy && connection.online
-    val gmf = chargesGmf && currency == Currency.COP
+    val model = screenModel { draft ->
+        val writer = AccountWriter(client.accounts::addAccount, client.accounts::changeAccount) { id ->
+            client.transactions.transactions(Filter(account = id, kind = TransactionKind.Opening), limit = 1).transactions.firstOrNull()
+        }
+        EditAccountViewModel(place, a, accounts, tools, draft, writer)
+    }
+    val state by model.state.collectAsState()
+    WhenSaved(model.submit) {
+        when (val ending = model.ending) {
+            Ending.Leave -> navigator.leave(place)
+            Ending.Stay -> Unit
+            is Ending.Opening -> navigator.replace(Place.Record(formOf(ending.transaction), now()))
+        }
+    }
+    val form = state.form
+    val read = state.read
+    val enabled = !state.attempt.busy && state.isOnline
     FormPage(
-        if (a == null) "Agregar cuenta" else "Editar cuenta", "Guardar cuenta", navigator::back,
-        {
-            saving.save(isReady, { navigator.leave(place) }) {
-                if (a == null) session.client.accounts.addAccount(NewAccount(place.id, name.trim(), kind, currency, gmf, opening!!, date))
-                else session.client.accounts.changeAccount(a, name.trim(), kind, gmf, a.archived)
-                session.notices.say("Cuenta guardada")
-            }
-        },
-        saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
+        if (a == null) "Agregar cuenta" else "Editar cuenta", "Guardar cuenta", navigator::back, model::save,
+        state.attempt.busy, state.attempt.error, isIncomplete = state.attempt.submitted && !read.isReady, isOffline = !state.isOnline,
     ) {
-        TextEntry("Nombre", name, { name = it }, "name", error = saving.said(nameError), limit = 60, keyboard = KeyboardOptions(KeyboardCapitalization.Words))
+        TextEntry("Nombre", form.name, { v -> model.edit { copy(name = v) } }, "name", error = state.said(read.nameError), limit = 60, keyboard = KeyboardOptions(KeyboardCapitalization.Words))
         Labelled("Tipo") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // A loan is only created from the loans.
-                AccountKind.entries.filter { it != AccountKind.Loan }.forEach { k -> Chip(k.label, k == kind, Modifier.testTag("kind-${k.name}")) { kind = k } }
+                AccountKind.entries.filter { it != AccountKind.Loan }.forEach { k -> Chip(k.label, k == form.kind, Modifier.testTag("kind-${k.name}")) { model.edit { copy(kind = k) } } }
             }
         }
         if (a == null) {
-            Pick("Moneda", Currency.entries.map { Option(it, it.label) }, currency, { currency = it }, "currency")
-            AmountEntry("Saldo inicial", balance, { balance = it }, "amount", help = "Con signo menos si debes.", error = saving.said(balanceError), signed = true, large = true)
-            DateEntry("Saldo a la fecha", date, { date = it }, "date")
+            Pick("Moneda", Currency.entries.map { Option(it, it.label) }, form.currency, { v -> model.edit { copy(currency = v) } }, "currency")
+            AmountEntry("Saldo inicial", form.balance, { v -> model.edit { copy(balance = v) } }, "amount", help = "Con signo menos si debes.", error = state.said(read.balanceError), signed = true, large = true)
+            DateEntry("Saldo a la fecha", form.date, { v -> model.edit { copy(date = v) } }, "date")
         }
-        if (currency == Currency.COP) Check("Cobra 4x1000", chargesGmf, Modifier.testTag("gmf")) { chargesGmf = it }
+        if (form.currency == Currency.COP) Check("Cobra 4x1000", form.chargesGmf, Modifier.testTag("gmf")) { v -> model.edit { copy(chargesGmf = v) } }
         if (a != null) Buttons {
-            if (!a.archived) Action("Corregir saldo inicial", Modifier.testTag("fix-opening"), enabled = enabled) {
-                var found: Transaction? = null
-                saving.save(isReady = true, { found?.let { navigator.replace(Place.Record(formOf(it), now())) } }) {
-                    found = session.client.transactions.transactions(Filter(account = a.id, kind = TransactionKind.Opening), limit = 1).transactions.firstOrNull()
-                    if (found == null) session.notices.say("Esta cuenta empezó en cero, sin saldo inicial.")
-                }
-            }
-            Action(if (a.archived) "Reactivar cuenta" else "Archivar cuenta", Modifier.testTag("archive"), Look.Quiet, enabled) {
-                saving.save(isReady, { navigator.leave(place) }) {
-                    session.client.accounts.changeAccount(a, name.trim(), kind, gmf, !a.archived)
-                    session.notices.say(if (a.archived) "Cuenta reactivada" else "Cuenta archivada")
-                }
-            }
+            if (!a.archived) Action("Corregir saldo inicial", Modifier.testTag("fix-opening"), enabled = enabled) { model.fixOpening(a) }
+            Action(if (a.archived) "Reactivar cuenta" else "Archivar cuenta", Modifier.testTag("archive"), Look.Quiet, enabled) { model.archive(a) }
         }
     }
 }

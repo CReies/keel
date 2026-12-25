@@ -38,14 +38,11 @@ import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
-import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberDoing
 import io.creies.keel.transactions.domain.Form
 import io.creies.keel.transactions.domain.Transaction
 import io.creies.keel.transactions.domain.TransactionKind
@@ -76,12 +73,10 @@ private fun titleOf(e: Explanation) = when (e.reason) {
 }
 
 @Composable
-internal fun Hint(e: Explanation, transactions: List<Transaction>, a: Account, date: String, modifier: Modifier) {
-    val session = LocalSession.current
+internal fun Hint(e: Explanation, transactions: List<Transaction>, a: Account, date: String, tasks: ReconcileTasks, modifier: Modifier) {
     val navigator = LocalNavigator.current
     val describe = rememberDescribe()
-    val connection by session.connection.state.collectAsState()
-    val doing = rememberDoing()
+    val doing by tasks.state.collectAsState()
     val own = e.ids.mapNotNull { id -> transactions.find { it.id == id } }
     val last = own.lastOrNull() ?: return
     fun open() = navigator.open(Place.Record(formOf(last), now()))
@@ -96,15 +91,7 @@ internal fun Hint(e: Explanation, transactions: List<Transaction>, a: Account, d
         }
         if (own.size > SAMPLE) Muted("y ${own.size - SAMPLE} más")
         when (e.reason) {
-            ExplanationReason.Duplicate -> Action("Eliminar el del ${shortDate(last.date)}", enabled = !doing.busy && connection.online) {
-                doing.run {
-                    session.client.transactions.delete(last.id, last.version)
-                    session.notices.say("Movimiento eliminado") {
-                        session.client.transactions.restore(last.id)
-                        session.notices.say("Movimiento recuperado")
-                    }
-                }
-            }
+            ExplanationReason.Duplicate -> Action("Eliminar el del ${shortDate(last.date)}", enabled = doing.can(deleting(last))) { tasks.delete(last) }
             ExplanationReason.Pending -> Unit
             ExplanationReason.InvertedSign -> Action("Corregir", onClick = ::open)
             ExplanationReason.AfterCutoff -> Action("Cambiar la fecha", onClick = ::open)
@@ -119,23 +106,23 @@ internal fun Hint(e: Explanation, transactions: List<Transaction>, a: Account, d
 private const val SAMPLE = 4
 
 /** Those not seen in the bank yet. One touch marks each. */
-internal fun LazyListScope.unverified(page: TransactionPage, a: Account) {
+internal fun LazyListScope.unverified(page: TransactionPage, a: Account, tasks: ReconcileTasks) {
     val list = page.transactions.filter { it.kind != TransactionKind.Opening }
     item("unverified") {
-        val verify = rememberVerify(a)
+        val doing by tasks.state.collectAsState()
         Column(Modifier.padding(start = Edge, end = Edge, top = 28.dp, bottom = 8.dp), Arrangement.spacedBy(6.dp)) {
             Title("Sin verificar")
             Muted(if (list.isEmpty()) "Todos los movimientos están verificados." else "Marca los que ya viste en el banco.")
-            if (list.size > 1) Action("Verificar ${if (page.next != null) "estos ${list.size}" else "todos"}", Modifier.testTag("verify-all"), enabled = verify != null) { verify?.invoke(list) }
+            if (list.size > 1) Action("Verificar ${if (page.next != null) "estos ${list.size}" else "todos"}", Modifier.testTag("verify-all"), enabled = doing.can(VERIFY_ALL)) { tasks.verify(VERIFY_ALL, list) }
         }
     }
     items(list, { "verify ${it.id}" }) { m ->
-        val verify = rememberVerify(a)
+        val doing by tasks.state.collectAsState()
         val line = rememberDescribe()(m)
         Column(Modifier.animateItem()) {
             Column(Modifier.padding(horizontal = Edge)) { Rule() }
             LineRow(
-                Modifier.testTag("verify"), onClick = { verify?.invoke(listOf(m)) }, icon = { Badge(Icons.Check, palette.muted) },
+                Modifier.testTag("verify"), onClick = { if (doing.can(verifying(m))) tasks.verify(verifying(m), listOf(m)) }, icon = { Badge(Icons.Check, palette.muted) },
                 end = { Amount(amountIn(m, a.id), a.currency, signed = true) },
             ) {
                 Text(line.title)
@@ -145,28 +132,9 @@ internal fun LazyListScope.unverified(page: TransactionPage, a: Account) {
     }
 }
 
-/** Empty while it cannot be done. */
 @Composable
-private fun rememberVerify(a: Account): ((List<Transaction>) -> Unit)? {
-    val session = LocalSession.current
-    val connection by session.connection.state.collectAsState()
-    val doing = rememberDoing()
-    if (doing.busy || !connection.online) return null
-    return { list ->
-        doing.run {
-            session.client.transactions.verify(a.id, list, true)
-            session.notices.say(if (list.size == 1) "Movimiento verificado" else "${pluralize(list.size, "movimiento")} verificados") {
-                session.client.transactions.verify(a.id, list, false)
-            }
-        }
-    }
-}
-
-@Composable
-internal fun Closings(closings: List<Closing>, a: Account) {
-    val session = LocalSession.current
-    val connection by session.connection.state.collectAsState()
-    val doing = rememberDoing()
+internal fun Closings(closings: List<Closing>, a: Account, tasks: ReconcileTasks) {
+    val doing by tasks.state.collectAsState()
     var open by rememberSaveable { mutableStateOf(false) }
     Column {
         Fold("las fechas cuadradas", closings.size, open) { open = it }
@@ -175,15 +143,7 @@ internal fun Closings(closings: List<Closing>, a: Account) {
             LineRow(end = { Amount(c.balance, a.currency) }) {
                 Text(shortDate(c.date))
                 if (c.change != 0L) Problem("Cambió después")
-                Action("Quitar", look = Look.Quiet, enabled = !doing.busy && connection.online) {
-                    doing.run {
-                        session.client.accounts.reopenClosing(a.id, c.date)
-                        session.notices.say("Cuadre quitado", if (c.change != 0L) null else suspend {
-                            session.client.accounts.close(a.id, c.date, c.balance)
-                            session.notices.say("Cuadre recuperado")
-                        })
-                    }
-                }
+                Action("Quitar", look = Look.Quiet, enabled = doing.can(REOPEN)) { tasks.reopen(c) }
             }
         }
     }
