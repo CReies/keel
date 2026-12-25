@@ -42,7 +42,6 @@
     "src/banker/Discord.tsx": 2,
     "src/banker/Proposal.tsx": 1,
     "src/banker/model.ts": 2,
-    "src/budgets/Budgets.tsx": 1,
     "src/cards/SettingsSheet.tsx": 1,
     "src/dashboard/Categories.tsx": 3,
     "src/dashboard/Dashboard.tsx": 4,

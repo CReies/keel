@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Category } from "../api/types/Category";
-import { averageOf, perDay, sortLines } from "./model.ts";
+import type { Category } from "../../../api/types/Category";
+import { averageOf, perDay, sortLines } from "./budgets.ts";
 
 const category = (id: string, name: string, parent_id: string | null = null) => ({ id, name, parent_id, kind: "expense", archived: false, system: false }) as unknown as Category;
 const CATEGORIES = [category("h", "Home"), category("l", "Light", "h"), category("a", "Water", "h"), category("c", "Food")];

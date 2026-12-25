@@ -19,7 +19,7 @@ import { Cards } from "./cards/Cards.tsx";
 import { AssetPage } from "./investments/AssetPage.tsx";
 import { CdtPage } from "./investments/CdtPage.tsx";
 import { Investments } from "./investments/Investments.tsx";
-import { Budgets } from "./budgets/Budgets.tsx";
+import { Budgets } from "./features/budgets/containers/Budgets.tsx";
 import { GoalPage } from "./features/goals/containers/GoalPage.tsx";
 import { Goals } from "./features/goals/containers/Goals.tsx";
 import { LoanPage } from "./loans/LoanPage.tsx";
