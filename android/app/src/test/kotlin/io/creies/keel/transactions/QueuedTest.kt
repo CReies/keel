@@ -26,7 +26,7 @@ fun input(id: String = "t", kind: TransactionKind = TransactionKind.Expense, amo
 fun queued(d: TransactionInput) = Queued(d.id, d, "1")
 
 /** The same cases as `web/src/offline/entries.test.ts`. */
-class EntriesTest {
+class QueuedTest {
     private val accounts = listOf(account("a", 1_000_00), account("b"))
     private fun balances(vararg list: Queued, today: String = "2027-03-15") = withQueued(accounts, list.toList(), today).map { it.balance }
 
