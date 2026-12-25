@@ -58,14 +58,14 @@ class InvestmentViewModelsTest {
     @Test
     fun `the money of a new CDT comes from a bank only if its account is new too`() {
         val sent = mutableListOf<CdtChange>()
-        fun open() = EditCdtViewModel(Place.EditCdt("n", null, null, 0), portfolio, accounts, fake.tools, null) { sent += it }
-        fun save() = open().run {
-            edit { copy(name = " New ", principal = "100", annual = "9,5", opened = "2027-01-01", maturity = "2027-07-01", holder = holder.copy(name = "Broker")) }
-            save()
+        fun add() {
+            val model = EditCdtViewModel(Place.EditCdt("n", null, null, 0), portfolio, accounts, fake.tools, null) { sent += it }
+            model.edit { copy(name = " New ", principal = "100", annual = "9,5", opened = "2027-01-01", maturity = "2027-07-01", holder = holder.copy(name = "Broker")) }
+            model.save()
         }
-        save()
+        add()
         accounts.value = listOf(bank, account("p", kind = AccountKind.Investment))
-        save()
+        add()
         val (first, second) = sent.map { it as CdtChange.Add }
         assertEquals(listOf("New", "bank", "Broker"), listOf(first.name, first.funding?.accountId, first.holder.name))
         assertEquals("p", second.holder.accountId)
