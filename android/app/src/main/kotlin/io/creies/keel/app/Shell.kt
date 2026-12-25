@@ -51,8 +51,8 @@ import io.creies.keel.core.design.theme.finish
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Navigator
 import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.entry
 import io.creies.keel.navigation.isForm
-import io.creies.keel.navigation.opening
 import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.Form
 import kotlinx.coroutines.Dispatchers
@@ -136,8 +136,7 @@ internal fun Shell() {
                     contentKey = { it.size to it.last()::class },
                     label = "screen",
                 ) { places ->
-                    val here = places.last()
-                    screens.SaveableStateProvider("${places.size} ${here::class.simpleName} ${here.opening}") { Screen(here) }
+                    screens.SaveableStateProvider(places.entry()) { Screen(places.last()) }
                 }
                 SnackbarHost(bar, Modifier.align(Alignment.BottomCenter).padding(bottom = below))
             }

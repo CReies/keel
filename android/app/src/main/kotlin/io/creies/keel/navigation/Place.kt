@@ -287,12 +287,23 @@ sealed interface Place {
 
 val Place.isForm get() = this is Place.Form
 
-/** Tells apart two of the same kind. */
+/** Tells apart two of the same kind. Those that change while open, as the month of the panel, are still the same one. */
 val Place.opening: String?
     get() = when (this) {
         is Place.Record -> form.id
         is Place.Form -> "$openedAt"
         is Place.SettingsPage -> part.name
+        is Place.AccountPage -> id
+        is Place.Reconcile -> id
+        is Place.CategoryPage -> "$currency $id"
+        is Place.UserPage -> id
+        is Place.CardPage -> id
+        is Place.SchedulePage -> id
+        is Place.GoalPage -> id
+        is Place.LoanPage -> id
+        is Place.InvestmentPage -> account
+        is Place.CdtPage -> id
+        is Place.AssetPage -> id
         else -> null
     }
 

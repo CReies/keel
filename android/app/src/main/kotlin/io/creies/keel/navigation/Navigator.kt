@@ -47,3 +47,6 @@ class Navigator(places: List<Place> = listOf(Place.Accounts)) {
         )
     }
 }
+
+/** What the open screen is remembered by: what was typed or scrolled in it comes back only to it. */
+fun List<Place>.entry() = "$size ${last()::class.simpleName} ${last().opening}"
