@@ -1,0 +1,43 @@
+/* Made by web/scripts/themes.ts from themes/. Change it there. */
+:root,
+[data-look="keel"] {
+  --paper: light-dark(#edf2ec, #1c2f28);
+  --sheet: light-dark(#f8faf7, #243a32);
+  --ink: light-dark(#13241d, #eff4eb);
+  --muted: light-dark(#4c5e55, #afc0b6);
+  --rule: light-dark(#c2cfc5, #3b5348);
+  --border: light-dark(#74877c, #7f978a);
+  --track: light-dark(#d6e0d8, #2d443b);
+  --accent: light-dark(#3a3ca6, #c2c5ff);
+  --on-accent: light-dark(#ffffff, #171a4d);
+  --alert: light-dark(#a3261b, #ffb3a6);
+  --inflow: light-dark(#1f6446, #9fd4bb);
+  --bar: light-dark(#2f6b52, #8fc1a9);
+  --line: light-dark(#13241d, #eff4eb);
+  --income: light-dark(#1c7a52, #36a378);
+  --spend: light-dark(#bb6f12, #c9822a);
+  --hue-0: light-dark(#257de0, #338ced);
+  --hue-1: light-dark(#d9561a, #e76624);
+  --hue-2: light-dark(#00937a, #00a888);
+  --hue-3: light-dark(#a87400, #d28e05);
+  --hue-4: light-dark(#d9518b, #e24d8b);
+  --hue-5: light-dark(#008a17, #0aac23);
+  --hue-6: light-dark(#6a4ce2, #9887ef);
+  --hue-7: light-dark(#d93a3c, #eb6263);
+  --on-hue: light-dark(#ffffff, #13241d);
+  --radius-small: 3px;
+  --radius: 6px;
+  --radius-bubble: 10px;
+  --radius-card: 12px;
+  --radius-sheet: 14px;
+  --line-width: 1px;
+  --shadow: none;
+  --surface: var(--sheet);
+  --bar-surface: var(--paper);
+  --behind: none;
+  --glow: none;
+  --pace: 1;
+  --figures: inherit;
+  --stroke: 2px;
+  --bar-corner: 3px;
+}

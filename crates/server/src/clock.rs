@@ -24,4 +24,8 @@ impl Clock {
     pub fn seconds(&self) -> i64 {
         (self.now)().as_second()
     }
+
+    pub fn millis(&self) -> i64 {
+        (self.now)().as_millisecond()
+    }
 }

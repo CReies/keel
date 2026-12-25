@@ -1,0 +1,20 @@
+{
+  "accent": [
+    { "id": "blue", "name": "Azul", "light": "#1f5a96", "dark": "#a3cdfa" },
+    { "id": "teal", "name": "Petróleo", "light": "#0f5f6e", "dark": "#8fd6e4" },
+    { "id": "plum", "name": "Ciruela", "light": "#86306f", "dark": "#e8b3ee" },
+    { "id": "graphite", "name": "Grafito", "light": "#3d4a45", "dark": "#d3ddd7" }
+  ],
+  "paper": [
+    { "id": "mist", "name": "Niebla", "light": "#eef1f6", "dark": "#1d2733" },
+    { "id": "sand", "name": "Arena", "light": "#f5efe4", "dark": "#2e271d" },
+    { "id": "rose", "name": "Rosa", "light": "#f7ecef", "dark": "#33212a" },
+    { "id": "plain", "name": "Neutro", "light": "#fafafa", "dark": "#000000" }
+  ],
+  "chart": [
+    { "id": "blue", "name": "Azul", "light": "#2a66a8", "dark": "#7fb6f0" },
+    { "id": "plum", "name": "Ciruela", "light": "#93407d", "dark": "#dd97c6" },
+    { "id": "copper", "name": "Cobre", "light": "#8f5526", "dark": "#dba878" },
+    { "id": "graphite", "name": "Grafito", "light": "#56645e", "dark": "#b9c6bf" }
+  ]
+}

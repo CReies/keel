@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by web/scripts/themes.ts from themes/. Change it there. Of the first theme: for the widget and for what is seen before the first frame. -->
+<resources>
+    <color name="paper">#edf2ec</color>
+    <color name="sheet">#f8faf7</color>
+    <color name="ink">#13241d</color>
+    <color name="accent">#3a3ca6</color>
+    <color name="on_accent">#ffffff</color>
+    <bool name="light">true</bool>
+</resources>

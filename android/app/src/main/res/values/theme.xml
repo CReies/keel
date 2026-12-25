@@ -1,13 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#edf2ec</color>
-    <bool name="light">true</bool>
     <color name="hull">#13241d</color>
-    <!-- For the widget, as in Theme.kt. -->
-    <color name="sheet">#f8faf7</color>
-    <color name="ink">#13241d</color>
-    <color name="accent">#3a3ca6</color>
-    <color name="on_accent">#ffffff</color>
     <color name="ripple">#3374877c</color>
     <!-- From the wallpaper, as the icons of the home screen. -->
     <color name="phone_tray">@android:color/system_accent1_200</color>

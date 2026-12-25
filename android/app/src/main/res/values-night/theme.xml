@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#1c2f28</color>
-    <color name="sheet">#243a32</color>
-    <color name="ink">#eff4eb</color>
-    <color name="accent">#c2c5ff</color>
-    <color name="on_accent">#171a4d</color>
     <color name="phone_tray">@android:color/system_accent1_800</color>
     <color name="phone_back">@android:color/system_accent1_900</color>
     <color name="phone_front">@android:color/system_accent1_50</color>
-    <bool name="light">false</bool>
 </resources>

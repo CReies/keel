@@ -1,0 +1,27 @@
+{
+  "id": "keel",
+  "name": "Keel",
+  "light": {
+    "paper": "#edf2ec", "sheet": "#f8faf7", "ink": "#13241d", "muted": "#4c5e55", "rule": "#c2cfc5", "border": "#74877c", "track": "#d6e0d8",
+    "accent": "#3a3ca6", "onAccent": "#ffffff", "alert": "#a3261b", "inflow": "#1f6446",
+    "bar": "#2f6b52", "line": "#13241d", "income": "#1c7a52", "spend": "#bb6f12",
+    "hues": ["#257de0", "#d9561a", "#00937a", "#a87400", "#d9518b", "#008a17", "#6a4ce2", "#d93a3c"], "onHue": "#ffffff"
+  },
+  "dark": {
+    "paper": "#1c2f28", "sheet": "#243a32", "ink": "#eff4eb", "muted": "#afc0b6", "rule": "#3b5348", "border": "#7f978a", "track": "#2d443b",
+    "accent": "#c2c5ff", "onAccent": "#171a4d", "alert": "#ffb3a6", "inflow": "#9fd4bb",
+    "bar": "#8fc1a9", "line": "#eff4eb", "income": "#36a378", "spend": "#c9822a",
+    "hues": ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"], "onHue": "#13241d"
+  },
+  "style": {
+    "corners": { "small": 3, "control": 6, "bubble": 10, "card": 12, "sheet": 14 },
+    "border": 1,
+    "shadow": 0,
+    "surface": 1,
+    "blur": 0,
+    "glow": 0,
+    "pace": 1,
+    "figures": "sans",
+    "chart": { "stroke": 2, "corner": 3 }
+  }
+}

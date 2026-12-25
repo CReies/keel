@@ -234,6 +234,10 @@ async fn no_route_reaches_what_belongs_to_another() {
         "products": [{ "name": format!("{SECRET} product"), "account_id": bank }] });
     w.ok("PUT", "/concepts", &[], concepts).await;
     w.get("/concepts", &[]).await;
+    let mine = json!({ "theme": "keel", "name": SECRET, "accent": "#ff2bd6" });
+    let look = json!({ "changes": [{ "key": "mine", "value": mine, "ago": 0 }] });
+    w.ok("PUT", "/look", &[], look).await;
+    w.get("/look", &[]).await;
 
     // Cards.
     let settings = json!({ "version": 0, "credit_limit": 5_000_000_00_i64, "last4": "1234",
