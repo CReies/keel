@@ -66,9 +66,9 @@ fun GoalStatus(g: Goal) {
 fun GoalScreen(id: String) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val list by session.plans.goals.collectAsState()
+    val list by session.goals.all.collectAsState()
     val accounts by session.accounts.collectAsState(null)
-    val asked = rememberAsked { session.plans.refreshGoals() }
+    val asked = rememberAsked { session.goals.refresh() }
     val g = list?.run { goals + closed }?.find { it.id == id }
     Header(g?.name.orEmpty(), onBack = navigator::back) {
         if (g != null && g.closing == null) Action("Editar", Modifier.testTag("edit-goal"), Look.Quiet) { navigator.open(Place.EditGoal(g.id, isNew = false, now())) }
@@ -122,7 +122,7 @@ private fun GoalActions(g: Goal, canShare: Boolean) {
             if (g.closing != null) {
                 Action("Volver a abrir", Modifier.testTag("reopen-goal"), enabled = enabled) {
                     doing.run {
-                        session.plans.saw(session.client.goals.reopenGoal(g.id))
+                        session.goals.saw(session.client.goals.reopenGoal(g.id))
                         session.notices.say("Objetivo abierto de nuevo")
                     }
                 }
@@ -134,7 +134,7 @@ private fun GoalActions(g: Goal, canShare: Boolean) {
             DeleteAction(g.name, enabled) {
                 doing.run(then = { navigator.leave(Place.GoalPage(g.id)) }) {
                     session.client.goals.deleteGoal(g)
-                    session.plans.forget(g)
+                    session.goals.forget(g)
                     session.notices.say("${g.name} eliminado")
                 }
             }

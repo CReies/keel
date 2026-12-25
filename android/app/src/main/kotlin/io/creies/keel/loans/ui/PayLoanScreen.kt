@@ -60,7 +60,7 @@ fun PayLoanScreen(place: Place.PayLoan) {
         {
             saving.save(isReady, { navigator.leave(place) }) {
                 try {
-                    session.plans.saw(session.client.loans.payLoan(l.id, LoanPayment(money.money!!, value ?: 0, date, cost!!, interestId)))
+                    session.loans.saw(session.client.loans.payLoan(l.id, LoanPayment(money.money!!, value ?: 0, date, cost!!, interestId)))
                 } catch (e: ApiError) {
                     if (e.code == ALREADY) repeated = true
                     throw e
@@ -102,7 +102,7 @@ fun LoanInterestScreen(place: Place.LoanInterest) {
         "Intereses del abono", "Guardar intereses", navigator::back,
         {
             saving.save(value != null, { navigator.leave(place) }) {
-                session.plans.saw(session.client.loans.setInterest(l.id, place.payment, value!!, id))
+                session.loans.saw(session.client.loans.setInterest(l.id, place.payment, value!!, id))
                 session.notices.say("Intereses guardados")
             }
         },

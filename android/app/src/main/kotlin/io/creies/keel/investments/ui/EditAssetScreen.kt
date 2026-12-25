@@ -27,7 +27,7 @@ import io.creies.keel.session.rememberSaving
 fun EditAssetScreen(place: Place.EditAsset) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val assets by session.plans.assets.collectAsState()
+    val assets by session.investments.assets.collectAsState()
     val accounts by session.accounts.collectAsState(null)
     val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
@@ -45,7 +45,7 @@ fun EditAssetScreen(place: Place.EditAsset) {
             saving.save(isReady, { if (a != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.AssetPage(place.id)) }) {
                 val code = fund.takeIf { kind == AssetKind.Fund }
                 val d = if (a != null) session.client.investments.changeAsset(a, name.trim(), kind, code) else session.client.investments.addAsset(place.id, holder.holder(), name.trim(), kind, code)
-                session.plans.saw(d)
+                session.investments.saw(d)
                 session.notices.say("Inversión guardada")
                 // It is already saved: if the source does not answer now, it will later.
                 if (code != null && code != a?.fundCode) try {

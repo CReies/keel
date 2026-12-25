@@ -57,8 +57,8 @@ import io.creies.keel.session.rememberDoing
 fun CdtScreen(id: String) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by session.plans.portfolio.collectAsState()
-    val asked = rememberAsked { session.plans.refreshPortfolio() }
+    val portfolio by session.investments.portfolio.collectAsState()
+    val asked = rememberAsked { session.investments.refreshPortfolio() }
     val (a, c) = portfolio?.find(id) ?: (null to null)
     Header(c?.name.orEmpty(), onBack = navigator::back) {
         if (c != null && c.closing == null) Action("Editar", Modifier.testTag("edit-cdt"), Look.Quiet) { navigator.open(Place.EditCdt(c.id, c.id, null, now())) }
@@ -153,14 +153,14 @@ private fun CdtActions(c: Cdt) {
             if (c.status == CdtStatus.Active) Action("Terminó antes", Modifier.testTag("close-cdt"), enabled = !waiting) { navigator.open(Place.ReceiveCdt(c.id, null, now())) }
             if (closing != null && closing.renewedInto == null) Action("Deshacer el cierre", enabled = enabled) {
                 doing.run {
-                    session.plans.saw(session.client.investments.forgetReceipt(c.id, null))
+                    session.investments.saw(session.client.investments.forgetReceipt(c.id, null))
                     session.notices.say("Cierre deshecho")
                 }
             }
             if (closing?.renewedInto == null) DeleteAction(c.name, enabled) {
                 doing.run(then = { navigator.leave(Place.CdtPage(c.id)) }) {
                     session.client.investments.deleteCdt(c)
-                    session.plans.forget(c)
+                    session.investments.forget(c)
                     session.notices.say("${c.name} eliminado")
                 }
             }
@@ -180,7 +180,7 @@ private fun Received(c: Cdt, r: ReceivedInterest, currency: Currency, modifier: 
         LineRow(icon = { Badge(Icons.Check, palette.muted) }, end = { Amount(r.amount, currency) }) { Text(shortDate(r.receivedOn)) }
         if (c.closing == null) Action("Quitar", Modifier.padding(start = 60.dp, bottom = 6.dp), Look.Quiet, !doing.busy && connection.online) {
             doing.run {
-                session.plans.saw(session.client.investments.forgetReceipt(c.id, r.date))
+                session.investments.saw(session.client.investments.forgetReceipt(c.id, r.date))
                 session.notices.say("Intereses quitados")
             }
         }

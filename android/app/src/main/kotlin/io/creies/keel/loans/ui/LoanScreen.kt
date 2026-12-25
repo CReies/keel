@@ -56,8 +56,8 @@ import io.creies.keel.session.rememberDoing
 fun LoanScreen(id: String) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val loans by session.plans.loans.collectAsState()
-    val asked = rememberAsked { session.plans.refreshLoans() }
+    val loans by session.loans.all.collectAsState()
+    val asked = rememberAsked { session.loans.refresh() }
     val l = loans?.find { it.id == id }
     Header(l?.name.orEmpty(), onBack = navigator::back) {
         if (l != null && !l.archived) Action("Editar", Modifier.testTag("edit-loan"), Look.Quiet) { navigator.open(Place.EditLoan(l.id, isNew = false, now())) }
@@ -98,7 +98,7 @@ private fun LoanActions(l: Loan) {
     val doing = rememberDoing()
     val enabled = !doing.busy && connection.online
     fun archive(archived: Boolean) = doing.run {
-        session.plans.saw(session.client.loans.changeLoan(l.id, LoanEdit(l.version, l.name, l.annual, l.due, archived)))
+        session.loans.saw(session.client.loans.changeLoan(l.id, LoanEdit(l.version, l.name, l.annual, l.due, archived)))
         session.notices.say(if (archived) "Préstamo archivado" else "Préstamo reactivado")
     }
     Column(Modifier.padding(horizontal = Edge, vertical = 8.dp)) {
@@ -112,7 +112,7 @@ private fun LoanActions(l: Loan) {
             if (l.untouched) DeleteAction(l.name, enabled) {
                 doing.run(then = { navigator.leave(Place.LoanPage(l.id)) }) {
                     session.client.loans.deleteLoan(l)
-                    session.plans.forget(l)
+                    session.loans.forget(l)
                     session.notices.say("${l.name} eliminado")
                 }
             }
@@ -152,7 +152,7 @@ private fun MovementRow(l: Loan, m: LoanMovement, modifier: Modifier) {
             Action("Intereses", Modifier.testTag("interest"), Look.Quiet) { navigator.open(Place.LoanInterest(l.id, m.transactionId, now())) }
             Action("Quitar", Modifier.testTag("forget-payment"), Look.Quiet, !doing.busy && connection.online) {
                 doing.run {
-                    session.plans.saw(session.client.loans.forgetPayment(l.id, m.transactionId))
+                    session.loans.saw(session.client.loans.forgetPayment(l.id, m.transactionId))
                     session.notices.say("Abono quitado")
                 }
             }

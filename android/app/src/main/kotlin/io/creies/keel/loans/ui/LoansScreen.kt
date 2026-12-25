@@ -56,8 +56,8 @@ import io.creies.keel.session.rememberAsked
 fun LoansScreen() {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val loans by session.plans.loans.collectAsState()
-    val asked = rememberAsked { session.plans.refreshLoans() }
+    val loans by session.loans.all.collectAsState()
+    val asked = rememberAsked { session.loans.refresh() }
     var showsArchived by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditLoan(newId(), isNew = true, now()))
     Header("Préstamos", onBack = navigator::back) { IconAction(Pictures.Plus, "Agregar préstamo", Modifier.testTag("add-loan")) { add() } }

@@ -38,7 +38,7 @@ import io.creies.keel.session.rememberSaving
 @Composable
 internal fun goalOf(id: String, title: String): Goal? {
     val navigator = LocalNavigator.current
-    val list by LocalSession.current.plans.goals.collectAsState()
+    val list by LocalSession.current.goals.all.collectAsState()
     val g = list?.run { goals + closed }?.find { it.id == id }
     if (g == null) Column {
         Header(title, onBack = navigator::back, close = true)
@@ -54,7 +54,7 @@ fun EditGoalScreen(place: Place.EditGoal) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val g = if (place.isNew) null else goalOf(place.id, "Editar objetivo") ?: return
-    val list by session.plans.goals.collectAsState()
+    val list by session.goals.all.collectAsState()
     val accounts by session.accounts.collectAsState(null)
     val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
@@ -65,7 +65,7 @@ fun EditGoalScreen(place: Place.EditGoal) {
         if (g == null) "Agregar objetivo" else "Editar objetivo", "Guardar objetivo", navigator::back,
         {
             saving.save(read.isReady, { if (g != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.GoalPage(place.id)) }) {
-                session.plans.saw(if (g == null) session.client.goals.addGoal(place.id, form.currency, read.data()) else session.client.goals.changeGoal(g, read.data()))
+                session.goals.saw(if (g == null) session.client.goals.addGoal(place.id, form.currency, read.data()) else session.client.goals.changeGoal(g, read.data()))
                 session.notices.say("Objetivo guardado")
             }
         },

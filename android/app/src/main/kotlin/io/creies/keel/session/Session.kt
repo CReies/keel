@@ -11,6 +11,7 @@ import io.creies.keel.bank.Listener
 import io.creies.keel.bank.data.BankNotices
 import io.creies.keel.bank.untellAll
 import io.creies.keel.banker.forgetAttached
+import io.creies.keel.budgets.data.Budgets
 import io.creies.keel.categories.data.Categories
 import io.creies.keel.categories.data.CategoriesApi
 import io.creies.keel.core.database.Kept
@@ -21,12 +22,14 @@ import io.creies.keel.core.network.Credentials
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.closes
+import io.creies.keel.goals.data.Goals
 import io.creies.keel.importing.Importing
+import io.creies.keel.investments.data.Investments
+import io.creies.keel.loans.data.Loans
 import io.creies.keel.look.data.Dresser
 import io.creies.keel.offline.Wardrobe
 import io.creies.keel.panel.Board
 import io.creies.keel.people.data.Access
-import io.creies.keel.plans.Plans
 import io.creies.keel.schedules.Agenda
 import io.creies.keel.schedules.data.DueReminders
 import io.creies.keel.schedules.stopReminding
@@ -95,7 +98,10 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
 
     val board = Board(store, client)
     val agenda: Agenda = Agenda(store, client, outbox.list, scope)
-    val plans = Plans(store, client)
+    val goals = Goals(store, client.goals)
+    val loans = Loans(store, client.loans)
+    val budgets = Budgets(store, client.budgets)
+    val investments = Investments(store, client.investments)
     val importing = Importing(client, scope)
     val inbox = Inbox(read = { store.read("desk", Desk.serializer())?.first }, write = { store.write("desk", Desk.serializer(), it, System.currentTimeMillis()) })
 
@@ -120,7 +126,10 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
             outbox.load()
             board.restore()
             agenda.restore()
-            plans.restore()
+            goals.restore()
+            loans.restore()
+            budgets.restore()
+            investments.restore()
             inbox.load()
             keptSuggestions.restore()
             categories.restore()
@@ -213,7 +222,10 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
         keptRecent.forget()
         board.forget()
         agenda.forget()
-        plans.forget()
+        goals.forget()
+        loans.forget()
+        budgets.forget()
+        investments.forget()
         importing.leave()
         stopReminding(app)
         store.close()

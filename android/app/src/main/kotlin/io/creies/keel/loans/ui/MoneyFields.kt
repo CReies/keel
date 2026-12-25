@@ -29,7 +29,7 @@ internal const val ALREADY = "loan_money_recorded"
 @Composable
 internal fun loanOf(id: String, title: String): Loan? {
     val navigator = LocalNavigator.current
-    val list by LocalSession.current.plans.loans.collectAsState()
+    val list by LocalSession.current.loans.all.collectAsState()
     val l = list?.find { it.id == id }
     if (l == null) Column {
         Header(title, onBack = navigator::back, close = true)

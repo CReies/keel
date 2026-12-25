@@ -66,7 +66,7 @@ fun EditLoanScreen(place: Place.EditLoan) {
             saving.save(isReady, { if (l != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.LoanPage(place.id)) }) {
                 val rate = parseRate(form.annual)
                 try {
-                    session.plans.saw(
+                    session.loans.saw(
                         if (l != null) session.client.loans.changeLoan(l.id, LoanEdit(l.version, form.name.trim(), rate, form.due, l.archived))
                         else session.client.loans.addLoan(NewLoan(place.id, form.name.trim(), form.direction, form.currency, if (money.isExisting) 0 else value!!, form.date, rate, form.due, money.money.takeIf { !isBefore })),
                     )

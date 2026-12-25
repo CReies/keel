@@ -91,12 +91,12 @@ private fun figureOf(p: Portfolio?): Figure? {
 /** On the first screen: the way into what is planned, with how it is going. */
 @Composable
 fun PlansBlock(modifier: Modifier = Modifier) {
-    val plans = LocalSession.current.plans
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val goals by plans.goals.collectAsState()
-    val months by plans.budgets.collectAsState()
-    val loans by plans.loans.collectAsState()
-    val portfolio by plans.portfolio.collectAsState()
+    val goals by session.goals.all.collectAsState()
+    val months by session.budgets.months.collectAsState()
+    val loans by session.loans.all.collectAsState()
+    val portfolio by session.investments.portfolio.collectAsState()
     val p = palette
     Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(10.dp)) {
         Title("Mis planes", Modifier.padding(bottom = 2.dp))
@@ -141,11 +141,11 @@ private fun Tile(name: String, icon: ImageVector, own: Color, figure: Figure?, i
 /** In the panel: what is left of the month to spend, and the way to the goals. */
 @Composable
 fun PlansLines(month: String, modifier: Modifier = Modifier) {
-    val plans = LocalSession.current.plans
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val months by plans.budgets.collectAsState()
-    val goals by plans.goals.collectAsState()
-    rememberAsked(month) { plans.refreshBudgets(month) }
+    val months by session.budgets.months.collectAsState()
+    val goals by session.goals.all.collectAsState()
+    rememberAsked(month) { session.budgets.refresh(month) }
     val list = months[month]?.currencies.orEmpty()
     Column(modifier) {
         list.forEach { c ->

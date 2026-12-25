@@ -26,7 +26,7 @@ import io.creies.keel.transactions.domain.TransactionKind
 fun CorrectCashScreen(place: Place.CorrectCash) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by session.plans.portfolio.collectAsState()
+    val portfolio by session.investments.portfolio.collectAsState()
     val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val a = portfolio?.accounts?.find { it.id == place.account } ?: return MissingForm("Corregir el efectivo", portfolio != null)

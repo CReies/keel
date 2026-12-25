@@ -28,9 +28,9 @@ import io.creies.keel.session.rememberAsked
 fun InvestmentScreen(id: String) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by session.plans.portfolio.collectAsState()
+    val portfolio by session.investments.portfolio.collectAsState()
     val accounts by session.accounts.collectAsState(null)
-    val asked = rememberAsked { session.plans.refreshPortfolio() }
+    val asked = rememberAsked { session.investments.refreshPortfolio() }
     val a = portfolio?.accounts?.find { it.id == id }
     Header(a?.name ?: accounts?.find { it.id == id }?.name.orEmpty(), onBack = navigator::back) {
         Action("Movimientos", look = Look.Quiet) { navigator.open(Place.AccountPage(id)) }

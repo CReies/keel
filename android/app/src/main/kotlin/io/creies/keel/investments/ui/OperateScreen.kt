@@ -41,7 +41,7 @@ import io.creies.keel.session.rememberSaving
 fun OperateScreen(place: Place.Operate) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val assets by session.plans.assets.collectAsState()
+    val assets by session.investments.assets.collectAsState()
     val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val d = assets[place.asset] ?: return MissingForm("Registrar", isKnown = false)
@@ -64,10 +64,10 @@ fun OperateScreen(place: Place.Operate) {
         "${if (o != null) "Editar" else "Registrar"} ${name.lowercase()}", "Guardar", navigator::back,
         {
             saving.save(read.isReady, { navigator.leave(place) }) {
-                session.plans.saw(session.client.investments.operate(a.id, read.operation(id, o?.version ?: 0)))
+                session.investments.saw(session.client.investments.operate(a.id, read.operation(id, o?.version ?: 0)))
                 // It was just created: its version is the first one.
                 session.notices.say("$name: guardado", if (o != null) null else suspend {
-                    session.plans.saw(session.client.investments.deleteOperation(a.id, id, 1))
+                    session.investments.saw(session.client.investments.deleteOperation(a.id, id, 1))
                     session.notices.say("Deshecho")
                 })
             }
@@ -92,9 +92,9 @@ fun OperateScreen(place: Place.Operate) {
         )
         if (o != null) Action("Eliminar", Modifier.testTag("delete"), Look.Danger, !saving.busy && connection.online) {
             saving.save(isReady = true, { navigator.leave(place) }) {
-                session.plans.saw(session.client.investments.deleteOperation(a.id, o.id, o.version))
+                session.investments.saw(session.client.investments.deleteOperation(a.id, o.id, o.version))
                 session.notices.say("$name: eliminado") {
-                    session.plans.saw(session.client.investments.operate(a.id, o.copy(version = 0)))
+                    session.investments.saw(session.client.investments.operate(a.id, o.copy(version = 0)))
                     session.notices.say("Recuperado")
                 }
             }

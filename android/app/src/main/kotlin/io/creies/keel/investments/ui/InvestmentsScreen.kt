@@ -31,8 +31,8 @@ import io.creies.keel.session.rememberAsked
 fun InvestmentsScreen() {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by session.plans.portfolio.collectAsState()
-    val asked = rememberAsked { session.plans.refreshPortfolio() }
+    val portfolio by session.investments.portfolio.collectAsState()
+    val asked = rememberAsked { session.investments.refreshPortfolio() }
     Header("Inversiones", onBack = navigator::back)
     val p = portfolio ?: return Unseen(asked)
     Page(Modifier.fillMaxSize().testTag("portfolio"), 32.dp) {

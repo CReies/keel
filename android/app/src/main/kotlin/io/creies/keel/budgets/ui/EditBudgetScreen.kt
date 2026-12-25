@@ -35,7 +35,7 @@ import io.creies.keel.session.rememberSaving
 fun EditBudgetScreen(place: Place.EditBudget) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val months by session.plans.budgets.collectAsState()
+    val months by session.budgets.months.collectAsState()
     val categories by session.categories.all.collectAsState()
     val accounts by session.accounts.collectAsState(null)
     val connection by session.connection.state.collectAsState()
@@ -51,7 +51,7 @@ fun EditBudgetScreen(place: Place.EditBudget) {
     val isReady = value != null && category != null
     suspend fun send(limit: Long?) {
         val month = session.client.budgets.budget(BudgetInput(category!!, currency, place.month, limit))
-        session.plans.saw(place.month, month)
+        session.budgets.saw(place.month, month)
         session.notices.say(if (limit == null) "Presupuesto quitado" else "Presupuesto guardado")
     }
     FormPage(

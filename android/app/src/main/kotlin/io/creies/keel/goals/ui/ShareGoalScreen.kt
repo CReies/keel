@@ -39,7 +39,7 @@ fun ShareGoalScreen(place: Place.ShareGoal) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val g = goalOf(place.id, "Dinero del objetivo") ?: return
-    val list by session.plans.goals.collectAsState()
+    val list by session.goals.all.collectAsState()
     val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val accounts = list?.accounts.orEmpty().filter { it.currency == g.currency }
@@ -49,7 +49,7 @@ fun ShareGoalScreen(place: Place.ShareGoal) {
         "Dinero del objetivo", "Guardar reparto", navigator::back,
         {
             saving.save(shares != null, { navigator.leave(place) }) {
-                session.plans.saw(session.client.goals.shareGoal(g, shares!!))
+                session.goals.saw(session.client.goals.shareGoal(g, shares!!))
                 session.notices.say("Reparto guardado")
             }
         },

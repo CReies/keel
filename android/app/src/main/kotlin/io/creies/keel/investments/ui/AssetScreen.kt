@@ -57,9 +57,9 @@ private fun unitsText(count: String) = if (LocalHidden.current) "Unidades oculta
 fun AssetScreen(id: String) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val assets by session.plans.assets.collectAsState()
-    val portfolio by session.plans.portfolio.collectAsState()
-    val asked = rememberAsked(id) { session.plans.refreshAsset(id) }
+    val assets by session.investments.assets.collectAsState()
+    val portfolio by session.investments.portfolio.collectAsState()
+    val asked = rememberAsked(id) { session.investments.refreshAsset(id) }
     val d = assets[id]
     // Without having opened it before, at least what the portfolio knows.
     val a = d?.asset ?: portfolio?.accounts?.firstNotNullOfOrNull { x -> x.assets.find { it.id == id } }
@@ -123,7 +123,7 @@ private fun AssetActions(d: AssetDetail) {
             if (d.operations.isEmpty()) DeleteAction(a.name, !doing.busy && connection.online) {
                 doing.run(then = { navigator.leave(Place.AssetPage(a.id)) }) {
                     session.client.investments.deleteAsset(a)
-                    session.plans.forget(a)
+                    session.investments.forget(a)
                     session.notices.say("${a.name} eliminado")
                 }
             }
@@ -157,7 +157,7 @@ private fun TypedPrice(a: Asset, p: AssetPrice, modifier: Modifier) {
     val doing = rememberDoing()
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
-        LineRow(end = { Action("Quitar", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { session.plans.saw(session.client.investments.deletePrice(a.id, p.date)) } } }) {
+        LineRow(end = { Action("Quitar", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { session.investments.saw(session.client.investments.deletePrice(a.id, p.date)) } } }) {
             Text("${a.currency.symbol}\u00a0${formatDecimal(p.price)}")
             Muted(shortDate(p.date))
         }

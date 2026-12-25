@@ -27,7 +27,7 @@ import io.creies.keel.session.rememberSaving
 fun ReceiveCdtScreen(place: Place.ReceiveCdt) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by session.plans.portfolio.collectAsState()
+    val portfolio by session.investments.portfolio.collectAsState()
     val accounts by session.accounts.collectAsState(null)
     val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
@@ -45,9 +45,9 @@ fun ReceiveCdtScreen(place: Place.ReceiveCdt) {
         title, "Registrar", navigator::back,
         {
             saving.save(value != null, { navigator.leave(place) }) {
-                session.plans.saw(session.client.investments.receive(c.id, place.payment, CdtReceipt(date, value!!, id, to)))
+                session.investments.saw(session.client.investments.receive(c.id, place.payment, CdtReceipt(date, value!!, id, to)))
                 session.notices.say(if (place.payment != null) "Intereses registrados" else "${c.name} terminado") {
-                    session.plans.saw(session.client.investments.forgetReceipt(c.id, place.payment))
+                    session.investments.saw(session.client.investments.forgetReceipt(c.id, place.payment))
                     session.notices.say("Deshecho")
                 }
             }

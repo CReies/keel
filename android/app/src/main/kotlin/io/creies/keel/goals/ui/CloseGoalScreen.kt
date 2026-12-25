@@ -67,9 +67,9 @@ fun CloseGoalScreen(place: Place.CloseGoal) {
                     How.Existing -> Purchase.Existing(movement!!)
                     How.New -> Purchase.New(TransactionInput(id, date, TransactionKind.Expense, from!!.id, amount = value!!, categoryId = category, description = g.name, chargesGmf = from.chargesGmf))
                 }
-                session.plans.saw(session.client.goals.closeGoal(g.id, date, purchase))
+                session.goals.saw(session.client.goals.closeGoal(g.id, date, purchase))
                 session.notices.say("${g.name} terminado") {
-                    session.plans.saw(session.client.goals.reopenGoal(g.id))
+                    session.goals.saw(session.client.goals.reopenGoal(g.id))
                     session.notices.say("Objetivo abierto de nuevo")
                 }
             }

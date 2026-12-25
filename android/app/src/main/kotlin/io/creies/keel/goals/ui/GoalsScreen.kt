@@ -55,8 +55,8 @@ import io.creies.keel.session.rememberAsked
 fun GoalsScreen() {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val list by session.plans.goals.collectAsState()
-    val asked = rememberAsked { session.plans.refreshGoals() }
+    val list by session.goals.all.collectAsState()
+    val asked = rememberAsked { session.goals.refresh() }
     var showsClosed by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditGoal(newId(), isNew = true, now()))
     Header("Objetivos", onBack = navigator::back) { IconAction(Pictures.Plus, "Agregar objetivo", Modifier.testTag("add-goal")) { add() } }

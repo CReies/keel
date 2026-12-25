@@ -45,10 +45,10 @@ private fun ValueForm(title: String, label: String, help: String?, place: Place,
 @Composable
 fun WritePriceScreen(place: Place.WritePrice) {
     val session = LocalSession.current
-    val assets by session.plans.assets.collectAsState()
+    val assets by session.investments.assets.collectAsState()
     val asset = assets[place.asset]?.asset ?: return MissingForm("Escribir precio", isKnown = false)
     ValueForm("Escribir precio", "Valor de la unidad en ${asset.currency.label.lowercase()}", "Vale desde esa fecha, hasta que haya uno más nuevo.", place) { date, price ->
-        session.plans.saw(session.client.investments.setPrice(asset.id, date, price))
+        session.investments.saw(session.client.investments.setPrice(asset.id, date, price))
     }
 }
 
@@ -58,6 +58,6 @@ fun WriteRateScreen(place: Place.WriteRate) {
     val isDollar = place.currency == Currency.USD
     ValueForm("Escribir tasa", "Pesos por ${if (isDollar) "dólar" else "euro"}", if (isDollar) "Reemplaza la TRM de ese día." else null, place) { date, rate ->
         session.client.rates.setRate(place.currency, date, rate)
-        session.plans.refreshPortfolio()
+        session.investments.refreshPortfolio()
     }
 }

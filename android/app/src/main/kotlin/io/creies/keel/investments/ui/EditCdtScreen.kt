@@ -47,7 +47,7 @@ import io.creies.keel.session.rememberSaving
 fun EditCdtScreen(place: Place.EditCdt) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val portfolio by session.plans.portfolio.collectAsState()
+    val portfolio by session.investments.portfolio.collectAsState()
     val accounts by session.accounts.collectAsState(null)
     val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
@@ -67,7 +67,7 @@ fun EditCdtScreen(place: Place.EditCdt) {
         {
             saving.save(read.isReady, { if (place.before == place.id) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.CdtPage(place.id)) }) {
                 val name = form.name.trim()
-                session.plans.saw(
+                session.investments.saw(
                     when {
                         c == null -> session.client.investments.addCdt(place.id, holder.holder(), name, read.terms(), source?.let { Funding(transaction, it.id, it.chargesGmf) })
                         renewing -> session.client.investments.renewCdt(c, place.id, form.opened, read.got!!, name, read.terms())

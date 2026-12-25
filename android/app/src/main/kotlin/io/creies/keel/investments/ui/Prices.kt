@@ -47,7 +47,7 @@ internal fun Prices(p: Portfolio) {
         if (updates) Action(if (doing.busy) "Actualizando…" else "Actualizar precios", enabled = !doing.busy && connection.online) {
             doing.run {
                 val all = session.client.investments.refreshPrices()
-                session.plans.refreshPortfolio()
+                session.investments.refreshPortfolio()
                 session.notices.say(if (all) "Precios al día" else "Una fuente no respondió. Se conservan los últimos precios.")
             }
         }

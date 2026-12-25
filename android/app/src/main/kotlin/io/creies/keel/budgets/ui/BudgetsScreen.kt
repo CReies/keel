@@ -65,8 +65,8 @@ import kotlin.math.abs
 fun BudgetsScreen(month: String) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val months by session.plans.budgets.collectAsState()
-    val asked = rememberAsked(month) { session.plans.refreshBudgets(month) }
+    val months by session.budgets.months.collectAsState()
+    val asked = rememberAsked(month) { session.budgets.refresh(month) }
     val b = months[month]
     fun add() = navigator.open(Place.EditBudget(month, null, Currency.COP, now()))
     Header("Presupuestos", onBack = navigator::back) {
