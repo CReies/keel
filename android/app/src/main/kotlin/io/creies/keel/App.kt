@@ -49,6 +49,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -177,7 +180,13 @@ fun App(keel: Keel, gate: Gate, useBars: (dark: Boolean, paper: Color) -> Unit) 
         CompositionLocalProvider(LocalKeel provides keel, LocalGate provides gate, LocalHidden provides hidden) {
             Felt {
                 Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = palette.paper, contentColor = palette.ink) {
-                    Box(Modifier.fillMaxSize().grid())
+                    // The first frame does not wait for it.
+                    var started by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        repeat(2) { withFrameNanos {} }
+                        started = true
+                    }
+                    if (started) Box(Modifier.fillMaxSize().grid())
                     // Someone else may get in next: nothing of the last screen stays.
                     key(keel.key) {
                         val places = rememberSaveableStateHolder()

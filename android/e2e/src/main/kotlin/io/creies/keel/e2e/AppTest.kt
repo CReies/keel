@@ -1140,6 +1140,10 @@ class AppTest {
             text("Wallet")
         }
         use("look-mine")
+        // The emulator is not always as fast: this one tells whether it was the theme.
+        startsFast("Cold start with their own, again")
+        typePin()
+        text("Wallet")
     }
 
     private fun hasMyLook(): Boolean {
