@@ -66,8 +66,8 @@ fun ColorChoice(label: String, tag: String, value: String?, own: Color, used: Co
     }
     Column(Modifier.animateContentSize(), Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(label, fontWeight = Strong)
-            Muted(name)
+            Text(label, Modifier.alignByBaseline(), fontWeight = Strong)
+            Muted(name, Modifier.alignByBaseline())
         }
         FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
             Swatch("$label: del tema", "$tag-own", own, name == "Del tema") { choose(null) }

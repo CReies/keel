@@ -38,7 +38,7 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.ThemeChoice
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.isDark
-import io.creies.keel.shared.outfits
+import io.creies.keel.shared.gallery
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.worn
 
@@ -49,7 +49,7 @@ fun LookSettings() {
     val haptic = LocalHapticFeedback.current
     val mode by keel.device.theme.collectAsState()
     val look by keel.wardrobe.look.collectAsState()
-    val all = remember(look) { look.outfits }
+    val all = remember(look) { look.gallery }
     val worn = remember(look) { look.worn.id }
     Part("Tema") {
         all.chunked(2).forEach { pair ->

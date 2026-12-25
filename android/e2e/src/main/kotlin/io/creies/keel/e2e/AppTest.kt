@@ -1051,7 +1051,6 @@ class AppTest {
         tag("accent-any").click()
         find(By.desc("Tono de acento"))
         downTo(By.res("accent-code")).text = "#ffe600"
-        device.pressBack()
         tag("accent-note")
         shot("92-otro-color")
         downTo(By.res("paper-mist")).click()
@@ -1059,7 +1058,6 @@ class AppTest {
         downTo(By.res("save-as")).click()
         downTo(By.res("new-look-name")).text = MY_LOOK
         shot("93-guardar-tema")
-        device.pressBack()
         tag("save").click()
         containing("quedó en tus temas")
         text(MY_LOOK)
@@ -1201,6 +1199,10 @@ class AppTest {
         tag("enter").click()
         choosePin()
         text("Wallet")
+        // Both in the same emulator: from one run to another the time changes too much to compare.
+        startsFast("Cold start of the version before")
+        typePin()
+        text("Wallet")
         recordOffline("1500", "From before")
         shell("am force-stop $APP")
         assertEquals("Success", shell("pm install -r /data/local/tmp/keel.apk"))
@@ -1215,5 +1217,6 @@ class AppTest {
         find(By.res("my-name").text("admin"))
         shot("88-actualizada")
         assertTrue("Their theme did not arrive", hasMyLook())
+        startsFast("Cold start after updating")
     }
 }

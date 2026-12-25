@@ -33,9 +33,15 @@ val LookState.outfits: List<Outfit> get() {
         val theme = THEMES.find { it.id == e.value.theme } ?: return@mapNotNull null
         Outfit(id, name, theme, e.value.colors, mine = true)
     }
+    return THEMES.map { Outfit(it.id, it.name, it, pieces[it.id]?.value.colors, mine = false) } + made
+}
+
+/** To choose among them. The order of the language takes long to load, and the first screen does not need it. */
+val LookState.gallery: List<Outfit> get() {
+    val (made, own) = outfits.partition { it.mine }
+    if (made.size < 2) return own + made
     val order = Collator.getInstance(Locale.forLanguageTag("es"))
-    return THEMES.map { Outfit(it.id, it.name, it, pieces[it.id]?.value.colors, mine = false) } +
-        if (made.size < 2) made else made.sortedWith { a, b -> order.compare(a.name, b.name).takeIf { it != 0 } ?: a.id.compareTo(b.id) }
+    return own + made.sortedWith { a, b -> order.compare(a.name, b.name).takeIf { it != 0 } ?: a.id.compareTo(b.id) }
 }
 
 val LookState.worn: Outfit get() {
