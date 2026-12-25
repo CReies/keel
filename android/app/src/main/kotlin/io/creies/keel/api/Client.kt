@@ -514,6 +514,10 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
         if (change.isEmpty) get(Memory.serializer(), "/concepts")
         else write(Memory.serializer(), "PUT", "/concepts", json.encodeToJsonElement(MemoryChange.serializer(), change))
 
+    /** How the person wants Keel to look, with what changed on the phone. */
+    suspend fun look(changes: List<LookPieceChange>) =
+        (if (changes.isEmpty()) get(LookPieces.serializer(), "/look") else write(LookPieces.serializer(), "PUT", "/look", LookChange.serializer(), LookChange(changes))).pieces
+
     // The assistant.
 
     suspend fun assistant() = get(AssistantStatus.serializer(), "/assistant")

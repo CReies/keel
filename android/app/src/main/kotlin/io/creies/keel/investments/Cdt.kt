@@ -146,7 +146,7 @@ fun CdtScreen(id: String) {
 private fun Term(c: Cdt) {
     val whole = daysBetween(c.terms.opened, c.terms.maturity)
     val gone = daysBetween(c.terms.opened, today()).coerceIn(0, whole)
-    Gauge(if (whole > 0) gone.toFloat() / whole else 1f, palette.inflow, height = 14.dp)
+    Gauge(if (whole > 0) gone.toFloat() / whole else 1f, palette.chart(palette.inflow), height = 14.dp)
     Muted("Día $gone de $whole")
 }
 

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +37,7 @@ import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.dayName
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.format
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.shortDate
@@ -73,10 +73,10 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
         }, f)
     }
 
-    val corner = RoundedCornerShape(6.dp)
+    val corner = finish.control
     val open = p.status == ProposalStatus.Open
     Column(
-        Modifier.fillMaxWidth().background(palette.sheet, corner).border(1.dp, if (open) palette.border else palette.rule, corner).padding(14.dp).testTag("proposal"),
+        Modifier.fillMaxWidth().background(palette.sheet, corner).border(finish.border, if (open) palette.border else palette.rule, corner).padding(14.dp).testTag("proposal"),
         Arrangement.spacedBy(6.dp),
     ) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {

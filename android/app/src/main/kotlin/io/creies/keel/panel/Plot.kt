@@ -45,7 +45,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Muted
+import io.creies.keel.shared.ChartStyle
 import io.creies.keel.shared.compact
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.palette
 import kotlin.math.abs
 import kotlin.math.floor
@@ -57,7 +59,7 @@ import kotlin.math.roundToInt
 private const val INSET = 14f
 
 /** Where the values fall inside a chart. */
-class Area(val left: Float, val top: Float, val width: Float, val height: Float, private val scale: Scale, val count: Int, private val slots: Boolean) {
+class Area(val left: Float, val top: Float, val width: Float, val height: Float, private val scale: Scale, val count: Int, private val slots: Boolean, val style: ChartStyle) {
     val right get() = left + width
     val bottom get() = top + height
     val slot get() = width / count
@@ -92,6 +94,7 @@ fun Plot(
     val p = palette
     val hidden = LocalHidden.current
     val haptic = LocalHapticFeedback.current
+    val chart = finish.chart
     val measurer = rememberTextMeasurer()
     val small = MaterialTheme.typography.labelSmall.copy(color = p.muted)
     val marks = remember(scale, hidden, small) { scale.marks.map { measurer.measure(if (hidden) "•••" else compact(it), small) } }
@@ -100,7 +103,7 @@ fun Plot(
     // Where the last drawing left the axis: the finger needs it.
     val left = remember { FloatArray(1) }
     val pick by rememberUpdatedState({ x: Float, width: Int ->
-        val i = Area(left[0], 0f, width - left[0] - INSET, 0f, scale, count, slots).indexAt(x)
+        val i = Area(left[0], 0f, width - left[0] - INSET, 0f, scale, count, slots, chart).indexAt(x)
         if (i != index) {
             haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
             onIndex(i)
@@ -120,7 +123,7 @@ fun Plot(
     ) {
         val lineHeight = from.size.height
         left[0] = marks.maxOf { it.size.width } + 10.dp.toPx()
-        val area = Area(left[0], lineHeight / 2f, size.width - left[0] - INSET, size.height - lineHeight * 1.5f - 8.dp.toPx(), scale, count, slots)
+        val area = Area(left[0], lineHeight / 2f, size.width - left[0] - INSET, size.height - lineHeight * 1.5f - 8.dp.toPx(), scale, count, slots, chart)
         scale.marks.forEachIndexed { i, v ->
             val y = area.y(v)
             drawLine(if (v == 0L) p.border else p.rule, Offset(area.left, y), Offset(area.right, y), 1.dp.toPx())
@@ -150,7 +153,7 @@ fun DrawScope.line(area: Area, values: List<Long>, color: Color, progress: Float
             }
             drawPath(under, color.copy(alpha = 0.12f))
         }
-        drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(path, color, style = Stroke(area.style.stroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -171,7 +174,7 @@ fun DrawScope.bar(area: Area, index: Int, value: Long, side: Int, color: Color, 
     val zero = area.y(0)
     val end = zero + (area.y(value) - zero) * progress
     val left = area.x(index) + if (side < 0) -gap - width else if (side > 0) gap else -width / 2
-    val round = CornerRadius(min(3.dp.toPx(), abs(end - zero)))
+    val round = CornerRadius(min(area.style.corner.toPx(), abs(end - zero)))
     val none = CornerRadius.Zero
     val up = value > 0
     val shape = RoundRect(

@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +67,7 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.dayAndMonth
 import io.creies.keel.shared.dayName
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.monthName
 import io.creies.keel.shared.monthOffset
 import io.creies.keel.shared.palette
@@ -199,7 +199,7 @@ private fun RowScope.Day(date: String?, items: List<CalendarItem>, on: Boolean, 
     if (date == null) return Box(Modifier.weight(1f).height(50.dp))
     val isToday = date == today()
     val back by animateColorAsState(if (on) p.ink else if (items.isNotEmpty()) p.sheet else Color.Transparent, label = "day")
-    val shape = RoundedCornerShape(10.dp)
+    val shape = finish.bubble
     val says = "${dayAndMonth(date)}${if (items.isEmpty()) "" else ", ${pluralize(items.size, "pago o ingreso", "pagos o ingresos")}"}"
     Column(
         Modifier.weight(1f).height(50.dp).padding(2.dp).clip(shape).background(back).then(if (isToday) Modifier.border(1.5.dp, p.accent, shape) else Modifier)

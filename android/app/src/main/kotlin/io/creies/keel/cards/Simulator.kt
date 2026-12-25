@@ -105,7 +105,7 @@ private fun Result(s: Simulation, currency: Currency) {
         if (s.futureInterestWithMinimum > 0) {
             val most = maxOf(s.futureInterest, s.futureInterestWithMinimum).toFloat()
             Text("Intereses hasta terminar", fontWeight = Strong)
-            Interest("Con este pago", s.futureInterest, most, p.accent, currency)
+            Interest("Con este pago", s.futureInterest, most, p.chart(), currency)
             Interest("Solo con el mínimo", s.futureInterestWithMinimum, most, p.border, currency)
         }
         Line("Deuda después del pago", said(s.debtAfter, currency))

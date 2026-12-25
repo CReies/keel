@@ -205,8 +205,8 @@ private fun Cutoffs(id: String, detail: CardProgress, currency: Currency, modifi
             Title("Cortes")
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Key("Cerrados", p.border, bar = true)
-                Key("En curso", p.accent, bar = true)
-                if (detail.later.isNotEmpty()) Key("Por venir", p.accent.copy(alpha = 0.4f), bar = true)
+                Key("En curso", p.chart(), bar = true)
+                if (detail.later.isNotEmpty()) Key("Por venir", p.chart().copy(alpha = 0.4f), bar = true)
             }
         }
         if (cuts.size > 1 && cuts.any { it.minimum != 0L }) {
@@ -217,7 +217,7 @@ private fun Cutoffs(id: String, detail: CardProgress, currency: Currency, modifi
                 ) { a ->
                     drawRect(p.track, Offset(a.x(index) - a.slot / 2, a.top), Size(a.slot, a.height), alpha = 0.7f)
                     cuts.forEachIndexed { i, c ->
-                        bar(a, i, c.minimum, 0, if (c.closed != null) p.border else if (c.next != null) p.accent else p.accent.copy(alpha = 0.4f), drawn())
+                        bar(a, i, c.minimum, 0, if (c.closed != null) p.border else if (c.next != null) p.chart() else p.chart().copy(alpha = 0.4f), drawn())
                     }
                 }
             }
@@ -364,7 +364,7 @@ private fun Purchase(m: PendingPurchase, currency: Currency, modifier: Modifier)
                 else -> "${if (m.installmentsLeft == 1) "queda" else "quedan"} ${m.installmentsLeft} de ${pluralize(m.installments, "cuota")} de ${said(m.installment, currency)}"
             }
             Muted(listOfNotNull(shortDate(m.date), left, m.annualRate?.let(::rateText)).joinToString(", "))
-            if (m.installments > 1) Gauge((m.installments - m.installmentsLeft).toFloat() / m.installments, palette.accent, Modifier.padding(top = 6.dp))
+            if (m.installments > 1) Gauge((m.installments - m.installmentsLeft).toFloat() / m.installments, palette.chart(), Modifier.padding(top = 6.dp))
         }
     }
 }

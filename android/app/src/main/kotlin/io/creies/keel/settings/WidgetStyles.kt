@@ -43,9 +43,8 @@ import io.creies.keel.shared.Header
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Strong
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.palette
-
-private val Card = RoundedCornerShape(16.dp)
 
 /** How the widget looks. What is chosen changes at once on the home screen. */
 @Composable
@@ -54,6 +53,7 @@ fun WidgetScreen() {
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val corner = RoundedCornerShape(finish.corners.card + 4.dp)
     val chosen by keel.device.widgetStyle.collectAsState()
     Header("Widget", onBack = navigator::back)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = Edge, end = Edge, bottom = 32.dp), Arrangement.spacedBy(14.dp)) {
@@ -63,7 +63,7 @@ fun WidgetScreen() {
             WidgetStyle.entries.forEach { style ->
                 val on = style == chosen
                 Column(
-                    Modifier.fillMaxWidth().clip(Card).background(palette.sheet).border(if (on) 2.dp else 1.dp, if (on) palette.accent else palette.rule, Card)
+                    Modifier.fillMaxWidth().clip(corner).background(palette.sheet).border(if (on) 2.dp else finish.border, if (on) palette.accent else palette.rule, corner)
                         .selectable(on, role = Role.RadioButton) {
                             keel.device.setWidgetStyle(style)
                             restyleWidgets(context, style)

@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -122,6 +123,7 @@ import io.creies.keel.settings.SettingsScreen
 import io.creies.keel.settings.UserScreen
 import io.creies.keel.settings.UsersScreen
 import io.creies.keel.settings.WidgetScreen
+import io.creies.keel.settings.EditLookScreen
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.IconAction
 import io.creies.keel.shared.KeelTheme
@@ -133,12 +135,14 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.ThemeChoice
 import io.creies.keel.shared.dayOf
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.shortDate
 import io.creies.keel.shared.timeOf
 import io.creies.keel.shared.today
 import io.creies.keel.shared.transitionOf
+import io.creies.keel.shared.worn
 import io.creies.keel.transactions.Form
 import io.creies.keel.transactions.MovementsScreen
 import io.creies.keel.transactions.RecordScreen
@@ -154,15 +158,18 @@ val LocalNavigator = staticCompositionLocalOf<Navigator> { error("without a navi
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun App(keel: Keel, gate: Gate, useBars: (dark: Boolean) -> Unit) {
+fun App(keel: Keel, gate: Gate, useBars: (dark: Boolean, paper: Color) -> Unit) {
     val theme by keel.device.theme.collectAsState()
     val system = isSystemInDarkTheme()
     val dark = if (theme == ThemeChoice.System) system else theme == ThemeChoice.Dark
-    LaunchedEffect(dark) { useBars(dark) }
+    val look by keel.wardrobe.look.collectAsState()
+    val worn = remember(look) { look.worn }
     val asks by keel.device.asksToOpen.collectAsState()
     val hasPin by keel.device.hasPin.collectAsState()
     val hidden by keel.device.hidden.collectAsState()
-    KeelTheme(dark) {
+    KeelTheme(worn.theme, worn.colors, dark) {
+        val paper = palette.paper
+        LaunchedEffect(dark, paper) { useBars(dark, paper) }
         CompositionLocalProvider(LocalKeel provides keel, LocalGate provides gate, LocalHidden provides hidden) {
             Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = palette.paper, contentColor = palette.ink) {
                 // Someone else may get in next: nothing of the last screen stays.
@@ -241,9 +248,10 @@ private fun Shell() {
     CompositionLocalProvider(LocalNavigator provides navigator) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).imePadding()) {
             Box(Modifier.weight(1f)) {
+                val style = finish
                 AnimatedContent(
                     navigator.places,
-                    transitionSpec = { transitionOf(moveBetween(initialState, targetState)) },
+                    transitionSpec = { transitionOf(moveBetween(initialState, targetState), style) },
                     contentKey = { it.size to it.last()::class },
                     label = "screen",
                 ) { places ->
@@ -270,6 +278,7 @@ private fun Screen(place: Place) {
             is Place.EditCategory -> EditCategoryScreen(place)
             Place.Backups -> BackupsScreen()
             Place.WidgetStyles -> WidgetScreen()
+            is Place.EditLook -> EditLookScreen(place)
             Place.Import -> ImportScreen()
             is Place.SetUpBanker -> SetUpBankerScreen(place)
             Place.Discord -> DiscordScreen()

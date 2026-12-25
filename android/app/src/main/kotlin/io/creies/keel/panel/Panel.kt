@@ -3,7 +3,6 @@ package io.creies.keel.panel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -62,7 +59,9 @@ import io.creies.keel.shared.Segment
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.addDays
+import io.creies.keel.shared.card
 import io.creies.keel.shared.daysBetween
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.rolling
@@ -337,8 +336,9 @@ fun MonthCard(modifier: Modifier = Modifier) {
     val count = daysBetween(period.from, period.to) + 1
     val scale = remember(now, before) { scaleOf(now + before) }
     val drawn = rememberDrawing("card ${period.from}")
+    val chart = finish.chart
     Row(
-        modifier.padding(horizontal = Edge).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.sheet)
+        modifier.padding(horizontal = Edge).fillMaxWidth().card()
             .clickable(onClickLabel = "Ver el panel", role = Role.Button) { navigator.tab(Place.Panel()) }.padding(16.dp).testTag("month"),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
@@ -348,7 +348,7 @@ fun MonthCard(modifier: Modifier = Modifier) {
             Comparison(m, period, s)
         }
         Canvas(Modifier.weight(1f).height(56.dp)) {
-            val a = Area(4.dp.toPx(), 4.dp.toPx(), size.width - 8.dp.toPx(), size.height - 8.dp.toPx(), scale, count, slots = false)
+            val a = Area(4.dp.toPx(), 4.dp.toPx(), size.width - 8.dp.toPx(), size.height - 8.dp.toPx(), scale, count, slots = false, chart)
             line(a, before, p.border, drawn())
             line(a, now, p.spend, drawn(), filled = true)
             if (drawn() >= 1f) dot(a, now.lastIndex, now.last(), p.spend, p.sheet)

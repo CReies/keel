@@ -58,6 +58,10 @@ sealed interface Place {
     @Serializable
     data object WidgetStyles : Place
 
+    /** Its colors, and its name if it is one of the person. */
+    @Serializable
+    data class EditLook(val id: String, override val openedAt: Long) : Form
+
     /** Statements, the history of another app or a CSV. */
     @Serializable
     data object Import : Place

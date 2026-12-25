@@ -1,0 +1,156 @@
+package io.creies.keel
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import io.creies.keel.api.LookPiece
+import io.creies.keel.api.LookPieceChange
+import io.creies.keel.api.LookPieces
+import io.creies.keel.api.json
+import io.creies.keel.offline.Wardrobe
+import io.creies.keel.shared.ACTIVE
+import io.creies.keel.shared.Colors
+import io.creies.keel.shared.LookState
+import io.creies.keel.shared.Palette
+import io.creies.keel.shared.THEMES
+import io.creies.keel.shared.anonymous
+import io.creies.keel.shared.change
+import io.creies.keel.shared.colorOf
+import io.creies.keel.shared.looksLikeAlert
+import io.creies.keel.shared.outfits
+import io.creies.keel.shared.palette
+import io.creies.keel.shared.pending
+import io.creies.keel.shared.receive
+import io.creies.keel.shared.toSend
+import io.creies.keel.shared.wasAdjusted
+import io.creies.keel.shared.worn
+import java.io.File
+import java.io.IOException
+import kotlin.math.abs
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LookTest {
+    @Serializable
+    class Chosen(val accent: String? = null, val paper: String? = null, val chart: String? = null)
+
+    @Serializable
+    class Shown(
+        val paper: String, val sheet: String, val ink: String, val muted: String, val rule: String, val border: String, val track: String, val accent: String, val onAccent: String,
+        val alert: String, val inflow: String, val bar: String, val line: String, val income: String, val spend: String, val hues: List<String>, val onHue: String,
+    ) {
+        val all get() = listOf(paper, sheet, ink, muted, rule, border, track, accent, onAccent, alert, inflow, bar, line, income, spend) + hues + onHue
+    }
+
+    @Serializable
+    class Vector(val theme: String, val mode: String, val colors: Chosen, val palette: Shown)
+
+    private val Palette.all get() = listOf(paper, sheet, ink, muted, rule, border, track, accent, onAccent, alert, inflow, bar, line, income, spend) + hues + onHue
+
+    /** Rounding may differ by one between the two. */
+    private fun isSame(a: Color, b: Color) = listOf(0, 8, 16).all { abs((a.toArgb() shr it and 0xff) - (b.toArgb() shr it and 0xff)) <= 1 }
+
+    @Test
+    fun theColorsAreThoseOfTheWeb() {
+        val vectors = json.decodeFromString(ListSerializer(Vector.serializer()), File("../../themes/vectors.json").readText())
+        assertTrue(vectors.size > 30)
+        for (v in vectors) {
+            val p = THEMES.first { it.id == v.theme }.palette(Colors(v.colors.accent, v.colors.paper, v.colors.chart), v.mode == "dark")
+            v.palette.all.map(::colorOf).zip(p.all).forEachIndexed { i, (web, app) -> assertTrue("${v.colors.accent} ${v.colors.paper} ${v.colors.chart} ${v.mode}: the $i is $app and not $web", isSame(web, app)) }
+        }
+    }
+
+    private val keel = THEMES.first()
+
+    @Test
+    fun withoutChoosingItIsTheFirstThemeAsItIs() {
+        assertSame(keel.light, keel.palette(Colors(), dark = false))
+        // One that this version does not know.
+        assertSame(keel.dark, keel.palette(Colors(accent = "not-yet"), dark = true))
+        assertEquals(keel.light.accent, keel.light.chart())
+    }
+
+    @Test
+    fun saysWhenAColorHadToChange() {
+        assertFalse(wasAdjusted("#7a1fa2", keel.palette(Colors("#7a1fa2"), dark = false).accent))
+        assertTrue(wasAdjusted("#7a1fa2", keel.palette(Colors("#7a1fa2"), dark = true).accent))
+        assertFalse(wasAdjusted("blue", Color.Red))
+        assertTrue(keel.palette(Colors("#d01c1c"), dark = false).looksLikeAlert())
+        assertFalse(keel.palette(Colors("plum"), dark = true).looksLikeAlert())
+    }
+
+    private val mine = LookPiece(keel.id, "Mío", accent = "#39ff14")
+
+    @Test
+    fun aThemeRemembersItsColorsWhileAnotherOneIsInUse() {
+        var s = LookState().change(mapOf(keel.id to LookPiece(keel.id, accent = "blue")), 1)
+        s = s.change(mapOf("one" to mine, ACTIVE to LookPiece("one")), 2)
+        assertEquals("Mío", s.worn.name)
+        assertEquals(Colors("#39ff14"), s.worn.colors)
+        s = s.change(mapOf("one" to null, ACTIVE to LookPiece(keel.id)), 3)
+        assertEquals(Colors("blue"), s.worn.colors)
+        assertEquals(THEMES.size, s.outfits.size)
+    }
+
+    @Test
+    fun theFirstScreenDoesNotSayWhoseItIs() {
+        val s = LookState().change(mapOf("one" to mine, "two" to mine.copy(name = "Secreto"), ACTIVE to LookPiece("one")), 2)
+        val last = s.anonymous()
+        assertEquals(Colors("#39ff14"), last.worn.colors)
+        assertFalse(json.encodeToString(LookState.serializer(), last).contains("Mío"))
+        assertEquals(1, last.outfits.size)
+        assertEquals(LookState(), LookState().anonymous())
+    }
+
+    @Test
+    fun whatKeelAnswersWinsExceptOverWhatChangedMeanwhile() {
+        val sent = LookState().change(mapOf("one" to mine, "two" to mine), 1)
+        val now = sent.change(mapOf("two" to mine.copy(name = "Otro")), 2)
+        val s = now.receive(sent, mapOf("one" to mine.copy(name = "Más nuevo"), "two" to mine))
+        assertEquals("Más nuevo", s.pieces["one"]?.value?.name)
+        assertEquals("Otro", s.pieces["two"]?.value?.name)
+        assertEquals(setOf("two"), s.pending.keys)
+        assertTrue(s.copy(sync = false).pending.isEmpty())
+        // The clock of the phone went back in between.
+        assertEquals(listOf(0L), s.toSend(1).map { it.ago })
+    }
+
+    @Test
+    fun withoutAConnectionItWaits() = runBlocking {
+        var reaches = false
+        var sent = emptyList<LookPieceChange>()
+        val kept = mutableListOf<LookState>()
+        val w = Wardrobe(LookState(), kept::add) { changes ->
+            if (!reaches) throw IOException()
+            sent = changes
+            changes.mapNotNull { c -> c.value?.let { c.key to it } }.toMap()
+        }
+        w.change(mapOf("one" to mine, ACTIVE to LookPiece("one")), now = 1_000)
+        runCatching { w.sync { 2_000 } }
+        assertTrue(w.isWaiting)
+        assertEquals("Mío", kept.last().worn.name)
+        reaches = true
+        w.sync { 5_000 }
+        assertEquals(listOf(4_000L, 4_000L), sent.map { it.ago })
+        assertFalse(w.isWaiting)
+        // On its own, it neither sends nor takes.
+        w.follow(false)
+        w.change(mapOf("one" to null), now = 6_000)
+        sent = emptyList()
+        w.sync { 7_000 }
+        assertTrue(sent.isEmpty())
+        assertNull(w.look.value.pieces["one"]?.value)
+    }
+
+    @Test
+    fun readsWhatTheServerAnswers() {
+        val answer = json.decodeFromString(LookPieces.serializer(), """{"pieces":{"active":{"theme":"one"},"one":{"theme":"keel","name":"Mío","accent":"#39ff14","new":1}}}""")
+        assertEquals("Mío", LookState().receive(LookState(), answer.pieces).worn.name)
+    }
+}

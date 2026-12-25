@@ -66,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -99,14 +100,13 @@ val LocalHidden = staticCompositionLocalOf { false }
 
 /** The margin of every screen. */
 val Edge = 20.dp
-private val Corner = RoundedCornerShape(6.dp)
 
 @Composable
 fun Amount(cents: Long, currency: Currency, modifier: Modifier = Modifier, signed: Boolean = false, style: TextStyle = MaterialTheme.typography.bodyLarge, color: Color = palette.ink) {
     if (LocalHidden.current) {
         Text("•••••", modifier.semantics { contentDescription = "Monto oculto" }, color, style = style, maxLines = 1)
     } else {
-        Text(format(cents, currency, signed), modifier, color, style = style, maxLines = 1, softWrap = false)
+        Text(format(cents, currency, signed), modifier, color, fontFamily = figures, style = style, maxLines = 1, softWrap = false)
     }
 }
 
@@ -117,7 +117,7 @@ fun BigFigure(cents: Long, currency: Currency, modifier: Modifier = Modifier) {
     BasicText(
         text = if (hidden) "•••••" else format(rolling(cents), currency),
         modifier = modifier.fillMaxWidth().semantics { if (hidden) contentDescription = "Monto oculto" },
-        style = MaterialTheme.typography.displayLarge.copy(color = palette.ink),
+        style = MaterialTheme.typography.displayLarge.copy(color = palette.ink, fontFamily = figures),
         maxLines = 1,
         softWrap = false,
         autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 44.sp, stepSize = 1.sp),
@@ -132,9 +132,9 @@ fun Action(text: String, modifier: Modifier = Modifier, look: Look = Look.Plain,
     val quiet = look == Look.Quiet || look == Look.Danger
     Surface(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = 48.dp).semantics { role = Role.Button },
+        modifier = (if (look == Look.Strong) modifier.shadow(finish.glow, finish.control, ambientColor = p.accent, spotColor = p.accent) else modifier).defaultMinSize(minHeight = 48.dp).semantics { role = Role.Button },
         enabled = enabled,
-        shape = Corner,
+        shape = finish.control,
         color = if (look == Look.Strong) p.accent.copy(alpha = if (enabled) 1f else 0.6f) else Color.Transparent,
         contentColor = when (look) {
             Look.Strong -> p.onAccent
@@ -142,7 +142,7 @@ fun Action(text: String, modifier: Modifier = Modifier, look: Look = Look.Plain,
             Look.Quiet -> p.muted
             Look.Danger -> p.alert
         }.let { if (enabled || look == Look.Strong) it else p.muted.copy(alpha = 0.6f) },
-        border = if (quiet || look == Look.Strong) null else BorderStroke(1.dp, if (enabled) p.border else p.rule),
+        border = if (quiet || look == Look.Strong) null else BorderStroke(finish.border, if (enabled) p.border else p.rule),
     ) {
         Box(Modifier.padding(horizontal = if (quiet) 10.dp else 16.dp, vertical = 8.dp), Alignment.Center) {
             Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
@@ -153,7 +153,7 @@ fun Action(text: String, modifier: Modifier = Modifier, look: Look = Look.Plain,
 @Composable
 fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, strong: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val p = palette
-    IconButton(onClick, modifier.size(48.dp).then(if (strong) Modifier.clip(Corner).background(p.accent) else Modifier), enabled) {
+    IconButton(onClick, modifier.size(48.dp).then(if (strong) Modifier.clip(finish.control).background(p.accent) else Modifier), enabled) {
         Icon(icon, label, tint = (if (strong) p.onAccent else p.ink).copy(alpha = if (enabled) 1f else 0.5f))
     }
 }
@@ -197,19 +197,19 @@ fun LineRow(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, icon: 
     }
 }
 
-/** Things that go together, apart from the page. */
 @Composable
 fun Sheet(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Column(
-    modifier.padding(horizontal = Edge).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(palette.sheet)
+    modifier.padding(horizontal = Edge).fillMaxWidth().card()
         .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(16.dp),
     Arrangement.spacedBy(10.dp), content = content,
 )
 
 /** Something to fill in, with its button always in sight. What cannot wait for a connection says so. */
 @Composable
-fun FormPage(title: String, save: String, onBack: () -> Unit, onSave: () -> Unit, saving: Boolean, error: String?, isIncomplete: Boolean = false, isOffline: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun FormPage(title: String, save: String, onBack: () -> Unit, onSave: () -> Unit, saving: Boolean, error: String?, isIncomplete: Boolean = false, isOffline: Boolean = false, above: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Header(title, onBack = onBack, close = true)
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+        above()
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 6.dp), Arrangement.spacedBy(16.dp), content = content)
         Rule()
         Column(Modifier.padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(4.dp)) {
@@ -226,7 +226,7 @@ fun FormPage(title: String, save: String, onBack: () -> Unit, onSave: () -> Unit
 @Composable
 fun Gauge(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 6.dp, track: Color = palette.track) {
     val drawn = rememberDrawing("gauge")
-    val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(650, easing = EaseOut), label = "gauge")
+    val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(finish.time(650), easing = EaseOut), label = "gauge")
     Canvas(modifier.fillMaxWidth().height(height).clip(CircleShape)) {
         drawRect(track)
         drawRoundRect(color, size = Size(size.width * shown * drawn(), size.height), cornerRadius = CornerRadius(size.height / 2))
@@ -238,7 +238,7 @@ fun Gauge(fraction: Float, color: Color, modifier: Modifier = Modifier, height: 
 fun Ring(fraction: Float, color: Color, modifier: Modifier = Modifier, size: Dp = 46.dp, content: @Composable () -> Unit) {
     val drawn = rememberDrawing("ring")
     val track = palette.track
-    val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(650, easing = EaseOut), label = "ring")
+    val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(finish.time(650), easing = EaseOut), label = "ring")
     Box(modifier.size(size), Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val line = this.size.minDimension * 0.09f
@@ -311,8 +311,8 @@ fun Labelled(label: String?, modifier: Modifier = Modifier, help: String? = null
 private fun Modifier.boxed(focused: Boolean, error: Boolean, minHeight: Dp = 50.dp): Modifier {
     val p = palette
     val strong = focused || error
-    return fillMaxWidth().heightIn(min = minHeight).clip(Corner).background(p.sheet)
-        .border(if (strong) 2.dp else 1.dp, if (error) p.alert else if (focused) p.accent else p.border, Corner)
+    return fillMaxWidth().heightIn(min = minHeight).clip(finish.control).background(p.sheet)
+        .border(if (strong) 2.dp else finish.border, if (error) p.alert else if (focused) p.accent else p.border, finish.control)
         .padding(horizontal = 12.dp, vertical = 10.dp)
 }
 
@@ -424,7 +424,7 @@ fun <T> Pick(label: String, options: List<Option<T>>, chosen: T, onPick: (T) -> 
     Labelled(label, modifier, help, error) {
         Box {
             Row(
-                Modifier.clip(Corner).clickable(enabled, onClickLabel = "Elegir", role = Role.DropdownList) { open = true }
+                Modifier.clip(finish.control).clickable(enabled, onClickLabel = "Elegir", role = Role.DropdownList) { open = true }
                     .boxed(open, error != null).testTag(tag).semantics { contentDescription = "$label: $name" },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -451,7 +451,7 @@ fun <T> Pick(label: String, options: List<Option<T>>, chosen: T, onPick: (T) -> 
 @Composable
 fun <T> Segment(options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit, modifier: Modifier = Modifier) {
     val p = palette
-    Row(modifier.fillMaxWidth().clip(Corner).border(1.dp, p.border, Corner).selectableGroup()) {
+    Row(modifier.fillMaxWidth().clip(finish.control).border(finish.border, p.border, finish.control).selectableGroup()) {
         options.forEach { (value, name) ->
             val on = value == chosen
             Box(
@@ -468,7 +468,7 @@ fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -
     val p = palette
     val round = RoundedCornerShape(24.dp)
     Box(
-        modifier.clip(round).background(if (on) p.ink else Color.Transparent).border(1.dp, if (on) p.ink else p.border, round)
+        modifier.clip(round).background(if (on) p.ink else Color.Transparent).border(finish.border, if (on) p.ink else p.border, round)
             .toggleable(on, role = Role.Checkbox) { onClick() }.heightIn(min = 48.dp).padding(horizontal = 15.dp),
         Alignment.Center,
     ) { Text(text, color = if (on) p.paper else p.ink) }
@@ -476,7 +476,7 @@ fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -
 
 @Composable
 fun Check(text: String, on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
-    Row(modifier.fillMaxWidth().clip(Corner).toggleable(on, role = Role.Checkbox, onValueChange = onChange).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().clip(finish.control).toggleable(on, role = Role.Checkbox, onValueChange = onChange).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(on, null)
         Spacer(Modifier.width(12.dp))
         Text(text, Modifier.weight(1f))
@@ -496,7 +496,7 @@ fun DateEntry(label: String, value: String?, onChange: (String) -> Unit, tag: St
     val name = value?.let { if (it == today()) "Hoy, ${shortDate(it)}" else shortDate(it) } ?: "Sin elegir"
     Labelled(label, modifier, help, error) {
         Box(
-            Modifier.clip(Corner).clickable(onClickLabel = "Elegir", role = Role.Button) { open = true }.boxed(open, error != null).testTag(tag)
+            Modifier.clip(finish.control).clickable(onClickLabel = "Elegir", role = Role.Button) { open = true }.boxed(open, error != null).testTag(tag)
                 .semantics { contentDescription = "$label: $name" },
             Alignment.CenterStart,
         ) { Text(name, color = if (value == null) palette.muted else palette.ink, maxLines = 1) }

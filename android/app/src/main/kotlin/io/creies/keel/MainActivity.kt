@@ -18,6 +18,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.lifecycleScope
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.bank.NOTICE
@@ -83,7 +86,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) read(intent, Process.getStartElapsedRealtime())
         setContent {
             val keel by app.keels.collectAsState()
-            App(keel, gate, ::useBars)
+            App(keel, gate) { dark, paper -> useBars(dark, paper) }
         }
         lifecycleScope.launch(Dispatchers.IO) {
             // After the first screen, so as not to delay it.
@@ -92,7 +95,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun useBars(dark: Boolean) {
+    private fun useBars(dark: Boolean, paper: Color? = null) {
+        // It shows behind the keyboard while it comes and goes.
+        if (paper != null) window.setBackgroundDrawable(paper.toArgb().toDrawable())
         val clear = android.graphics.Color.TRANSPARENT
         val style = if (dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
         enableEdgeToEdge(style, style)

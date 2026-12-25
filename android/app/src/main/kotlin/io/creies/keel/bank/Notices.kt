@@ -9,7 +9,6 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -67,8 +64,10 @@ import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.card
 import io.creies.keel.shared.dayName
 import io.creies.keel.shared.dayOf
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.format
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pluralize
@@ -78,8 +77,6 @@ import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.Reading
 import io.creies.keel.transactions.record
 import kotlinx.coroutines.launch
-
-private val Corner = RoundedCornerShape(12.dp)
 
 private fun Desk?.open() = this?.notices.orEmpty().filter { !it.done }.sortedByDescending { it.at }.map { it to it.read() }
 
@@ -92,7 +89,7 @@ fun NoticesLine(modifier: Modifier = Modifier) {
     if (open.isEmpty()) return
     val clear = open.count { it.second is Told.Moved }
     Row(
-        modifier.padding(horizontal = Edge).fillMaxWidth().clip(Corner).background(palette.sheet)
+        modifier.padding(horizontal = Edge).fillMaxWidth().card()
             .clickable(role = Role.Button) { navigator.open(Place.Notices) }.padding(14.dp).testTag("notices"),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
@@ -143,7 +140,7 @@ private val BANKS = BankApp.entries.joinToString(" o ") { it.label }
 
 @Composable
 private fun Card(modifier: Modifier, tag: String = "notice", content: @Composable () -> Unit) =
-    Column(modifier.fillMaxWidth().background(palette.sheet, Corner).border(1.dp, palette.border, Corner).padding(14.dp).testTag(tag), Arrangement.spacedBy(6.dp)) { content() }
+    Column(modifier.fillMaxWidth().card().border(finish.border, palette.border, finish.card).padding(14.dp).testTag(tag), Arrangement.spacedBy(6.dp)) { content() }
 
 @Composable
 private fun Clear(n: Notice, m: Movement, accounts: List<Account>, memory: Memory, modifier: Modifier) {

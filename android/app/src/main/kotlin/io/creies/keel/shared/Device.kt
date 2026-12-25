@@ -10,6 +10,7 @@ import io.creies.keel.WidgetStyle
 import io.creies.keel.api.Access
 import io.creies.keel.api.Credentials
 import io.creies.keel.api.Person
+import io.creies.keel.api.json
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -22,6 +23,9 @@ enum class ThemeChoice(val label: String) { System("Automático"), Light("Claro"
 
 /** Of who is in, and not of the phone. */
 private val PERSONAL = listOf("hidden", "lock", "pin", "pin_failures", "fingerprint", "pie", "reminds", "recorded_in")
+
+private const val LAST_LOOK = "last_look"
+private const val UNKNOWN = "first"
 
 /** Wrong PINs in a row before Keel is closed on this phone. */
 private const val PIN_TRIES = 10
@@ -85,6 +89,11 @@ class Device(context: Context) {
         file.edit(commit = true) {
             put(person)
             putBoolean("reads", reading.value)
+            // What was chosen before knowing who it was.
+            if (pass.user == null) file.getString(keyOf(pass), null)?.let {
+                putString("look-${person.id}", it)
+                remove(keyOf(pass))
+            }
         }
         pass.known.value = person
     }
@@ -96,8 +105,21 @@ class Device(context: Context) {
         putString("last", p.id)
     }
 
-    /** The address stays, to get in again with the name and the password only. */
-    fun logOut() = file.edit(commit = true) { listOf("token", "person", "name", "admin").forEach { remove(it) } }
+    /** The address stays, to get in again with the name and the password only. So does how it was seen, without saying whose it was. */
+    fun logOut(look: LookState) = file.edit(commit = true) {
+        listOf("token", "person", "name", "admin").forEach { remove(it) }
+        putString(LAST_LOOK, json.encodeToString(LookState.serializer(), look.anonymous()))
+    }
+
+    /** Of each person who uses this phone, or the last one seen while nobody is in. */
+    fun look(pass: Pass?): LookState {
+        val kept = file.getString(if (pass == null) LAST_LOOK else keyOf(pass), null) ?: return LookState()
+        return runCatching { json.decodeFromString(LookState.serializer(), kept) }.getOrDefault(LookState())
+    }
+
+    fun keepLook(pass: Pass, look: LookState) = file.edit { putString(keyOf(pass), json.encodeToString(LookState.serializer(), look)) }
+
+    private fun keyOf(pass: Pass) = "look-${pass.user ?: UNKNOWN}"
 
     /**
      * Whether who is in wants the notifications of the banks read. The permission of Android is of the phone, and stays when someone else gets in.

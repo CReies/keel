@@ -61,6 +61,7 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Segment
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.format
 import io.creies.keel.shared.marksOf
 import io.creies.keel.shared.palette
@@ -167,7 +168,7 @@ private fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, ke
     val figure = MaterialTheme.typography.titleMedium
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         // The list below has everything the drawing says.
-        val alphas = slices.map { s -> animateFloatAsState(if (chosen == null || chosen == s.key) 1f else 0.35f, tween(150), label = s.key) }
+        val alphas = slices.map { s -> animateFloatAsState(if (chosen == null || chosen == s.key) 1f else 0.35f, tween(finish.time(150)), label = s.key) }
         Canvas(
             Modifier.padding(horizontal = Edge, vertical = 16.dp).widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f).testTag("pie")
                 .pointerInput(slices) {

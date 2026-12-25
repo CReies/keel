@@ -12,6 +12,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import io.creies.keel.api.LookPiece
 import io.creies.keel.api.Access
 import io.creies.keel.api.Account
 import io.creies.keel.api.ApiError
@@ -43,6 +44,7 @@ import io.creies.keel.bank.untell
 import io.creies.keel.bank.untellAll
 import io.creies.keel.banker.forgetAttached
 import io.creies.keel.importing.Importing
+import io.creies.keel.offline.Wardrobe
 import io.creies.keel.offline.Database
 import io.creies.keel.offline.Kept
 import io.creies.keel.offline.Outbox
@@ -125,7 +127,7 @@ class KeelApp : Application(), Configuration.Provider {
     @Synchronized
     fun leave(k: Keel) {
         if (k !== keel) return
-        device.logOut()
+        device.logOut(k.wardrobe.look.value)
         replace(Keel(this, null))
     }
 
@@ -175,6 +177,9 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
     val client = Client(pass ?: Nobody, onAnswer = ::answered)
     private val store = Store(app.file, pass?.person?.value)
     val outbox: Outbox = Outbox(client, client, store, isOnline = { link.value.online }, onQueued = ::sendLater, onSent = { agenda.arrived(it) })
+
+    /** Read at once, and not with the rest: the first screen already looks like this. */
+    val wardrobe = Wardrobe(device.look(pass), keep = { if (pass != null) device.keepLook(pass, it) }, ask = client::look)
 
     private val keptAccounts = Kept(store, "accounts", ListSerializer(Account.serializer())) { client.get(ListSerializer(Account.serializer()), "/accounts") }
     private val keptCategories = Kept(store, "categories", ListSerializer(Category.serializer())) { client.get(ListSerializer(Category.serializer()), "/categories") }
@@ -277,6 +282,7 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
             agenda.refreshFirst()
             round.value++
             untellPaid(app, agenda.reminders())
+            dress()
             // One at a time: the server may be a small machine.
             keptSuggestions.refresh()
             keptCategories.refresh()
@@ -292,12 +298,36 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
     }
 
     /** A server that does not know it yet, or a failure here, does not stop the rest. */
-    private suspend fun learn() {
+    private suspend fun apart(f: suspend () -> Unit) {
         try {
-            inbox.sync(client::memory)
+            f()
         } catch (e: ApiError) {
             if (e.closes) throw e
         }
+    }
+
+    private suspend fun learn() = apart { inbox.sync(client::memory) }
+    private suspend fun dress() = apart { wardrobe.sync() }
+
+    private fun dressSoon() {
+        if (!isIn) return
+        scope.launch {
+            try {
+                dress()
+            } catch (_: ApiError) {
+                closeHere()
+            }
+        }
+    }
+
+    fun changeLook(pieces: Map<String, LookPiece?>) {
+        wardrobe.change(pieces)
+        dressSoon()
+    }
+
+    fun followLook(sync: Boolean) {
+        wardrobe.follow(sync)
+        dressSoon()
     }
 
     private suspend fun checkSession() {
@@ -349,6 +379,7 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
     private fun check() {
         if (!link.value.online) scope.launch { reach() }
         else if (outbox.list.value.any { it.isSendable }) sync()
+        else if (wardrobe.isWaiting) dressSoon()
     }
 
     /** Any answer is enough: the client notices it. */

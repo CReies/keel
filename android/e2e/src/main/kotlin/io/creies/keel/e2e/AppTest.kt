@@ -16,6 +16,7 @@ import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
 import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
@@ -31,6 +32,7 @@ private const val ACTIVITY = "$APP/io.creies.keel.MainActivity"
 private const val SHOTS = "/sdcard/Pictures/keel"
 /** Of the phone, and of the app. */
 private const val PHONE_PIN = "1234"
+private const val MY_LOOK = "Mi mar"
 private const val PIN = "2580"
 private const val PATIENCE = 15_000L
 
@@ -65,6 +67,18 @@ class AppTest {
     private fun tag(name: String) = find(By.res(name))
     private fun text(t: String, patience: Long = PATIENCE) = find(By.text(t), patience)
     private fun containing(t: String, patience: Long = PATIENCE) = find(By.textContains(t), patience)
+    /** Between finding it and touching it, the screen may be drawn again: with another theme everything is. */
+    private fun tap(what: BySelector) {
+        for (i in 1..4) {
+            try {
+                return find(what).click()
+            } catch (_: StaleObjectException) {
+                Thread.sleep(400)
+            }
+        }
+        find(what).click()
+    }
+
     private fun gone(what: BySelector) = assertTrue("Still on the screen: $what", device.wait(Until.gone(what), PATIENCE))
     private fun type(t: String) {
         shell("input text ${t.replace(" ", "%s")}")
@@ -99,7 +113,7 @@ class AppTest {
         typePin()
     }
 
-    private fun tab(name: String) = text(name).click()
+    private fun tab(name: String) = tap(By.text(name))
 
     /** Once the last screen has finished leaving: its button is also there until then. */
     private fun back() {
@@ -340,7 +354,7 @@ class AppTest {
 
     private fun settings(part: String) {
         tab("Cuentas")
-        text("Ajustes").click()
+        tap(By.text("Ajustes"))
         downTo(By.res("settings-$part")).click()
         gone(By.res("settings-$part"))
     }
@@ -922,13 +936,20 @@ class AppTest {
         find(By.res("amount").focused(true))
     }
 
+    /** The mode, below the themes. */
+    private fun choose(mode: String) {
+        downTo(By.text(mode)).click()
+        device.wait(Until.findObject(By.text(mode).checked(true)), 2_000)
+        Thread.sleep(800)
+    }
+
     @Test
     fun f1_settings() {
         open()
         text("Wallet")
         fun shots(look: String) {
             tab("Cuentas")
-            text("Ajustes").click()
+            tap(By.text("Ajustes"))
             tag("settings-System")
             shot("80-ajustes-$look")
             for (part in listOf("Account", "Look", "Money", "Banker", "Alerts", "Data", "System")) {
@@ -939,33 +960,35 @@ class AppTest {
         }
         shots("claro")
         settings("Look")
-        text("Oscuro").click()
+        choose("Oscuro")
         shots("oscuro")
         tab("Cuentas")
         text("Wallet")
         shot("12-cuentas-oscuro")
-        find(By.desc("Ocultar montos")).click()
+        tap(By.desc("Ocultar montos"))
         text("•••••")
-        find(By.desc("Mostrar montos")).click()
+        tap(By.desc("Mostrar montos"))
         settings("Look")
-        text("Automático").click()
+        choose("Automático")
         back()
-        containing("Tema automático")
+        containing("modo automático")
         // The next test stops the app by force: what was chosen has to be written.
         Thread.sleep(1_000)
     }
 
-    @Test
-    fun f2_startsFast() {
+    /** The emulator is slower than a phone: it only warns of a big step back. */
+    private fun startsFast(name: String) {
         val times = List(7) {
             shell("am force-stop $APP")
             Thread.sleep(1_000)
             Regex("""TotalTime: (\d+)""").find(shell("am start -W -n $ACTIVITY"))!!.groupValues[1].toInt()
         }.sorted()
-        // The emulator is slower than a phone: it only warns of a big step back.
-        Log.i("KeelE2E", "Cold start: median ${times[3]} ms of $times")
-        assertTrue("Cold start of $times", times[3] < 3_000)
+        Log.i("KeelE2E", "$name: median ${times[3]} ms of $times")
+        assertTrue("$name of $times", times[3] < 3_000)
     }
+
+    @Test
+    fun f2_startsFast() = startsFast("Cold start")
 
     @Test
     fun f3_sendsWithTheAppClosed() {
@@ -1008,6 +1031,65 @@ class AppTest {
         downTo(By.res("asks-pin")).click()
         choosePin()
         downTo(By.res("asks-pin"))
+    }
+
+    /** The later tests find it again: for the guest it is not there, and a phone that starts over gets it from Keel. */
+    @Test
+    fun f5_aThemeOfTheirOwn() {
+        open()
+        text("Wallet")
+        settings("Look")
+        shot("90-temas")
+        tag("look-keel").click()
+        tag("accent-teal").click()
+        shot("91-personalizar")
+        // Without using it, everything stays.
+        back()
+        text("En uso")
+        gone(By.text("Tuyo"))
+        tag("look-keel").click()
+        tag("accent-any").click()
+        find(By.desc("Tono de acento"))
+        downTo(By.res("accent-code")).text = "#ffe600"
+        device.pressBack()
+        tag("accent-note")
+        shot("92-otro-color")
+        downTo(By.res("paper-mist")).click()
+        downTo(By.res("chart-plum")).click()
+        downTo(By.res("save-as")).click()
+        downTo(By.res("new-look-name")).text = MY_LOOK
+        shot("93-guardar-tema")
+        device.pressBack()
+        tag("save").click()
+        containing("quedó en tus temas")
+        text(MY_LOOK)
+        shot("94-temas-propio")
+        tab("Cuentas")
+        text("Wallet")
+        shot("95-cuentas-propio")
+        tab("Panel")
+        tag("pace")
+        shot("96-panel-propio")
+        shell("cmd uimode night yes")
+        Thread.sleep(2_000)
+        tag("pace")
+        shot("97-panel-propio-oscuro")
+        tab("Cuentas")
+        text("Wallet")
+        shot("98-cuentas-propio-oscuro")
+        shell("cmd uimode night no")
+        Thread.sleep(1_000)
+        startsFast("Cold start with a theme of their own")
+        typePin()
+        text("Wallet")
+        settings("Look")
+        text(MY_LOOK)
+    }
+
+    private fun hasMyLook(): Boolean {
+        settings("Look")
+        text("Keel")
+        return device.wait(Until.findObject(By.text(MY_LOOK)), 5_000) != null
     }
 
     @Test
@@ -1089,6 +1171,7 @@ class AppTest {
         tag("save").click()
         gone(By.res("save"))
         text("Guest savings")
+        assertFalse("The themes of someone else", hasMyLook())
         settings("System")
         assertNull("Only for the administrator", device.wait(Until.findObject(By.res("users")), 2_000))
         settingsDownTo("Account", "log-out").click()
@@ -1098,6 +1181,8 @@ class AppTest {
         choosePin()
         text("Wallet")
         assertNull("The accounts of someone else", device.findObject(By.text("Guest savings")))
+        assertTrue("Their theme is not there", hasMyLook())
+        tab("Cuentas")
         arrivedOnce("Not of the guest")
         settingsDownTo("System", "users").click()
         text("Con acceso")
@@ -1129,5 +1214,6 @@ class AppTest {
         settings("Account")
         find(By.res("my-name").text("admin"))
         shot("88-actualizada")
+        assertTrue("Their theme did not arrive", hasMyLook())
     }
 }

@@ -81,9 +81,9 @@ fun Trend(trend: CurrencyTrend) {
         ChartTitle("Patrimonio al final de cada mes")
         Column(Modifier.padding(horizontal = Edge)) {
             Plot(worth, months.size, index, pick, "Mes del patrimonio", "${monthName(m.from)}: ${said(m.worth, currency)}", start, end) { a ->
-                line(a, months.map { it.worth }, p.accent, line())
+                line(a, months.map { it.worth }, p.chart(), line())
                 cross(a, index, p.muted)
-                if (line() >= 1f) dot(a, index, m.worth, p.accent, p.paper)
+                if (line() >= 1f) dot(a, index, m.worth, p.chart(), p.paper)
             }
         }
         Column {

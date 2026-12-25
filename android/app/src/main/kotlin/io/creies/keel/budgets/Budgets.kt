@@ -111,7 +111,7 @@ private fun Head(c: CurrencyBudget, month: BudgetMonth, modifier: Modifier) {
                 if (daily > 0) "Son ${said(daily, c.currency)} al día hasta fin de mes." else null,
             ).joinToString(" "),
         )
-        Used(c.spent, c.limit, palette.accent, 14.dp)
+        Used(c.spent, c.limit, palette.chart(), 14.dp)
     }
 }
 
@@ -142,7 +142,7 @@ private fun Lines(c: CurrencyBudget, month: String) {
                             Text(name, Modifier.weight(1f))
                             Amount(l.spent, c.currency)
                         }
-                        Used(l.spent, l.limit, mark?.hue?.let(palette.hues::get) ?: palette.accent, 8.dp)
+                        Used(l.spent, l.limit, mark?.hue?.let(palette.hues::get) ?: palette.chart(), 8.dp)
                         val text = "${if (over) "Te pasaste por" else "Quedan"} ${said(abs(l.limit - l.spent), c.currency)} de ${said(l.limit, c.currency)}"
                         if (over) Problem(text) else Muted(text)
                     }

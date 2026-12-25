@@ -49,6 +49,7 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.relativeDay
 import io.creies.keel.shared.rememberDrawing
@@ -67,8 +68,8 @@ fun LimitBar(cards: List<CardSummary>, modifier: Modifier = Modifier, thin: Bool
     Row(modifier.fillMaxWidth().height(if (thin) 8.dp else 14.dp), Arrangement.spacedBy(3.dp)) {
         known.forEach { s ->
             val percent = percentLeft(s.available, s.limit)
-            val left by animateFloatAsState(if (hidden) 0f else percent / 100f, tween(650, easing = EaseOut), label = "left")
-            val color = if (percent < LOW) p.alert else p.accent
+            val left by animateFloatAsState(if (hidden) 0f else percent / 100f, tween(finish.time(650), easing = EaseOut), label = "left")
+            val color = if (percent < LOW) p.alert else p.chart()
             Canvas(Modifier.weight(s.limit.toFloat()).fillMaxHeight().clip(CircleShape)) {
                 drawRect(p.track)
                 // It starts whole and shortens to what is left.

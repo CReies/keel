@@ -44,14 +44,12 @@ import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Header
 import io.creies.keel.shared.Icons
 import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Segment
-import io.creies.keel.shared.ThemeChoice
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.today
+import io.creies.keel.shared.worn
 import kotlinx.serialization.Serializable
 
 const val RELEASES = "https://github.com/CReies/keel/releases/latest"
@@ -77,11 +75,12 @@ private fun iconOf(part: SettingsPart): ImageVector = when (part) {
 fun SettingsScreen() {
     val keel = LocalKeel.current
     val navigator = LocalNavigator.current
-    val theme by keel.device.theme.collectAsState()
+    val mode by keel.device.theme.collectAsState()
+    val look by keel.wardrobe.look.collectAsState()
     val person by keel.person.collectAsState()
     fun about(part: SettingsPart) = when (part) {
         SettingsPart.Account -> person?.name ?: "Usuario, contraseña y sesiones"
-        SettingsPart.Look -> "Tema ${theme.label.lowercase()}, montos y widget"
+        SettingsPart.Look -> "Tema ${look.worn.name}, modo ${mode.label.lowercase()}, montos y widget"
         SettingsPart.Money -> "Categorías y lo aprendido de tus bancos"
         SettingsPart.Banker -> "Proveedor, tope, conversaciones y Discord"
         SettingsPart.Alerts -> "Avisos del banco, recordatorios, PIN y huella"
@@ -124,16 +123,6 @@ fun SettingsPageScreen(part: SettingsPart) {
             SettingsPart.System -> SystemSettings()
         }
     }
-}
-
-@Composable
-private fun LookSettings() {
-    val keel = LocalKeel.current
-    val navigator = LocalNavigator.current
-    val theme by keel.device.theme.collectAsState()
-    Part("Tema") { Segment(ThemeChoice.entries.map { it to it.label }, theme, keel.device::setTheme) }
-    Part("Montos") { Check("Ocultar los montos", LocalHidden.current, onChange = keel.device::hide) }
-    Way("Widget", "Registra desde la pantalla de inicio. Elige su estilo", Pictures.Phone, "widget") { navigator.open(Place.WidgetStyles) }
 }
 
 @Composable

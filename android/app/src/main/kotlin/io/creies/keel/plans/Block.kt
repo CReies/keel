@@ -1,6 +1,5 @@
 package io.creies.keel.plans
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,13 +10,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -44,6 +41,7 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
+import io.creies.keel.shared.card
 import io.creies.keel.shared.monthName
 import io.creies.keel.shared.monthOffset
 import io.creies.keel.shared.palette
@@ -115,7 +113,7 @@ private fun Side(content: @Composable RowScope.() -> Unit) = Row(Modifier.fillMa
 private fun Tile(name: String, icon: ImageVector, color: Color, figure: Figure?, invitation: String, modifier: Modifier, onClick: () -> Unit) {
     val p = palette
     Column(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(p.sheet).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        modifier.fillMaxHeight().card().clickable(role = Role.Button, onClick = onClick).padding(14.dp),
         Arrangement.spacedBy(4.dp),
     ) {
         Badge(icon, color)
@@ -144,7 +142,7 @@ fun PlansLines(month: String, modifier: Modifier = Modifier) {
             Sheet(Modifier.padding(bottom = 12.dp).testTag("budget-card"), onClick = { navigator.open(Place.Budgets(month)) }) {
                 Muted("Presupuesto de ${monthName(month)}")
                 Text("${if (left < 0) "Te pasaste por" else "Te quedan"} ${said(abs(left), c.currency)}", fontWeight = Strong)
-                Gauge(portion(c.spent, c.limit), if (left < 0) palette.alert else palette.accent, height = 8.dp)
+                Gauge(portion(c.spent, c.limit), if (left < 0) palette.alert else palette.chart(), height = 8.dp)
             }
         }
         if (list.isEmpty()) Action("Presupuestos", Modifier.padding(start = 10.dp), Look.Quiet) { navigator.open(Place.Budgets(month)) }

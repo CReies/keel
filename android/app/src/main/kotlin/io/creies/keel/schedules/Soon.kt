@@ -33,6 +33,7 @@ import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.addDays
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.rolling
@@ -99,6 +100,7 @@ private fun DaysAhead(items: List<CalendarItem>, modifier: Modifier) {
             if (here.isEmpty()) null else height to late
         }
     }
+    val corner = finish.chart.corner
     Column(modifier) {
         Canvas(Modifier.fillMaxWidth().height(44.dp)) {
             val slot = size.width / days.size
@@ -108,7 +110,7 @@ private fun DaysAhead(items: List<CalendarItem>, modifier: Modifier) {
                 val x = slot * i + (slot - width) / 2
                 val height = if (day == null) dot else dot + (size.height - dot) * (0.25f + 0.75f * day.first) * drawn()
                 val color = if (day == null) p.track else if (day.second) p.alert else p.spend
-                drawRoundRect(color, Offset(x, size.height - height), Size(width, height), CornerRadius(3.dp.toPx()))
+                drawRoundRect(color, Offset(x, size.height - height), Size(width, height), CornerRadius(corner.toPx()))
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {

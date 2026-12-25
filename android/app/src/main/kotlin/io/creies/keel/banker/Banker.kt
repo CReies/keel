@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -72,6 +71,7 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.breathing
 import io.creies.keel.shared.dayOf
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.shortDate
@@ -279,7 +279,7 @@ private fun Message(m: ChatMessage, onChanged: () -> Unit, onRetry: () -> Unit) 
     val canRetry = m.attachment == null || m.id in sentFiles || (m.attachment == Attachment.Voice && m.text.isNotEmpty())
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), if (mine) Alignment.End else Alignment.Start) {
         if (m.text.isNotEmpty() || m.attachment != null) {
-            val bubble = Modifier.widthIn(max = 300.dp).background(palette.track, RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 10.dp)
+            val bubble = Modifier.widthIn(max = 300.dp).background(palette.track, finish.bubble).padding(horizontal = 14.dp, vertical = 10.dp)
             Column((if (mine) bubble else Modifier).semantics { contentDescription = if (mine) "Tú" else "Banker" }) {
                 m.attachment?.let { Muted(it.label) }
                 if (m.text.isNotEmpty()) SelectionContainer { Text(m.text) }
