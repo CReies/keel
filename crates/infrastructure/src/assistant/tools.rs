@@ -2,12 +2,13 @@
 
 use super::provider::{Call, Tool};
 use crate::accounts::{self, Account, AccountKind};
+use crate::calendar;
 use crate::cards::{self, CardDetail};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
 use crate::transactions::{self, MATCHES, TransactionFilter, TransactionInput};
-use crate::{budgets, calendar};
 use jiff::{ToSpan, civil::Date};
+use keel_application::budgets;
 use keel_application::categories::{Category, CategoryKind, CategoryReads};
 use keel_application::summary::{self, SummaryReads};
 use keel_domain::cards::CardNature;
@@ -576,7 +577,7 @@ fn upcoming(c: &Connection, book: &Book, from: Date, to: Date) -> ApiResult<Valu
 }
 
 fn budgets(c: &Connection, book: &Book) -> ApiResult<Value> {
-    let v = budgets::build(c, book.today, book.today)?;
+    let v = budgets::month(&Sqlite(c), book.today, book.today)?;
     let currencies: Vec<_> = v
         .currencies
         .iter()

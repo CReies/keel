@@ -44,6 +44,11 @@ impl Sqlite<'_> {
         self.0.prepare_cached(sql).and_then(|mut s| s.exists(params)).map_err(internal)
     }
 
+    /// How many rows it changed.
+    fn run(&self, sql: &str, params: impl Params) -> AppResult<usize> {
+        self.0.prepare_cached(sql).and_then(|mut s| s.execute(params)).map_err(internal)
+    }
+
     /// Fails with `taken` if a UNIQUE constraint does not allow it.
     fn run_unique(&self, sql: &str, params: impl Params, taken: ErrorCode) -> AppResult<()> {
         match self.0.prepare_cached(sql).and_then(|mut s| s.execute(params)) {

@@ -3,7 +3,6 @@
 pub mod accounts;
 pub mod assistant;
 pub mod backups;
-pub mod budgets;
 pub mod calendar;
 pub mod cards;
 pub mod clock;

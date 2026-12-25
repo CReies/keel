@@ -1,4 +1,4 @@
-use crate::budgets::BudgetReads;
+use crate::budgets::{BudgetReads, BudgetWrites};
 use crate::categories::{CategoryReads, CategoryWrites};
 use crate::error::AppResult;
 use crate::summary::SummaryReads;
@@ -32,5 +32,5 @@ pub trait Reading: CategoryReads + BudgetReads + SummaryReads {}
 impl<S: CategoryReads + BudgetReads + SummaryReads> Reading for S {}
 
 /// Every port, to change something and read it in the same transaction.
-pub trait Writing: Reading + CategoryWrites {}
-impl<S: Reading + CategoryWrites> Writing for S {}
+pub trait Writing: Reading + CategoryWrites + BudgetWrites {}
+impl<S: Reading + CategoryWrites + BudgetWrites> Writing for S {}
