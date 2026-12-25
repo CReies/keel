@@ -18,7 +18,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,25 +34,20 @@ import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayName
-import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
+import io.creies.keel.schedules.answer
+import io.creies.keel.schedules.linkTo
 import io.creies.keel.session.LocalSession
+import io.creies.keel.session.WhenEnded
+import io.creies.keel.session.screenModel
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.Line
+import io.creies.keel.transactions.domain.Queued
 import io.creies.keel.transactions.domain.RECENT
 import io.creies.keel.transactions.domain.Transaction
 import io.creies.keel.transactions.domain.describe
-import io.creies.keel.transactions.domain.filterRecent
 import io.creies.keel.transactions.domain.formOf
-import kotlinx.coroutines.delay
-
-private const val PAGE = 50
-/** While typing in the search box. */
-private const val PAUSE = 250L
-
-/** What was read of a filter, and where it goes on. */
-private class Pages(val filter: Filter, val list: List<Transaction>, val next: String?)
 
 /** The names the lines need. */
 @Composable
@@ -71,87 +65,74 @@ fun rememberDescribe(): (Transaction) -> Line {
 /** What matches a filter, by day, with what is still to be sent on top. */
 @Composable
 fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
-    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by session.connection.state.collectAsState()
-    val changes by session.sync.changes.collectAsState()
-    val recent by session.recent.collectAsState()
-    val categories by session.categories.all.collectAsState()
-    val queued by session.outbox.list.collectAsState()
     val describe = rememberDescribe()
-    var pages by remember { mutableStateOf<Pages?>(null) }
-    var error by remember { mutableStateOf<ApiError?>(null) }
-    var tries by remember { mutableStateOf(0) }
-
-    LaunchedEffect(filter, changes, connection.online, tries) {
-        if (!connection.online) return@LaunchedEffect
-        if (pages != null && pages?.filter != filter) delay(PAUSE)
-        try {
-            // As many as there were, so the list does not jump.
-            val limit = (pages?.takeIf { it.filter == filter }?.list?.size ?: 0).coerceIn(PAGE, 200)
-            val page = session.client.transactions.transactions(filter, limit = limit)
-            pages = Pages(filter, page.transactions, page.next)
-            error = null
-        } catch (e: ApiError) {
-            session.forgetIfClosed(e)
-            error = e
-        }
+    val model = screenModel {
+        ListViewModel(
+            filter, KeptHere(recent, categories.all, outbox.list), connection.state, sync.changes,
+            ask = { f, before, limit -> client.transactions.transactions(f, before, limit) }, onFailure = this::forgetIfClosed,
+        )
     }
-
-    // Until Keel answers, or without a connection, what is kept here.
-    val kept = remember(recent, filter, categories) { recent?.let { filterRecent(it, filter, categories.orEmpty()) } }
-    val asked = pages?.takeIf { it.filter == filter }
-    val shown = if (connection.online) asked?.list ?: kept else kept ?: asked?.list
-    val days = remember(shown) { shown.orEmpty().groupBy { it.date }.toList() }
-    val waiting = remember(queued, shown) {
-        val here = shown.orEmpty().mapTo(HashSet()) { it.id }
-        queued.filter { !it.discarded && (it.theirs != null || it.id !in here) }.asReversed()
+    val queue = screenModel {
+        QueuedViewModel(tools, QueuedWriter(outbox::discard, outbox::keepMine, outbox::keepTheirs, outbox::keepBoth) { q, o, c ->
+            // Asked again: with its price of now it is known whether this is a new one.
+            val s = client.schedules.schedule(o.schedule).schedule
+            answer(this, s, o.due, linkTo(s, o.due, c))
+            outbox.keepTheirs(q)
+        })
     }
-    val state = rememberLazyListState()
-    val nearEnd by remember { derivedStateOf { state.layoutInfo.run { (visibleItemsInfo.lastOrNull()?.index ?: 0) >= totalItemsCount - 12 } } }
-    val next = asked?.next?.takeIf { connection.online }
-    LaunchedEffect(nearEnd, next) {
-        if (!nearEnd || next == null) return@LaunchedEffect
-        try {
-            val page = session.client.transactions.transactions(filter, before = next, limit = PAGE)
-            val now = pages
-            if (now?.next == next && now.filter == filter) pages = Pages(filter, now.list + page.transactions, page.next)
-        } catch (e: ApiError) {
-            error = e
-        }
-    }
+    WhenEnded(queue.tasks)
+    LaunchedEffect(model, filter) { model.show(filter) }
+    LaunchedEffect(model) { model.watch() }
+    val state by model.state.collectAsState()
+    val scroll = rememberLazyListState()
+    val nearEnd by remember { derivedStateOf { scroll.layoutInfo.run { (visibleItemsInfo.lastOrNull()?.index ?: 0) >= totalItemsCount - 12 } } }
+    val next = state.next
+    LaunchedEffect(nearEnd, next) { if (nearEnd && next != null) model.readOn(next) }
 
     fun open(m: Transaction) = navigator.open(Place.Record(formOf(m), SystemClock.elapsedRealtime()))
-    Page(Modifier.fillMaxSize(), 24.dp, state) {
+    Page(Modifier.fillMaxSize(), 24.dp, scroll) {
         item("header") { header() }
-        if (waiting.isNotEmpty()) {
+        if (state.waiting.isNotEmpty()) {
             item("waiting") { Title("Por enviar", Modifier.padding(start = Edge, end = Edge, top = 16.dp, bottom = 6.dp)) }
-            items(waiting, { "waiting ${it.id}" }) { q -> when {
-                    q.theirs != null -> ConflictRow(q, q.theirs, describe)
-                    q.occurrence?.similar != null -> SimilarRow(q, q.occurrence, q.occurrence.similar, describe)
-                    else -> WaitingRow(q, describe) { m ->
-                        // The date of a schedule is corrected where it was confirmed: it is not a transaction of its own yet.
-                        val o = q.occurrence
-                        if (o != null) navigator.open(Place.Confirm(o.schedule, o.due, SystemClock.elapsedRealtime())) else open(m)
-                    }
-                } }
-        }
-        if (!connection.online) item("old") { Muted("Sin conexión solo están tus $RECENT movimientos más recientes.", Modifier.padding(horizontal = Edge, vertical = 12.dp)) }
-        days.forEach { (date, list) ->
-            stickyHeader("day $date") {
-                // Over glass there is no color of the page to cover what goes by: the date has its own piece.
-                if (finish.cards == Cards.Glass) Box(Modifier.padding(start = Edge - 6.dp, top = 10.dp, bottom = 6.dp)) {
-                    Text(dayName(date), Modifier.background(palette.sheet.copy(alpha = 0.92f), finish.chip).border(1.dp, shine, finish.chip).padding(horizontal = 14.dp, vertical = 5.dp), palette.muted, fontWeight = Strong)
-                } else Text(dayName(date), Modifier.fillMaxWidth().background(palette.paper).padding(start = Edge, end = Edge, top = 18.dp, bottom = 6.dp), palette.muted, fontWeight = Strong)
+            items(state.waiting, { "waiting ${it.id}" }) { q ->
+                Unsent(q, queue, describe) { m ->
+                    // The date of a schedule is corrected where it was confirmed: it is not a transaction of its own yet.
+                    val o = q.occurrence
+                    if (o != null) navigator.open(Place.Confirm(o.schedule, o.due, SystemClock.elapsedRealtime())) else open(m)
+                }
             }
+        }
+        if (!state.isOnline) item("old") { Muted("Sin conexión solo están tus $RECENT movimientos más recientes.", Modifier.padding(horizontal = Edge, vertical = 12.dp)) }
+        val days = state.days
+        days.orEmpty().forEach { (date, list) ->
+            stickyHeader("day $date") { Day(date) }
             items(list, { it.id }) { TransactionRow(describe(it), Modifier.animateItem(), it.assistant) { open(it) } }
         }
-        val trouble = error
+        val trouble = state.error
         when {
-            shown == null && trouble != null -> item("error") { Empty(trouble.message.orEmpty(), action = "Reintentar") { tries++ } }
-            shown == null -> item("loading") { Loading() }
-            shown.isEmpty() && waiting.isEmpty() -> item("empty") { Empty(if (filter.isEmpty) "Aún no hay movimientos." else "Ningún movimiento coincide.") }
+            days == null && trouble != null -> item("error") { Empty(trouble, action = "Reintentar", onClick = model::retry) }
+            days == null -> item("loading") { Loading() }
+            days.isEmpty() && state.waiting.isEmpty() -> item("empty") { Empty(if (filter.isEmpty) "Aún no hay movimientos." else "Ningún movimiento coincide.") }
             next != null -> item("more") { Loading() }
         }
     }
+}
+
+@Composable
+private fun Unsent(q: Queued, model: QueuedViewModel, describe: (Transaction) -> Line, onOpen: (Transaction) -> Unit) {
+    val o = q.occurrence
+    when {
+        q.theirs != null -> ConflictRow(q, q.theirs, model, describe)
+        o?.similar != null -> SimilarRow(q, o, o.similar, model, describe)
+        else -> WaitingRow(q, model, describe, onOpen)
+    }
+}
+
+@Composable
+private fun Day(date: String) {
+    // Over glass there is no color of the page to cover what goes by: the date has its own piece.
+    if (finish.cards == Cards.Glass) Box(Modifier.padding(start = Edge - 6.dp, top = 10.dp, bottom = 6.dp)) {
+        Text(dayName(date), Modifier.background(palette.sheet.copy(alpha = 0.92f), finish.chip).border(1.dp, shine, finish.chip).padding(horizontal = 14.dp, vertical = 5.dp), palette.muted, fontWeight = Strong)
+    } else Text(dayName(date), Modifier.fillMaxWidth().background(palette.paper).padding(start = Edge, end = Edge, top = 18.dp, bottom = 6.dp), palette.muted, fontWeight = Strong)
 }

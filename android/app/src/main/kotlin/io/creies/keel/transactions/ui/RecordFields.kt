@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -60,7 +59,7 @@ import io.creies.keel.transactions.domain.natureOf
 import kotlin.math.abs
 
 @Composable
-internal fun ColumnScope.Fields(form: Form, onChange: (Form) -> Unit, read: Reading, suggestions: Suggestions?, submitted: Boolean, amount: FocusRequester) {
+internal fun ColumnScope.Fields(form: Form, onChange: (Form) -> Unit, read: Reading, suggestions: Suggestions?, rates: List<ExchangeRate>, submitted: Boolean, amount: FocusRequester) {
     val kind = form.kind
     fun said(error: String?) = error.takeIf { submitted }
     if (!kind.isSigned) {
@@ -83,7 +82,7 @@ internal fun ColumnScope.Fields(form: Form, onChange: (Form) -> Unit, read: Read
     if (read.isTransfer) {
         Pick("Hacia", read.targets.map { Option<String?>(it.id, it.name) }, read.target?.id, { onChange(form.copy(target = it)) }, "target", error = read.targetError, enabled = read.target != null)
     }
-    if (read.changesCurrency) Arrival(form, onChange, read, said(read.toAmountError))
+    if (read.changesCurrency) Arrival(form, onChange, read, rates, said(read.toAmountError))
     val use = read.cardUse
     if (use != null && isDeferrable(use, form.card)) Installments(form, onChange, use, said(read.installmentsError))
     val closed = read.closed.takeIf { it.isNotEmpty() }?.let { list ->
@@ -113,10 +112,8 @@ private fun Description(form: Form, onChange: (Form) -> Unit, suggestions: Sugge
 
 /** With pesos on one side, the official rate suggests the other. What really arrived is typed. */
 @Composable
-private fun Arrival(form: Form, onChange: (Form) -> Unit, read: Reading, error: String?) {
-    val session = LocalSession.current
+private fun Arrival(form: Form, onChange: (Form) -> Unit, read: Reading, rates: List<ExchangeRate>, error: String?) {
     val target = read.target ?: return
-    val rates by produceState(emptyList<ExchangeRate>(), form.date) { value = runCatching { session.client.rates.rates(form.date) }.getOrDefault(emptyList()) }
     AmountEntry("Llega en ${target.currency.label.lowercase()}", form.toAmount, { onChange(form.copy(toAmount = it)) }, "to-amount", error = error)
     val pesosLeave = read.currency == Currency.COP
     if (!pesosLeave && target.currency != Currency.COP) return

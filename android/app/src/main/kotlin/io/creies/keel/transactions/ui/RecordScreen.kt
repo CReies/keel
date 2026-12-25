@@ -14,12 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -43,40 +42,33 @@ import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.format.newId
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.navigation.jsonSaver
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Session
+import io.creies.keel.session.Outcome
+import io.creies.keel.session.screenModel
+import io.creies.keel.transactions.data.remove
+import io.creies.keel.transactions.data.send
 import io.creies.keel.transactions.domain.Form
-import io.creies.keel.transactions.domain.Reading
-import io.creies.keel.transactions.domain.Transaction
-import io.creies.keel.transactions.domain.TransactionInput
 import io.creies.keel.transactions.domain.TransactionKind
-
-private val SAVED = mapOf(
-    TransactionKind.Expense to "Gasto guardado",
-    TransactionKind.Income to "Ingreso guardado",
-    TransactionKind.Transfer to "Transferencia guardada",
-    TransactionKind.Adjustment to "Ajuste guardado",
-    TransactionKind.Opening to "Saldo inicial guardado",
-)
-
-const val HERE = "Guardado en este celular. Se envía cuando haya conexión"
 
 /** Records a new transaction, edits one or, if it comes from the assistant, confirms it. */
 @Composable
 fun RecordScreen(first: Form, openedAt: Long) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by session.accounts.collectAsState(null)
-    val categories by session.categories.all.collectAsState()
     val suggestions by session.suggestions.collectAsState()
-    var form by rememberSaveable(stateSaver = jsonSaver(Form.serializer())) { mutableStateOf(first) }
-    var submitted by rememberSaveable { mutableStateOf(false) }
-    var saving by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val model = screenModel { draft ->
+        val writer = RecordWriter({ form, input -> send(this, form, input) }, { m, isWaiting -> remove(this, m, isWaiting) }) { device.setRecordedIn(SystemClock.elapsedRealtime() - openedAt) }
+        RecordViewModel(first, accounts, categories.all, this.suggestions, tools, draft, writer, client.rates::rates)
+    }
+    val state by model.state.collectAsState()
+    val rates by model.rates.collectAsState()
+    val removing by model.removing.busy.collectAsState()
+    // Only if it is still open: saving may end after going back.
+    WhenDone(model) { if ((navigator.here as? Place.Record)?.form?.id == first.id) navigator.back() }
+    val form = state.form
+    val busy = state.attempt.busy || removing.isNotEmpty()
     val amount = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val haptic = LocalHapticFeedback.current
 
     Header(
         if (form.proposal) "Revisar propuesta" else if (form.notice != null) "Revisar aviso" else if (form.isNew) "Registrar" else "Editar ${form.kind.label.lowercase()}",
@@ -84,8 +76,7 @@ fun RecordScreen(first: Form, openedAt: Long) {
     ) {
         if (form.isNew && form.notice == null) Action("Al Banker", look = Look.Quiet) { navigator.tab(Place.Banker()) }
     }
-    val all = accounts ?: return Loading()
-    val read = remember(form, all, categories, suggestions) { Reading(form, all, categories.orEmpty(), suggestions) }
+    val read = state.read ?: return Loading()
     if (read.account == null) return Empty("Para registrar un movimiento necesitas una cuenta.", action = "Agregar cuenta", look = Look.Strong) {
         navigator.replace(Place.EditAccount(newId(), isNew = true, AccountKind.Bank, SystemClock.elapsedRealtime()))
     }
@@ -99,97 +90,49 @@ fun RecordScreen(first: Form, openedAt: Long) {
         keyboard?.show()
     }
 
-    fun leave() {
-        // Only if it is still open: saving may end after going back.
-        if ((navigator.here as? Place.Record)?.form?.id == first.id) navigator.back()
-    }
-
     fun save() {
-        submitted = true
         if (read.amountError != null) amount.requestFocus()
-        if (!read.isReady || saving) return
-        val input = read.input()
-        if (form.isNew && form.notice == null && form.kind == TransactionKind.Expense) session.device.setRecordedIn(SystemClock.elapsedRealtime() - openedAt)
-        saving = true
-        error = null
-        session.writer.act(done = { why ->
-            saving = false
-            error = why
-            if (why == null) {
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                leave()
-            }
-        }) { send(session, form, input) }
+        model.save()
     }
 
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 6.dp), Arrangement.spacedBy(16.dp)) {
             if (form.original?.assistant == true) Muted("Lo propuso el Banker y tú lo confirmaste.")
             first.notice?.let { NoticeText(it, isAccountKnown = first.account != null) }
-            Fields(form, { form = it }, read, suggestions, submitted, amount)
+            Fields(form, { v -> model.edit { v } }, read, suggestions, rates, state.attempt.submitted, amount)
         }
         Rule()
         Column(Modifier.padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(4.dp)) {
-            error?.let { Problem(it, Modifier.testTag("error")) }
+            state.attempt.error?.let { Problem(it, Modifier.testTag("error")) }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 Action(
-                    if (saving) "Guardando…" else "${if (form.proposal) "Confirmar" else "Guardar"} ${form.kind.label.lowercase()}",
-                    Modifier.weight(1f).testTag("save"), Look.Strong, !saving, ::save,
+                    if (busy) "Guardando…" else "${if (form.proposal) "Confirmar" else "Guardar"} ${form.kind.label.lowercase()}",
+                    Modifier.weight(1f).testTag("save"), Look.Strong, !busy, ::save,
                 )
                 if (!form.isNew && !form.proposal && form.kind != TransactionKind.Opening) {
-                    Action(if (form.isWaiting) "Descartar" else "Eliminar", look = Look.Danger, enabled = !saving) {
-                        saving = true
-                        session.writer.act(done = { why ->
-                            saving = false
-                            if (why == null) leave()
-                        }) { remove(session, form.original!!, form.isWaiting) }
-                    }
+                    Action(if (form.isWaiting) "Descartar" else "Eliminar", look = Look.Danger, enabled = !busy, onClick = model::remove)
                 }
             }
         }
     }
 }
 
-private suspend fun send(session: Session, form: Form, input: TransactionInput) {
-    val said = SAVED.getValue(input.kind)
-    val original = form.original
-    when {
-        form.proposal -> {
-            session.client.assistant.confirm(input.id, input)
-            session.notices.say(said)
+/** It is saved, and the phone says it, or removed. */
+@Composable
+private fun WhenDone(model: RecordViewModel, then: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(model) {
+        model.submit.outcomes.collect { how ->
+            if (how != Outcome.Saved) return@collect
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            then()
         }
-        form.isWaiting -> {
-            session.outbox.rewrite(input)
-            session.notices.say(HERE)
+    }
+    LaunchedEffect(model) { model.removing.ends.collect { if (it.isDone) then() } }
+    DisposableEffect(model) {
+        onDispose {
+            model.submit.leave()
+            model.removing.leave()
         }
-        original != null -> {
-            session.client.transactions.replace(input, original.version)
-            session.notices.say(said)
-        }
-        else -> record(session, input, form.notice)
-    }
-}
-
-/** A new one, that can be undone. If it comes from a notification of the bank, undoing it leaves it to be reviewed again. */
-suspend fun record(session: Session, input: TransactionInput, notice: String? = null) {
-    val saved = session.outbox.record(input)
-    val next = notice?.let { session.bank.settle(it, input) }
-    session.notices.say(listOfNotNull(if (saved != null) SAVED.getValue(input.kind) else HERE, next).joinToString(". ")) {
-        if (saved != null) session.client.transactions.delete(saved.id, saved.version) else session.outbox.takeBack(input)
-        if (notice != null) session.inbox.reopen(notice)
-        session.notices.say("${input.kind.label} sin guardar")
-    }
-}
-
-private suspend fun remove(session: Session, m: Transaction, waiting: Boolean) {
-    if (waiting) {
-        session.outbox.discard(m.id)
-        session.notices.say("Movimiento descartado")
-        return
-    }
-    session.client.transactions.delete(m.id, m.version)
-    session.notices.say("Movimiento eliminado") {
-        session.client.transactions.restore(m.id)
-        session.notices.say("Movimiento recuperado")
     }
 }

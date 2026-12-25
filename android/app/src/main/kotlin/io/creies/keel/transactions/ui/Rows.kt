@@ -9,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,10 +31,7 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.network.errorText
-import io.creies.keel.schedules.answer
-import io.creies.keel.schedules.linkTo
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberDoing
 import io.creies.keel.transactions.domain.Line
 import io.creies.keel.transactions.domain.Occurrence
 import io.creies.keel.transactions.domain.Queued
@@ -71,8 +67,7 @@ internal fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: B
 }
 
 @Composable
-internal fun WaitingRow(q: Queued, describe: (Transaction) -> Line, onOpen: (Transaction) -> Unit) {
-    val session = LocalSession.current
+internal fun WaitingRow(q: Queued, model: QueuedViewModel, describe: (Transaction) -> Line, onOpen: (Transaction) -> Unit) {
     val m = asTransaction(q.input)
     TransactionRow(describe(m), date = m.date) { onOpen(m) }
     q.error?.let { e ->
@@ -80,26 +75,16 @@ internal fun WaitingRow(q: Queued, describe: (Transaction) -> Line, onOpen: (Tra
             Problem("Keel no lo aceptó. ${errorText(e)}")
             Buttons {
                 Action("Corregir") { onOpen(m) }
-                Action("Descartar", look = Look.Danger) {
-                    session.writer.act { session.outbox.discard(q.id) }
-                    session.notices.say("Movimiento descartado")
-                }
+                Action("Descartar", look = Look.Danger) { model.discard(q) }
             }
         }
     }
 }
 
 @Composable
-internal fun ConflictRow(q: Queued, theirs: Transaction, describe: (Transaction) -> Line) {
-    val session = LocalSession.current
-    var choosing by remember { mutableStateOf(false) }
-    fun choose(text: String, f: suspend () -> Unit) {
-        choosing = true
-        session.writer.act(done = { error ->
-            choosing = false
-            if (error == null) session.notices.say(text)
-        }, f)
-    }
+internal fun ConflictRow(q: Queued, theirs: Transaction, model: QueuedViewModel, describe: (Transaction) -> Line) {
+    val choosing by model.choices.busy.collectAsState()
+    val enabled = q.id !in choosing
     Column(Modifier.padding(vertical = 6.dp)) {
         Text("Este movimiento se cambió aquí y también desde otro dispositivo. ¿Cuál queda?", Modifier.padding(horizontal = Edge, vertical = 8.dp))
         Muted("En este celular", Modifier.padding(horizontal = Edge))
@@ -108,8 +93,8 @@ internal fun ConflictRow(q: Queued, theirs: Transaction, describe: (Transaction)
         TransactionRow(describe(theirs), date = theirs.date, onClick = null)
         Column(Modifier.padding(horizontal = Edge)) {
             Buttons {
-                Action("Dejar el de este celular", enabled = !choosing) { choose("Quedó el de este celular") { session.outbox.keepMine(q) } }
-                Action("Dejar el de Keel", enabled = !choosing) { choose("Quedó el de Keel") { session.outbox.keepTheirs(q) } }
+                Action("Dejar el de este celular", enabled = enabled) { model.keepMine(q) }
+                Action("Dejar el de Keel", enabled = enabled) { model.keepTheirs(q) }
             }
         }
     }
@@ -117,9 +102,9 @@ internal fun ConflictRow(q: Queued, theirs: Transaction, describe: (Transaction)
 
 /** Confirmed here without a connection, and meanwhile Keel got one that may be the same payment. */
 @Composable
-internal fun SimilarRow(q: Queued, o: Occurrence, c: Candidate, describe: (Transaction) -> Line) {
-    val session = LocalSession.current
-    val doing = rememberDoing()
+internal fun SimilarRow(q: Queued, o: Occurrence, c: Candidate, model: QueuedViewModel, describe: (Transaction) -> Line) {
+    val doing by model.state.collectAsState()
+    val enabled = q.id !in doing.busy
     val line = describe(asTransaction(q.input))
     Column(Modifier.padding(vertical = 6.dp).testTag("similar")) {
         Text("¿Es el mismo pago? Lo confirmaste aquí y a Keel llegó uno parecido.", Modifier.padding(horizontal = Edge, vertical = 8.dp))
@@ -128,15 +113,8 @@ internal fun SimilarRow(q: Queued, o: Occurrence, c: Candidate, describe: (Trans
         Muted("Lo que llegó: ${c.description.ifEmpty { "sin descripción" }}, ${said(c.amount, line.currency)}, del ${shortDate(c.date)}.", Modifier.padding(horizontal = Edge))
         Column(Modifier.padding(horizontal = Edge)) {
             Buttons {
-                Action("Es el mismo", Modifier.testTag("same"), Look.Strong, !doing.busy) {
-                    doing.run {
-                        // Asked again: with its price of now it is known whether this is a new one.
-                        val s = session.client.schedules.schedule(o.schedule).schedule
-                        answer(session, s, o.due, linkTo(s, o.due, c))
-                        session.outbox.keepTheirs(q)
-                    }
-                }
-                Action("Son dos pagos", enabled = !doing.busy) { doing.run { session.outbox.keepBoth(q) } }
+                Action("Es el mismo", Modifier.testTag("same"), Look.Strong, enabled) { model.link(q, o, c) }
+                Action("Son dos pagos", enabled = enabled) { model.keepBoth(q) }
             }
         }
     }

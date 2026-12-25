@@ -5,8 +5,8 @@ import io.creies.keel.api.Resolution
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleStatus
 import io.creies.keel.session.Session
+import io.creies.keel.transactions.data.HERE
 import io.creies.keel.transactions.domain.Occurrence
-import io.creies.keel.transactions.ui.HERE
 
 /** Answers a date, with a way back while it only affects that date. */
 suspend fun answer(session: Session, s: Schedule, due: String, r: Resolution) {
