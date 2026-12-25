@@ -19,7 +19,6 @@
     "src/dashboard/Dashboard.tsx": 1,
     "src/investments/AssetSheets.tsx": 1,
     "src/investments/Investments.tsx": 1,
-    "src/schedules/ScheduleSheet.tsx": 1,
     "src/transactions/RecordSheet.tsx": 1,
     "src/transactions/Transactions.tsx": 1
   },
@@ -27,7 +26,6 @@
     "src/banker/BankerSettings.tsx": 1,
     "src/import/ReviewCsv.tsx": 1,
     "src/investments/CdtPage.tsx": 1,
-    "src/schedules/ScheduleSheet.tsx": 1,
     "src/transactions/RecordSheet.tsx": 1
   },
   "eslint(no-nested-ternary)": {
@@ -57,14 +55,6 @@
     "src/investments/fields.tsx": 1,
     "src/offline/entries.ts": 1,
     "src/offline/ui.tsx": 1,
-    "src/schedules/Calendar.tsx": 2,
-    "src/schedules/ConfirmSheet.tsx": 1,
-    "src/schedules/SchedulePage.tsx": 1,
-    "src/schedules/ScheduleSheet.tsx": 1,
-    "src/schedules/Schedules.tsx": 1,
-    "src/schedules/Soon.tsx": 1,
-    "src/schedules/model.ts": 3,
-    "src/schedules/rows.tsx": 1,
     "src/settings/Account.tsx": 1,
     "src/settings/Appearance.tsx": 1,
     "src/settings/Data.tsx": 2,
@@ -79,10 +69,6 @@
     "src/transactions/Transactions.tsx": 2,
     "src/transactions/card.ts": 2,
     "src/transactions/model.ts": 1
-  },
-  "import(no-cycle)": {
-    "src/schedules/ConfirmSheet.tsx": 1,
-    "src/schedules/rows.tsx": 1
   },
   "jsx-a11y(control-has-associated-label)": {
     "src/banker/BankerSettings.tsx": 2,

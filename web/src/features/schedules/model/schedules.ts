@@ -1,16 +1,26 @@
-import type { CalendarItem } from "../api/types/CalendarItem";
-import type { Currency } from "../api/types/Currency";
-import type { FrequencyUnit } from "../api/types/FrequencyUnit";
-import type { Issue } from "../api/types/Issue";
-import type { OccurrenceStatus } from "../api/types/OccurrenceStatus";
-import type { Recurrence } from "../api/types/Recurrence";
-import type { Schedule } from "../api/types/Schedule";
-import type { ScheduleStatus } from "../api/types/ScheduleStatus";
-import { addDays, dayAndMonth, daysBetween, monthOffset } from "../shared/lib/dates.ts";
+import type { CalendarItem } from "../../../api/types/CalendarItem";
+import type { CalendarSource } from "../../../api/types/CalendarSource";
+import type { Candidate } from "../../../api/types/Candidate";
+import type { Currency } from "../../../api/types/Currency";
+import type { FrequencyUnit } from "../../../api/types/FrequencyUnit";
+import type { Issue } from "../../../api/types/Issue";
+import type { OccurrenceStatus } from "../../../api/types/OccurrenceStatus";
+import type { PastOccurrence } from "../../../api/types/PastOccurrence";
+import type { Recurrence } from "../../../api/types/Recurrence";
+import type { Schedule } from "../../../api/types/Schedule";
+import type { ScheduleStatus } from "../../../api/types/ScheduleStatus";
+import { addDays, dayAndMonth, daysBetween, monthOffset, relativeDay, shortDate } from "../../../shared/lib/dates.ts";
 
 export const schedulePath = (id: string) => `/programado?id=${id}`;
-export const itemPath = (i: CalendarItem) => 
-  i.source === "card" ? `/tarjeta?id=${i.id}` : i.source === "cdt" ? `/cdt?id=${i.id}` : i.source === "loan" ? `/prestamo?id=${i.id}` : schedulePath(i.id);
+const PAGE: Record<CalendarSource, string> = { schedule: "programado", card: "tarjeta", cdt: "cdt", loan: "prestamo" };
+export const itemPath = (i: CalendarItem) => `/${PAGE[i.source]}?id=${i.id}`;
+
+/** A date that can be answered. */
+export interface OpenDate {
+  date: string;
+  amount: number;
+  candidate: Candidate | null;
+}
 
 const UNITS: Record<Exclude<FrequencyUnit, "once" | "half_month">, [string, string]> = {
   day: ["día", "días"],
@@ -34,12 +44,14 @@ export const everyLabel = (u: FrequencyUnit) => (u === "once" || u === "half_mon
 const dayOf = (date: string) => Number(date.slice(8));
 export const isMonthEnd = (date: string) => addDays(date, 1).endsWith("-01");
 
+const twiceFrom = (day: number): [number, number] => (day > 15 ? [Math.min(day - 15, 15), day] : [day, day + 15]);
+
 /** `Cada mes, el día 5`, `El 15 y el último día de cada mes`. */
 export function frequencyText({ unit, every, start, month_end }: Recurrence): string {
   const day = dayOf(start);
   if (unit === "once") return "Una sola vez";
   if (unit === "half_month") {
-    const [early, late] = month_end ? [15, 31] : day > 15 ? [Math.min(day - 15, 15), day] : [day, day + 15];
+    const [early, late] = month_end ? [15, 31] : twiceFrom(day);
     return `El ${early} y el ${late === 31 ? "último día" : late} de cada mes`;
   }
   const [one, many] = UNITS[unit];
@@ -122,3 +134,45 @@ export function weeksOf(month: string): (string | null)[][] {
   const cells = [...Array<null>(lead).fill(null), ...Array.from({ length }, (_, i) => addDays(month, i))];
   return Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) => Array.from({ length: 7 }, (_, d) => cells[w * 7 + d] ?? null));
 }
+
+/** The next time of a schedule, or why there is none. */
+export function nextText(s: Schedule): string {
+  if (s.next) return `Próximo: ${shortDate(s.next.date)}`;
+  return s.finished ? "Terminado" : STATUS_TEXT[s.status];
+}
+
+/** What is worth saying about something to pay or receive. */
+export function notesOf(i: CalendarItem, now: string, { showDate, card }: { showDate: boolean; card: string }): string {
+  return [
+    showDate && i.status !== "recorded" && `${shortDate(i.date)}, ${relativeDay(i.date, now)}`,
+    originOf(i, now),
+    i.status === "recorded" && "Registrado",
+    i.on_card && `Se carga a ${card}`,
+    i.source === "schedule" && i.kind === "transfer" && "Transferencia",
+  ]
+    .filter(Boolean)
+    .join(". ");
+}
+
+export const isOverdueCard = (i: CalendarItem, now: string) => i.source === "card" && i.status === "due" && i.date < now;
+
+function originOf(i: CalendarItem, now: string) {
+  if (isOverdueCard(i, now)) return "Pago vencido";
+  if (i.source === "card") return i.estimated ? "Pago mínimo estimado" : "Pago mínimo";
+  if (i.source === "cdt") return i.status === "due" ? "CDT: ya debió llegar" : "Paga tu CDT";
+  if (i.source === "loan") return i.date < now ? "Préstamo: ya pasó su fecha" : "Último día del préstamo";
+  return i.status === "due" && "Por confirmar";
+}
+
+export const scheduleOf = (list: Schedule[] | undefined, i: CalendarItem) => (i.source === "schedule" ? list?.find((s) => s.id === i.id) : undefined);
+
+export const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+
+/** What is wrong with the dates that were typed, if anything. */
+export const dateErrors = (d: DatesDraft) => ({
+  every: everyLabel(d.unit) && parseEvery(d.every) === null ? "Entre 1 y 366." : undefined,
+  until: d.unit !== "once" && d.until && d.until < d.start ? "No puede ser antes de la próxima fecha." : undefined,
+});
+
+/** Without anything recorded, it can be deleted without losing history. */
+export const isUnused = (history: PastOccurrence[]) => !history.some((o) => o.transaction_id || o.status === "deleted");
