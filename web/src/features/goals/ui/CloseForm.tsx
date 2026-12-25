@@ -95,7 +95,7 @@ export function CloseForm({ goal: g, purchaseId, accounts, categories, pending, 
             {(a) => (
               <select {...a} value={category} onChange={(e) => setCategory(e.target.value)}>
                 <option value="">Sin categoría</option>
-                <CategoryOptions categories={categories} kind="expense" />
+                <CategoryOptions categories={categories.filter((c) => !c.system)} kind="expense" />
               </select>
             )}
           </Field>
