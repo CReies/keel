@@ -23,6 +23,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ import io.creies.keel.navigation.Navigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.entry
 import io.creies.keel.navigation.isForm
+import io.creies.keel.session.LocalScreenStore
 import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.Form
 import kotlinx.coroutines.Dispatchers
@@ -136,7 +138,7 @@ internal fun Shell() {
                     contentKey = { it.size to it.last()::class },
                     label = "screen",
                 ) { places ->
-                    screens.SaveableStateProvider(places.entry()) { Screen(places.last()) }
+                    screens.SaveableStateProvider(places.entry()) { WithModels(navigator, places.entry()) { Screen(places.last()) } }
                 }
                 SnackbarHost(bar, Modifier.align(Alignment.BottomCenter).padding(bottom = below))
             }
@@ -144,6 +146,15 @@ internal fun Shell() {
             if (hasBar) BottomBar(navigator, behind, Modifier.onSizeChanged { covered = with(density) { it.height.toDp() } })
         }
     }
+}
+
+/** Its models last while the screen is open, also under another one or with the app locked. */
+@Composable
+private fun WithModels(navigator: Navigator, entry: String, content: @Composable () -> Unit) {
+    val models = LocalSession.current.screens
+    val store = remember(models, entry) { models.of(entry) }
+    DisposableEffect(models, entry) { onDispose { models.keepOnly(navigator.entries) } }
+    CompositionLocalProvider(LocalScreenStore provides store, content)
 }
 
 /** The page and, below it or over its end, the bar. */

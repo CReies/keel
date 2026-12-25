@@ -108,6 +108,9 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     val bank = BankNotices(app, this)
     val reminders = DueReminders(app, this)
 
+    /** What the open screens show. */
+    val screens = Screens()
+
     fun restore() {
         if (pass == null) return
         scope.launch {
@@ -214,6 +217,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
         inbox.forgetAll()
         untellAll(app)
         forgetAttached(app)
+        app.mainExecutor.execute(screens::clear)
     }
 
     fun forgetIfClosed(e: ApiError) {

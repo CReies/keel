@@ -14,6 +14,9 @@ class Navigator(places: List<Place> = listOf(Place.Accounts)) {
     var places by mutableStateOf(places)
         private set
     val here get() = places.last()
+
+    /** The one open and those under it. */
+    val entries get() = places.indices.map { places.take(it + 1).entry() }.toSet()
     val canGoBack get() = places.size > 1
 
     fun open(p: Place) {
