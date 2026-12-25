@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-/** Whether Keel answers. The phone may have a network and still not reach the Raspberry. */
+/** Whether Keel answers. The phone may have a network and still not reach the server. */
 export interface Connection {
   online: boolean;
   /** When the data on screen was last asked to Keel, in milliseconds. */

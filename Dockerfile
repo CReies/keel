@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Compiled on the computer for the Raspberry (linux/arm64), without emulating it.
+# Cross-compiled on the build machine for the target platform, without emulating it.
 FROM --platform=$BUILDPLATFORM node:24-alpine AS web
 WORKDIR /web
 RUN corepack enable

@@ -1,183 +1,220 @@
 # Keel
 
-Aplicación privada de finanzas personales. Un servidor en Rust con SQLite, una web para celular y computador, y una app para Android. El [plan](docs/plan.md) explica las decisiones y las etapas.
+Finanzas personales en tu propio servidor. Keel es un servicio autoalojable: un binario en Rust con SQLite, una web para celular y computador que funciona sin conexión y una app para Android. Tus datos se quedan en tu instalación.
 
-## Instalar en la Raspberry
+[Instalar](#instalar) · [Funciones](#funciones) · [Arquitectura](#arquitectura) · [Configuración](#configuración) · [Copias](#copias-y-restauración) · [Desarrollo](#desarrollo)
 
-Necesitas Docker en la Raspberry (Raspberry Pi OS de 64 bits) y esta carpeta.
+## Funciones
+
+- **Movimientos.** Gastos, ingresos, transferencias, compras divididas en varias categorías y varias monedas.
+- **Tarjetas de crédito.** Cupo disponible, cortes, cuotas, intereses y simulaciones.
+- **Programados.** Suscripciones, pagos, ingresos y transferencias que se repiten, con calendario.
+- **Inversiones.** CDT, fondos y acciones, con su valor y su ganancia.
+- **Planes.** Objetivos de ahorro, presupuestos mensuales y préstamos.
+- **Panel.** Cuánto tienes, qué debes pagar pronto y cómo vas frente al periodo anterior.
+- **Importación y cuadre.** Extractos en PDF, CSV, Actual Budget y categorías de Cashew.
+- **Sin conexión.** Registras sin red y se envía solo, una vez.
+- **Varios usuarios.** Cada persona con sus propias finanzas, en una base de datos aparte.
+- **Asistente opcional.** El Banker arma movimientos a partir de texto, fotos o notas de voz, en Keel o en Discord.
+- **Tus datos.** Exportación a CSV y copias de seguridad automáticas.
+
+La interfaz está en español y la moneda principal es el peso colombiano.
+
+## Instalar
+
+Necesitas un equipo de 64 bits (`amd64` o `arm64`) con Docker y Docker Compose.
 
 ```sh
+git clone https://github.com/CReies/keel.git
+cd keel
 docker compose up -d --build
 docker compose logs keel
 ```
 
-Abre `http://RASPBERRY:8080` y crea tu contraseña con el código que aparece en los registros. Quien lo hace primero es el administrador.
+Abre `http://localhost:8080` (o la dirección de tu servidor) y crea tu contraseña con el código que aparece en los registros. Quien lo hace primero es el administrador.
 
-Si otro servicio ya usa el puerto 8080, crea un archivo `.env` junto a `compose.yaml` con el que prefieras, por ejemplo `KEEL_LOCAL_PORT=8095`.
+Para usar otro puerto, crea un archivo `.env` junto a `compose.yaml` con `KEEL_LOCAL_PORT=8095`.
 
-No abras ese puerto en el router. Sin HTTPS, la contraseña viaja sin cifrar dentro de tu red.
+### HTTPS
 
-Para construir en otro computador, usa `docker buildx build --platform linux/arm64 -t keel --output type=docker,dest=keel.tar .`, copia `keel.tar` y `compose.yaml`, y en la Raspberry ejecuta `docker load -i keel.tar` y `docker compose up -d`.
+> [!IMPORTANT]
+> Sin HTTPS la contraseña viaja sin cifrar. Antes de abrir Keel fuera de un entorno de confianza, ponlo detrás de un proxy inverso con TLS.
 
-## Varios usuarios
+HTTPS también es necesario para instalar la web en el celular, abrirla sin red y usar el micrófono.
 
-Cada persona tiene sus cuentas, su Banker y sus copias, en una base de datos aparte. No se comparte nada, y el administrador no ve las finanzas de los demás en Keel. Eso sí: quien administra la Raspberry puede leer sus archivos.
+1. Configura tu proxy inverso para que reciba HTTPS y reenvíe al puerto de Keel.
+2. Agrega `KEEL_HTTPS=1` al archivo `.env` y ejecuta `docker compose up -d`. Desde entonces solo se puede entrar por HTTPS.
 
-El administrador invita en Ajustes → Sistema → Usuarios. Keel muestra un código de un solo uso que vence a los 7 días. Con él, la otra persona elige «Tengo un código» al entrar y crea su contraseña. Ahí mismo el administrador puede dar otro código a quien olvidó la suya, o desactivar a alguien: pierde el acceso y Keel deja de registrar sus programados, pero sus datos se conservan.
+Lo propio de tu instalación (redes, puertos, carpetas) va en `compose.override.yaml`, que Git ignora.
 
-En «Mi cuenta», cada quien cambia su nombre y su contraseña, y ve y cierra las sesiones de sus celulares y navegadores.
+### Actualizar
 
-Dos personas pueden usar el mismo navegador, una después de la otra. Al cambiar de usuario no se ve lo que guardó el anterior. Lo que dejó por enviar espera en ese navegador hasta que vuelva a entrar.
-
-Si vienes de una versión de un solo usuario, al actualizar pasas a ser el administrador, con el nombre `admin`, y tu contraseña, tus sesiones y tus datos siguen igual. Keel guarda antes una copia completa, `before-users-…`. Para volver a la versión anterior basta con poner su imagen: abre la misma base, con lo que hayas registrado después. Los demás usuarios quedan guardados, sin acceso.
-
-## HTTPS
-
-Hace falta para instalar Keel en el celular y abrirlo sin red. No necesitas abrir puertos ni publicar el nombre.
-
-1. Ten en tu proxy un certificado para ese nombre. Puede ser de una autoridad propia, y entonces instalas su certificado raíz en cada dispositivo. O uno público pedido por DNS-01, que no pide instalar nada, pero deja el nombre en los registros públicos de certificados.
-2. En tu DNS interno, apunta `keel.example.com` a la IP local de la Raspberry.
-3. Junto a `compose.yaml`, crea `compose.override.yaml`. Git lo ignora. Con Traefik, en una red de Docker llamada `proxy`:
-
-```yaml
-services:
-  keel:
-    ports: !reset []
-    environment:
-      KEEL_HTTPS: "1"
-    networks: [proxy]
-    labels:
-      - "traefik.enable=true"
-      - "traefik.docker.network=proxy"
-      - "traefik.http.routers.keel.rule=Host(`keel.example.com`)"
-      - "traefik.http.routers.keel.entrypoints=websecure"
-      - "traefik.http.routers.keel.tls=true"
-      - "traefik.http.services.keel.loadbalancer.server.port=8080"
-
-networks:
-  proxy:
-    external: true
+```sh
+git pull
+docker compose up -d --build
 ```
 
-Con `KEEL_HTTPS` en 1 solo se puede entrar por HTTPS.
+Si la base cambia de formato, Keel guarda antes una copia en `backups/`, dentro del volumen de datos.
 
-## Actualizar
+### Construir para otra arquitectura
 
-Repite `docker compose up -d --build`. Si la base cambia de versión, Keel guarda antes una copia en `backups/`, dentro del volumen de datos.
+```sh
+docker buildx build --platform linux/arm64 -t keel --output type=docker,dest=keel.tar .
+```
 
-## Importar
+Copia `keel.tar` y `compose.yaml` al servidor y ejecuta `docker load -i keel.tar` y `docker compose up -d`.
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    subgraph Clientes
+        Web["Web (PWA)<br/>React · Dexie · Workbox"]
+        Android["App Android<br/>Kotlin · Compose · SQLite"]
+    end
+
+    subgraph Servidor["keel: un solo proceso"]
+        API["API HTTP (Axum)<br/>sesiones y archivos de la web"]
+        Tasks["Tareas<br/>programados · precios · copias<br/>asistente · Discord"]
+        Core["keel-core<br/>reglas financieras puras"]
+    end
+
+    subgraph Datos["/data"]
+        System[("system.db<br/>usuarios y sesiones")]
+        People[("keel.db<br/>una por persona")]
+        Backups[("backups/")]
+    end
+
+    Web -->|JSON| API
+    Android -->|JSON| API
+    API --> Core
+    Tasks --> Core
+    API --> System
+    API --> People
+    Tasks --> People
+    Tasks --> Backups
+
+    Tasks -.->|opcional| Prices["datos.gov.co"]
+    API -.->|opcional| AI["Proveedor de IA"]
+    Tasks -.->|opcional| Discord["Discord"]
+```
+
+| Parte | Carpeta | Tecnología | Responsabilidad |
+|---|---|---|---|
+| Reglas | `crates/core` | Rust puro | Dinero, tarjetas, cuotas, intereses, programados. Sin base de datos, HTTP ni reloj: la fecha llega como parámetro |
+| Servidor | `crates/server` | Axum, Tokio, SQLite (WAL) | API, sesiones, persistencia, tareas periódicas y entrega de la web |
+| Web | `web` | React, Vite, TypeScript, TanStack Query | Interfaz y uso sin conexión. Los tipos de la API se generan desde Rust |
+| Android | `android` | Kotlin, Jetpack Compose | App nativa sobre la misma API |
+
+### Principios
+
+- **Una sola fuente de reglas.** Los clientes guardan la orden y el servidor aplica las reglas al recibirla.
+- **Aislamiento por persona.** Cada quien tiene su base de datos. Una ruta recibe la base desde la sesión y no puede elegir otra.
+- **Dinero exacto.** Centavos en enteros; tasas, cantidades y precios como decimal exacto. No se usa coma flotante.
+- **Partidas.** Un movimiento agrupa partidas y cada una afecta una cuenta. Los saldos se calculan, nunca se guardan.
+- **Reintentos seguros.** El identificador nace en el dispositivo, así que repetir un envío no duplica. Cada registro lleva versión y editar sobre una vieja se rechaza.
+
+Las decisiones de diseño, con sus motivos, están en [docs/plan.md](docs/plan.md).
+
+## Configuración
+
+Las variables van en `compose.yaml`; `KEEL_LOCAL_PORT` y `KEEL_HTTPS` se pueden poner en `.env`.
+
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `KEEL_LOCAL_PORT` | `8080` | Puerto publicado por Docker Compose |
+| `KEEL_HTTPS` | `0` | `1` cuando Keel está detrás de HTTPS |
+| `KEEL_PRICES` | datos.gov.co | `off` para escribir todos los precios a mano |
+| `KEEL_PROVIDERS` | vacío | Otras direcciones permitidas para el asistente, separadas por espacios |
+| `KEEL_DISCORD` | activado | `off` para no usar Discord |
+| `KEEL_BACKUPS` | `/data/backups` | Carpeta de las copias |
+| `KEEL_PORT` | `8080` | Puerto en el que escucha el servidor |
+| `KEEL_DATA` | `/data` en la imagen, `data` al desarrollar | Carpeta de los datos |
+
+## Uso
+
+### Usuarios
+
+No hay registro abierto. El administrador invita en Ajustes → Sistema → Usuarios con un código de un solo uso que vence a los 7 días. La otra persona elige «Tengo un código» y crea su contraseña.
+
+El administrador puede dar un código nuevo a quien olvidó la suya o desactivar a alguien, que pierde el acceso y conserva sus datos. No ve las finanzas de los demás dentro de Keel, pero quien administra el servidor puede leer sus archivos.
+
+Cada quien cambia su nombre y contraseña y cierra sus sesiones en «Mi cuenta».
+
+### Importar
 
 En Ajustes → Datos, «Importar movimientos» recibe:
 
-- Extractos en PDF de Nequi, Nu Cuenta, tarjeta Nu, RappiCuenta, RappiCard y Davivienda, sueltos o en un ZIP. Se leen en el navegador. El archivo y su contraseña no salen del dispositivo; al servidor llega el texto.
-- El ZIP que exporta Actual Budget. Si agregas también los extractos, cada cuenta entra hasta la fecha del último.
-- CSV de cualquier banco. Puedes guardar las columnas como plantilla.
-- El CSV que exporta Cashew, solo para traer sus categorías y subcategorías.
+- Extractos en PDF, sueltos o en un ZIP, de los formatos que tienen lector. Se leen en el dispositivo: el archivo y su contraseña no salen de él; al servidor llega el texto.
+- CSV de cualquier origen. Puedes guardar las columnas como plantilla.
+- El ZIP que exporta Actual Budget.
+- El CSV de Cashew, solo para traer categorías y subcategorías.
 
-Verás qué entra antes de guardar. Repetir un archivo no duplica, y cada importación se puede deshacer completa. De las tarjetas, entran las compras, pagos e intereses de cada extracto, y su cupo y corte quedan configurados.
+Verás qué entra antes de guardar. Repetir un archivo no duplica y cada importación se puede deshacer completa.
 
-## Programar
+### Programados e inversiones
 
-En Programados agregas suscripciones, pagos, ingresos y transferencias que se repiten. Cada uno se registra solo en su fecha o espera tu confirmación. Si Keel estuvo apagado, al arrancar registra lo que faltó con la fecha que le tocaba, una sola vez.
+Cada programado se registra solo en su fecha o espera tu confirmación. Si Keel estuvo apagado, al arrancar registra lo que faltó con la fecha que le tocaba, una sola vez.
 
-El calendario y el panel muestran lo que debes pagar pronto, con los pagos de las tarjetas.
+La tasa oficial del dólar (TRM) y el valor de los fondos se actualizan desde datos.gov.co. Los demás precios se escriben a mano.
 
-## Invertir
+### Asistente
 
-En Inversiones agregas CDT, fondos y acciones. Keel calcula cuánto valen hoy y cuánto han ganado, y avisa cuando un CDT está por vencer.
+El Banker es opcional. Arma movimientos a partir de texto, fotos o voz y nada se guarda sin tu confirmación.
 
-El dólar oficial (TRM) y el valor de los fondos se actualizan solos desde datos.gov.co; Keel necesita salida a internet para eso. Los demás precios se escriben a mano. Para que no consulte nada, descomenta `KEEL_PRICES: "off"` en `compose.yaml`.
+1. Crea una clave con un proveedor: OpenAI, Anthropic u otro compatible con OpenAI. El uso lo cobra el proveedor.
+2. En Ajustes → Banker, elige proveedor y modelo, pega la clave y pon un tope mensual.
 
-## Objetivos, presupuestos y préstamos
+Lo que escribes, las fotos, los audios y las cifras que consulta se envían a ese proveedor. Keel borra las fotos y los audios después de leerlos. Para usar un proveedor que no está en la lista, por ejemplo un modelo propio, agrégalo a `KEEL_PROVIDERS`.
 
-En Objetivos dices para qué ahorras y qué parte de cada cuenta es para eso. El dinero no se mueve y Keel no deja asignar el mismo peso dos veces.
+Para usarlo desde Discord:
 
-En Presupuestos pones cuánto quieres gastar al mes en una categoría y ves cuánto te queda.
+1. El administrador crea una aplicación en el [portal de desarrolladores de Discord](https://discord.com/developers/applications), genera el token del bot (sin «Privileged Gateway Intents») y lo pega en Ajustes → Banker.
+2. Cada persona agrega el bot a un servidor de Discord, pide su código con «Vincular mi cuenta» y se lo envía por mensaje privado.
 
-En Préstamos anotas lo que debes y lo que te deben. Los abonos no son gastos: solo los intereses. Si el banco ya trajo el movimiento, elígelo en vez de escribirlo otra vez.
+El bot responde a cada quien solo sobre sus finanzas. Lo que hables con él queda también en Discord.
 
-## Hablar con el Banker
+### Web sin conexión
 
-El Banker es un asistente opcional. Le cuentas por texto, foto o nota de voz qué compraste y arma el movimiento; nada se guarda hasta que lo confirmas. Si después quieres corregirlo, díselo en la misma conversación. También responde preguntas sobre tus finanzas.
+Con HTTPS, instala la web desde el menú del navegador («Instalar» o «Agregar a la pantalla principal») y espera a que Ajustes → Sistema diga «Listo para abrir sin conexión». Lo que registres sin red se envía cuando Keel esté abierto y vuelva la conexión.
 
-1. Crea una clave en la página de tu proveedor: OpenAI, Anthropic u otro compatible con OpenAI. El uso lo cobra el proveedor.
-2. En Ajustes → Banker, elige proveedor y modelo, pega la clave y pon un tope mensual. Al llegar al tope, el Banker se detiene hasta que decidas seguir.
+Cada dispositivo guarda una copia de lo último que viste, sin cifrado propio. Usa bloqueo de pantalla y cierra sesión en equipos ajenos.
 
-Lo que escribes, las fotos, los audios y las cifras que consulta para responder salen hacia ese proveedor. Keel borra las fotos y los audios después de leerlos. Las conversaciones se quedan en Keel hasta que las elimines o venza el plazo que elijas. El micrófono del navegador necesita [HTTPS](#https).
+### Exportar
 
-Keel solo envía a proveedores conocidos. Para permitir otro, por ejemplo un modelo en tu red, escribe su dirección en `KEEL_PROVIDERS` en `compose.yaml`; si son varias, sepáralas con espacios.
-
-### Desde Discord
-
-El bot es de tu Keel y solo le responde a quien le escriba el código que muestra Keel. No hay que abrir puertos.
-
-Hay un solo bot para todos y lo configura el administrador. Los demás solo hacen los dos últimos pasos: piden su código con «Vincular mi cuenta» y, si no comparten ya un servidor con el bot, lo agregan a uno. A cada uno le responde sobre sus finanzas.
-
-1. En el [portal de desarrolladores de Discord](https://discord.com/developers/applications), crea una aplicación. En «Bot», genera el token. No actives ninguno de los permisos especiales («Privileged Gateway Intents»).
-2. En Ajustes → Banker, pega el token.
-3. Abre el enlace que aparece para agregar el bot a un servidor tuyo; puede ser uno donde solo estés tú.
-4. Mándale por mensaje privado el código que muestra Keel.
-
-Lo que hables con el bot queda también en Discord.
-
-### Las claves y las copias
-
-La clave del proveedor y el token del bot se guardan cifrados. El secreto que los abre está en `secret.key`, junto a la base, y no va en las copias. Si restauras una copia en otra instalación, escríbelos de nuevo. Lo demás se recupera igual.
-
-## Usar sin conexión
-
-Para instalar Keel en Android, con [HTTPS](#https):
-
-1. Si usas una autoridad propia, instala su certificado raíz en los ajustes de seguridad de Android, como certificado de CA.
-2. Conecta el celular a tu red o a tu VPN y abre la dirección de Keel en Chrome.
-3. Inicia sesión y espera a que Ajustes → Sistema diga «Listo para abrir sin conexión».
-4. En el menú de Chrome, elige «Agregar a la pantalla principal» y luego «Instalar».
-
-Si la dirección no abre, revisa que «DNS privado», en los ajustes de red de Android, esté en automático o desactivado: con un proveedor fijo no se usa el DNS de tu casa.
-
-Desde ahí abre aunque no haya red: ves los últimos datos y registras. Lo que registres se envía solo, una vez, cuando Keel esté abierto y vuelva la conexión.
-
-Sin HTTPS no se puede instalar ni abrir sin red. Si la red se cae con Keel ya abierto, también puedes seguir registrando.
-
-Cada dispositivo guarda una copia de lo último que viste. Usa bloqueo de pantalla y cierra sesión en los que no sean tuyos: eso la borra. Si tienes movimientos por enviar, esos se quedan en el dispositivo hasta que vuelvas a entrar en él.
+En Ajustes → Datos, «Exportar movimientos» descarga un CSV para hojas de cálculo. En Movimientos puedes filtrar antes de exportar. Hay una fila por cada cuenta que toca un movimiento. El CSV no sirve para restaurar: para eso están las copias.
 
 ## App de Android
 
 Necesita Android 15 o posterior y la misma versión que el servidor.
 
-1. Descarga el APK de la [última versión](https://github.com/CReies/keel/releases/latest), ábrelo y permite instalarlo.
-2. Escribe la dirección con la que abres Keel, tu usuario y tu contraseña. Si te invitaron, toca «Tengo un código» y crea tu contraseña.
-3. Crea un PIN de cuatro números para abrirla. En Ajustes puedes sumar la huella o el rostro, cambiarlo o quitarlo.
+1. Instala el APK de tu versión, desde [Releases](https://github.com/CReies/keel/releases) cuando haya una publicada, o compílalo desde [`android/`](android).
+2. Escribe la dirección de tu Keel, tu usuario y tu contraseña. Sin HTTPS, la app solo acepta direcciones de red local.
+3. Crea un PIN. En Ajustes puedes sumar la huella o el rostro.
 
-Si usas una autoridad de certificados propia, instala antes su certificado raíz en Android. Fuera de casa, conecta tu VPN.
+Incluye registro sin conexión con envío en segundo plano, acceso directo y widget para registrar, recordatorios de pagos y, si lo activas en Ajustes → Avisos y seguridad, propuestas de movimientos a partir de las notificaciones de pagos de las aplicaciones compatibles. Como el APK no viene de una tienda, Android pide antes «Permitir ajustes restringidos».
 
-Mantén pulsado el icono para llegar directo a «Registrar»; arrástralo a la pantalla de inicio si lo quieres siempre a mano. También hay un widget con Gasto, Ingreso, Transferir y Banker: ponlo desde Ajustes o desde los widgets de tu pantalla de inicio. Tiene cuatro estilos; dos toman los colores de tu fondo. Lo que registres sin conexión se envía solo cuando vuelva, aunque la app esté cerrada.
+## Privacidad
 
-Si olvidas el PIN, la app te deja entrar con tu contraseña y crear otro. Si en el celular entra otra persona, no ve nada de lo tuyo, y lo que dejaste por enviar espera a que vuelvas. Para actualizarla, instala el APK nuevo encima.
+Keel no incluye analítica ni publicidad. Solo sale de tu servidor:
 
-En Ajustes → Avisos y seguridad, «Avisos del banco» le permite leer las notificaciones de Nu y Rappi. La primera vez de cada comercio te pregunta qué fue; los siguientes los guarda solo y te avisa. Como el APK no viene de una tienda, Android pide antes «Permitir ajustes restringidos», en los tres puntos de la información de la app.
+| Qué | A dónde | Cómo evitarlo |
+|---|---|---|
+| Código público de un fondo y consultas de la TRM | datos.gov.co | `KEEL_PRICES=off` |
+| Mensajes, fotos, audios y cifras consultadas | El proveedor de IA que elijas | No configurar el asistente |
+| Conversaciones con el bot | Discord | No configurar el bot, o `KEEL_DISCORD=off` |
 
-La app también puede avisarte el día antes de que venza un pago. Se activa en «Debo pagar pronto», en la primera pantalla, o en Ajustes → Avisos y seguridad.
+Si das acceso a otras personas, tú operas el servicio y respondes por sus datos ante las leyes que te apliquen.
 
-Desde Ajustes también puedes importar extractos y archivos CSV, exportar, descargar copias y configurar el Banker. Los PDF se abren en el celular: el archivo y su contraseña no salen de él.
+## Copias y restauración
 
-Si pierdes el celular, ciérrale la sesión en la web o en la app de otro celular, en Ajustes → Mi cuenta.
+Keel guarda una copia diaria por persona y otra antes de importar o deshacer. Conserva las 7 más recientes, la última de cada una de 4 semanas y de cada uno de 12 meses.
 
-Cada cambio en `android/` se compila y se prueba en GitHub Actions. De ahí sale «Keel prueba», que se instala aparte de la app real. Para publicar una versión, sube una etiqueta `vX.Y.Z` igual a la versión de `Cargo.toml`. Se firma con dos secretos del repositorio: `KEEL_KEYSTORE_BASE64`, el almacén de la clave con el alias `keel`, y `KEEL_KEYSTORE_PASSWORD`.
+Las copias quedan en `/data/backups`, en el mismo disco que la base. Para sobrevivir a un daño del disco, monta una carpeta de otro y apunta `KEEL_BACKUPS` a ella (`compose.yaml` trae el ejemplo). La carpeta debe pertenecer al usuario 10001. Las del administrador quedan en la raíz, las de los demás en `users/` y la de los usuarios en `system/`.
 
-## Exportar
+Las claves del proveedor y el token del bot se guardan cifrados. El secreto que los abre (`secret.key`) no va en las copias: en otra instalación hay que escribirlos de nuevo.
 
-En Ajustes → Datos, «Exportar movimientos» descarga todos en un CSV para Excel u otra hoja de cálculo. Para sacar solo una parte, filtra en Movimientos y elige «Exportar a CSV»; en el celular está dentro de Filtros.
-
-Hay una fila por cada cuenta que toca un movimiento, así que una transferencia ocupa dos. Si sumas las filas de una cuenta, obtienes su saldo, sin lo que se gana o se pierde invirtiendo. El CSV no sirve para restaurar: para eso están las copias.
-
-## Copiar y restaurar
-
-Una copia tiene todas las finanzas de una persona y sus conversaciones con el Banker. No lleva su contraseña. Keel guarda una cada día y otra antes de importar o deshacer. Conserva las 7 más recientes, la última de cada una de 4 semanas y de cada uno de 12 meses. En Ajustes → Datos puedes hacer una en el momento y descargarla.
-
-Las copias quedan en `/data/backups`, en el mismo disco que la base: ahí las del administrador, en `users/` las de cada uno de los demás y en `system/` la de los usuarios, con sus contraseñas cifradas. Para que sobrevivan a un daño del disco, monta una carpeta de otro y apunta `KEEL_BACKUPS` a ella. `compose.yaml` trae el ejemplo. La carpeta debe pertenecer al usuario 10001.
-
-Para restaurar una copia, también en una instalación nueva, déjala junto a `compose.yaml` y ejecuta:
+Para restaurar, deja la copia junto a `compose.yaml` y ejecuta:
 
 ```sh
 chmod 644 keel-2027-03-01.db
@@ -186,27 +223,30 @@ docker compose run --rm -v ./keel-2027-03-01.db:/copy.db:ro keel restore /copy.d
 docker compose up -d
 ```
 
-Así vuelve a la cuenta del administrador. Para otra persona, escribe su nombre al final: `keel restore /copy.db Alex`. Debe existir: invítala antes o restaura primero la copia de `system/`, con el mismo comando y sin nombre.
+Así se restaura la cuenta del administrador. Para otra persona, agrega su nombre al final (`keel restore /copy.db Alex`); debe existir, así que invítala antes o restaura primero la copia de `system/`. Si ya había datos, Keel guarda antes una copia.
 
-Si ya había datos, Keel guarda antes una copia de ellos, y cada quien entra con la contraseña que tenía. En una instalación nueva, el administrador crea la suya con el código de los registros. Las copias de cuando Keel tenía un solo usuario también sirven, y esas sí traen su contraseña.
-
-## Olvidé la contraseña
-
-El administrador puede darle un código nuevo a cualquier otro, en Ajustes → Sistema → Usuarios. Para el administrador:
+### Olvidé la contraseña
 
 ```sh
 docker compose run --rm keel reset-password
 ```
 
-Cierra todas sus sesiones y muestra un código para crear otra. Con un nombre al final sirve para cualquiera. Los datos no cambian.
+Cierra las sesiones del administrador y muestra un código para crear otra contraseña. Con un nombre al final sirve para cualquier persona. Los datos no cambian.
 
-## Desarrollar
+## Desarrollo
 
 Necesitas Rust (la versión está en `rust-toolchain.toml`), Node 24 y pnpm.
 
 ```sh
-cargo run --bin keel      # API en el puerto 8080, datos en ./data
-cd web && pnpm install && pnpm dev
+cargo run --bin keel
+```
+
+Deja la API en el puerto 8080, con los datos en `./data`. En otra terminal:
+
+```sh
+cd web
+pnpm install
+pnpm dev
 ```
 
 Comprobar todo:
@@ -217,8 +257,19 @@ cargo build --release
 cd web && pnpm test && pnpm build && pnpm e2e
 ```
 
-`cargo test` también genera los tipos de TypeScript de la API en `web/src/api/types`.
+Para compilar la app de Android de prueba («Keel prueba») necesitas además JDK 21 y el SDK de Android:
 
-Para medir con muchos movimientos inventados, arranca un Keel vacío y ejecuta `node e2e/volume.ts http://127.0.0.1:8080 CÓDIGO` en `web`. No lo uses en tu instalación: la llena.
+```sh
+cd web && pnpm install && pnpm build:phone
+cd ../android && ./gradlew :app:assemblePreview
+```
+
+El APK queda en `android/app/build/outputs/apk/preview/`.
+
+- `cargo test` genera los tipos de TypeScript de la API en `web/src/api/types`.
+- `node e2e/volume.ts http://127.0.0.1:8080 CÓDIGO`, en `web`, llena un Keel vacío con datos inventados para medir. No lo uses en una instalación real.
+- Cada cambio de la app se compila en GitHub Actions, con sus pruebas unitarias. De ahí sale «Keel prueba», que se instala aparte de la app real.
+- Las pruebas en el emulador tardan más: corren al subir una etiqueta `v*` o al lanzarlas con `gh workflow run android.yml --ref main`. Hazlo antes de dar por terminado un cambio grande de la app.
+- Para publicar una versión, sube una etiqueta `vX.Y.Z` igual a la versión de `Cargo.toml`. El APK se firma con los secretos `KEEL_KEYSTORE_BASE64` (almacén con el alias `keel`) y `KEEL_KEYSTORE_PASSWORD`.
 
 Las pruebas y maquetas usan solo datos inventados. Ningún dato real va al repositorio.

@@ -15,7 +15,7 @@ button{font:inherit;color:var(--tenue);background:none;border:0;text-decoration:
 @media(max-width:760px){main{padding:16px 20px 60px}.g{font-size:46px}.tc{grid-template-columns:1fr;row-gap:10px}.pago{text-align:left;display:flex;justify-content:space-between;align-items:baseline}.lista{margin-top:30px}}
 </style></head><body><main><div class="cab"><h1>Cupo disponible en tus 3 tarjetas</h1><button onclick="document.documentElement.dataset.tema=document.documentElement.dataset.tema?'':'oscuro'">Cambiar tema</button></div><div id="r"></div></main><script>
 const $=v=>'$\u00a0'+String(v).replace(/\B(?=(\d{3})+(?!\d))/g,'.');if(new URLSearchParams(location.search).get('tema'))document.documentElement.dataset.tema='oscuro';
-const C=[['Banco Uno','Visa 4821',8000000,5650000,1550000,'20 de marzo'],['Banco Dos','Mastercard 1190',5000000,4513800,486200,'25 de marzo'],['Banco Tres','Visa 7035',3500000,980000,690000,'28 de marzo']];
+const C=[['Tarjeta Uno','Visa 4821',8000000,5650000,1550000,'20 de marzo'],['Tarjeta Dos','Mastercard 1190',5000000,4513800,486200,'25 de marzo'],['Tarjeta Tres','Visa 7035',3500000,980000,690000,'28 de marzo']];
 const s=k=>C.reduce((a,c)=>a+c[k],0);
 r.innerHTML=`<p class="g">${$(s(3))}</p><div class="barra" role="img" aria-label="Disponible ${$(s(3))} de ${$(s(2))}">${C.map(c=>`<span style="flex:${c[2]}"><i style="width:${c[3]/c[2]*100}%"></i></span>`).join('')}</div><div class="pie t"><span>Cupo total ${$(s(2))}</span><span>Usado ${$(s(2)-s(3))}</span></div>
 <p class="avisot">De lo usado, debes pagar <b>${$(s(4))}</b> antes del 28 de marzo. Tienes <b>$\u00a09.227.300</b> en cuentas, te alcanza.</p>

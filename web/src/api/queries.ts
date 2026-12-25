@@ -61,7 +61,7 @@ export const queryClient = new QueryClient({
     },
   }),
   defaultOptions: {
-    // The browser may believe there is no network and still reach the Raspberry: Keel finds out by asking.
+    // The browser may believe there is no network and still reach the server: Keel finds out by asking.
     queries: { staleTime: 30_000, networkMode: "always", retry: (n, e) => !isLogicError(e) && n < 1 },
     mutations: { networkMode: "always" },
   },

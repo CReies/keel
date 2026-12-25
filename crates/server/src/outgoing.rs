@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 /// The encryption of every outgoing connection. Lighter to compile than the default one, which
-/// froze the Raspberry.
+/// is too heavy for small machines.
 #[allow(deprecated)]
 pub fn provider() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())

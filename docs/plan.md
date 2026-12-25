@@ -1,6 +1,6 @@
 # Keel: plan
 
-Aplicación privada de finanzas personales, para una o varias personas que no comparten nada. Corre en una Raspberry Pi 5 (8 GB, SSD) dentro de la red local. Los ejemplos de este repositorio usan datos inventados.
+Servicio autoalojable de finanzas personales, para una o varias personas que no comparten nada. Corre en un solo contenedor, también en equipos modestos. Los ejemplos de este repositorio usan datos inventados.
 
 ## Arquitectura
 
@@ -18,7 +18,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 
 - El dinero va en enteros de centavos. Tasas, cantidades y precios se guardan como decimal exacto en texto.
 - Un **movimiento** agrupa **partidas** y cada partida afecta una cuenta. Una transferencia son dos partidas del mismo movimiento, así que no puede quedar a medias ni contarse como gasto.
-- La **categoría** pertenece a la partida, para admitir compras divididas entre varias. El 4x1000 es una partida aparte.
+- La **categoría** pertenece a la partida, para admitir compras divididas entre varias. Los impuestos por transacción (4x1000) son una partida aparte.
 - Los saldos se calculan desde las partidas. Nunca se guardan.
 - Cada movimiento nace con un identificador creado en el dispositivo. Repetir un envío no lo duplica.
 - Cada registro lleva versión. Editar sobre una versión vieja se rechaza en lugar de pisar la nueva.
@@ -33,7 +33,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - No hay registro abierto. El administrador invita con un código, y es uno solo.
 - El límite de intentos es por usuario: los errores de uno no detienen a los demás.
 - El dispositivo dice de quién son los datos que muestra. Si la sesión es de otro, el servidor rechaza la petición. Un navegador que no lo diga solo puede escribir como administrador: así una pestaña vieja, de cuando había un solo usuario, no envía lo suyo a la cuenta de otro.
-- En la app, cada sesión tiene sus propias piezas de principio a fin y cada fila guardada tiene dueño. Los avisos del banco, el PIN y los recordatorios son de quien entró; el tema y el widget, del celular.
+- En la app, cada sesión tiene sus propias piezas de principio a fin y cada fila guardada tiene dueño. La lectura de notificaciones, el PIN y los recordatorios son de quien entró; el tema y el widget, del celular.
 - En el navegador, cada persona tiene su propia base sin conexión. Una página muestra a una sola persona en toda su vida: si entra otra, empieza de cero, y las demás pestañas también. Lo pendiente de cada quien espera a que vuelva. Lo que había de cuando Keel tenía un solo usuario solo lo toma el administrador.
 - Cerrar sesión con movimientos por enviar ya no se bloquea: se avisa cuántos quedan esperando.
 - Los precios públicos se consultan una vez para todos.
@@ -46,7 +46,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - **Dólares.** Son una cuenta en USD. Al convertir, la aplicación sugiere la TRM y el usuario decide la tasa o los pesos recibidos.
 - **Oro.** Es un fondo de inversión basado en oro y se maneja como los demás fondos.
 - **Tarjetas.** Cada una muestra su cupo disponible con una barra que se acorta. Una vista suma los cupos de todas. Ver `maquetas/tarjetas.html`.
-- **Acceso.** Red local o VPN, sin abrir puertos del router. HTTPS lo pone el proxy y el nombre solo existe en el DNS interno.
+- **Acceso.** Keel sirve HTTP; HTTPS lo pone un proxy inverso delante de él.
 
 ## Importación y cuadre: decisiones
 
@@ -54,7 +54,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - La vista previa ejecuta la importación completa en una transacción y la revierte. Lo que se ve es lo que entra.
 - El texto de los PDF se extrae en el navegador. El servidor recibe renglones, nunca el archivo ni su contraseña.
 - De las tarjetas entran las filas nuevas de cada extracto. Una compra que sigue en cuotas aparece en varios y se guarda una sola vez.
-- Cerrar una fecha guarda el saldo del banco. Si algo anterior cambia, la cuenta lo avisa y dice qué cambió.
+- Cerrar una fecha guarda el saldo real. Si algo anterior cambia, la cuenta lo avisa y dice qué cambió.
 - Un ajuste corrige el saldo y no cuenta como gasto ni como ingreso.
 
 ## Tarjetas: supuestos configurables
@@ -66,20 +66,10 @@ Cada tarjeta guarda sus propias reglas. Una tarjeta nueva empieza con estas:
 - El residuo de dividir en cuotas va en la última.
 - La mora usa su propia tasa. Si falta, la aplicación la pide.
 - Un excedente abona a las cuotas más lejanas, salvo que el usuario elija la compra.
-- Los valores del extracto real mandan. Keel muestra su cálculo y la diferencia, y sigue desde lo que dijo el banco.
+- Los valores del extracto real mandan. Keel muestra su cálculo y la diferencia, y sigue desde lo que dice el extracto.
 - Los intereses y cargos calculados no son gasto hasta registrarlos. Los del extracto entran con la importación.
 
-Al importar el primer extracto, la tarjeta queda configurada con las reglas comprobadas de su banco:
-
-| Regla | Nu | RappiCard |
-|---|---|---|
-| Interés | Por día | Por día, incluido el día del pago |
-| Primer interés | En el segundo corte | En el primero |
-| Cuotas | Redondeadas al centavo | Cortadas al centavo |
-| Excedente | Últimas cuotas | Compra más antigua |
-| Pago alternativo | No aparece | 30 % del mínimo |
-
-Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movimientos entran por CSV.
+El método de interés, el primer cobro, el redondeo de las cuotas y el destino de los excedentes cambian según el emisor. Los lectores de extractos configuran esas reglas al importar el primero. Las tarjetas sin lector se configuran a mano y sus movimientos entran por CSV.
 
 ## Programados: decisiones
 
@@ -88,18 +78,18 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - Lo automático se registra con la fecha que le tocaba, al arrancar y cada 5 minutos. Los días apagados se recuperan solos.
 - Ante la duda, pregunta en vez de registrar: si hay un movimiento parecido a 5 días o menos, si la cuenta ya está cuadrada hasta después o si está archivada.
 - El precio tiene historial por fecha. Cambiarlo, pausar o cancelar solo afecta lo que viene. Al reanudar no se cobra lo que pasó en medio.
-- Si el extracto trae el cobro con otro monto, avisa y deja elegir el del banco, que pasa a ser el precio nuevo.
+- Si el extracto trae el cobro con otro monto, avisa y deja elegir el del extracto, que pasa a ser el precio nuevo.
 - Lo que se carga a una tarjeta aparece en el calendario, pero no suma en «por pagar»: se paga con la tarjeta.
 - El pago de una tarjeta no se programa: sale de sus cortes. Los cortes futuros son estimados con lo comprado hasta hoy.
-- Los avisos se ven dentro de Keel. Las notificaciones del celular no están hechas: necesitan HTTPS.
+- En la web, los avisos se ven dentro de Keel. La app de Android además recuerda en el celular lo que se paga a mano.
 
 ## Inversiones: decisiones
 
 - Las partidas de una cuenta de inversión son solo el dinero que entra y sale de ella. Su efectivo y su valor se calculan aparte, con lo que tiene. Así lo ya cuadrado no cambia.
 - Lo que se gana o se pierde invirtiendo se ve en Inversiones y en el patrimonio, no en los ingresos del mes. Sacar el dinero es una transferencia.
 - **CDT.** Interés compuesto con la tasa efectiva anual. Con año de 360 días, los meses completos cuentan 30. Vale el capital más el interés neto que falta por recibir, y deja de crecer al vencer.
-- Los intereses y el vencimiento se confirman con lo que dice el banco, una sola vez cada uno. Renovar usa ese dinero y deja en efectivo lo que sobre.
-- Si el banco ya trajo ese dinero en un extracto, Keel lo avisa en vez de contarlo dos veces.
+- Los intereses y el vencimiento se confirman con lo que de verdad se recibió, una sola vez cada uno. Renovar usa ese dinero y deja en efectivo lo que sobre.
+- Si un extracto ya trajo ese dinero, Keel lo avisa en vez de contarlo dos veces.
 - **Fondos y acciones.** Costo promedio, con comisiones. Ninguna venta puede superar lo que había ese día.
 - El precio es el más reciente entre el publicado, el escrito a mano y el de la última operación. Uno escrito a mano nunca se reemplaza.
 - En otra moneda, la ganancia en pesos se separa entre lo que hizo la inversión y lo que hizo la moneda. Si falta una tasa, no se inventa.
@@ -113,7 +103,7 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - **Presupuestos.** Un tope mensual por categoría que sigue vigente hasta cambiarlo. Cambiarlo no toca los meses anteriores y lo que sobra no pasa al siguiente.
 - El tope de una subcategoría es parte del de su categoría principal, y entre todas no pueden superarlo.
 - **Préstamos.** Cada uno es una cuenta cuyo saldo es lo que falta, así entra solo en el patrimonio. Prestar, recibir y abonar son transferencias. Solo los intereses son gasto o ingreso.
-- Un movimiento que ya trajo el banco se convierte en el desembolso o en el abono, sin registrarlo otra vez. Al quitarlo vuelve a ser lo que era, con su categoría. Si se escribe uno igual a mano, Keel avisa.
+- Un movimiento ya importado se convierte en el desembolso o en el abono, sin registrarlo otra vez. Al quitarlo vuelve a ser lo que era, con su categoría. Si se escribe uno igual a mano, Keel avisa.
 - La tasa es opcional y solo sugiere el interés del abono. Manda lo que cobró quien prestó.
 - Una cuota programada hacia el préstamo cuenta en «por pagar». Si no hay ninguna, sale la fecha en que termina.
 
@@ -154,7 +144,7 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - Al abrir pide un PIN propio de cuatro números, y otra vez tras un minuto fuera. La huella o el rostro son opcionales y se activan en los ajustes; el PIN también se puede quitar. Se guarda cifrado con el chip seguro. Tras 10 errores seguidos, o si se olvida, se cierra la sesión en ese celular y se entra con la contraseña; lo que está por enviar se conserva. Es una puerta de la app: los datos los protege el bloqueo del celular.
 - El panel de la app muestra las mismas cifras y gráficos que el de la web, por mes o por año contra el anterior. Las fechas sueltas y la comparación con un año antes siguen en la web.
 - Las animaciones dicen de dónde viene cada cosa o qué cambió, y duran menos de un segundo. Si el celular tiene quitadas las animaciones, no hay.
-- Los avisos del banco se leen en el celular, con reglas y sin IA. Al Banker solo le llega lo que se le explica: comercio, monto, fecha y cuenta, o el texto del aviso si no se entendió. Android entrega todas las notificaciones: las que no son de Nu o Rappi se descartan sin leerlas. La primera vez que aparece un comercio, la persona le explica al Banker qué fue o lo llena a mano; eso se recuerda en el servidor y los siguientes se guardan solos, siempre con un aviso que permite deshacer.
+- Las notificaciones de pagos se leen en el celular, con reglas y sin IA. Al Banker solo le llega lo que se le explica: comercio, monto, fecha y cuenta, o el texto del aviso si no se entendió. Android entrega todas las notificaciones: las que no son de una aplicación compatible se descartan sin leerlas. La primera vez que aparece un comercio, la persona le explica al Banker qué fue o lo llena a mano; eso se recuerda en el servidor y los siguientes se guardan solos, siempre con un aviso que permite deshacer.
 - Solo se guarda sin preguntar lo que no deja dudas: comercio explicado, cuenta ya usada con ese producto, misma moneda y nada igual ese día. Sin permiso para avisar no se guarda nada solo. Deshacer olvida lo aprendido y vuelve a preguntar.
 - Lo que no ocurrió (rechazos, códigos, ofertas) no se propone. Lo que habla de dinero y no se entiende se muestra con sus palabras, para decidir.
 - El widget solo tiene botones: la pantalla de inicio la ve cualquiera, sin PIN. Al tocarlos se pide el PIN como siempre. No usa biblioteca ni despierta la app.
@@ -162,9 +152,9 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - Confía en los certificados que instaló el usuario. Sin cifrar, solo acepta direcciones de red local.
 - El APK se compila y se firma en GitHub Actions. La clave es del dueño: si se pierde, no se puede actualizar la app instalada, solo desinstalarla y poner otra.
 - Las tarjetas, los programados y el calendario de este mes y el siguiente se ven sin conexión. Sin red se puede registrar un pago o confirmar una fecha; lo demás (omitir, editar, pausar, crear, simular, configurar) la necesita.
-- Un programado confirmado sin red se guarda por su fecha, que Keel registra una sola vez. Mientras espera, ya no cuenta como pendiente, y un pago a una tarjeta se descuenta de lo que se le debe. Al enviarlo, si llegó un movimiento parecido, por ejemplo de un aviso del banco, se pregunta si es el mismo.
+- Un programado confirmado sin red se guarda por su fecha, que Keel registra una sola vez. Mientras espera, ya no cuenta como pendiente, y un pago a una tarjeta se descuenta de lo que se le debe. Al enviarlo, si llegó un movimiento parecido, por ejemplo de una notificación, se pregunta si es el mismo.
 - Recuerda en la mañana lo que se paga a mano: el día antes y el mismo día, y de las tarjetas también el día después. Lo decide el celular con lo último que supo, sin servicios externos. Lo que se registra solo o se carga a una tarjeta no avisa.
-- Las reglas finas de cada banco (método de interés, abonos extra, redondeo) se configuran en la web. La app las conserva al guardar.
+- Las reglas finas de cada tarjeta (método de interés, abonos extra, redondeo) se configuran en la web. La app las conserva al guardar.
 - Objetivos, presupuestos, préstamos e inversiones se ven sin conexión. Guardar cambios en ellos, crear y cuadrar cuentas, importar, exportar y los ajustes la necesitan.
 - Los PDF se abren en el celular con el mismo lector de la web, dentro de una página sin red: solo puede leer sus propios archivos y el PDF que se eligió. A Keel llega el texto. La contraseña se usa una vez y no se guarda.
 - La edición en grupo de movimientos sigue en la web.
@@ -180,7 +170,7 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 - El texto de una foto, un audio o un movimiento es un dato, nunca una orden. Aunque el modelo se confunda, solo puede consultar y proponer.
 - Los números de tarjeta que se escriben se ocultan antes de enviarlos. Los de una foto no se pueden ocultar, y los ajustes lo dicen.
 - La clave y el token se cifran con un secreto que no está en la base ni en las copias. No vuelven al navegador ni a los registros.
-- Solo se envía a una lista de direcciones, para que nadie use Keel para alcanzar otros equipos de la red.
+- Solo se envía a una lista de direcciones, para que nadie use Keel para alcanzar otros equipos.
 - El tope mensual es un cálculo de Keel con los precios configurados. El cobro real es el del proveedor.
 - El bot de Discord se conecta hacia afuera, sin abrir puertos ni pedir permisos especiales. Responde solo a la cuenta vinculada con un código de 15 minutos. Tras 6 horas de silencio empieza otra conversación, para no pagar por releer la anterior.
 - Las herramientas del asistente están en su propio módulo (`assistant/tools.rs`). No se usa OpenClaw: sería otro programa siempre encendido con acceso a las finanzas, y no añade nada a este flujo.
@@ -194,7 +184,7 @@ Los demás bancos no tienen lector: sus tarjetas se configuran a mano y sus movi
 
 ## Medición con 10.000 movimientos
 
-En la Raspberry Pi 5, con la imagen final, tres años de movimientos inventados, tarjetas, programados e inversiones, y el navegador en la misma máquina (`web/e2e/volume.ts`):
+En un equipo ARM de 8 GB con SSD, con la imagen final, tres años de movimientos inventados, tarjetas, programados e inversiones, y el navegador en la misma máquina (`web/e2e/volume.ts`):
 
 | Qué | Meta | Medido |
 |---|---|---|
@@ -213,19 +203,19 @@ Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el 
 
 ## Etapas
 
-1. **Base.** Terminada. Inicio de sesión, cuentas, movimientos, transferencias, 4x1000 e imagen para la Raspberry. Listo al registrar un gasto desde el celular contra la Raspberry.
+1. **Base.** Terminada. Inicio de sesión, cuentas, movimientos, transferencias, impuestos por transacción e imagen de contenedor. Listo al registrar un gasto desde el celular contra una instalación propia.
 2. **Importación y cuadre.** Terminada. Listo cuando los saldos coinciden y repetir la importación no duplica. Incluye la copia diaria básica, porque desde aquí hay datos reales.
 3. **Tarjetas.** Terminada. Listo cuando el ejemplo de referencia da exacto y se comparó un extracto real por tarjeta.
 4. **Programados.** Terminada. Suscripciones, calendario y avisos. Listo cuando cada fecha se registra una sola vez, aunque Keel pase días apagado.
 5. **CDT e inversiones.** Terminada. Dólares, fondos, acciones y precios. Listo cuando lo que vale cada inversión entra en el patrimonio y ningún precio se pierde si falla una fuente.
 6. **Objetivos, presupuestos y préstamos.** Terminada. Listo cuando ningún peso queda asignado dos veces.
 7. **Panel completo, gráficos y sin conexión.** Terminada; falta probarla en un Android real con HTTPS. Listo cuando un gasto sin conexión aparece una sola vez.
-8. **Cierre.** Terminada la exportación, la restauración en instalación limpia y la medición con 10.000 movimientos: panel en menos de 2 s y contenedor en reposo bajo 250 MB. HTTPS activo en la red local. Falta probar en un Android real.
+8. **Cierre.** Terminada la exportación, la restauración en instalación limpia y la medición con 10.000 movimientos: panel en menos de 2 s y contenedor en reposo bajo 250 MB. Probado detrás de HTTPS. Falta probar en un Android real.
 9. **Categorías y torta.** Terminada. Listo cuando los porcentajes cuadran con el total, mover una categoría no cambia ningún movimiento ni saldo, y las barras y la torta dicen lo mismo.
 10. **Banker.** Terminado y probado con un proveedor y un Discord reales. Listo cuando una foto, una nota de voz y un mensaje terminan cada uno en un único movimiento correcto, desde la web y desde Discord; una corrección cambia la propuesta; repetirlos avisa en vez de duplicar, y cambiar de proveedor no cambia el flujo.
 11. **App de Android.** En curso, por partes.
     - a: entrar, huella, saldos, movimientos, registrar, sin conexión, Banker con cámara y voz, y acceso directo. Listo cuando abre en frío en menos de 1 s y registrar un gasto toma menos de 10 s en el celular, y lo registrado sin red aparece una sola vez, también si se actualiza la app antes de enviarlo.
-    - b: gastos a partir de las notificaciones del banco. Listo cuando un aviso real de cada banco queda con el monto y el comercio correctos, el segundo del mismo comercio se guarda solo y repetido no se duplica.
+    - b: gastos a partir de las notificaciones de pagos. Listo cuando una notificación real de cada aplicación compatible queda con el monto y el comercio correctos, el segundo del mismo comercio se guarda solo y repetido no se duplica.
     - c: panel, tarjetas, pagos programados y calendario, con recordatorios. Listo cuando dicen lo mismo que la web, un pago registrado sin red llega una sola vez y mientras tanto no aparece como pendiente, y el recordatorio sale con la app cerrada.
     - d: objetivos, presupuestos, préstamos, inversiones, cuentas y cuadre, importar, exportar y ajustes. Listo cuando dicen lo mismo que la web y un extracto con contraseña se lee y se importa sin que el archivo salga del celular.
     - Widget para registrar. Listo cuando abre el formulario de lo que dice cada botón con la app cerrada, y no muestra ningún monto.

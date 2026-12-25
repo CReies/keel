@@ -13,7 +13,7 @@ services:
       # The dollar and the funds are asked to datos.gov.co. To type every price by hand:
       # KEEL_PRICES: "off"
       # Other services the assistant may use, separated by spaces:
-      # KEEL_PROVIDERS: "http://192.168.1.20:11434/v1"
+      # KEEL_PROVIDERS: "http://model-host:11434/v1"
       # Without Discord, not even if a bot is saved:
       # KEEL_DISCORD: "off"
       # Backups on another disk: enable this line and the one in the volume.

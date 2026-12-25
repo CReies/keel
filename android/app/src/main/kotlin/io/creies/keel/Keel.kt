@@ -277,7 +277,7 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
             agenda.refreshFirst()
             round.value++
             untellPaid(app, agenda.reminders())
-            // One at a time: the Raspberry has other things to do.
+            // One at a time: the server may be a small machine.
             keptSuggestions.refresh()
             keptCategories.refresh()
             board.refresh(Period.monthOf())
