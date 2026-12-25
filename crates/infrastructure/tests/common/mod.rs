@@ -9,6 +9,7 @@ use axum::{
 };
 use http_body_util::BodyExt;
 use keel_infrastructure::{AppState, Hub, clock::Clock, config::Config, db::Db, session, web};
+use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::sync::{
     Arc,
@@ -208,4 +209,28 @@ pub fn form(path: &str, cookie: &str, file: &[u8], options: &Value) -> Request<B
     );
     *s.body_mut() = Body::from(body);
     s
+}
+
+/// Every row of every table.
+pub fn dump(c: &Connection) -> String {
+    let mut s = c
+        .prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+        .unwrap();
+    let tables: Vec<String> =
+        s.query_map([], |f| f.get(0)).unwrap().collect::<Result<_, _>>().unwrap();
+    let mut all = String::new();
+    for t in tables {
+        let mut s = c.prepare(&format!("SELECT * FROM {t} ORDER BY 1, 2")).unwrap();
+        let n = s.column_count();
+        let mut rows = s.query([]).unwrap();
+        while let Some(f) = rows.next().unwrap() {
+            let cells: Vec<_> = (0..n).map(|i| f.get_ref(i).unwrap()).collect();
+            all.push_str(&format!("{t} {cells:?}\n"));
+        }
+    }
+    all
+}
+
+pub async fn state_of(db: &Db) -> String {
+    db.read(|c| Ok(dump(c))).await.unwrap()
 }
