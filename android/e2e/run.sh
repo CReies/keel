@@ -32,10 +32,12 @@ run() {
 }
 
 mkdir -p "$out"
-adb push "$out/files/." /sdcard/Download/ && adb push "$before" /data/local/tmp/before.apk || exit 1
+adb push "$before" /data/local/tmp/before.apk || exit 1
 adb logcat -G 16M
 adb logcat -c
 fresh result || exit 1
+# Android takes a moment more to open its shared folders.
+timeout 60 sh -c "until adb push '$out/files/.' /sdcard/Download/ 2> /dev/null; do sleep 2; done" || exit 1
 ok=0
 if ! run result "$group"; then
   ok=1

@@ -11,13 +11,6 @@ import org.junit.runners.MethodSorters
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class ThemesTest : Phone() {
     @Test
-    fun a_startsFast() {
-        open()
-        text("Wallet")
-        startsFast("Cold start")
-    }
-
-    @Test
     fun b_aThemeOfTheirOwn() {
         open()
         text("Wallet")
@@ -129,4 +122,12 @@ class ThemesTest : Phone() {
 
     @Test
     fun d_dots() = looksGood("dots")
+
+    /** The last one: just started, the emulator is slower. */
+    @Test
+    fun e_startsFast() {
+        open()
+        text("Wallet")
+        startsFast("Cold start")
+    }
 }
