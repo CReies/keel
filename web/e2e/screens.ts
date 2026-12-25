@@ -1,0 +1,83 @@
+import { request, type Page } from "@playwright/test";
+import { addDays, monthOffset, today } from "../src/shared/dates.ts";
+import { createAccount, createCard, createCdt, createGoal, createLoan, createSchedule, createStock, PASSWORD, payLoan, post, put, seed, setBudget } from "./data.ts";
+
+/** What `compare.ts` goes through. */
+export type Screen = { name: string; path: string; prepare?: (page: Page) => Promise<unknown>; act?: (page: Page) => Promise<unknown> };
+
+/** Something of everything there is in Keel. */
+export async function fill(url: string, code: string) {
+  const api = await request.newContext({ baseURL: url });
+  await post(api, "/setup", { code, password: PASSWORD, device: "Compare" });
+  await seed(api);
+  const main = await post<{ id: string }>(api, "/categories", { name: "Juegos de mesa", kind: "expense", parent_id: null });
+  await post(api, "/categories", { name: "Fichas y tableros con un nombre muy largo", kind: "expense", parent_id: main.id });
+  const old = await post<{ id: string; name: string }>(api, "/categories", { name: "Sellos", kind: "expense", parent_id: null });
+  await put(api, `/categories/${old.id}`, { name: old.name, archived: true, place: { parent_id: null } });
+  const card = await createCard(api, "Visa", 8_000_000, { interest: true });
+  const account = await createAccount(api, "Fixed costs", 3_000_000);
+  const schedule = await createSchedule(api, account, "Series", 38_900, { subscription: true });
+  await createSchedule(api, account, "Insurance", 210_000, { start: addDays(today(), 6) });
+  const cdt = await createCdt(api, "East Bank", "CDT 6 meses", 3_000_000, addDays(today(), -100), addDays(today(), 80), "monthly");
+  const asset = await createStock(api, "Broker", "Valley Power", "120", 1_380_000);
+  const goal = await createGoal(api, "Trip", 3_600_000, { [account]: "25" }, monthOffset(today(), 7));
+  for (const [category, amount] of [["cotidianos", 900_000], ["mercado", 300_000], ["salud", 120_000]] as const) await setBudget(api, category, amount);
+  const loan = await createLoan(api, "Credit", "borrowed", 1_500_000, { account, annual: "21,5", due: addDays(today(), 200) });
+  await payLoan(api, loan, account, 280_000, 25_000);
+  await createLoan(api, "Alice", "lent", 350_000, { due: addDays(today(), -2) });
+  const session = await api.storageState();
+  await api.dispose();
+  return { session, ids: { card, account, schedule, cdt, asset, goal, loan } };
+}
+
+const press = (name: string | RegExp) => (page: Page) => page.getByRole("button", { name, exact: typeof name === "string" }).first().click();
+const inTurn = (...steps: ((page: Page) => Promise<unknown>)[]) => async (page: Page) => {
+  for (const step of steps) await step(page);
+};
+
+export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | "asset" | "goal" | "loan", string>): Screen[] => [
+  { name: "categories", path: "/finanzas" },
+  { name: "categories-new", path: "/finanzas", act: press("Agregar categoría") },
+  { name: "categories-unnamed", path: "/finanzas", act: inTurn(press("Agregar categoría"), press("Guardar categoría")) },
+  { name: "categories-edit", path: "/finanzas", act: press("Mercado") },
+  { name: "categories-moved", path: "/finanzas", act: inTurn(press("Mercado"), (page) => page.getByLabel("Dentro de").selectOption({ index: 0 })) },
+  { name: "categories-parent", path: "/finanzas", act: press("Juegos de mesa") },
+  { name: "categories-archived", path: "/finanzas", act: press(/^Sellos/) },
+  { name: "categories-loading", path: "/finanzas", prepare: (page) => page.route("**/api/categories", () => {}) },
+  { name: "categories-failure", path: "/finanzas", prepare: (page) => page.route("**/api/categories", (r) => r.fulfill({ status: 500, json: { code: "internal" } })) },
+  { name: "dashboard", path: "/" },
+  { name: "transactions", path: "/movimientos" },
+  { name: "record", path: "/", act: press(/^Registrar/) },
+  { name: "accounts", path: "/cuentas" },
+  { name: "account", path: `/cuenta?id=${ids.account}` },
+  { name: "account-new", path: "/cuentas", act: press("Agregar cuenta") },
+  { name: "cards", path: "/tarjetas" },
+  { name: "card", path: `/tarjeta?id=${ids.card}` },
+  { name: "card-settings", path: `/tarjeta?id=${ids.card}`, act: press("Configurar") },
+  { name: "schedules", path: "/programados" },
+  { name: "schedules-new", path: "/programados", act: press("Programar") },
+  { name: "schedule", path: `/programado?id=${ids.schedule}` },
+  { name: "calendar", path: "/calendario" },
+  { name: "investments", path: "/inversiones" },
+  { name: "cdt", path: `/cdt?id=${ids.cdt}` },
+  { name: "cdt-new", path: "/inversiones", act: press("Agregar CDT") },
+  { name: "asset", path: `/activo?id=${ids.asset}` },
+  { name: "goals", path: "/objetivos" },
+  { name: "goals-new", path: "/objetivos", act: press("Agregar objetivo") },
+  { name: "goal", path: `/objetivo?id=${ids.goal}` },
+  { name: "goal-delete", path: `/objetivo?id=${ids.goal}`, act: press("Eliminar") },
+  { name: "budgets", path: "/presupuestos" },
+  { name: "budgets-new", path: "/presupuestos", act: press("Agregar presupuesto") },
+  { name: "loans", path: "/prestamos" },
+  { name: "loan", path: `/prestamo?id=${ids.loan}` },
+  { name: "loan-payment", path: `/prestamo?id=${ids.loan}`, act: press("Registrar abono") },
+  { name: "banker", path: "/banker" },
+  { name: "import", path: "/importar" },
+  { name: "settings", path: "/ajustes" },
+  { name: "my-account", path: "/mi-cuenta" },
+  { name: "appearance", path: "/apariencia" },
+  { name: "assistant", path: "/asistente" },
+  { name: "data", path: "/datos" },
+  { name: "system", path: "/sistema" },
+  { name: "users", path: "/usuarios" },
+];
