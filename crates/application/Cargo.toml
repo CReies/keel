@@ -1,0 +1,18 @@
+[package]
+name = "keel-application"
+description = "The use cases and the ports they need: no HTTP, database or services."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+keel-domain = { path = "../domain" }
+jiff.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+ts-rs.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

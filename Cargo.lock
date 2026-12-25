@@ -806,7 +806,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "keel-core"
+name = "keel-application"
+version = "0.17.0"
+dependencies = [
+ "jiff",
+ "keel-domain",
+ "serde",
+ "thiserror",
+ "ts-rs",
+ "uuid",
+]
+
+[[package]]
+name = "keel-domain"
 version = "0.17.0"
 dependencies = [
  "jiff",
@@ -816,7 +828,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "keel-server"
+name = "keel-infrastructure"
 version = "0.17.0"
 dependencies = [
  "argon2",
@@ -828,7 +840,8 @@ dependencies = [
  "hex",
  "http-body-util",
  "jiff",
- "keel-core",
+ "keel-application",
+ "keel-domain",
  "ring",
  "rusqlite",
  "rustls",

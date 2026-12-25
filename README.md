@@ -77,7 +77,8 @@ flowchart LR
     subgraph Servidor["keel: un solo proceso"]
         API["API HTTP (Axum)<br/>sesiones y archivos de la web"]
         Tasks["Tareas<br/>programados · precios · copias<br/>asistente · Discord"]
-        Core["keel-core<br/>reglas financieras puras"]
+        Uses["keel-application<br/>casos de uso y puertos"]
+        Core["keel-domain<br/>reglas financieras puras"]
     end
 
     subgraph Datos["/data"]
@@ -88,8 +89,9 @@ flowchart LR
 
     Web -->|JSON| API
     Android -->|JSON| API
-    API --> Core
-    Tasks --> Core
+    API --> Uses
+    Tasks --> Uses
+    Uses --> Core
     API --> System
     API --> People
     Tasks --> People
@@ -102,8 +104,9 @@ flowchart LR
 
 | Parte | Carpeta | Tecnología | Responsabilidad |
 |---|---|---|---|
-| Reglas | `crates/core` | Rust puro | Dinero, tarjetas, cuotas, intereses, programados. Sin base de datos, HTTP ni reloj: la fecha llega como parámetro |
-| Servidor | `crates/server` | Axum, Tokio, SQLite (WAL) | API, sesiones, persistencia, tareas periódicas y entrega de la web |
+| Reglas | `crates/domain` | Rust puro | Dinero, tarjetas, cuotas, intereses, programados. Sin base de datos, HTTP ni reloj: la fecha llega como parámetro |
+| Casos de uso | `crates/application` | Rust | Lo que Keel hace, paso a paso, y lo que pide de fuera. No conoce HTTP ni SQLite |
+| Servidor | `crates/infrastructure` | Axum, Tokio, SQLite (WAL) | API, sesiones, persistencia, tareas periódicas y entrega de la web |
 | Web | `web` | React, Vite, TypeScript, TanStack Query | Interfaz y uso sin conexión. Los tipos de la API se generan desde Rust |
 | Android | `android` | Kotlin, Jetpack Compose | App nativa sobre la misma API |
 | Temas | `themes` | JSON | Los valores de cada tema. De ahí salen los estilos de la web y los de la app |

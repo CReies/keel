@@ -6,8 +6,9 @@ Servicio autoalojable de finanzas personales, para una o varias personas que no 
 
 | Parte | Decisión | Motivo |
 |---|---|---|
-| Reglas | Crate `keel-core`: Rust puro, sin base de datos, HTTP ni reloj | Se prueba solo. La fecha siempre llega como parámetro |
-| Servidor | Crate `keel-server`: Axum, Tokio y SQLite (WAL) en un binario | Un proceso, poca memoria |
+| Reglas | Crate `keel-domain`: Rust puro, sin base de datos, HTTP ni reloj | Se prueba solo. La fecha siempre llega como parámetro |
+| Casos de uso | Crate `keel-application`: pide lo que necesita por puertos | Se prueban sin base de datos ni red |
+| Servidor | Crate `keel-infrastructure`: Axum, Tokio y SQLite (WAL) en un binario | Un proceso, poca memoria |
 | Web | React, Vite, TypeScript y TanStack Query | Los tipos de la API se generan desde Rust |
 | Sin conexión | PWA con Workbox y Dexie. El dispositivo guarda la orden y el servidor aplica las reglas al recibirla | Las reglas se escriben una vez, sin llevar WebAssembly al celular |
 | Android | Kotlin y Jetpack Compose, en `android/`. Habla con la misma API | Abre en frío en menos de un segundo, usa la cámara, el micrófono y la huella, y envía lo pendiente aunque esté cerrada |

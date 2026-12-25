@@ -14,7 +14,7 @@ const account = (id: string, balance: number) => ({ id, balance, value: balance 
 const balances = (list: Queued[], today = "2027-03-15") => withQueued([account("a", 1_000_00), account("b", 0)], list, today).map((a) => a.balance);
 
 test("the 4x1000 rounds like the server", () => {
-  // The same cases as crates/core/src/gmf.rs.
+  // The same cases as crates/domain/src/money/gmf.rs.
   expect([1_000_00, 1_250_000_00, 1_24, 1_25, 89_900_50, 0, -500_00].map(gmfOf)).toEqual([4_00, 5_000_00, 0, 1, 359_60, 0, 0]);
 });
 
