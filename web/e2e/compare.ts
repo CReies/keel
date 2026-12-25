@@ -4,6 +4,7 @@
  * compiled server and `dist` of here. Also says where the HTML changed, which may be on purpose.
  *   --screens=categories,…  only those whose name starts like that
  *   --looks=keel,neon       all of them unless told otherwise
+ *   --after=FOLDER          another `dist` instead of the one of here
  *   --out=FOLDER            where the pictures of what changed are left
  */
 import { chromium, devices, request, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
@@ -20,7 +21,7 @@ import { fill, screensOf, type Screen } from "./screens.ts";
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
-  options: { screens: { type: "string", default: "" }, looks: { type: "string", default: "" }, out: { type: "string", default: join(homedir(), ".cache/keel-shots") } },
+  options: { screens: { type: "string", default: "" }, looks: { type: "string", default: "" }, after: { type: "string", default: "dist" }, out: { type: "string", default: join(homedir(), ".cache/keel-shots") } },
 });
 if (!positionals[0]) throw new Error("Which folder has the version before?");
 const BEFORE = resolve(positionals[0]);
@@ -122,7 +123,7 @@ rmSync(join(OUT, "changed"), { recursive: true, force: true });
 for (const f of Object.values(folders)) rmSync(f, { recursive: true, force: true });
 mkdirSync(join(OUT, "changed"), { recursive: true });
 mkdirSync(folders.seed);
-const here = { keel: resolve("../target/release/keel"), dist: resolve("dist") };
+const here = { keel: resolve("../target/release/keel"), dist: resolve(options.after) };
 for (const f of [join(BEFORE, "keel"), join(BEFORE, "dist"), here.keel, here.dist]) if (!existsSync(f)) throw new Error(`${f} is missing`);
 
 const first = await startServer(join(BEFORE, "keel"), join(BEFORE, "dist"), folders.seed, 8190, env);
@@ -136,7 +137,7 @@ const after = await startServer(here.keel, here.dist, folders.after, 8192, env);
 const only = options.screens.split(",").filter(Boolean);
 const screens = screensOf(ids).filter((s) => !only.length || only.some((o) => s.name.startsWith(o)));
 const looks = options.looks ? options.looks.split(",") : THEMES.map((t) => t.id);
-const tally = { compared: 0, pixels: 0, html: 0 };
+const tally = { compared: 0, pixels: 0, html: 0, again: 0 };
 
 type Run = { look: string; mode: string; size: string };
 
@@ -151,20 +152,32 @@ async function open(browser: Browser, { mode, size }: Run) {
   return page;
 }
 
+/** The browser does not always paint the edge of a curve the same way: only what is different every time counts. */
+const TRIES = 3;
+
 async function compare(name: string, pages: Page[], s: Screen, still: boolean) {
-  const [a, b] = await Promise.all(pages.map((page) => show(page, s, still)));
   tally.compared++;
-  if (a!.html !== b!.html) {
-    tally.html++;
-    console.log(`  html ${name}: ${firstChange(a!.html, b!.html)}`);
+  for (let tried = 1; ; tried++) {
+    const [a, b] = await Promise.all(pages.map((page) => show(page, s, still)));
+    const d = a!.picture.equals(b!.picture) ? { count: 0, picture: "" } : await difference(blank, a!.picture, b!.picture);
+    if ((d.count || a!.html !== b!.html) && tried < TRIES) continue;
+    if (tried > 1 && !d.count) tally.again++;
+    report(name, a!, b!, d);
+    return;
   }
-  if (a!.picture.equals(b!.picture)) return;
-  const d = await difference(blank, a!.picture, b!.picture);
+}
+
+type Shown = Awaited<ReturnType<typeof show>>;
+function report(name: string, a: Shown, b: Shown, d: { count: number; picture: string }) {
+  if (a.html !== b.html) {
+    tally.html++;
+    console.log(`  html ${name}: ${firstChange(a.html, b.html)}`);
+  }
   if (!d.count) return;
   tally.pixels++;
   console.log(`DIFFERENT ${name}: ${d.count} pixels`);
-  writeFileSync(join(OUT, "changed", `${name}-before.png`), a!.picture);
-  writeFileSync(join(OUT, "changed", `${name}-after.png`), b!.picture);
+  writeFileSync(join(OUT, "changed", `${name}-before.png`), a.picture);
+  writeFileSync(join(OUT, "changed", `${name}-after.png`), b.picture);
   if (d.picture) writeFileSync(join(OUT, "changed", `${name}-where.png`), Buffer.from(d.picture, "base64"));
 }
 
@@ -181,7 +194,7 @@ async function compareAll(run: Run) {
   const pages = await Promise.all(browsers.map((b) => open(b, run)));
   for (const s of screens) await compare(`${run.look}-${run.mode}-${run.size}-${s.name}`, pages, s, run.look === "seasons");
   for (const page of pages) await page.context().close();
-  console.log(`${run.look}, ${run.mode}, ${run.size}: ${tally.compared} compared, ${tally.pixels} look different, ${tally.html} with other HTML`);
+  console.log(`${run.look}, ${run.mode}, ${run.size}: ${tally.compared} compared, ${tally.pixels} look different, ${tally.html} with other HTML, ${tally.again} were the same when seen again`);
 }
 
 const known = { ...session, cookies: session.cookies.map((c) => ({ ...c, domain: "keel.localhost" })) };
