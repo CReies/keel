@@ -77,6 +77,17 @@ test("the adornments go over any theme, with its colors", async ({ page }, info)
   }
 });
 
+test("the small screen of the theme has the colors of its adornments", async ({ page }) => {
+  await setDay(page, "christmas");
+  await look(page, "keel");
+  await page.goto("/apariencia");
+  const lights = page.locator('.mini[data-look="seasons"] .mini-adornments path');
+  await expect(lights.first()).toBeAttached();
+  const styles = await lights.evaluateAll((all) => all.map((p) => { const { fill, stroke } = getComputedStyle(p); return { own: p.getAttribute("stroke") !== null, fill, stroke }; }));
+  expect(styles.filter((s) => !s.own && s.stroke !== "none")).toEqual([]);
+  expect(new Set(styles.map((s) => s.fill)).size).toBeGreaterThan(4);
+});
+
 test("without adornments nothing of them is there", async ({ page }) => {
   await setDay(page, "christmas");
   await look(page, "keel");

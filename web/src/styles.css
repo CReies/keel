@@ -2203,12 +2203,12 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
 .mini-bars .income {
   mask: var(--ring-mask);
 }
-.mini svg {
+.mini-card svg {
   width: 100%;
   height: 1.25rem;
   overflow: visible;
 }
-.mini path {
+.mini-card path {
   fill: none;
   stroke: var(--line);
   stroke-width: var(--stroke);
@@ -2743,7 +2743,7 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   border: 2px solid var(--mark);
   background: none;
 }
-.mini[data-chart="lit"] svg,
+.mini[data-chart="lit"] .mini-card svg,
 :root[data-chart="lit"] .plot-line:not(.before) {
   filter: drop-shadow(0 0 4px light-dark(color-mix(in srgb, var(--mark, var(--line)) 30%, transparent), color-mix(in srgb, var(--mark, var(--line)) 62%, transparent)));
 }
