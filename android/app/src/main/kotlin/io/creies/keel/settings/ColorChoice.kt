@@ -18,9 +18,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -124,14 +124,15 @@ private fun AnyColor(label: String, tag: String, value: String, onChange: (Strin
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Level(name: String, of: String, value: Double, colors: List<Color>, onChange: (Double) -> Unit) {
     val p = palette
+    val state = remember { SliderState() }
+    state.value = value.toFloat().coerceIn(0f, 1f)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Muted(name, Modifier.width(92.dp))
         Slider(
-            value.toFloat().coerceIn(0f, 1f), { onChange(it.toDouble()) }, Modifier.weight(1f).semantics { contentDescription = "$name de $of" },
+            state, { onChange(it.toDouble()) }, Modifier.weight(1f).semantics { contentDescription = "$name de $of" },
             thumb = { Box(Modifier.size(26.dp).background(p.paper, CircleShape).border(3.dp, p.ink, CircleShape)) },
             track = { Box(Modifier.fillMaxWidth().height(14.dp).background(Brush.horizontalGradient(colors), CircleShape)) },
         )

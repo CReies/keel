@@ -46,6 +46,7 @@ import io.creies.keel.shared.Move
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.TextEntry
+import io.creies.keel.shared.finish
 import io.creies.keel.shared.transitionOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -130,7 +131,8 @@ fun LoginScreen(onIn: () -> Unit) {
             help = "La misma con la que lo abres en el navegador.", placeholder = "keel.example.com",
             keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next, autoCorrectEnabled = false),
         )
-        AnimatedContent(withCode, transitionSpec = { transitionOf(if (targetState) Move.Deeper else Move.Back) }, label = "form") { invited ->
+        val style = finish
+        AnimatedContent(withCode, transitionSpec = { transitionOf(if (targetState) Move.Deeper else Move.Back, style) }, label = "form") { invited ->
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 if (invited) {
                     TextEntry("Código", code, { code = it }, "code", help = "Te lo da quien administra este Keel. Sirve una sola vez.", limit = 40, keyboard = PLAIN)

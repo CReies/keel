@@ -118,9 +118,10 @@ fun CalendarScreen() {
     val schedules = list?.schedules.orEmpty()
     fun of(i: CalendarItem): Schedule? = if (i.source == CalendarSource.Schedule) schedules.find { it.id == i.id } else null
     val days = remember(c, day) { c?.items.orEmpty().filter { day == null || it.date == day }.groupBy { it.date }.toList() }
+    val style = finish
     LazyColumn(Modifier.fillMaxSize().testTag("calendar-page"), contentPadding = PaddingValues(bottom = 24.dp)) {
         item("month") {
-            AnimatedContent(month, transitionSpec = { transitionOf(if (targetState > initialState) Move.Deeper else Move.Back) }, label = "month") { m ->
+            AnimatedContent(month, transitionSpec = { transitionOf(if (targetState > initialState) Move.Deeper else Move.Back, style) }, label = "month") { m ->
                 Month(m, months[m]?.items.orEmpty(), day, onMove = { go(monthOffset(month, it)) }) {
                     haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     day = it.takeIf { d -> d != day }
