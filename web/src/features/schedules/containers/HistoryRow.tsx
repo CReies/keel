@@ -2,6 +2,7 @@ import type { PastOccurrence } from "../../../api/types/PastOccurrence";
 import type { Schedule } from "../../../api/types/Schedule";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useResolve } from "../facades/actions.ts";
 import { OCCURRENCE_TEXT } from "../model/schedules.ts";
 
@@ -11,7 +12,7 @@ export function HistoryRow({ schedule: s, occurrence: o }: { schedule: Schedule;
   return (
     <li>
       <span>
-        {shortDate(o.date)} <span className="muted">{OCCURRENCE_TEXT[o.status]}</span>
+        <Day date={o.date} /> <span className="muted">{OCCURRENCE_TEXT[o.status]}</span>
       </span>
       {o.transaction_id && o.amount !== null && <Amount value={o.amount} currency={s.currency} />}
       {(o.status === "skipped" || o.status === "deleted") && (

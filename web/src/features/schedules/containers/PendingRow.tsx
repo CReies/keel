@@ -1,7 +1,8 @@
 import type { PendingOccurrence } from "../../../api/types/PendingOccurrence";
 import type { Schedule } from "../../../api/types/Schedule";
-import { relativeDay, shortDate, today } from "../../../shared/lib/dates.ts";
+import { relativeDay, today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { ISSUE_TEXT, schedulePath } from "../model/schedules.ts";
 import { ConfirmButton } from "./ConfirmButton.tsx";
@@ -12,9 +13,13 @@ export function PendingRow({ schedule: s, occurrence: o, linked = true }: { sche
   return (
     <li className="agenda-row">
       <div>
-        {linked ? <Link href={schedulePath(s.id)}>{s.name}</Link> : <span>{shortDate(o.date)}</span>}
+        {linked ? <Link href={schedulePath(s.id)}>{s.name}</Link> : <Day date={o.date} />}
         <p className="muted">
-          {linked && `${shortDate(o.date)}, `}
+          {linked && (
+            <>
+              <Day date={o.date} />,{" "}
+            </>
+          )}
           {relativeDay(o.date, today())}
         </p>
         {o.issue && <p className="muted">{ISSUE_TEXT[o.issue]}</p>}

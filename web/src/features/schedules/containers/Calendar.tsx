@@ -5,6 +5,7 @@ import { addDays, dayName, monthName, monthOffset, today } from "../../../shared
 import { useWide } from "../../../shared/lib/media.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useCalendar } from "../facades/calendar.ts";
 import { useSchedules } from "../facades/schedules.ts";
@@ -78,7 +79,9 @@ function Month({ month }: { month: string }) {
 function Days({ items, schedules }: { items: CalendarItem[]; schedules: Schedule[] | undefined }) {
   return [...Map.groupBy(items, (i) => i.date)].map(([date, list]) => (
     <section key={date} className="agenda-day">
-      <h2>{dayName(date)}</h2>
+      <h2>
+        <Day date={date}>{dayName(date)}</Day>
+      </h2>
       <ul>
         {list.map((i) => (
           <AgendaRow key={i.id} item={i} schedule={scheduleOf(schedules, i)} />

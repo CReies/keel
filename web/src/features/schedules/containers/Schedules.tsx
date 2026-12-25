@@ -20,8 +20,8 @@ const GROUPS: [string, (s: Schedule) => boolean][] = [
 export function Schedules() {
   const q = useSchedules();
   const [adding, setAdding] = useState(false);
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Programados" />;
+  if (q.isError) return <Failure title="Programados" error={q.error} onRetry={() => void q.refetch()} />;
   // The form stays in the same place when the first one is saved: if it moved, it would start over.
   return (
     <>

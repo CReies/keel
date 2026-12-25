@@ -1,11 +1,12 @@
 import { useState } from "react";
 import type { ScheduleDetail } from "../../../api/types/ScheduleDetail";
-import { shortDate } from "../../../shared/lib/dates.ts";
 import { useSearch } from "../../../shared/lib/route.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { Pair } from "../../../shared/ui/elements/Pair.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useSchedule } from "../facades/schedules.ts";
 import { frequencyText, isUnused } from "../model/schedules.ts";
@@ -19,8 +20,8 @@ import { ScheduleSheet } from "./ScheduleSheet.tsx";
 export function SchedulePage() {
   const id = new URLSearchParams(useSearch()).get("id") ?? "";
   const q = useSchedule(id);
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Programado" />;
+  if (q.isError) return <Failure title="Programado" error={q.error} onRetry={() => void q.refetch()} />;
   return <Page key={id} detail={q.data} />;
 }
 
@@ -48,7 +49,12 @@ function Page({ detail: { schedule: s, prices, history } }: { detail: ScheduleDe
       <BigFigure className="grand-total" value={s.amount} currency={s.currency} />
       <p>
         {frequencyText(s.recurrence)}
-        {s.recurrence.until && `, hasta el ${shortDate(s.recurrence.until)}`}. {place}.
+        {s.recurrence.until && (
+          <>
+            , hasta el <Day date={s.recurrence.until} />
+          </>
+        )}
+        . {place}.
       </p>
       <p className="muted">{s.automatic ? "Se registra solo en su fecha." : "Te pregunta antes de registrarlo."}</p>
       <div className="reconciliation card-detail">
@@ -70,14 +76,13 @@ function Page({ detail: { schedule: s, prices, history } }: { detail: ScheduleDe
           {prices.length > 1 && (
             <section aria-labelledby="t-prices">
               <h2 id="t-prices">Cambios de monto</h2>
-              <ul className="breakdown">
+              <dl className="breakdown">
                 {prices.map((p) => (
-                  <li key={p.from}>
-                    <span>Desde el {shortDate(p.from)}</span>
+                  <Pair key={p.from} name={<>Desde el <Day date={p.from} /></>}>
                     <Amount value={p.amount} currency={s.currency} />
-                  </li>
+                  </Pair>
                 ))}
-              </ul>
+              </dl>
             </section>
           )}
           <section aria-labelledby="t-history">

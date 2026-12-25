@@ -10,6 +10,7 @@ import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import type { OpenDate } from "../model/schedules.ts";
 
 type Props = { schedule: Schedule; occurrence: OpenDate; accounts: Account[]; pending: boolean; error: unknown; onSubmit: (r: Resolution) => void };
@@ -67,7 +68,7 @@ export function ConfirmForm({ schedule: s, occurrence: o, accounts, pending, err
 const Similar = ({ candidate, currency, pending, onLink }: { candidate: Candidate; currency: Currency; pending: boolean; onLink: () => void }) => (
   <div className="change-notice">
     <p>
-      Ya hay un movimiento parecido: {candidate.description || "sin descripción"}, <Amount value={candidate.amount} currency={currency} />, del {shortDate(candidate.date)}.
+      Ya hay un movimiento parecido: {candidate.description || "sin descripción"}, <Amount value={candidate.amount} currency={currency} />, del <Day date={candidate.date} />.
     </p>
     <button type="button" className="button" disabled={pending} onClick={onLink}>
       Es ese mismo

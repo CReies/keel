@@ -3,6 +3,7 @@ import type { ScheduleTotal } from "../../../api/types/ScheduleTotal";
 import { pluralize } from "../../../shared/lib/money.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
+import { Pair } from "../../../shared/ui/elements/Pair.tsx";
 import { rounded } from "../model/schedules.ts";
 
 const OTHER: Record<Exclude<ScheduleGroup, "subscriptions">, string> = { payments: "Otros pagos", income: "Ingresos" };
@@ -24,16 +25,13 @@ export function Totals({ totals }: { totals: ScheduleTotal[] }) {
         </div>
       ))}
       {others.length > 0 && (
-        <ul className="breakdown">
+        <dl className="breakdown">
           {others.map((t) => (
-            <li key={t.group + t.currency}>
-              <span>{OTHER[t.group as keyof typeof OTHER]}</span>
-              <span>
-                <Amount value={rounded(t.monthly, t.currency)} currency={t.currency} signed={t.group === "income"} /> <span className="muted">al mes</span>
-              </span>
-            </li>
+            <Pair key={t.group + t.currency} name={OTHER[t.group as keyof typeof OTHER]}>
+              <Amount value={rounded(t.monthly, t.currency)} currency={t.currency} signed={t.group === "income"} /> <span className="muted">al mes</span>
+            </Pair>
           ))}
-        </ul>
+        </dl>
       )}
     </section>
   );
