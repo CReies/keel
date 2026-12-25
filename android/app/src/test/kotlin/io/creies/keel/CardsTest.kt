@@ -10,7 +10,6 @@ import io.creies.keel.api.CardStatus
 import io.creies.keel.api.CardSummary
 import io.creies.keel.api.CardTerms
 import io.creies.keel.api.CardView
-import io.creies.keel.api.Currency
 import io.creies.keel.api.DatedRate
 import io.creies.keel.api.DueRule
 import io.creies.keel.api.LaterCutoff
@@ -27,6 +26,7 @@ import io.creies.keel.cards.missingText
 import io.creies.keel.cards.percentLeft
 import io.creies.keel.cards.rateText
 import io.creies.keel.cards.totalsOf
+import io.creies.keel.core.format.Currency
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

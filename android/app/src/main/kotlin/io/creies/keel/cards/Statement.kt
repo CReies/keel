@@ -13,6 +13,9 @@ import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
 import io.creies.keel.api.StatementInput
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.toInput
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.AmountEntry
 import io.creies.keel.shared.DateEntry
@@ -20,11 +23,8 @@ import io.creies.keel.shared.Empty
 import io.creies.keel.shared.FormPage
 import io.creies.keel.shared.Header
 import io.creies.keel.shared.Look
-import io.creies.keel.shared.parseAmount
 import io.creies.keel.shared.rememberSaving
 import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.toInput
 
 /** What the bank charged in a cutoff, typed by hand. It rules over what Keel calculates. */
 @Composable

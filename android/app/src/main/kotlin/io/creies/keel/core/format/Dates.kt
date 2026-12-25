@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.format
 
 import java.time.Instant
 import java.time.LocalDate

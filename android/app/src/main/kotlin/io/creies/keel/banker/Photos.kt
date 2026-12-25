@@ -8,7 +8,7 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.core.graphics.createBitmap
-import io.creies.keel.shared.newId
+import io.creies.keel.core.format.newId
 import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt

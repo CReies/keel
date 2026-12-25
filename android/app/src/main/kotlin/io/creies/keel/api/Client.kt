@@ -2,6 +2,11 @@ package io.creies.keel.api
 
 import io.creies.keel.bank.Memory
 import io.creies.keel.bank.MemoryChange
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.core.network.CERTIFICATE
+import io.creies.keel.core.network.ErrorDetail
+import io.creies.keel.core.network.OFFLINE
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream

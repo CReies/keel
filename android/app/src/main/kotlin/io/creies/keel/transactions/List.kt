@@ -31,12 +31,14 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.Candidate
 import io.creies.keel.api.Filter
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.api.errorText
+import io.creies.keel.core.format.dayName
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.core.network.errorText
 import io.creies.keel.offline.Occurrence
 import io.creies.keel.offline.Queued
 import io.creies.keel.offline.RECENT
@@ -61,13 +63,11 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.dayName
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.marksOf
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.said
 import io.creies.keel.shared.shine
-import io.creies.keel.shared.shortDate
 import kotlinx.coroutines.delay
 
 private const val PAGE = 50

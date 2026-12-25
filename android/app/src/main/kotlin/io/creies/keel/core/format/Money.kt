@@ -1,6 +1,5 @@
-package io.creies.keel.shared
+package io.creies.keel.core.format
 
-import io.creies.keel.api.Currency
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.math.abs

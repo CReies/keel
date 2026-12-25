@@ -1,4 +1,4 @@
-package io.creies.keel.shared
+package io.creies.keel.core.format
 
 import java.security.SecureRandom
 import java.util.UUID

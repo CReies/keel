@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import io.creies.keel.core.format.compact
 import io.creies.keel.shared.ChartKind
 import io.creies.keel.shared.ChartStyle
 import io.creies.keel.shared.Dot
@@ -54,7 +55,6 @@ import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Tone
 import io.creies.keel.shared.chartLight
-import io.creies.keel.shared.compact
 import io.creies.keel.shared.dashOf
 import io.creies.keel.shared.dotColumn
 import io.creies.keel.shared.finish

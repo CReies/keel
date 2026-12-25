@@ -18,11 +18,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
-import io.creies.keel.api.Currency
 import io.creies.keel.api.CurrencyTrend
 import io.creies.keel.api.Filter
 import io.creies.keel.api.MonthTrend
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.monthName
+import io.creies.keel.core.format.shortMonth
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Block
@@ -38,11 +40,9 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.blockColor
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.groove
-import io.creies.keel.shared.monthName
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.said
-import io.creies.keel.shared.shortMonth
 import io.creies.keel.shared.titleColor
 import kotlin.math.abs
 

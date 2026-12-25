@@ -20,10 +20,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.CardProgress
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Simulation
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.toInput
+import io.creies.keel.core.format.today
+import io.creies.keel.core.network.ApiError
 import io.creies.keel.shared.AmountEntry
 import io.creies.keel.shared.Cards
 import io.creies.keel.shared.Chip
@@ -40,12 +45,7 @@ import io.creies.keel.shared.Title
 import io.creies.keel.shared.card
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.toInput
-import io.creies.keel.shared.today
 import io.creies.keel.transactions.Buttons
 import kotlinx.coroutines.delay
 

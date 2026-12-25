@@ -3,7 +3,6 @@ package io.creies.keel.importing
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.Client
 import io.creies.keel.api.Cutoff
 import io.creies.keel.api.ParsedStatements
@@ -11,9 +10,10 @@ import io.creies.keel.api.ProductStatements
 import io.creies.keel.api.Reading
 import io.creies.keel.api.Statement
 import io.creies.keel.api.StatementText
-import io.creies.keel.shared.addDays
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.pluralize
+import io.creies.keel.core.format.addDays
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.network.ApiError
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

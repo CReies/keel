@@ -26,13 +26,23 @@ import io.creies.keel.Place
 import io.creies.keel.api.Cdt
 import io.creies.keel.api.CdtReceipt
 import io.creies.keel.api.CdtStatus
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Funding
 import io.creies.keel.api.InvestmentAccount
 import io.creies.keel.api.Payout
 import io.creies.keel.api.Portfolio
 import io.creies.keel.api.ReceivedInterest
 import io.creies.keel.cards.Fact
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.addDays
+import io.creies.keel.core.format.daysBetween
+import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.relativeDay
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.toInput
+import io.creies.keel.core.format.today
 import io.creies.keel.jsonSaver
 import io.creies.keel.loans.cashAccounts
 import io.creies.keel.now
@@ -62,20 +72,10 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.addDays
-import io.creies.keel.shared.daysBetween
-import io.creies.keel.shared.formatDecimal
-import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.pluralize
-import io.creies.keel.shared.relativeDay
 import io.creies.keel.shared.rememberAsked
 import io.creies.keel.shared.rememberSaving
 import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.toInput
-import io.creies.keel.shared.today
 import io.creies.keel.transactions.Buttons
 
 private fun Portfolio.find(cdt: String): Pair<InvestmentAccount, Cdt>? =

@@ -13,7 +13,7 @@ import android.service.notification.StatusBarNotification
 import io.creies.keel.KeelApp
 import io.creies.keel.MainActivity
 import io.creies.keel.R
-import io.creies.keel.shared.format
+import io.creies.keel.core.format.format
 import kotlinx.coroutines.launch
 
 const val REVIEW = "io.creies.keel.REVIEW"

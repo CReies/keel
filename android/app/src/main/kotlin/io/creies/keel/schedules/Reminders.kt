@@ -36,12 +36,12 @@ import io.creies.keel.R
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarSource
 import io.creies.keel.bank.OWNER
+import io.creies.keel.core.format.format
+import io.creies.keel.core.format.untilHour
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Check
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
-import io.creies.keel.shared.format
-import io.creies.keel.shared.untilHour
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
 

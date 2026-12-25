@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.creies.keel.LocalKeel
+import io.creies.keel.core.format.pluralize
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Look
@@ -68,7 +69,6 @@ import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

@@ -24,11 +24,15 @@ import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
 import io.creies.keel.api.BudgetMonth
-import io.creies.keel.api.Currency
 import io.creies.keel.api.GoalList
 import io.creies.keel.api.Loan
 import io.creies.keel.api.LoanDirection
 import io.creies.keel.api.Portfolio
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.monthName
+import io.creies.keel.core.format.monthOffset
+import io.creies.keel.core.format.percentOf
+import io.creies.keel.core.format.today
 import io.creies.keel.panel.ReadRow
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
@@ -46,15 +50,11 @@ import io.creies.keel.shared.Title
 import io.creies.keel.shared.card
 import io.creies.keel.shared.edgeOf
 import io.creies.keel.shared.finish
-import io.creies.keel.shared.monthName
-import io.creies.keel.shared.monthOffset
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.percentOf
 import io.creies.keel.shared.rememberAsked
 import io.creies.keel.shared.rolling
 import io.creies.keel.shared.said
 import io.creies.keel.shared.titleColor
-import io.creies.keel.shared.today
 import io.creies.keel.shared.turningOn
 import kotlin.math.abs
 

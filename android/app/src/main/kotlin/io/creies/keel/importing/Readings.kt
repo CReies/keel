@@ -19,7 +19,6 @@ import io.creies.keel.LocalKeel
 import io.creies.keel.Place
 import io.creies.keel.accounts.pageOf
 import io.creies.keel.api.AccountKind
-import io.creies.keel.api.Currency
 import io.creies.keel.api.NewAccount
 import io.creies.keel.api.ReadRow
 import io.creies.keel.api.Reading
@@ -27,6 +26,10 @@ import io.creies.keel.api.ReadingResult
 import io.creies.keel.api.Readings
 import io.creies.keel.api.RowStatus
 import io.creies.keel.api.Transaction
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.shortDate
 import io.creies.keel.schedules.rememberDoing
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Edge
@@ -37,11 +40,8 @@ import io.creies.keel.shared.Option
 import io.creies.keel.shared.Pick
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.rememberSaving
 import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
 import io.creies.keel.transactions.Line
 import io.creies.keel.transactions.rememberDescribe
 import kotlin.math.abs

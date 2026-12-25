@@ -32,7 +32,9 @@ import io.creies.keel.Place
 import io.creies.keel.accounts.Section
 import io.creies.keel.accounts.sectionOf
 import io.creies.keel.api.CardSummary
-import io.creies.keel.api.Currency
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.relativeDay
+import io.creies.keel.core.format.shortDate
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Badge
 import io.creies.keel.shared.BigFigure
@@ -53,11 +55,9 @@ import io.creies.keel.shared.dots
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.groove
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.relativeDay
 import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.rolling
 import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
 import io.creies.keel.shared.turnOf
 
 /** One segment per card, as wide as its limit. The colored part is what is left. */

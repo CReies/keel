@@ -29,6 +29,7 @@ import io.creies.keel.api.DateFormat
 import io.creies.keel.api.DecimalMark
 import io.creies.keel.api.ParsedCsv
 import io.creies.keel.api.Reading
+import io.creies.keel.core.format.pluralize
 import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Empty
 import io.creies.keel.shared.Loading
@@ -39,8 +40,6 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.card
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
 
 private enum class Layout(val label: String) {
     Single("Con signo: menos es gasto"), Inverted("Con signo: más es gasto"), Split("En dos columnas")

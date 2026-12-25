@@ -19,6 +19,7 @@ import io.creies.keel.LocalKeel
 import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.ChosenCategory
 import io.creies.keel.api.FoundCategory
+import io.creies.keel.core.format.pluralize
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Check
 import io.creies.keel.shared.Edge
@@ -29,7 +30,6 @@ import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.rememberSaving
 
 private fun FoundCategory.key(child: String = "") = "$kind\u0000$name\u0000$child"

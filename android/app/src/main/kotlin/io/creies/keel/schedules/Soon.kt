@@ -26,6 +26,8 @@ import io.creies.keel.accounts.sectionOf
 import io.creies.keel.api.CalendarFlow
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarStatus
+import io.creies.keel.core.format.addDays
+import io.creies.keel.core.format.today
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Block
@@ -34,7 +36,6 @@ import io.creies.keel.shared.Edge
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.addDays
 import io.creies.keel.shared.dotColumn
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.groove
@@ -43,7 +44,6 @@ import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.rolling
 import io.creies.keel.shared.said
-import io.creies.keel.shared.today
 import io.creies.keel.transactions.Buttons
 import kotlin.math.abs
 

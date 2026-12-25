@@ -1,10 +1,10 @@
 package io.creies.keel
 
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.Client
 import io.creies.keel.api.Credentials
 import io.creies.keel.api.Person
-import io.creies.keel.api.closes
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.core.network.closes
 import io.creies.keel.shared.isSamePerson
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse

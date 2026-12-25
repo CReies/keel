@@ -2,13 +2,13 @@ package io.creies.keel.loans
 
 import io.creies.keel.api.Account
 import io.creies.keel.api.AccountKind
-import io.creies.keel.api.Currency
 import io.creies.keel.api.EntryRole
 import io.creies.keel.api.Loan
 import io.creies.keel.api.LoanDirection
 import io.creies.keel.api.LoanMoney
 import io.creies.keel.api.Transaction
-import io.creies.keel.shared.newId
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.newId
 import kotlin.math.abs
 import kotlinx.serialization.Serializable
 

@@ -22,8 +22,10 @@ import io.creies.keel.api.AccountTarget
 import io.creies.keel.api.ActualAccount
 import io.creies.keel.api.ActualImport
 import io.creies.keel.api.ActualOptions
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Target
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.shortDate
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.DateEntry
 import io.creies.keel.shared.Edge
@@ -33,9 +35,7 @@ import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Option
 import io.creies.keel.shared.Pick
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.rememberSaving
-import io.creies.keel.shared.shortDate
 
 @Composable
 fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNext: Boolean, onDone: () -> Unit) {

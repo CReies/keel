@@ -27,6 +27,8 @@ import io.creies.keel.api.KnownModel
 import io.creies.keel.api.ModelPrice
 import io.creies.keel.api.Provider
 import io.creies.keel.api.VoiceInput
+import io.creies.keel.core.format.parseUsd
+import io.creies.keel.core.format.usdInput
 import io.creies.keel.jsonSaver
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Check
@@ -42,11 +44,9 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Unseen
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.parseUsd
 import io.creies.keel.shared.rememberAsked
 import io.creies.keel.shared.rememberSaving
 import io.creies.keel.shared.said
-import io.creies.keel.shared.usdInput
 import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull

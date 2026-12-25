@@ -22,8 +22,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.BackupFile
+import io.creies.keel.core.format.dayOf
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.timeOf
+import io.creies.keel.core.network.ApiError
 import io.creies.keel.schedules.rememberDoing
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Badge
@@ -36,11 +39,8 @@ import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberAsked
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.timeOf
 import java.io.IOException
 
 /** `12,3 MB` */

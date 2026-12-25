@@ -10,7 +10,6 @@ import io.creies.keel.api.CalendarStatus
 import io.creies.keel.api.CalendarTotal
 import io.creies.keel.api.CardStatus
 import io.creies.keel.api.CardSummary
-import io.creies.keel.api.Currency
 import io.creies.keel.api.FrequencyUnit
 import io.creies.keel.api.NextOccurrence
 import io.creies.keel.api.PendingOccurrence
@@ -21,6 +20,8 @@ import io.creies.keel.api.ScheduleStatus
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.api.json
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.relativeDay
 import io.creies.keel.offline.Occurrence
 import io.creies.keel.offline.Queued
 import io.creies.keel.schedules.DatesForm
@@ -40,7 +41,6 @@ import io.creies.keel.schedules.rounded
 import io.creies.keel.schedules.soonItems
 import io.creies.keel.schedules.weeksOf
 import io.creies.keel.schedules.withQueued
-import io.creies.keel.shared.relativeDay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

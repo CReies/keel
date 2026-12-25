@@ -36,8 +36,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
 import io.creies.keel.api.Address
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.readAddress
+import io.creies.keel.core.network.ApiError
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Check
 import io.creies.keel.shared.Edge

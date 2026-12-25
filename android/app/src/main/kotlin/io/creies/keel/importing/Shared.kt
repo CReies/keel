@@ -27,10 +27,12 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.Comparison
-import io.creies.keel.api.Currency
 import io.creies.keel.api.StatementRow
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.network.ApiError
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Badge
@@ -45,9 +47,7 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
 
 /** What Keel would do, asked again with each change. Meanwhile, the last answer stays. */
 class Preview<T>(val value: T?, val error: ApiError?, val isStale: Boolean, val retry: () -> Unit)

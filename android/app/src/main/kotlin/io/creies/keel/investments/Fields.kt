@@ -11,9 +11,16 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
-import io.creies.keel.api.Currency
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.PLACES
+import io.creies.keel.core.format.format
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.parseDecimal
+import io.creies.keel.core.format.toInput
+import io.creies.keel.core.format.today
 import io.creies.keel.loans.cashAccounts
 import io.creies.keel.shared.AmountEntry
 import io.creies.keel.shared.DateEntry
@@ -23,17 +30,10 @@ import io.creies.keel.shared.Header
 import io.creies.keel.shared.Loading
 import io.creies.keel.shared.LocalHidden
 import io.creies.keel.shared.Option
-import io.creies.keel.shared.PLACES
 import io.creies.keel.shared.Pick
 import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.format
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.parseDecimal
 import io.creies.keel.shared.rememberSaving
 import io.creies.keel.shared.said
-import io.creies.keel.shared.toInput
-import io.creies.keel.shared.today
 
 /** Something of an investment that may not be known yet, or no longer exist. */
 @Composable

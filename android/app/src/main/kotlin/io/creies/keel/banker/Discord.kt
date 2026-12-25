@@ -29,9 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.DiscordStatus
 import io.creies.keel.api.KeyState
+import io.creies.keel.core.network.ApiError
 import io.creies.keel.schedules.rememberDoing
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Edge

@@ -26,10 +26,10 @@ import io.creies.keel.api.TransactionKind
 import io.creies.keel.bank.NOTICE
 import io.creies.keel.bank.OWNER
 import io.creies.keel.bank.REVIEW
+import io.creies.keel.core.format.today
 import io.creies.keel.schedules.DUE
 import io.creies.keel.schedules.placeOf
 import io.creies.keel.shared.ThemeChoice
-import io.creies.keel.shared.today
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

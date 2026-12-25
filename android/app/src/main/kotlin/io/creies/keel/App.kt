@@ -90,6 +90,11 @@ import io.creies.keel.cards.CardScreen
 import io.creies.keel.cards.CardsScreen
 import io.creies.keel.cards.ConfigureScreen
 import io.creies.keel.cards.StatementScreen
+import io.creies.keel.core.format.dayOf
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.timeOf
+import io.creies.keel.core.format.today
 import io.creies.keel.goals.CloseGoalScreen
 import io.creies.keel.goals.EditGoalScreen
 import io.creies.keel.goals.GoalScreen
@@ -155,7 +160,6 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.ThemeChoice
 import io.creies.keel.shared.below
-import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.edged
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.grid
@@ -163,7 +167,6 @@ import io.creies.keel.shared.haloAlpha
 import io.creies.keel.shared.isAdorned
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.pane
-import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.rememberBehind
 import io.creies.keel.shared.rememberClock
 import io.creies.keel.shared.rememberEffects
@@ -171,9 +174,6 @@ import io.creies.keel.shared.rememberScenery
 import io.creies.keel.shared.sceneOf
 import io.creies.keel.shared.scenery
 import io.creies.keel.shared.seenBehind
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.timeOf
-import io.creies.keel.shared.today
 import io.creies.keel.shared.transitionOf
 import io.creies.keel.shared.wornOn
 import io.creies.keel.transactions.Form

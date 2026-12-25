@@ -26,10 +26,12 @@ import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
 import io.creies.keel.api.Account
 import io.creies.keel.api.AccountKind
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
 import io.creies.keel.api.LoanDirection
 import io.creies.keel.bank.NoticesLine
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.shortDate
 import io.creies.keel.mismatch
 import io.creies.keel.now
 import io.creies.keel.panel.MonthCard
@@ -56,10 +58,8 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.iconOf
-import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rolling
-import io.creies.keel.shared.shortDate
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.TransactionList
 

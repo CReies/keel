@@ -1,19 +1,13 @@
 package io.creies.keel
 
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.Candidate
-import io.creies.keel.api.Currency
-import io.creies.keel.api.ErrorDetail
 import io.creies.keel.api.FrequencyUnit
-import io.creies.keel.api.OFFLINE
 import io.creies.keel.api.OccurrenceStatus
 import io.creies.keel.api.PastOccurrence
 import io.creies.keel.api.PendingOccurrence
 import io.creies.keel.api.Price
-import io.creies.keel.api.RECORDED_OTHERWISE
 import io.creies.keel.api.Recurrence
 import io.creies.keel.api.Resolution
-import io.creies.keel.api.SIMILAR
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleDetail
 import io.creies.keel.api.ScheduleStatus
@@ -22,6 +16,12 @@ import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.api.TransactionsApi
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.core.network.ErrorDetail
+import io.creies.keel.core.network.OFFLINE
+import io.creies.keel.core.network.RECORDED_OTHERWISE
+import io.creies.keel.core.network.SIMILAR
 import io.creies.keel.offline.Occurrence
 import io.creies.keel.offline.Outbox
 import io.creies.keel.offline.Queued

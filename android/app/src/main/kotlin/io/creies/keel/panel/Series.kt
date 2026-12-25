@@ -1,8 +1,8 @@
 package io.creies.keel.panel
 
 import io.creies.keel.api.DayExpense
-import io.creies.keel.shared.addDays
-import io.creies.keel.shared.daysBetween
+import io.creies.keel.core.format.addDays
+import io.creies.keel.core.format.daysBetween
 import java.math.BigDecimal
 import kotlin.math.abs
 import kotlin.math.ceil

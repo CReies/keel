@@ -24,9 +24,12 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.Device
 import io.creies.keel.api.Person
+import io.creies.keel.core.format.dayName
+import io.creies.keel.core.format.dayOf
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.network.ApiError
 import io.creies.keel.login.MIN_PASSWORD
 import io.creies.keel.login.PasswordEntry
 import io.creies.keel.now
@@ -43,10 +46,7 @@ import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.dayName
-import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.rememberAsked
 import io.creies.keel.shared.rememberSaving
 

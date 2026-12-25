@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.OccurrenceStatus
 import io.creies.keel.api.PastOccurrence
 import io.creies.keel.api.Resolution
@@ -31,6 +30,10 @@ import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleStatus
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.cards.Fact
+import io.creies.keel.core.format.relativeDay
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.shortMonth
+import io.creies.keel.core.network.ApiError
 import io.creies.keel.panel.Plot
 import io.creies.keel.panel.bar
 import io.creies.keel.panel.scaleOf
@@ -49,11 +52,8 @@ import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.relativeDay
 import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.shortMonth
 import io.creies.keel.transactions.Buttons
 
 @Composable

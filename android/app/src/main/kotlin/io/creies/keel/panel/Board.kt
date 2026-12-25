@@ -3,8 +3,8 @@ package io.creies.keel.panel
 import io.creies.keel.api.Client
 import io.creies.keel.api.CurrencyTrend
 import io.creies.keel.api.Summary
-import io.creies.keel.offline.Kept
-import io.creies.keel.offline.Store
+import io.creies.keel.core.database.Kept
+import io.creies.keel.core.database.Store
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update

@@ -1,4 +1,4 @@
-package io.creies.keel.offline
+package io.creies.keel.core.database
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

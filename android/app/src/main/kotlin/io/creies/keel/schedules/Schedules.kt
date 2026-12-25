@@ -25,6 +25,9 @@ import io.creies.keel.api.Schedule
 import io.creies.keel.api.ScheduleGroup
 import io.creies.keel.api.ScheduleTotal
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.shortDate
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.BigFigure
@@ -41,11 +44,8 @@ import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Title
-import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
 
 private val GROUPS = listOf<Pair<String, (Schedule) -> Boolean>>(
     "Suscripciones" to { it.subscription },

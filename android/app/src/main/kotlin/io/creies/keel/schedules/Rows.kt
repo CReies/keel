@@ -31,6 +31,9 @@ import io.creies.keel.api.PriceIncrease
 import io.creies.keel.api.Resolution
 import io.creies.keel.api.Schedule
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.core.format.relativeDay
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.today
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Badge
@@ -46,10 +49,7 @@ import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.marksOf
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.relativeDay
 import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.today
 import io.creies.keel.transactions.Buttons
 
 /** With the drawing of its category, like the transactions it records. */

@@ -43,13 +43,19 @@ import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.CardNature
-import io.creies.keel.api.Currency
 import io.creies.keel.api.ExchangeRate
 import io.creies.keel.api.Suggestions
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.bank.NoticeText
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.format
+import io.creies.keel.core.format.fromPesos
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.toInput
+import io.creies.keel.core.format.toPesos
 import io.creies.keel.jsonSaver
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.AmountEntry
@@ -68,13 +74,7 @@ import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Segment
 import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.format
-import io.creies.keel.shared.fromPesos
 import io.creies.keel.shared.marksOf
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.toInput
-import io.creies.keel.shared.toPesos
 import kotlin.math.abs
 
 private val SAVED = mapOf(

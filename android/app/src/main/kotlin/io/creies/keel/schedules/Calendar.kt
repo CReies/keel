@@ -43,12 +43,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.CalendarFlow
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarSource
 import io.creies.keel.api.CalendarStatus
 import io.creies.keel.api.Schedule
+import io.creies.keel.core.format.dayAndMonth
+import io.creies.keel.core.format.dayName
+import io.creies.keel.core.format.monthName
+import io.creies.keel.core.format.monthOffset
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.today
+import io.creies.keel.core.network.ApiError
 import io.creies.keel.panel.Key
 import io.creies.keel.panel.capital
 import io.creies.keel.shared.Action
@@ -69,16 +75,10 @@ import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Tone
 import io.creies.keel.shared.chosenColor
-import io.creies.keel.shared.dayAndMonth
-import io.creies.keel.shared.dayName
 import io.creies.keel.shared.finish
-import io.creies.keel.shared.monthName
-import io.creies.keel.shared.monthOffset
 import io.creies.keel.shared.onChosen
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.said
-import io.creies.keel.shared.today
 import io.creies.keel.shared.transitionOf
 
 private val DAYS = listOf("L", "M", "M", "J", "V", "S", "D")

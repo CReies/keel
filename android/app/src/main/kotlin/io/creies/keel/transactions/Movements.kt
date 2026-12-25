@@ -28,11 +28,11 @@ import io.creies.keel.api.Category
 import io.creies.keel.api.Filter
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.api.exportPath
+import io.creies.keel.core.format.today
 import io.creies.keel.settings.rememberDownload
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.DateEntry
 import io.creies.keel.shared.Edge
-import io.creies.keel.shared.below
 import io.creies.keel.shared.Header
 import io.creies.keel.shared.IconAction
 import io.creies.keel.shared.Look
@@ -40,7 +40,7 @@ import io.creies.keel.shared.Option
 import io.creies.keel.shared.Pick
 import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.today
+import io.creies.keel.shared.below
 
 /** Those of a list, with the subcategories under their main one. */
 fun categoryOptions(categories: List<Category>): List<Option<String?>> = categories.map { Option(it.id, it.name, indent = it.parentId != null) }

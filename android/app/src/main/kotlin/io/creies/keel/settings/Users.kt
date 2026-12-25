@@ -36,10 +36,12 @@ import io.creies.keel.LocalGate
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
-import io.creies.keel.api.ApiError
-import io.creies.keel.api.ErrorDetail
 import io.creies.keel.api.Invitation
 import io.creies.keel.api.User
+import io.creies.keel.core.format.dayOf
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.now
 import io.creies.keel.schedules.rememberDoing
 import io.creies.keel.shared.Action
@@ -55,12 +57,10 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Sheet
 import io.creies.keel.shared.TextEntry
 import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.ends
 import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberAsked
 import io.creies.keel.shared.rememberSaving
-import io.creies.keel.shared.shortDate
 import io.creies.keel.transactions.Buttons
 
 private fun stateOf(u: User) = when {

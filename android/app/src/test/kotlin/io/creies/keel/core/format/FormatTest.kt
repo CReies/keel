@@ -1,28 +1,11 @@
-package io.creies.keel
+package io.creies.keel.core.format
 
-import io.creies.keel.api.Address
-import io.creies.keel.api.Currency
-import io.creies.keel.api.readAddress
-import io.creies.keel.shared.dayName
-import io.creies.keel.shared.dayOf
-import io.creies.keel.shared.format
-import io.creies.keel.shared.formatInput
-import io.creies.keel.shared.fromPesos
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.parsePasted
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.timeOf
-import io.creies.keel.shared.toInput
-import io.creies.keel.shared.toPesos
-import io.creies.keel.shared.usd
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The same cases as the web. */
-class SharedTest {
+class FormatTest {
     private fun plain(s: String) = s.replace('\u00a0', ' ')
 
     @Test
@@ -100,26 +83,5 @@ class SharedTest {
         val id = newId(0x0190_0000_0001)
         assertTrue(id, Regex("01900000-0001-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}").matches(id))
         assertTrue(newId(1_000) < newId(2_000))
-    }
-
-    @Test
-    fun `reads the address, and without encryption only a private one`() {
-        fun url(text: String) = (readAddress(text) as? Address.Valid)?.url
-        assertEquals("https://keel.example.com", url(" keel.example.com/ "))
-        assertEquals("https://keel.example.com:8443", url("https://keel.example.com:8443/cuentas?x=1"))
-        assertEquals("http://192.168.1.20:8080", url("http://192.168.1.20:8080"))
-        assertEquals("http://10.0.2.2:8080", url("http://10.0.2.2:8080"))
-        assertNull(url("http://keel.example.com"))
-        assertNull(url("http://172.32.0.1"))
-        assertNull(url(""))
-        assertNull(url("two words"))
-    }
-
-    @Test
-    fun `tells when the app and the server do not match`() {
-        assertNull(mismatch("0.11.0", null))
-        assertNull(mismatch("0.11.0", "0.11.4"))
-        assertTrue(mismatch("0.11.0", "0.12.0")!!.contains("versión nueva"))
-        assertTrue(mismatch("0.11.0", "0.10")!!.contains("anterior"))
     }
 }

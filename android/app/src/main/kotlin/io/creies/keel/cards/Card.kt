@@ -36,11 +36,17 @@ import io.creies.keel.api.Breakdown
 import io.creies.keel.api.CardCutoff
 import io.creies.keel.api.CardProgress
 import io.creies.keel.api.CardSummary
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
 import io.creies.keel.api.PendingPurchase
 import io.creies.keel.api.RealStatement
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.relativeDay
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.shortMonth
+import io.creies.keel.core.format.toInput
+import io.creies.keel.core.format.today
 import io.creies.keel.now
 import io.creies.keel.panel.Key
 import io.creies.keel.panel.Plot
@@ -71,15 +77,9 @@ import io.creies.keel.shared.Title
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.groove
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
-import io.creies.keel.shared.relativeDay
 import io.creies.keel.shared.rememberDrawing
 import io.creies.keel.shared.rolling
 import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.shortMonth
-import io.creies.keel.shared.toInput
-import io.creies.keel.shared.today
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.Form
 

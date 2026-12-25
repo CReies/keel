@@ -2,10 +2,10 @@ package io.creies.keel.transactions
 
 import io.creies.keel.api.Account
 import io.creies.keel.api.Category
-import io.creies.keel.api.Currency
 import io.creies.keel.api.EntryRole
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.core.format.Currency
 import kotlin.math.abs
 
 /** How a transaction is read in a list. */

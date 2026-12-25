@@ -4,10 +4,10 @@ import io.creies.keel.api.Account
 import io.creies.keel.api.Candidate
 import io.creies.keel.api.Entry
 import io.creies.keel.api.EntryRole
-import io.creies.keel.api.ErrorDetail
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
+import io.creies.keel.core.network.ErrorDetail
 import kotlinx.serialization.Serializable
 
 /** The date of a schedule that a transaction answers. Keel keeps a single answer for each date. */

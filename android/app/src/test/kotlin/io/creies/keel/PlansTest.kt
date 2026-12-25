@@ -14,7 +14,6 @@ import io.creies.keel.api.Cdt
 import io.creies.keel.api.CdtInterest
 import io.creies.keel.api.CdtStatus
 import io.creies.keel.api.CdtTerms
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Entry
 import io.creies.keel.api.GoalKind
 import io.creies.keel.api.GoalShare
@@ -33,6 +32,14 @@ import io.creies.keel.api.json
 import io.creies.keel.budgets.averageOf
 import io.creies.keel.budgets.perDay
 import io.creies.keel.budgets.sortLines
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.format.formatInput
+import io.creies.keel.core.format.parseDecimal
+import io.creies.keel.core.format.parsePasted
+import io.creies.keel.core.format.percentOf
+import io.creies.keel.core.format.priceOf
+import io.creies.keel.core.format.unitsFor
 import io.creies.keel.goals.GoalForm
 import io.creies.keel.goals.GoalReading
 import io.creies.keel.goals.ShareDraft
@@ -52,13 +59,6 @@ import io.creies.keel.loans.MoneyForm
 import io.creies.keel.loans.MoneyReading
 import io.creies.keel.loans.Source
 import io.creies.keel.loans.groupsOf
-import io.creies.keel.shared.formatDecimal
-import io.creies.keel.shared.formatInput
-import io.creies.keel.shared.parseDecimal
-import io.creies.keel.shared.parsePasted
-import io.creies.keel.shared.percentOf
-import io.creies.keel.shared.priceOf
-import io.creies.keel.shared.unitsFor
 import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

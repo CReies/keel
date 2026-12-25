@@ -49,7 +49,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
 import io.creies.keel.api.Category
-import io.creies.keel.api.Currency
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.format
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Badge
@@ -67,11 +68,9 @@ import io.creies.keel.shared.Segment
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Tone
-import io.creies.keel.shared.below
 import io.creies.keel.shared.chartLight
 import io.creies.keel.shared.dots
 import io.creies.keel.shared.finish
-import io.creies.keel.shared.format
 import io.creies.keel.shared.glowRect
 import io.creies.keel.shared.glowing
 import io.creies.keel.shared.groove

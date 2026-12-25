@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
+import io.creies.keel.core.format.today
 import io.creies.keel.now
 import io.creies.keel.shared.ADORNMENTS
 import io.creies.keel.shared.Check
@@ -47,7 +48,6 @@ import io.creies.keel.shared.palette
 import io.creies.keel.shared.rememberStill
 import io.creies.keel.shared.sceneOf
 import io.creies.keel.shared.seasonOf
-import io.creies.keel.shared.today
 import io.creies.keel.shared.worn
 
 @Composable

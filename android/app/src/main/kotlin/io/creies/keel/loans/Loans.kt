@@ -29,6 +29,10 @@ import io.creies.keel.api.LoanMovement
 import io.creies.keel.api.LoanMovementKind
 import io.creies.keel.cards.Fact
 import io.creies.keel.cards.rateText
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.relativeDay
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.today
 import io.creies.keel.now
 import io.creies.keel.schedules.rememberDoing
 import io.creies.keel.shared.Action
@@ -53,13 +57,9 @@ import io.creies.keel.shared.Ring
 import io.creies.keel.shared.Rule
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.newId
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.relativeDay
 import io.creies.keel.shared.rememberAsked
 import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.today
 import io.creies.keel.transactions.Buttons
 
 @Composable

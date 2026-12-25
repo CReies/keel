@@ -46,6 +46,12 @@ import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
 import io.creies.keel.api.Account
 import io.creies.keel.banker.Fact
+import io.creies.keel.core.format.dayName
+import io.creies.keel.core.format.dayOf
+import io.creies.keel.core.format.format
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.timeOf
 import io.creies.keel.offline.asTransaction
 import io.creies.keel.settings.SettingsPart
 import io.creies.keel.shared.Action
@@ -66,14 +72,8 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.card
-import io.creies.keel.shared.dayName
-import io.creies.keel.shared.dayOf
 import io.creies.keel.shared.finish
-import io.creies.keel.shared.format
 import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.timeOf
 import io.creies.keel.transactions.Buttons
 import io.creies.keel.transactions.Reading
 import io.creies.keel.transactions.record

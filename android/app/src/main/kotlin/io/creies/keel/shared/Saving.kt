@@ -12,7 +12,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import io.creies.keel.Keel
 import io.creies.keel.LocalKeel
-import io.creies.keel.api.ApiError
+import io.creies.keel.core.network.ApiError
 
 /** What every form does when saving: once at a time, telling why not, and leaving if it went well. */
 class Saving(private val keel: Keel, private val feel: (HapticFeedbackType) -> Unit) {

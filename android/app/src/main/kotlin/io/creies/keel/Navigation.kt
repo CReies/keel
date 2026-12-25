@@ -9,15 +9,15 @@ import androidx.compose.runtime.setValue
 import io.creies.keel.api.AccountKind
 import io.creies.keel.api.Calendar
 import io.creies.keel.api.CategoryKind
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
 import io.creies.keel.api.OperationKind
 import io.creies.keel.api.Statement
 import io.creies.keel.api.json
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.monthOffset
+import io.creies.keel.core.format.today
 import io.creies.keel.panel.Period
 import io.creies.keel.settings.SettingsPart
-import io.creies.keel.shared.monthOffset
-import io.creies.keel.shared.today
 import io.creies.keel.transactions.Form as Typed
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable

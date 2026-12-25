@@ -17,12 +17,13 @@ import io.creies.keel.LocalKeel
 import io.creies.keel.LocalNavigator
 import io.creies.keel.Place
 import io.creies.keel.api.AccountKind
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Filter
 import io.creies.keel.api.NewAccount
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionKind
-import io.creies.keel.transactions.formOf
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.today
 import io.creies.keel.now
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.AmountEntry
@@ -38,11 +39,10 @@ import io.creies.keel.shared.Look
 import io.creies.keel.shared.Option
 import io.creies.keel.shared.Pick
 import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.parseAmount
 import io.creies.keel.shared.rememberSaving
 import io.creies.keel.shared.said
-import io.creies.keel.shared.today
 import io.creies.keel.transactions.Buttons
+import io.creies.keel.transactions.formOf
 
 /** Creates an account or edits the one it receives. */
 @Composable

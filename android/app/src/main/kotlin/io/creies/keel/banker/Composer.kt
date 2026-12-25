@@ -39,15 +39,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.creies.keel.LocalGate
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.Attached
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.network.ApiError
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.IconAction
 import io.creies.keel.shared.Icons
 import io.creies.keel.shared.Look
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.newId
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
