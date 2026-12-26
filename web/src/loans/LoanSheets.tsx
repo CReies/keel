@@ -39,7 +39,7 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
   const [currency, setCurrency] = useState<Currency>("COP");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
-  const [terms, setTerms] = useState({ annual: "", due: "" });
+  const [terms, setTerms] = useState<Terms>({ annual: "", due: "", installment: "" });
   const [submitted, setSubmitted] = useState(false);
   const money = useMoney(currency);
   const save = useWrite((d: NewLoan) => request<Loan>("POST", "/loans", d));
@@ -50,7 +50,7 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
   const errors = {
     name: name.trim() ? undefined : borrowed ? "Escribe a quién le debes." : "Escribe quién te debe.",
     amount: money.existing || value ? undefined : "Escribe cuánto.",
-    annual: !terms.annual || isPercent(terms.annual) ? undefined : "Escribe la tasa, como 9,5.",
+    ...termErrors(terms),
     movement: money.incomplete ? "Elige el movimiento." : undefined,
   };
   const shown = (e: string | undefined) => (submitted ? e : undefined);
@@ -60,7 +60,7 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
     setSubmitted(true);
     if (Object.values(errors).some(Boolean)) return;
     save.mutate(
-      { id, name: name.trim(), direction, currency, amount: value ?? 0, date, annual: terms.annual.trim() || null, due: terms.due || null, money: money.money },
+      { id, name: name.trim(), direction, currency, amount: value ?? 0, date, annual: terms.annual.trim() || null, due: terms.due || null, installment: parseAmount(terms.installment), money: money.money },
       {
         onSuccess() {
           onClose();
@@ -123,23 +123,34 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
           <PastDate label={known ? "A la fecha" : "Fecha"} value={date} onChange={setDate} />
         </div>
       )}
-      <TermFields terms={terms} onChange={setTerms} error={shown(errors.annual)} />
+      <TermFields terms={terms} onChange={setTerms} errors={submitted ? errors : {}} />
       <SheetFoot error={save.error} pending={save.isPending} label="Guardar préstamo" />
     </form>
   );
 }
 
-type Terms = { annual: string; due: string };
+type Terms = { annual: string; due: string; installment: string };
+type TermErrors = { annual?: string | undefined; installment?: string | undefined };
 
-const TermFields = ({ terms, onChange, error }: { terms: Terms; onChange: (t: Terms) => void; error: string | undefined }) => (
-  <div className="pair">
-    <Field label="Tasa E.A. % (opcional)" error={error}>
-      {(a) => <input {...a} value={terms.annual} inputMode="decimal" autoComplete="off" onChange={(e) => onChange({ ...terms, annual: e.target.value })} />}
+const termErrors = (t: Terms): TermErrors => ({
+  annual: !t.annual || isPercent(t.annual) ? undefined : "Escribe la tasa, como 9,5.",
+  installment: !t.installment || parseAmount(t.installment) !== null ? undefined : "Ese monto no se puede leer.",
+});
+
+const TermFields = ({ terms, onChange, errors, help }: { terms: Terms; onChange: (t: Terms) => void; errors: TermErrors; help?: string | undefined }) => (
+  <>
+    <Field label="Cuota de cada mes (opcional)" error={errors.installment} help={help ?? "Con ella Keel dice cuántas cuotas faltan."}>
+      {(a) => <AmountInput {...a} value={terms.installment} onChange={(installment) => onChange({ ...terms, installment })} placeholder="0" />}
     </Field>
-    <Field label="Se termina de pagar (opcional)">
-      {(a) => <input {...a} type="date" min="1990-01-01" max="2100-12-31" value={terms.due} onChange={(e) => onChange({ ...terms, due: e.target.value })} />}
-    </Field>
-  </div>
+    <div className="pair">
+      <Field label="Tasa E.A. % (opcional)" error={errors.annual}>
+        {(a) => <input {...a} value={terms.annual} inputMode="decimal" autoComplete="off" onChange={(e) => onChange({ ...terms, annual: e.target.value })} />}
+      </Field>
+      <Field label="Se termina de pagar (opcional)">
+        {(a) => <input {...a} type="date" min="1990-01-01" max="2100-12-31" value={terms.due} onChange={(e) => onChange({ ...terms, due: e.target.value })} />}
+      </Field>
+    </div>
+  </>
 );
 
 export function EditLoanSheet({ loan, ...p }: { loan: Loan } & SheetProps) {
@@ -152,18 +163,22 @@ export function EditLoanSheet({ loan, ...p }: { loan: Loan } & SheetProps) {
 
 function EditLoanForm({ loan: l, onClose }: { loan: Loan; onClose: () => void }) {
   const [name, setName] = useState(l.name);
-  const [terms, setTerms] = useState({ annual: l.annual ? formatDecimal(l.annual) : "", due: l.due ?? "" });
+  const [terms, setTerms] = useState<Terms>({
+    annual: l.annual ? formatDecimal(l.annual) : "",
+    due: l.due ?? "",
+    installment: l.installment && !l.installment_guessed ? toInput(l.installment) : "",
+  });
   const [submitted, setSubmitted] = useState(false);
   const save = useWrite((d: LoanEdit) => request<Loan>("PUT", `/loans/${l.id}`, d));
   const nameError = name.trim() ? undefined : "Escribe un nombre.";
-  const rateError = !terms.annual || isPercent(terms.annual) ? undefined : "Escribe la tasa, como 9,5.";
+  const errors = termErrors(terms);
 
   function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    if (nameError || rateError) return;
+    if (nameError || errors.annual || errors.installment) return;
     save.mutate(
-      { version: l.version, name: name.trim(), annual: terms.annual.trim() || null, due: terms.due || null, archived: l.archived },
+      { version: l.version, name: name.trim(), annual: terms.annual.trim() || null, due: terms.due || null, installment: parseAmount(terms.installment) ?? 0, archived: l.archived },
       {
         onSuccess() {
           onClose();
@@ -178,7 +193,12 @@ function EditLoanForm({ loan: l, onClose }: { loan: Loan; onClose: () => void })
       <Field label="Nombre" error={submitted ? nameError : undefined}>
         {(a) => <input {...a} value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
       </Field>
-      <TermFields terms={terms} onChange={setTerms} error={submitted ? rateError : undefined} />
+      <TermFields
+        terms={terms}
+        onChange={setTerms}
+        errors={submitted ? errors : {}}
+        help={l.installment && l.installment_guessed ? `Según tus abonos es de ${format(l.installment, l.currency)}.` : undefined}
+      />
       <SheetFoot error={save.error} pending={save.isPending} label="Guardar préstamo" />
     </form>
   );

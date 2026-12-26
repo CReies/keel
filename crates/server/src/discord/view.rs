@@ -142,6 +142,11 @@ pub fn card(book: &Book, p: &ProposalView) -> Value {
     if !d.note.is_empty() {
         line("Nota", &d.note);
     }
+    match p.files.len() {
+        0 => {}
+        1 => line("Adjuntos", "1 foto"),
+        n => line("Adjuntos", &format!("{n} fotos")),
+    }
     if !p.similar.is_empty() {
         lines.push("\n**Puede estar repetido.** Mismo monto y misma cuenta:".into());
         for s in &p.similar {

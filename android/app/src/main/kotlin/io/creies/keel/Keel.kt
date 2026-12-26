@@ -42,11 +42,12 @@ import io.creies.keel.bank.tellSaved
 import io.creies.keel.bank.tidyPlace
 import io.creies.keel.bank.untell
 import io.creies.keel.bank.untellAll
-import io.creies.keel.banker.forgetAttached
 import io.creies.keel.importing.Importing
 import io.creies.keel.offline.Wardrobe
 import io.creies.keel.offline.Database
+import io.creies.keel.offline.FileQueue
 import io.creies.keel.offline.Kept
+import io.creies.keel.offline.NewFile
 import io.creies.keel.offline.Outbox
 import io.creies.keel.offline.RECENT
 import io.creies.keel.offline.Store
@@ -61,10 +62,14 @@ import io.creies.keel.schedules.remindLater
 import io.creies.keel.schedules.stopReminding
 import io.creies.keel.schedules.tellDues
 import io.creies.keel.schedules.untellPaid
+import io.creies.keel.settings.StartOver
+import io.creies.keel.settings.startOverIfReady
 import io.creies.keel.shared.Device
 import io.creies.keel.shared.Pass
+import io.creies.keel.shared.forgetAttached
 import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.today
+import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -131,6 +136,20 @@ class KeelApp : Application(), Configuration.Provider {
         replace(Keel(this, null))
     }
 
+    /** Discard the old screens, local data and background work, keeping the same credentials and preferences. */
+    @Synchronized
+    fun startedOver(k: Keel, pass: Pass) {
+        if (k !== keel) return
+        device.forgetEarlierNotices()
+        val next = Keel(this, pass, "Todo eliminado")
+        replace(next)
+        if (!isOnScreen) {
+            next.sync()
+            next.remindLater()
+        }
+        restyleWidgets(this, device.widgetStyle.value)
+    }
+
     private fun replace(next: Keel) {
         keel.close()
         current.value = next
@@ -163,8 +182,8 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
     val hasSession = pass != null
     val isIn get() = hasSession && scope.isActive
 
-    /** Tells apart who is in for as long as this lasts, also if the phone closes the app meanwhile. */
-    val key = if (pass == null) "nobody" else pass.user ?: "first"
+    /** Restore screens for the same session, but never restore a form from before starting over. */
+    val key = if (pass == null) "nobody" else "${pass.user ?: "first"} ${device.readsSince}"
     val person: StateFlow<Person?> = pass?.person ?: MutableStateFlow(null)
     val address get() = pass?.address ?: device.address
 
@@ -176,7 +195,18 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
 
     val client = Client(pass ?: Nobody, onAnswer = ::answered)
     private val store = Store(app.file, pass?.person?.value)
-    val outbox: Outbox = Outbox(client, client, store, isOnline = { link.value.online }, onQueued = ::sendLater, onSent = { agenda.arrived(it) })
+    // No new entry or attachment can slip in between the final check and starting over.
+    private val queueDoor = Mutex()
+    private val loadedQueues = MutableStateFlow(false)
+    val queuesReady: StateFlow<Boolean> = loadedQueues
+    val outbox: Outbox = Outbox(client, client, store, isOnline = { link.value.online }, onQueued = ::sendLater, onSent = { agenda.arrived(it) }, door = queueDoor)
+
+    /** The photos and documents of the transactions, on their way to Keel. */
+    val files = FileQueue(
+        client, store, File(app.filesDir, "files"), isWaiting = { id -> outbox.list.value.any { it.id == id } }, door = queueDoor,
+        onRejected = { name, why -> notify("No se pudo adjuntar $name. ${why.message}") },
+    )
+    val hasToSend get() = outbox.list.value.any { it.isSendable } || files.isSendable
 
     /** Read at once, and not with the rest: the first screen already looks like this. */
     val wardrobe = Wardrobe(device.look(pass), keep = { if (pass != null) device.keepLook(pass, it) }, ask = client::look)
@@ -221,6 +251,8 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
             launch { pass.token }
             seen(keptAccounts.restore())
             outbox.load()
+            files.load()
+            loadedQueues.value = true
             board.restore()
             agenda.restore()
             plans.restore()
@@ -283,6 +315,8 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
             round.value++
             untellPaid(app, agenda.reminders())
             dress()
+            // After the amounts: a photo may take a while.
+            if (files.flush() > 0) round.value++
             // One at a time: the server may be a small machine.
             keptSuggestions.refresh()
             keptCategories.refresh()
@@ -378,7 +412,7 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
 
     private fun check() {
         if (!link.value.online) scope.launch { reach() }
-        else if (outbox.list.value.any { it.isSendable }) sync()
+        else if (hasToSend) sync()
         else if (wardrobe.isWaiting) dressSoon()
     }
 
@@ -399,6 +433,20 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
             .setInitialDelay(30, TimeUnit.SECONDS)
             .build()
         WorkManager.getInstance(app).enqueueUniqueWork("outbox", ExistingWorkPolicy.REPLACE, work)
+    }
+
+    /** What was attached to a transaction that is already saved, or taken away from it. */
+    fun changeFiles(transaction: String, added: List<NewFile>, removed: List<String>) {
+        if (added.isEmpty() && removed.isEmpty()) return
+        scope.launch {
+            try {
+                files.change(transaction, added, removed)
+            } catch (e: ApiError) {
+                forgetIfClosed(e)
+                notify("El movimiento se guardó, pero no el cambio de sus adjuntos. ${e.message}")
+            }
+            if (files.isSendable) sendLater() else sync()
+        }
     }
 
     // The notifications of the banks.
@@ -500,6 +548,19 @@ class Keel(private val app: KeelApp, private val pass: Pass?, /** Told once, on 
 
     // Session.
 
+    val startOver = StartOver { removeData() }
+
+    private fun removeData() {
+        act(done = { startOver.failed() }) {
+            queueDoor.withLock {
+                if (pass == null || !isIn || !loadedQueues.value) return@withLock
+                startOverIfReady(link.value.online, store.all(), store.files(), client::startOver) {
+                    app.startedOver(this, pass)
+                }
+            }
+        }
+    }
+
     fun enter(e: Access, greeting: String?) = app.enter(e, greeting)
 
     /** Of anyone, for the first screen: each one waits for its owner. */
@@ -570,7 +631,8 @@ class SendWorker(context: android.content.Context, parameters: WorkerParameters)
         // Without a session it waits until its owner gets in again.
         if (!keel.isIn) return Result.success()
         keel.outbox.flush()
-        return if (keel.outbox.list.value.any { it.isSendable }) Result.retry() else Result.success()
+        keel.files.flush()
+        return if (keel.hasToSend) Result.retry() else Result.success()
     }
 }
 

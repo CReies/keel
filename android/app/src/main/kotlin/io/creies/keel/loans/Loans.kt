@@ -51,6 +51,7 @@ import io.creies.keel.shared.Pictures
 import io.creies.keel.shared.Problem
 import io.creies.keel.shared.Ring
 import io.creies.keel.shared.Rule
+import io.creies.keel.shared.Strong
 import io.creies.keel.shared.Title
 import io.creies.keel.shared.Unseen
 import io.creies.keel.shared.newId
@@ -70,7 +71,10 @@ fun LoansScreen() {
     val asked = rememberAsked { keel.plans.refreshLoans() }
     var showsArchived by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditLoan(newId(), isNew = true, now()))
-    Header("Préstamos", onBack = navigator::back) { IconAction(Pictures.Plus, "Agregar préstamo", Modifier.testTag("add-loan")) { add() } }
+    Header("Préstamos", onBack = navigator::back) {
+        Action("Cuotas", Modifier.testTag("installments"), Look.Quiet) { navigator.open(Place.Installments) }
+        IconAction(Pictures.Plus, "Agregar préstamo", Modifier.testTag("add-loan")) { add() }
+    }
     val list = loans ?: return Unseen(asked)
     val groups = remember(list) { groupsOf(list) }
     val archived = list.filter { it.archived }
@@ -119,9 +123,22 @@ private fun LoanRow(l: Loan, modifier: Modifier) {
             end = { Amount(l.owed, l.currency) },
         ) {
             Text(l.name)
+            if (l.installment != null) LoanTerm(l)
             if (late) Problem(text) else Muted(text)
         }
     }
+}
+
+@Composable
+fun LoanTerm(l: Loan) {
+    if (l.owed <= 0) return
+    if (l.installment == null) {
+        if (l.direction == LoanDirection.Borrowed) Muted("Escribe el valor de la cuota al editar el préstamo y Keel dirá cuántas faltan.")
+        return
+    }
+    Text(termText(l.installmentsLeft, said(l.installment, l.currency)), fontWeight = Strong)
+    if (l.installmentsLeft == null) Muted("No alcanza a cubrir los intereses: así la deuda no termina.")
+    if (l.installmentGuessed) Muted("Calculado con tus abonos. Al editar el préstamo puedes escribir la cuota exacta.")
 }
 
 @Composable
@@ -147,6 +164,7 @@ fun LoanScreen(id: String) {
                         l.due?.takeIf { l.owed > 0 }?.let { "${if (it < today()) "Debía terminar" else "Termina"} el ${shortDate(it)}, ${relativeDay(it)}." },
                     ).joinToString(" "),
                 )
+                LoanTerm(l)
             }
         }
         item("actions") { LoanActions(l) }

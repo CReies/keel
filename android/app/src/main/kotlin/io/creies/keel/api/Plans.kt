@@ -52,6 +52,9 @@ data class GoalClosing(
 )
 
 @Serializable
+data class Milestone(val months: Int? = null, val amount: Long, val reached: Boolean)
+
+@Serializable
 data class Goal(
     val id: String,
     val version: Long,
@@ -72,6 +75,7 @@ data class Goal(
     /** How long an emergency fund lasts with the expenses of late, in tenths of a month. */
     val covers: Long? = null,
     val closing: GoalClosing? = null,
+    val milestones: List<Milestone> = emptyList(),
 ) {
     val isDone get() = missing == 0L
 }
@@ -99,7 +103,11 @@ data class GoalTotal(
 data class GoalList(val goals: List<Goal>, val closed: List<Goal>, val accounts: List<GoalAccount>, val totals: List<GoalTotal>)
 
 @Serializable
-data class GoalData(val name: String, val kind: GoalKind, val target: Long, val months: Int?, val deadline: String?)
+data class GoalData(
+    val name: String, val kind: GoalKind, val target: Long, val months: Int?, val deadline: String?,
+    /** Months for an emergency fund, cents otherwise. Null keeps the existing stages. */
+    val milestones: List<Long>? = null,
+)
 
 /** What was bought with the money of a goal. */
 @Serializable
@@ -203,6 +211,9 @@ data class Loan(
     val movements: List<LoanMovement>,
     /** Only what was recorded when it was created: it can be deleted. */
     val untouched: Boolean,
+    val installment: Long? = null,
+    @SerialName("installment_guessed") val installmentGuessed: Boolean = false,
+    @SerialName("installments_left") val installmentsLeft: Int? = null,
 ) {
     /** Everything that was owed at some point, to know how much of it is paid. */
     val total get() = maxOf(0, owed) + repaid
@@ -241,10 +252,15 @@ data class NewLoan(
     val due: String?,
     /** Empty if the money moved before what Keel knows. */
     val money: LoanMoney?,
+    val installment: Long? = null,
 )
 
 @Serializable
-data class LoanEdit(val version: Long, val name: String, val annual: String?, val due: String?, val archived: Boolean)
+data class LoanEdit(
+    val version: Long, val name: String, val annual: String?, val due: String?, val archived: Boolean,
+    /** Zero clears the written installment. Null keeps it. */
+    val installment: Long? = null,
+)
 
 @Serializable
 data class LoanPayment(

@@ -65,6 +65,7 @@ import io.creies.keel.shared.dayName
 import io.creies.keel.shared.finish
 import io.creies.keel.shared.marksOf
 import io.creies.keel.shared.palette
+import io.creies.keel.shared.pluralize
 import io.creies.keel.shared.said
 import io.creies.keel.shared.shine
 import io.creies.keel.shared.shortDate
@@ -100,6 +101,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
     val recent by keel.recent.collectAsState()
     val categories by keel.categories.collectAsState()
     val queued by keel.outbox.list.collectAsState()
+    val files by keel.files.list.collectAsState()
     val describe = rememberDescribe()
     var pages by remember { mutableStateOf<Pages?>(null) }
     var error by remember { mutableStateOf<ApiError?>(null) }
@@ -166,7 +168,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
                     Text(dayName(date), Modifier.background(palette.sheet.copy(alpha = 0.92f), finish.chip).border(1.dp, shine, finish.chip).padding(horizontal = 14.dp, vertical = 5.dp), palette.muted, fontWeight = Strong)
                 } else Text(dayName(date), Modifier.fillMaxWidth().background(palette.paper).padding(start = Edge, end = Edge, top = 18.dp, bottom = 6.dp), palette.muted, fontWeight = Strong)
             }
-            items(list, { it.id }) { TransactionRow(describe(it), Modifier.animateItem(), it.assistant) { open(it) } }
+            items(list, { it.id }) { TransactionRow(describe(it), Modifier.animateItem(), it.assistant, files = countFiles(it, files)) { open(it) } }
         }
         val trouble = error
         when {
@@ -179,7 +181,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
 }
 
 @Composable
-private fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: Boolean = false, date: String? = null, onClick: (() -> Unit)?) {
+private fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: Boolean = false, date: String? = null, files: Int = 0, onClick: (() -> Unit)?) {
     val categories by LocalKeel.current.categories.collectAsState()
     val marks = remember(categories) { marksOf(categories.orEmpty()) }
     Column(modifier) {
@@ -199,7 +201,7 @@ private fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: Bo
             end = { Amount(v.amount, v.currency, signed = v.signed, color = if (v.signed && v.amount > 0) palette.inflow else palette.ink) },
         ) {
             Text(v.title, maxLines = 2)
-            Muted(listOfNotNull(date?.let(::shortDate), v.detail, "por el Banker".takeIf { assistant }).joinToString(", "))
+            Muted(listOfNotNull(date?.let(::shortDate), v.detail, "por el Banker".takeIf { assistant }, pluralize(files, "adjunto").takeIf { files > 0 }).joinToString(", "))
         }
     }
 }
@@ -207,8 +209,9 @@ private fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: Bo
 @Composable
 private fun WaitingRow(q: Queued, describe: (Transaction) -> Line, onOpen: (Transaction) -> Unit) {
     val keel = LocalKeel.current
+    val files by keel.files.list.collectAsState()
     val m = asTransaction(q.input)
-    TransactionRow(describe(m), date = m.date) { onOpen(m) }
+    TransactionRow(describe(m), date = m.date, files = countFiles(m, files)) { onOpen(m) }
     q.error?.let { e ->
         Column(Modifier.padding(horizontal = Edge, vertical = 6.dp)) {
             Problem("Keel no lo aceptó. ${errorText(e)}")

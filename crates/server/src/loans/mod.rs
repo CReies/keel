@@ -15,8 +15,8 @@ use axum::{
     extract::{Path, Query},
 };
 use jiff::{ToSpan, civil::Date};
-use keel_core::loan::{LoanDirection, interest};
-use keel_core::money::{Currency, MAX_AMOUNT, sum};
+use keel_core::loan::{LoanDirection, installments_left, interest};
+use keel_core::money::{Currency, MAX_AMOUNT, divide_rounding, sum};
 use keel_core::rate::Rate;
 use keel_core::transaction::TransactionKind;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -56,6 +56,9 @@ pub struct NewLoan {
     pub annual: Option<Rate>,
     #[ts(type = "string | null")]
     pub due: Option<Date>,
+    /// What is paid each month, with its interest.
+    #[serde(default)]
+    pub installment: Option<i64>,
     /// Empty if the money moved before what Keel knows.
     pub money: Option<LoanMoney>,
 }
@@ -68,6 +71,9 @@ pub struct LoanEdit {
     pub annual: Option<Rate>,
     #[ts(type = "string | null")]
     pub due: Option<Date>,
+    /// Zero removes it. Without it, it stays as it was.
+    #[serde(default)]
+    pub installment: Option<i64>,
     pub archived: bool,
 }
 
@@ -117,6 +123,12 @@ pub struct Loan {
     pub interest: i64,
     /// What the interest since the last payment would be. Only with a rate.
     pub suggested_interest: Option<i64>,
+    /// What is paid each month: the one the user wrote or, without it, the usual payment.
+    pub installment: Option<i64>,
+    /// Nobody wrote it: it comes from the payments.
+    pub installment_guessed: bool,
+    /// Empty without an installment, or if it does not cover the interest.
+    pub installments_left: Option<u32>,
     /// From the most recent to the oldest.
     pub movements: Vec<LoanMovement>,
     /// Only what was recorded when it was created: it can be deleted.
@@ -131,19 +143,64 @@ struct Terms {
     direction: LoanDirection,
     annual: Option<Rate>,
     due: Option<Date>,
+    installment: Option<i64>,
 }
 
 fn terms(c: &Connection, id: &str) -> ApiResult<Terms> {
-    let row: Option<(String, Option<String>, Option<String>)> = c
-        .prepare_cached("SELECT direction, annual, due FROM loans WHERE account_id = ?1")?
-        .query_row([id], |f| Ok((f.get(0)?, f.get(1)?, f.get(2)?)))
+    let row = c
+        .prepare_cached(
+            "SELECT direction, annual, due, installment FROM loans WHERE account_id = ?1",
+        )?
+        .query_row([id], |f| {
+            let text = |i| f.get::<_, Option<String>>(i);
+            Ok((f.get::<_, String>(0)?, text(1)?, text(2)?, f.get(3)?))
+        })
         .optional()?;
-    let (direction, annual, due) = row.ok_or(ApiError::NotFound(ErrorCode::LoanNotFound))?;
+    let (direction, annual, due, installment) =
+        row.ok_or(ApiError::NotFound(ErrorCode::LoanNotFound))?;
     Ok(Terms {
         direction: LoanDirection::from_code(&direction).ok_or(ApiError::Internal(direction))?,
         annual: annual.as_deref().and_then(Rate::parse),
         due: due.as_deref().map(stored_date).transpose()?,
+        installment,
     })
+}
+
+/// The payment made most times and, among those, the most recent.
+fn usual_payment(movements: &[LoanMovement]) -> Option<i64> {
+    let payments = || movements.iter().filter(|m| m.kind == LoanMovementKind::Payment);
+    let times = |amount| payments().filter(|m| m.amount == amount).count();
+    payments().rev().max_by_key(|m| times(m.amount)).map(|m| m.amount)
+}
+
+/// The interest of a month on any balance: that of the rate or, without one, in the proportion of
+/// the last payment that had some.
+fn monthly_interest(
+    annual: Option<Rate>,
+    owed: i64,
+    movements: &[LoanMovement],
+) -> impl Fn(i64) -> i64 {
+    let mut before = owed;
+    let mut last = (0, 1);
+    for m in movements {
+        before = match m.kind {
+            LoanMovementKind::Payment => before + m.amount - m.interest,
+            LoanMovementKind::Disbursement => before - m.amount,
+            _ => before,
+        };
+        if m.interest > 0 && before > 0 {
+            last = (m.interest, before);
+            break;
+        }
+    }
+    move |balance| match annual {
+        Some(rate) => rate.month_of(balance),
+        None => i64::try_from(divide_rounding(
+            i128::from(balance) * i128::from(last.0),
+            i128::from(last.1),
+        ))
+        .unwrap_or(i64::MAX),
+    }
 }
 
 pub fn all(c: &Connection, today: Date) -> ApiResult<Vec<Loan>> {
@@ -210,7 +267,13 @@ fn view(c: &Connection, a: Account, today: Date) -> ApiResult<Loan> {
         let recorded = movements.iter().all(|m| m.kind == LoanMovementKind::Disbursement);
         recorded && movements.len() <= 1 && !is_scheduled(c, &a.id)?
     };
+    let installment = t.installment.or_else(|| usual_payment(&movements));
+    let left = installment
+        .and_then(|x| installments_left(owed, x, monthly_interest(t.annual, owed, &movements)));
     Ok(Loan {
+        installment,
+        installment_guessed: t.installment.is_none() && installment.is_some(),
+        installments_left: left,
         suggested_interest: match (t.annual, since) {
             (Some(rate), Some(since)) if owed > 0 => interest(owed, rate, since, today),
             _ => None,
@@ -258,6 +321,13 @@ fn check_amount(amount: i64) -> ApiResult<()> {
     }
 }
 
+/// The installment that is saved: zero is none.
+fn written(installment: Option<i64>) -> ApiResult<Option<i64>> {
+    let some = installment.filter(|x| *x != 0);
+    some.map(check_amount).transpose()?;
+    Ok(some)
+}
+
 /// Loans are recorded once the money moved.
 fn check_past(date: Date, today: Date) -> ApiResult<()> {
     check_date(date)?;
@@ -298,12 +368,14 @@ pub async fn create(e: AppState, JsonBody(d): JsonBody<NewLoan>) -> ApiResult<Js
         };
         accounts::insert(c, &account, now)?;
         c.execute(
-            "INSERT INTO loans VALUES (?1, ?2, ?3, ?4)",
+            "INSERT INTO loans (account_id, direction, annual, due, installment)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
             params![
                 id,
                 d.direction.code(),
                 d.annual.map(|r| r.to_string()),
-                d.due.map(|x| x.to_string())
+                d.due.map(|x| x.to_string()),
+                written(d.installment)?
             ],
         )?;
         if let Some(money) = &d.money {
@@ -349,6 +421,12 @@ pub async fn edit(
             "UPDATE loans SET annual = ?2, due = ?3 WHERE account_id = ?1",
             params![id, d.annual.map(|r| r.to_string()), d.due.map(|x| x.to_string())],
         )?;
+        if d.installment.is_some() {
+            c.execute(
+                "UPDATE loans SET installment = ?2 WHERE account_id = ?1",
+                params![id, written(d.installment)?],
+            )?;
+        }
         Ok(Json(one(c, &id, today)?))
     })
     .await

@@ -620,3 +620,93 @@ async fn a_loan_is_paid_from_the_calendar_without_counting_it_twice() {
     assert_eq!(l["owed"], 509_000_00);
     assert_eq!(month(&p).await, (0, 9_000_00));
 }
+
+#[tokio::test]
+async fn an_emergency_fund_goes_by_stages() {
+    let p = TestApp::logged_in().await;
+    let bank = p.account("Bank", "COP", 9_000_000_00).await;
+    let id = id();
+    let fund = json!({ "id": id, "currency": "COP", "name": "Rainy day", "kind": "emergency",
+        "target": 6_000_000_00, "months": 6, "deadline": null, "milestones": [3, 1, 3] });
+    let g = p.ok("POST", "/api/goals", fund.clone()).await;
+    let stage = |months: i64, amount: i64, reached: bool| json!({ "months": months, "amount": amount, "reached": reached });
+    let stages = json!([stage(1, 1_000_000_00, false), stage(3, 3_000_000_00, false)]);
+    assert_eq!(g["milestones"], stages);
+    let (_, g) = share(&p, &id, json!([amount(&bank, 3_000_000_00)])).await;
+    let stages = json!([stage(1, 1_000_000_00, true), stage(3, 3_000_000_00, true)]);
+    assert_eq!((&g["milestones"], g["missing"].as_i64()), (&stages, Some(3_000_000_00)));
+
+    let path = format!("/api/goals/{id}");
+    let edit = |g: &Value, change: Value| {
+        with(with(fund.clone(), json!({ "version": g["version"], "milestones": null })), change)
+    };
+    // An app that does not know about them does not remove them, and they follow the target.
+    let g = p.ok("PUT", &path, edit(&g, json!({ "target": 12_000_000_00_i64 }))).await;
+    let stages = json!([stage(1, 2_000_000_00, true), stage(3, 6_000_000_00, false)]);
+    assert_eq!(g["milestones"], stages);
+    // One that is no longer before the target leaves.
+    let g = p.ok("PUT", &path, edit(&g, json!({ "months": 3, "target": 6_000_000_00 }))).await;
+    assert_eq!(g["milestones"], json!([stage(1, 2_000_000_00, true)]));
+    for wrong in [json!([3]), json!([0]), json!([-1]), json!((1..=13).collect::<Vec<_>>())] {
+        let body = edit(&g, json!({ "months": 3, "milestones": wrong }));
+        let (s, v) = p.request("PUT", &path, body).await;
+        assert_eq!((s, code(&v)), (StatusCode::UNPROCESSABLE_ENTITY, "invalid_goal"));
+    }
+    // As a plain goal they are amounts: the months do not become cents.
+    let plain = json!({ "kind": "saving", "months": null, "target": 6_000_000_00 });
+    let g = p.ok("PUT", &path, edit(&g, plain.clone())).await;
+    assert_eq!(g["milestones"], json!([]));
+    let g =
+        p.ok("PUT", &path, edit(&g, with(plain, json!({ "milestones": [4_000_000_00] })))).await;
+    assert_eq!(
+        g["milestones"],
+        json!([{ "months": null, "amount": 4_000_000_00, "reached": false }])
+    );
+    p.ok("DELETE", &format!("{path}?version={}", g["version"]), Value::Null).await;
+}
+
+#[tokio::test]
+async fn a_loan_says_how_many_installments_are_left() {
+    let p = TestApp::logged_in().await;
+    let bank = p.account("Bank", "COP", 5_000_000_00).await;
+    let l = p
+        .ok("POST", "/api/loans", new_loan("Credit", "borrowed", 1_000_000_00, money(&bank)))
+        .await;
+    let term = |l: &Value| {
+        let x = |k: &str| l[k].as_i64();
+        (x("installment"), l["installment_guessed"].as_bool().unwrap(), x("installments_left"))
+    };
+    assert_eq!(term(&l), (None, false, None));
+
+    // Nobody wrote it: it is the payment that repeats, with the interest it had. At 2 % a month,
+    // 12 installments of 94,559.60.
+    let path = format!("/api/loans/{}", text(&l["id"]));
+    let pay = |amount: i64, interest: i64| payment(money(&bank), amount, interest);
+    let payments = format!("{path}/payments");
+    let l = p.ok("POST", &payments, pay(94_559_60, 20_000_00)).await;
+    assert_eq!(term(&l), (Some(94_559_60), true, Some(11)));
+    let l = p.ok("POST", &payments, pay(94_559_60, 18_508_81)).await;
+    assert_eq!(term(&l), (Some(94_559_60), true, Some(10)));
+    // An extra payment shortens it, and is not the installment.
+    let l = p.ok("POST", &payments, pay(400_000_00, 0)).await;
+    assert_eq!(term(&l), (Some(94_559_60), true, Some(6)));
+
+    // What is written rules, and an app that does not know about it does not remove it.
+    let edit = |l: &Value, change: Value| {
+        let d = json!({ "version": l["version"], "name": "Credit", "annual": null, "due": null, "archived": false });
+        with(d, change)
+    };
+    let l = p.ok("PUT", &path, edit(&l, json!({ "installment": 50_000_00 }))).await;
+    assert_eq!(
+        (l["installment"].as_i64(), l["installment_guessed"].as_bool()),
+        (Some(50_000_00), Some(false))
+    );
+    let l = p.ok("PUT", &path, edit(&l, json!({}))).await;
+    assert_eq!(l["installment"], 50_000_00);
+    let l = p.ok("PUT", &path, edit(&l, json!({ "installment": 1_00 }))).await;
+    assert_eq!(l["installments_left"], Value::Null, "it does not cover the interest");
+    let (s, v) = p.request("PUT", &path, edit(&l, json!({ "installment": -1 }))).await;
+    assert_eq!((s, code(&v)), (StatusCode::UNPROCESSABLE_ENTITY, "amount_not_positive"));
+    let l = p.ok("PUT", &path, edit(&l, json!({ "installment": 0 }))).await;
+    assert_eq!(term(&l), (Some(94_559_60), true, Some(6)));
+}

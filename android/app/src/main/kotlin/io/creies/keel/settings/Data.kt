@@ -8,8 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +29,7 @@ import io.creies.keel.LocalNavigator
 import io.creies.keel.api.ApiError
 import io.creies.keel.api.BackupFile
 import io.creies.keel.schedules.rememberDoing
+import io.creies.keel.settings.StartOver.Step
 import io.creies.keel.shared.Action
 import io.creies.keel.shared.Badge
 import io.creies.keel.shared.Edge
@@ -110,9 +115,55 @@ fun BackupsScreen() {
                     end = { Action("Descargar", look = Look.Quiet, enabled = connection.online) { download(b.name, "/backups/${b.name}") } },
                 ) {
                     Text(whenOf(b))
-                    Muted((if (b.name.startsWith("before-import")) "Antes de importar. " else if (b.name.startsWith("before-undo")) "Antes de deshacer. " else "") + megabytes(b.bytes))
+                    val reason = when {
+                        b.name.startsWith("before-import") -> "Antes de importar. "
+                        b.name.startsWith("before-undo") -> "Antes de deshacer. "
+                        b.name.startsWith("before-delete-all") -> "Antes de eliminar todo. "
+                        else -> ""
+                    }
+                    Muted(reason + megabytes(b.bytes))
                 }
             }
         }
     }
+}
+
+@Composable
+fun StartOverSettings() {
+    val keel = LocalKeel.current
+    val connection by keel.connection.collectAsState()
+    val ready by keel.queuesReady.collectAsState()
+    val entries by keel.outbox.list.collectAsState()
+    val files by keel.files.list.collectAsState()
+    val blocked = startOverBlock(connection.online, entries, files)
+    val flow = keel.startOver
+    val step by flow.step.collectAsState()
+    val busy = step == Step.Removing
+    val enabled = ready && blocked == null && !busy
+    DisposableEffect(flow) { onDispose { flow.cancel() } }
+    Part("Empezar de cero") {
+        Muted("Deja Keel como recién instalado, para volver a importar tus datos.")
+        if (blocked != null) Muted(blocked)
+        Action("Eliminar todo", Modifier.testTag("start-over"), Look.Danger, enabled, flow::open)
+    }
+    if (step == Step.Closed) return
+    val explaining = step == Step.Explained
+    AlertDialog(
+        onDismissRequest = flow::cancel,
+        title = { Text(if (explaining) "Eliminar todo" else "¿Seguro?") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+                if (explaining) {
+                    Text("Se eliminan las cuentas y sus saldos, los movimientos, las tarjetas, los programados, las inversiones, los objetivos, los presupuestos, los préstamos, lo importado y las conversaciones con el Banker. Las categorías vuelven a las iniciales.")
+                    Text("Se conservan tu contraseña, tus dispositivos, la apariencia y la configuración del Banker. Antes se guarda una copia de seguridad.")
+                } else Text("No se puede deshacer desde aquí.")
+                if (blocked != null && !busy) Muted(blocked)
+            }
+        },
+        confirmButton = {
+            if (explaining) Action("Continuar", Modifier.testTag("start-over-continue"), enabled = enabled, onClick = flow::proceed)
+            else Action(if (busy) "Eliminando…" else "Sí, eliminar todo", Modifier.testTag("start-over-confirm"), Look.Danger, enabled, flow::confirm)
+        },
+        dismissButton = { Action("Cancelar", look = Look.Quiet, enabled = !busy, onClick = flow::cancel) },
+    )
 }

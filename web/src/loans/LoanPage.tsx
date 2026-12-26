@@ -13,6 +13,7 @@ import { Link, navigate, useSearch } from "../shared/route.tsx";
 import { notify, notifyError } from "../shared/toasts.tsx";
 import { Amount, BigFigure, Failure, Loading } from "../shared/ui.tsx";
 import { EditLoanSheet, InterestSheet, PaymentSheet } from "./LoanSheets.tsx";
+import { LoanTerm } from "./LoanTerm.tsx";
 import { loanTotal, movementName } from "./model.ts";
 
 export function LoanPage() {
@@ -42,7 +43,7 @@ function Page({ loan: l }: { loan: Loan }) {
   const borrowed = l.direction === "borrowed";
   const archive = (archived: boolean) =>
     edit.mutate(
-      { version: l.version, name: l.name, annual: l.annual, due: l.due, archived },
+      { version: l.version, name: l.name, annual: l.annual, due: l.due, installment: null, archived },
       { onError: notifyError, onSuccess: () => notify(archived ? "Préstamo archivado" : "Préstamo reactivado") },
     );
   return (
@@ -69,6 +70,7 @@ function Page({ loan: l }: { loan: Loan }) {
         {l.owed > 0 ? (borrowed ? "Es lo que debes." : "Es lo que te deben.") : "Está pagado."}
         {l.owed > 0 && l.due && ` ${l.due < today() ? "Debía terminar" : "Termina"} el ${shortDate(l.due)}, ${relativeDay(l.due, today())}.`}
       </p>
+      <LoanTerm loan={l} />
       <dl className="figures">
         <div>
           <dt>Pagado</dt>

@@ -125,6 +125,11 @@ function CurrencyTotal({ currency, groups }: { currency: Currency; groups: Accou
                 <Link href="/prestamos">Ver préstamos</Link>
               </li>
             )}
+            {(g.section === "cards" || g.section === "borrowed") && (
+              <li className="line">
+                <Link href="/cuotas">Ver cuotas</Link>
+              </li>
+            )}
             {g.section === "investments" && (
               <li className="line">
                 <Link href="/inversiones">Ver inversiones</Link>

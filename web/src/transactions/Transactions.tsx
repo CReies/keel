@@ -5,6 +5,7 @@ import type { Transaction } from "../api/types/Transaction";
 import { useWide } from "../shared/store.ts";
 import { notify, notifyError } from "../shared/toasts.tsx";
 import { shortDate, today, dayName } from "../shared/dates.ts";
+import { pluralize } from "../shared/money.ts";
 import { Sheet } from "../shared/Sheet.tsx";
 import { Field, Loading, Failure, Amount, CategoryOptions } from "../shared/ui.tsx";
 import { navigate, useSearch } from "../shared/route.tsx";
@@ -332,6 +333,7 @@ function Table({ rows, selected, toggle, toggleAll, onOpen }: ListProps & { togg
                 {v.title}
               </button>
               {m.assistant && <span className="tag">Banker</span>}
+              {m.files.length > 0 && <span className="tag">{pluralize(m.files.length, "adjunto")}</span>}
               {m.tags.map((t) => (
                 <span key={t} className="tag">
                   {t}
@@ -369,6 +371,7 @@ function ByDay({ rows, selected, selecting, toggle, onOpen }: ListProps & { sele
                 <span className="row-title">{v.title}</span>
                 <span className="muted">{v.title === v.category ? v.account : `${v.category}, ${v.account}`}
                   {m.assistant && ", por el Banker"}
+                  {m.files.length > 0 && `, ${pluralize(m.files.length, "adjunto")}`}
                 </span>
               </span>
               <span className={v.signed && v.amount > 0 ? "inflow" : ""}>

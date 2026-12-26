@@ -5,7 +5,9 @@ import io.creies.keel.api.Goal
 import io.creies.keel.api.GoalData
 import io.creies.keel.api.GoalKind
 import io.creies.keel.api.GoalShare
+import io.creies.keel.api.Milestone
 import io.creies.keel.api.Share
+import io.creies.keel.shared.format
 import io.creies.keel.shared.formatDecimal
 import io.creies.keel.shared.parseAmount
 import io.creies.keel.shared.pluralize
@@ -50,6 +52,22 @@ fun readShares(drafts: Map<String, ShareDraft>): List<GoalShare>? {
 fun monthsText(tenths: Long): String =
     if (tenths % 10 != 0L) "${tenths / 10},${tenths % 10} meses" else pluralize((tenths / 10).toInt(), "mes", "meses")
 
+fun lastsText(tenths: Long): String? = when {
+    tenths <= 0 -> null
+    tenths < 10 -> "unos ${tenths * 3} días"
+    else -> monthsText(tenths)
+}
+
+fun stageName(m: Milestone, currency: Currency, hidden: Boolean = false): String =
+    m.months?.let { pluralize(it, "mes", "meses") } ?: if (hidden) "monto oculto" else format(m.amount, currency)
+
+fun nextStage(g: Goal): Milestone? = g.milestones.firstOrNull { !it.reached }
+
+/** Ignore empty rows. A stage must come before the target. */
+fun readStages(texts: List<String>, target: Long?): List<Long>? = texts.filterNot { it.isBlank() }.map { text ->
+    parseAmount(text)?.takeIf { it > 0 && (target == null || it < target) } ?: return null
+}
+
 /** How far along it is, from 0 to 1. */
 fun Goal.progress(): Float = if (target > 0) (saved.toDouble() / target).toFloat().coerceIn(0f, 1f) else 0f
 
@@ -62,9 +80,16 @@ data class GoalForm(
     /** Until something is typed, what those months cost. */
     val target: String? = null,
     val deadline: String? = null,
+    val stops: List<Int> = emptyList(),
+    val amounts: List<String> = emptyList(),
+    val stagesChanged: Boolean = false,
 )
 
-fun formOf(g: Goal?): GoalForm = if (g == null) GoalForm() else GoalForm(g.kind, g.name, g.currency, g.months ?: 3, toInput(g.target), g.deadline)
+fun formOf(g: Goal?): GoalForm = if (g == null) GoalForm() else GoalForm(
+    g.kind, g.name, g.currency, g.months ?: 3, toInput(g.target), g.deadline,
+    stops = g.milestones.mapNotNull { it.months },
+    amounts = g.milestones.filter { it.months == null }.map { toInput(it.amount) },
+)
 
 /** What the form means with what is spent in a month. */
 class GoalReading(val form: GoalForm, private val expenses: Long?) {
@@ -74,7 +99,13 @@ class GoalReading(val form: GoalForm, private val expenses: Long?) {
     private val value = parseAmount(target)?.takeIf { it > 0 }
     val nameError = "Escribe para qué ahorras.".takeIf { name.isBlank() }
     val targetError = "Escribe cuánto necesitas.".takeIf { value == null }
-    val isReady = nameError == null && targetError == null
+    private val milestones = if (isEmergency) form.stops.filter { it < form.months }.map { it.toLong() } else readStages(form.amounts, value)
+    val stagesError = "Cada etapa es un monto menor que la meta.".takeIf { milestones == null }
+    val isReady = nameError == null && targetError == null && stagesError == null
 
-    fun data() = GoalData(name.trim(), form.kind, value!!, form.months.takeIf { isEmergency }, form.deadline)
+    /** An older cached goal may not know its stages. Keel still filters them when the target or kind changes. */
+    fun data(editing: Boolean = false) = GoalData(
+        name.trim(), form.kind, value!!, form.months.takeIf { isEmergency }, form.deadline,
+        milestones = milestones.takeIf { !editing || form.stagesChanged },
+    )
 }

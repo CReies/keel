@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { messageOf } from "../api/client.ts";
 import { Icon } from "../shared/Icon.tsx";
 import { newId } from "../shared/id.ts";
+import { pluralize } from "../shared/money.ts";
+import { asDataUrl, shrink } from "../shared/photos.ts";
 import { useWide } from "../shared/store.ts";
 import { clock, type Attached } from "./model.ts";
-import { asDataUrl, shrink } from "./photos.ts";
 import { useRecorder } from "./recorder.ts";
 
 const MAX_PHOTOS = 4;
@@ -14,7 +15,7 @@ const PHOTO = "M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0
 const MIC = "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21";
 const SEND = "M12 19V5M6 11l6-6 6 6";
 
-/** What is said to the assistant: text, photos or a recording. */
+/** What is said to the assistant: text or a recording, with or without photos. */
 export function Composer(p: {
   busy: boolean;
   reads: boolean;
@@ -35,10 +36,10 @@ export function Composer(p: {
     setSending(true);
     setError("");
     try {
-      await p.onSend(id.current, text.trim(), { photos: voice ? [] : photos.map((f) => f.blob), ...(voice && { voice }), ...(seconds && { seconds }) });
+      await p.onSend(id.current, text.trim(), { photos: photos.map((f) => f.blob), ...(voice && { voice }), ...(seconds && { seconds }) });
       id.current = newId();
       setText("");
-      if (!voice) setPhotos([]);
+      setPhotos([]);
     } catch (e) {
       setError(messageOf(e));
     } finally {
@@ -85,6 +86,7 @@ export function Composer(p: {
       <div className="composer recording">
         <p role="timer" aria-label="Grabando">
           Grabando {clock(seconds)}
+          {photos.length > 0 && `, con ${pluralize(photos.length, "foto")}`}
         </p>
         <button type="button" className="button quiet" onClick={() => stop(false)}>
           Descartar
@@ -148,11 +150,12 @@ export function Composer(p: {
           </button>
         </>
       )}
-      {p.listens && empty ? (
-        <button type="button" className="button strong icon" aria-label="Grabar una nota de voz" disabled={disabled} onClick={start}>
+      {p.listens && !text.trim() && (
+        <button type="button" className={`button icon ${empty ? "strong" : ""}`} aria-label="Grabar una nota de voz" disabled={disabled} onClick={start}>
           <Icon d={MIC} />
         </button>
-      ) : (
+      )}
+      {(!p.listens || !empty) && (
         <button className="button strong icon" aria-label="Enviar" disabled={disabled || empty}>
           <Icon d={SEND} />
         </button>

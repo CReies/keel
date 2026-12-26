@@ -43,6 +43,7 @@ import io.creies.keel.shared.palette
 import io.creies.keel.shared.shortDate
 import io.creies.keel.shared.today
 import io.creies.keel.transactions.Buttons
+import io.creies.keel.transactions.FileList
 import io.creies.keel.transactions.formOf
 import kotlin.math.abs
 
@@ -97,6 +98,10 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
         }
         if (d.chargesGmf) Fact("4x1000", "Se suma")
         if (d.note.isNotEmpty()) Fact("Nota", d.note)
+        if (p.files.isNotEmpty()) {
+            Muted("Adjuntos")
+            FileList(p.files)
+        }
         if (p.similar.isNotEmpty()) {
             Text("Puede estar repetido. Mismo monto y misma cuenta:", Modifier.padding(top = 6.dp), fontWeight = Strong)
             p.similar.forEach { Muted("${it.description.ifEmpty { "Sin descripción" }}, ${shortDate(it.date)}${if (it.waiting) " (propuesto antes, sin confirmar)" else ""}") }
@@ -105,7 +110,7 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
             if (p.changesSaved) Muted("Al confirmar, cambia el que ya guardaste.")
             Buttons {
                 Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), Look.Strong, !busy) { run { keel.client.confirm(p.id) } }
-                Action("Editar", Modifier.testTag("edit"), enabled = !busy) { navigator.open(Place.Record(formOf(asTransaction(d), proposal = true), SystemClock.elapsedRealtime())) }
+                Action("Editar", Modifier.testTag("edit"), enabled = !busy) { navigator.open(Place.Record(formOf(asTransaction(d).copy(files = p.files), proposal = true), SystemClock.elapsedRealtime())) }
                 Action("Cancelar", look = Look.Quiet, enabled = !busy) { run { keel.client.cancel(p.id) } }
             }
         } else {

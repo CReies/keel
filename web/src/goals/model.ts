@@ -1,8 +1,10 @@
+import type { Currency } from "../api/types/Currency";
 import type { Goal } from "../api/types/Goal";
 import type { GoalShare } from "../api/types/GoalShare";
+import type { Milestone } from "../api/types/Milestone";
 import type { Share } from "../api/types/Share";
 import { formatDecimal } from "../investments/model.ts";
-import { parseAmount, pluralize, toInput } from "../shared/money.ts";
+import { format, parseAmount, pluralize, toInput } from "../shared/money.ts";
 
 export const goalPath = (id: string) => `/objetivo?id=${id}`;
 
@@ -39,6 +41,24 @@ export function readShares(drafts: Record<string, ShareDraft>): GoalShare[] | nu
 export function monthsText(tenths: number): string {
   const whole = Math.trunc(tenths / 10);
   return tenths % 10 ? `${whole},${tenths % 10} meses` : pluralize(whole, "mes", "meses");
+}
+
+/** How long the money lasts. Under a month, in days. `null` if it does not last a thing. */
+export function lastsText(tenths: number): string | null {
+  if (tenths <= 0) return null;
+  return tenths < 10 ? `unos ${tenths * 3} días` : monthsText(tenths);
+}
+
+/** What a stage is called: its months or, without them, its amount. */
+export const stageName = (m: Milestone, currency: Currency) => (m.months ? pluralize(m.months, "mes", "meses") : format(m.amount, currency));
+
+/** The first stop still to be reached. */
+export const nextStage = (g: Goal) => g.milestones.find((m) => !m.reached);
+
+/** The amounts typed as stages, or nothing if one cannot be read or is not before the target. Empty ones are left out. */
+export function readStages(texts: string[], target: number | null): number[] | null {
+  const all = texts.filter((t) => t.trim()).map(parseAmount);
+  return all.every((x): x is number => x !== null && x > 0 && (target === null || x < target)) ? all : null;
 }
 
 export const isDone = (g: Goal) => g.missing === 0;

@@ -25,6 +25,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Longer than this, the form does not wait: it goes on by itself. */
 private const val QUICK = 2_500L
 
+/** It is not that Keel rejects it: trying later may be enough. */
+internal fun isWorthWaiting(e: ApiError) = e.code in listOf(OFFLINE, CERTIFICATE, "no_session", "other_user", "internal", "mismatch")
+
 /** Where the outbox is kept. */
 interface Shelf {
     fun all(): List<Queued>
@@ -42,14 +45,13 @@ class Outbox(
     private val isOnline: () -> Boolean, private val onQueued: () -> Unit,
     /** It arrived: what is kept here still has to know it. */
     private val onSent: (Queued) -> Unit = {},
+    private val door: Mutex = Mutex(),
 ) {
     private val rows = MutableStateFlow<List<Queued>>(emptyList())
 
     /** From the oldest to the newest. */
     val list: StateFlow<List<Queued>> = rows
 
-    /** Reading and writing a row again is a single step. */
-    private val door = Mutex()
     private val sending = Mutex()
 
     @Volatile
@@ -198,8 +200,6 @@ class Outbox(
     private suspend fun update(q: Queued, f: (Queued) -> Queued) = change { all ->
         all[q.id]?.takeIf { it.revision == q.revision }?.let { shelf.put(f(it)) } ?: Unit
     }
-
-    private fun isWorthWaiting(e: ApiError) = e.code in listOf(OFFLINE, CERTIFICATE, "no_session", "other_user", "internal", "mismatch")
 
     /** Sends what is waiting, in order. Answers how many arrived. */
     suspend fun flush(): Int = sending.withLock {

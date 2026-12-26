@@ -47,6 +47,41 @@ async function spend(page: Page, account: string, amount: string, description: s
   await sheet.getByRole("button", { name: "Guardar gasto" }).click();
 }
 
+test("what is attached without a connection arrives after its transaction", async ({ page, context }) => {
+  const m = unique();
+  const account = `Papers ${m}`;
+  await createAccount(page.request, account, 100_000);
+  await install(page);
+  await context.setOffline(true);
+  await page.getByRole("button", { name: /^Registrar/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Registrar" });
+  await sheet.getByLabel(/^Monto en/).fill("9000");
+  await sheet.getByLabel("Cuenta").selectOption({ label: account });
+  await sheet.getByLabel("Descripción").fill(`Paper ${m}`);
+  await sheet.getByLabel("Archivos").setInputFiles([
+    { name: "invoice.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 made up") },
+    { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("made up") },
+  ]);
+  await expect(sheet.locator(".file")).toHaveCount(2);
+  await sheet.getByRole("button", { name: "Guardar gasto" }).click();
+  await expect(page.getByText("Guardado en este dispositivo")).toBeVisible();
+
+  // Still here after opening it again, and one is not wanted anymore.
+  await page.goto("/movimientos");
+  await page.reload();
+  await page.getByText(`Paper ${m}`).click();
+  const edit = page.getByRole("dialog", { name: "Editar gasto" });
+  await edit.getByRole("button", { name: "Quitar notes.txt" }).click();
+  await edit.getByRole("button", { name: "Guardar gasto" }).click();
+  await expect(edit).toHaveCount(0);
+
+  await context.setOffline(false);
+  await expect(page.getByText("1 movimiento enviado")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("main")).toContainText("1 adjunto");
+  const [saved] = (await inKeel(page, `paper ${m}`)) as (Tx & { files: { id: string; name: string }[] })[];
+  expect(saved!.files.map((f) => f.name)).toEqual(["invoice.pdf"]);
+});
+
 /** The server answers, but the phone never finds out. */
 const loseAnswers = (target: Page | BrowserContext, times = 1) =>
   target.route("**/api/transactions", async (r) => {
@@ -250,7 +285,7 @@ test("with Keel stopped behind a proxy, or an answer that never comes, it is als
 test("every main screen opens without a connection", async ({ page, context }, info) => {
   await install(page);
   await context.setOffline(true);
-  for (const [path, text] of [["/", "Tengo en cuentas"], ["/movimientos", "Lunch"], ["/cuentas", "North Bank"], ["/tarjetas", "Tarjetas"], ["/inversiones", "Inversiones"], ["/prestamos", "Préstamos"], ["/objetivos", "Objetivos"], ["/presupuestos", "Presupuestos"], ["/programados", "Programados"], ["/ajustes", "Apariencia"], ["/sistema", "Listo para abrir sin conexión"]] as const) {
+  for (const [path, text] of [["/", "Tengo en cuentas"], ["/movimientos", "Lunch"], ["/cuentas", "North Bank"], ["/tarjetas", "Tarjetas"], ["/inversiones", "Inversiones"], ["/prestamos", "Préstamos"], ["/cuotas", "Cuotas"], ["/objetivos", "Objetivos"], ["/presupuestos", "Presupuestos"], ["/programados", "Programados"], ["/ajustes", "Apariencia"], ["/sistema", "Listo para abrir sin conexión"]] as const) {
     await page.goto(path);
     await expect(page.locator("main").getByText(text).first()).toBeVisible();
     if (path === "/") await page.screenshot({ path: `screenshots/${info.project.name}-offline-dashboard.png` });

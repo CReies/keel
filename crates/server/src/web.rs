@@ -1,8 +1,8 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::{
     Hub, accounts, assistant, backups, budgets, calendar, cards, categories, concepts, discord,
-    export, goals, import, investments, loans, look, prices, reconciliation, schedules, session,
-    start_over, summary, transactions, trends, users,
+    export, files, goals, import, investments, loans, look, prices, reconciliation, schedules,
+    session, start_over, summary, transactions, trends, users,
 };
 use axum::{
     Json, Router,
@@ -49,6 +49,9 @@ pub fn create_app(state: Hub) -> Router {
     let messages = Router::new()
         .route("/conversations/{id}/messages", post(assistant::send))
         .layer(DefaultBodyLimit::max(assistant::MAX_SIZE));
+    let attachments = Router::new()
+        .route("/transactions/{id}/files", post(files::attach))
+        .layer(DefaultBodyLimit::max(files::MAX_SIZE));
     let private_routes = Router::new()
         .route("/assistant", get(assistant::show).put(assistant::save))
         .route("/assistant/unlock", post(assistant::unlock))
@@ -111,6 +114,7 @@ pub fn create_app(state: Hub) -> Router {
         .route("/assets/{id}/operations/{operation}", delete(investments::assets::delete_operation))
         .route("/assets/{id}/prices", put(investments::assets::save_price))
         .route("/assets/{id}/prices/{date}", delete(investments::assets::delete_price))
+        .route("/files/{id}", get(files::download))
         .route("/funds", get(prices::search_funds))
         .route("/goals", get(goals::list).post(goals::create))
         .route("/goals/{id}", put(goals::edit).delete(goals::delete))
@@ -145,11 +149,13 @@ pub fn create_app(state: Hub) -> Router {
             "/transactions/{id}",
             get(transactions::show_one).put(transactions::edit).delete(transactions::delete),
         )
+        .route("/transactions/{id}/files/{file}", delete(files::detach))
         .route("/suggestions", get(transactions::suggestions))
         .route("/summary", get(summary::show))
         .route("/trends", get(trends::show))
         .merge(imports)
         .merge(messages)
+        .merge(attachments)
         .route_layer(from_fn_with_state(state.clone(), session::require));
     let api = Router::new()
         .route("/health", get(|| async { "ok" }))

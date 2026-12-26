@@ -10,7 +10,7 @@ use keel_core::card::{
 use keel_core::rate::Rate;
 use keel_core::transaction::TransactionKind;
 use rusqlite::Connection;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// A real statement as it was saved.
 pub struct Saved {
@@ -36,7 +36,7 @@ impl Saved {
                     && l.billed + l.remaining > 0
             })
             .map(|(i, (id, l))| {
-                let id = id.clone().unwrap_or_else(|| format!("line-{i}"));
+                let id = id.clone().unwrap_or_else(|| line_id(i));
                 let nature = l.row.nature.unwrap_or(CardNature::Purchase);
                 let mut e = Event::new(&id, l.row.date, nature, l.row.amount.abs());
                 e.installments = l.installments;
@@ -45,6 +45,34 @@ impl Saved {
                 Plan::from_statement(&e, l.installment, l.billed, l.remaining)
             })
             .collect()
+    }
+}
+
+/// Of a purchase that only the statement knows.
+fn line_id(position: usize) -> String {
+    format!("line-{position}")
+}
+
+/// Every statement repeats a purchase that is still being paid. If the bank dates it far from its
+/// transaction only the first one found it, and the next ones follow that one.
+fn follow_purchases(statements: &mut [Saved]) {
+    let mut known: Vec<(Date, i64, String)> = vec![];
+    for s in statements {
+        let mut used: HashSet<String> = s.lines.iter().filter_map(|(tx, _)| tx.clone()).collect();
+        for (tx, l) in &mut s.lines {
+            if tx.is_none() && !l.is_new {
+                let same = known.iter().find(|(date, amount, id)| {
+                    (*date, *amount) == (l.row.date, l.row.amount) && !used.contains(id)
+                });
+                *tx = same.map(|(_, _, id)| id.clone());
+                used.extend(tx.clone());
+            }
+            if let Some(id) = tx
+                && !known.iter().any(|(_, _, x)| x == id)
+            {
+                known.push((l.row.date, l.row.amount, id.clone()));
+            }
+        }
     }
 }
 
@@ -99,7 +127,8 @@ impl Run {
 
 impl<'a> Ledger<'a> {
     pub fn load(c: &Connection, id: &str, settings: &'a CardSettings) -> ApiResult<Self> {
-        let statements = load_statements(c, id)?;
+        let mut statements = load_statements(c, id)?;
+        follow_purchases(&mut statements);
         // The day the bank counted each transaction, which may not be its own.
         let mut counted: HashMap<&str, Date> = HashMap::new();
         for s in &statements {
@@ -111,7 +140,13 @@ impl<'a> Ledger<'a> {
                 }
             }
         }
-        let mut descriptions = HashMap::new();
+        // Of those without a transaction. The last statement is the one that counts.
+        let mut descriptions: HashMap<String, String> = statements
+            .iter()
+            .flat_map(|s| s.lines.iter().enumerate())
+            .filter(|(_, (tx, _))| tx.is_none())
+            .map(|(i, (_, l))| (line_id(i), l.row.description.clone()))
+            .collect();
         let mut events = vec![];
         let mut s = c.prepare_cached(
             "SELECT m.id, max(coalesce(p.date, m.date)), sum(p.amount), m.kind, m.description,

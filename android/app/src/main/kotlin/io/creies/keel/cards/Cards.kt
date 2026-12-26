@@ -33,6 +33,7 @@ import io.creies.keel.accounts.Section
 import io.creies.keel.accounts.sectionOf
 import io.creies.keel.api.CardSummary
 import io.creies.keel.api.Currency
+import io.creies.keel.shared.Action
 import io.creies.keel.shared.Amount
 import io.creies.keel.shared.Badge
 import io.creies.keel.shared.BigFigure
@@ -43,6 +44,7 @@ import io.creies.keel.shared.Empty
 import io.creies.keel.shared.Header
 import io.creies.keel.shared.Loading
 import io.creies.keel.shared.LocalHidden
+import io.creies.keel.shared.Look
 import io.creies.keel.shared.Muted
 import io.creies.keel.shared.Page
 import io.creies.keel.shared.Pictures
@@ -100,7 +102,9 @@ fun CardsScreen() {
     val navigator = LocalNavigator.current
     val cards by keel.agenda.cards.collectAsState()
     val failure by keel.failure.collectAsState()
-    Header("Tarjetas", onBack = navigator::back)
+    Header("Tarjetas", onBack = navigator::back) {
+        Action("Ver cuotas", Modifier.testTag("installments"), Look.Quiet) { navigator.open(Place.Installments) }
+    }
     val list = cards ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { keel.sync() } } ?: Loading()
     if (list.isEmpty()) return Empty("Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos desde Ajustes.")
     Page(Modifier.fillMaxSize().testTag("cards"), 24.dp) {

@@ -15,6 +15,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/008_corrections.sql"),
     include_str!("../migrations/009_devices.sql"),
     include_str!("../migrations/010_concepts.sql"),
+    include_str!("../migrations/011_files.sql"),
+    include_str!("../migrations/012_milestones.sql"),
 ];
 
 /// Of the database with the users, which holds no finances.

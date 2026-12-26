@@ -53,6 +53,22 @@ class SettingsTest : Phone() {
     }
 
     @Test
+    fun b_startingOverCanBeCancelledAtEitherStep() {
+        open()
+        text("Wallet")
+        settingsDownTo("Data", "start-over").click()
+        text("Cancelar").click()
+        gone(By.text("Continuar"))
+        tag("start-over").click()
+        text("Continuar").click()
+        text("¿Seguro?")
+        text("Cancelar").click()
+        gone(By.text("Sí, eliminar todo"))
+        tab("Cuentas")
+        text("Wallet")
+    }
+
+    @Test
     fun b_categoriesAndBackups() {
         open()
         text("Wallet")

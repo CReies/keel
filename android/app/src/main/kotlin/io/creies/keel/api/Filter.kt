@@ -1,5 +1,6 @@
 package io.creies.keel.api
 
+import java.io.File
 import kotlinx.serialization.Serializable
 
 /** What the list of transactions shows. Empty is everything. */
@@ -45,6 +46,12 @@ interface TransactionsApi {
     suspend fun find(id: String): Transaction
     suspend fun replace(d: TransactionInput, version: Long): Transaction
     suspend fun delete(id: String, version: Long)
+}
+
+/** What the queue of files needs. Attaching the same one again does not repeat it. */
+interface FilesApi {
+    suspend fun attach(transaction: String, id: String, name: String, content: File): Transaction
+    suspend fun detach(transaction: String, id: String): Transaction
 }
 
 /** What the outbox needs to answer the dates of the schedules. */

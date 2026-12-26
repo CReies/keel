@@ -16,11 +16,15 @@ import io.creies.keel.api.CdtStatus
 import io.creies.keel.api.CdtTerms
 import io.creies.keel.api.Currency
 import io.creies.keel.api.Entry
+import io.creies.keel.api.Goal
+import io.creies.keel.api.GoalData
 import io.creies.keel.api.GoalKind
 import io.creies.keel.api.GoalShare
 import io.creies.keel.api.Loan
 import io.creies.keel.api.LoanDirection
+import io.creies.keel.api.LoanEdit
 import io.creies.keel.api.LoanMoney
+import io.creies.keel.api.Milestone
 import io.creies.keel.api.Operation
 import io.creies.keel.api.OperationKind
 import io.creies.keel.api.Payout
@@ -37,9 +41,14 @@ import io.creies.keel.goals.GoalForm
 import io.creies.keel.goals.GoalReading
 import io.creies.keel.goals.ShareDraft
 import io.creies.keel.goals.draftOf
+import io.creies.keel.goals.formOf
+import io.creies.keel.goals.lastsText
 import io.creies.keel.goals.monthsText
+import io.creies.keel.goals.nextStage
 import io.creies.keel.goals.readShare
 import io.creies.keel.goals.readShares
+import io.creies.keel.goals.readStages
+import io.creies.keel.goals.stageName
 import io.creies.keel.investments.CdtReading
 import io.creies.keel.investments.HolderForm
 import io.creies.keel.investments.HolderReading
@@ -52,6 +61,9 @@ import io.creies.keel.loans.MoneyForm
 import io.creies.keel.loans.MoneyReading
 import io.creies.keel.loans.Source
 import io.creies.keel.loans.groupsOf
+import io.creies.keel.loans.readInstallment
+import io.creies.keel.loans.termText
+import io.creies.keel.loans.writtenInstallment
 import io.creies.keel.shared.formatDecimal
 import io.creies.keel.shared.formatInput
 import io.creies.keel.shared.parseDecimal
@@ -112,6 +124,60 @@ class PlansTest {
     }
 
     @Test
+    fun `coverage under a month is shown in days`() {
+        assertEquals(
+            listOf(null, null, "unos 3 días", "unos 15 días", "unos 27 días", "1 mes", "2,5 meses"),
+            listOf(-1L, 0L, 1L, 5L, 9L, 10L, 25L).map(::lastsText),
+        )
+    }
+
+    @Test
+    fun `stages are positive amounts below the goal and empty rows are ignored`() {
+        assertEquals(listOf(100_000L, 250_050L), readStages(listOf("1.000", "", " ", "2.500,5"), 500_000))
+        assertEquals(emptyList<Long>(), readStages(emptyList(), null))
+        for (text in listOf("0", "-1", "5.000", "5.001", "x")) {
+            val form = GoalForm(name = "Trip", target = "5.000", amounts = listOf("1", text))
+            assertFalse(text, GoalReading(form, null).isReady)
+        }
+    }
+
+    @Test
+    fun `only months before the final month are sent for a fund`() {
+        val first = Milestone(1, 100_000, true)
+        val second = Milestone(3, 300_000, false)
+        val fund = Goal(
+            "fund", 1, "Reserve", GoalKind.Emergency, Currency.COP, 600_000, months = 6, places = emptyList(),
+            saved = 120_000, missing = 480_000, short = 0, milestones = listOf(first, second),
+        )
+        assertEquals("1 mes", stageName(first, fund.currency))
+        assertEquals("3 meses", stageName(second, fund.currency))
+        assertEquals(second, nextStage(fund))
+        assertNull(nextStage(fund.copy(milestones = listOf(first))))
+        val form = formOf(fund)
+        assertEquals(listOf(1L, 3L), GoalReading(form, null).data().milestones)
+        assertNull(GoalReading(form.copy(months = 3), null).data(editing = true).milestones)
+        assertEquals(listOf(1L), GoalReading(form.copy(months = 3, stagesChanged = true), null).data(editing = true).milestones)
+        assertEquals(emptyList<Long>(), GoalReading(form.copy(months = 1), null).data().milestones)
+    }
+
+    @Test
+    fun `old goals open without stages and a saved amount survives editing`() {
+        val old = """{"id":"g","version":1,"name":"Trip","kind":"saving","currency":"COP","target":500000,"places":[],"saved":0,"missing":500000,"short":0}"""
+        val goal = json.decodeFromString(Goal.serializer(), old)
+        assertTrue(goal.milestones.isEmpty())
+        assertNull(GoalReading(formOf(goal), null).data(editing = true).milestones)
+        val stage = Milestone(amount = 250_050, reached = false)
+        assertEquals("$ 2.500,50", plain(stageName(stage, goal.currency)))
+        assertEquals("monto oculto", stageName(stage, goal.currency, hidden = true))
+        val form = formOf(goal.copy(milestones = listOf(stage)))
+        assertEquals(listOf("2.500,50"), form.amounts)
+        val data = GoalReading(form.copy(stagesChanged = true), null).data(editing = true)
+        assertTrue(json.encodeToString(GoalData.serializer(), data).contains("\"milestones\":[250050]"))
+        val cleared = form.copy(amounts = emptyList(), stagesChanged = true)
+        assertEquals(emptyList<Long>(), GoalReading(cleared, null).data(editing = true).milestones)
+    }
+
+    @Test
     fun `an emergency fund proposes what its months cost until something is typed`() {
         val form = GoalForm(kind = GoalKind.Emergency, months = 3)
         val read = GoalReading(form, 1_000_033)
@@ -151,6 +217,35 @@ class PlansTest {
 
     private fun loan(name: String, direction: LoanDirection, owed: Long, repaid: Long = 0, currency: Currency = Currency.COP, archived: Boolean = false) =
         Loan(name, 1, name, direction, currency, archived, owed = owed, repaid = repaid, interest = 0, movements = emptyList(), untouched = true)
+
+    @Test
+    fun `a guessed installment stays a suggestion when editing a loan`() {
+        val old = """{"id":"l","version":1,"name":"Loan","direction":"borrowed","currency":"COP","archived":false,"owed":10000,"repaid":0,"interest":0,"movements":[],"untouched":true}"""
+        val saved = json.decodeFromString(Loan.serializer(), old)
+        assertNull(saved.installment)
+        assertNull(saved.installmentsLeft)
+        assertFalse(saved.installmentGuessed)
+        val updated = old.dropLast(1) + ""","installment":2500,"installment_guessed":true,"installments_left":4}"""
+        val guessed = json.decodeFromString(Loan.serializer(), updated)
+        assertTrue(guessed.installmentGuessed)
+        assertEquals(4, guessed.installmentsLeft)
+        assertEquals("", guessed.writtenInstallment())
+        assertEquals("25", guessed.copy(installmentGuessed = false).writtenInstallment())
+        assertEquals(2500L, readInstallment("25", editing = false))
+        assertNull(readInstallment("", editing = false))
+        assertNull(readInstallment(null, editing = true))
+        assertEquals(1750L, readInstallment("17,5", editing = true))
+        assertNull(readInstallment("x", editing = true))
+        assertEquals(0L, readInstallment("", editing = true))
+        assertNull(LoanEdit(saved.version, saved.name, null, null, archived = true).installment)
+    }
+
+    @Test
+    fun `the remaining term distinguishes the last installment and unpayable interest`() {
+        assertEquals("Cuota de $ 25", termText(null, "$ 25"))
+        assertEquals("Queda 1 cuota de $ 25", termText(1, "$ 25"))
+        assertEquals("Quedan 4 cuotas de $ 25", termText(4, "$ 25"))
+    }
 
     @Test
     fun `loans are grouped by who owes and by currency`() {

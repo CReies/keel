@@ -11,7 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -27,11 +29,15 @@ import io.creies.keel.api.Purchase
 import io.creies.keel.api.TransactionInput
 import io.creies.keel.api.TransactionKind
 import io.creies.keel.jsonSaver
+import io.creies.keel.shared.Action
 import io.creies.keel.shared.AmountEntry
+import io.creies.keel.shared.Check
 import io.creies.keel.shared.DateEntry
 import io.creies.keel.shared.Empty
 import io.creies.keel.shared.FormPage
 import io.creies.keel.shared.Header
+import io.creies.keel.shared.IconAction
+import io.creies.keel.shared.Icons
 import io.creies.keel.shared.Labelled
 import io.creies.keel.shared.Loading
 import io.creies.keel.shared.Muted
@@ -66,6 +72,7 @@ private fun goalOf(id: String, title: String): Goal? {
 }
 
 private val MONTHS = listOf(1, 2, 3, 4, 5, 6, 9, 12)
+private const val MAX_STAGES = 12
 
 @Composable
 fun EditGoalScreen(place: Place.EditGoal) {
@@ -83,7 +90,7 @@ fun EditGoalScreen(place: Place.EditGoal) {
         if (g == null) "Agregar objetivo" else "Editar objetivo", "Guardar objetivo", navigator::back,
         {
             saving.save(read.isReady, { if (g != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.GoalPage(place.id)) }) {
-                keel.plans.saw(if (g == null) keel.client.addGoal(place.id, form.currency, read.data()) else keel.client.changeGoal(g, read.data()))
+                keel.plans.saw(if (g == null) keel.client.addGoal(place.id, form.currency, read.data()) else keel.client.changeGoal(g, read.data(editing = true)))
                 keel.notify("Objetivo guardado")
             }
         },
@@ -100,6 +107,33 @@ fun EditGoalScreen(place: Place.EditGoal) {
         )
         AmountEntry("Necesito", read.target, { v -> form = form.copy(target = v) }, "amount", large = true, error = saving.said(read.targetError))
         DateEntry("Para el", form.deadline, { v -> form = form.copy(deadline = v) }, "deadline", help = "Déjalo sin elegir si no hay prisa.", onClear = { form = form.copy(deadline = null) })
+        if (read.isEmergency) {
+            if (form.months > 1) MonthStages(form.months, form.stops) { form = form.copy(stops = it, stagesChanged = true) }
+        } else AmountStages(form.amounts, saving.said(read.stagesError)) { form = form.copy(amounts = it, stagesChanged = true) }
+    }
+}
+
+@Composable
+private fun MonthStages(before: Int, chosen: List<Int>, onChange: (List<Int>) -> Unit) {
+    Labelled("Etapas para llegar a ${pluralize(before, "mes", "meses")} (opcional)") {
+        (MONTHS + chosen).distinct().filter { it < before }.sorted().forEach { month ->
+            Check(pluralize(month, "mes", "meses"), month in chosen, Modifier.testTag("stage-month-$month")) { checked ->
+                onChange(if (checked) chosen + month else chosen - month)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AmountStages(texts: List<String>, error: String?, onChange: (List<String>) -> Unit) {
+    Labelled("Etapas (opcional)", error = error) {
+        texts.forEachIndexed { i, text ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                AmountEntry("Etapa ${i + 1}", text, { v -> onChange(texts.toMutableList().apply { this[i] = v }) }, "stage-$i", Modifier.weight(1f))
+                IconAction(Icons.Close, "Quitar la etapa ${i + 1}") { onChange(texts.toMutableList().apply { removeAt(i) }) }
+            }
+        }
+        if (texts.size < MAX_STAGES) Action("Agregar etapa", Modifier.testTag("add-stage")) { onChange(texts + "") }
     }
 }
 

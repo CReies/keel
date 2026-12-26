@@ -1,17 +1,19 @@
 //! One message and its answer.
 
 use super::proposals::{self, Change, ProposalStatus, Stored};
-use super::provider::{self, Item, Reply, ToolResult, Usage};
+use super::provider::{self, Item, Media, Reply, ToolResult, Usage};
 use super::settings::{self, Active};
 use super::tools::{self, Book, Outcome, Proposed};
 use super::{Attachment, Incoming, MAX_PHOTOS, MAX_TEXT, check_conversation, error_text};
 use crate::AppState;
 use crate::categories::CategoryKind;
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::files::{self, Owner};
 use crate::transactions::{self, TransactionInput};
 use keel_core::transaction::TransactionKind;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::json;
+use std::collections::HashMap;
 use uuid::Uuid;
 
 /// Times it may ask the model for one message.
@@ -28,7 +30,7 @@ pub async fn receive(e: &AppState, mut m: Incoming) -> ApiResult<Option<Incoming
     let attachment = match (m.photos.len(), &m.voice) {
         (0, None) => None,
         (1..=MAX_PHOTOS, None) => Some(Attachment::Photo),
-        (0, Some(_)) => Some(Attachment::Voice),
+        (0..=MAX_PHOTOS, Some(_)) => Some(Attachment::Voice),
         _ => return Err(ApiError::Invalid(ErrorCode::InvalidData)),
     };
     if m.text.chars().count() > MAX_TEXT {
@@ -51,22 +53,34 @@ pub async fn receive(e: &AppState, mut m: Incoming) -> ApiResult<Option<Incoming
             if status != "failed" {
                 return Ok(None);
             }
-            // A recording that was already understood does not have to be sent again.
-            if attachment.is_none() {
-                if had.as_deref() == Some("photo") {
+            // Its photos were kept, and a recording that was already understood is not needed again.
+            let kept = files::of(c, Owner::Message, &m.id)?;
+            if !kept.is_empty() {
+                m.photos = vec![];
+                for f in &kept {
+                    m.photos.extend(Media::image(files::content(c, &f.id)?));
+                }
+            }
+            if m.voice.is_none() {
+                m.text.clone_from(text);
+                let missing = match had.as_deref() {
+                    Some("photo") => m.photos.is_empty(),
+                    Some(_) => m.text.is_empty(),
+                    None => false,
+                };
+                if missing {
                     return Err(ApiError::Invalid(ErrorCode::MissingFile));
                 }
-                m.text.clone_from(text);
             }
         }
-        if m.text.is_empty() && attachment.is_none() {
+        if m.text.is_empty() && m.photos.is_empty() && m.voice.is_none() {
             return Err(ApiError::Invalid(ErrorCode::InvalidData));
         }
         let active = settings::ready(c, &state)?;
-        if attachment == Some(Attachment::Photo) && !active.reads_images {
+        if !m.photos.is_empty() && !active.reads_images {
             return Err(ApiError::Invalid(ErrorCode::AssistantNoPhotos));
         }
-        if attachment == Some(Attachment::Voice) && active.voice.is_none() {
+        if m.voice.is_some() && active.voice.is_none() {
             return Err(ApiError::Invalid(ErrorCode::AssistantNoVoice));
         }
         let busy = c
@@ -91,6 +105,15 @@ pub async fn receive(e: &AppState, mut m: Incoming) -> ApiResult<Option<Incoming
                  VALUES (?1, ?2, 'user', ?3, ?4, 'pending', ?5)",
                 params![m.id, m.conversation_id, m.text, attachment.map(Attachment::code), now],
             )?;
+        }
+        if files::of(c, Owner::Message, &m.id)?.is_empty() {
+            let today = state.clock.today();
+            for photo in &m.photos {
+                let id = Uuid::now_v7().to_string();
+                let name = format!("Foto {today}.{}", photo.extension());
+                files::keep(c, &id, &name, &photo.bytes, now)?;
+                files::link(c, Owner::Message, &m.id, &id)?;
+            }
         }
         Ok(Some(m))
     })
@@ -142,6 +165,71 @@ struct Draft {
     /// The open proposal it replaces.
     corrects: Option<String>,
     change: Option<Change>,
+    /// The photos that go with it.
+    files: Vec<String>,
+}
+
+/// The photos of the conversation, which the model names by their number: the first one is 1.
+struct Photos {
+    list: Vec<Photo>,
+}
+
+struct Photo {
+    file: String,
+    message: String,
+    /// It came after the last proposal, so it may be of the next one.
+    waiting: bool,
+}
+
+impl Photos {
+    fn read(c: &Connection, conversation: &str, current: &str) -> ApiResult<Self> {
+        let list = c
+            .prepare_cached(
+                "SELECT f.file_id, m.id, m.seq > coalesce(
+                   (SELECT max(x.seq) FROM proposals p JOIN messages x ON x.id = p.message_id
+                    WHERE x.conversation_id = ?1), 0)
+                 FROM message_files f JOIN messages m ON m.id = f.message_id
+                 WHERE m.conversation_id = ?1 AND (m.status = 'done' OR m.id = ?2)
+                 ORDER BY m.id = ?2, m.seq, f.file_id",
+            )?
+            .query_map([conversation, current], |f| {
+                Ok(Photo { file: f.get(0)?, message: f.get(1)?, waiting: f.get(2)? })
+            })?
+            .collect::<Result<_, _>>()?;
+        Ok(Self { list })
+    }
+
+    /// The numbers of those of each message, as the model reads them: "photo 1" or "photos 1, 2".
+    fn labels(&self) -> HashMap<&str, String> {
+        let mut labels: HashMap<&str, String> = HashMap::new();
+        for (i, p) in self.list.iter().enumerate() {
+            labels
+                .entry(&p.message)
+                .and_modify(|l| *l = format!("{}, {}", l.replacen("photo ", "photos ", 1), i + 1))
+                .or_insert_with(|| format!("photo {}", i + 1));
+        }
+        labels
+    }
+
+    /// Those that go with a proposal. If the model does not say, those of this message or, without
+    /// any, those that came since the last proposal, together with those it already had.
+    fn choose(&self, said: Option<&[i64]>, current: &str, mut had: Vec<String>) -> Vec<String> {
+        let numbered = |n: &i64| self.list.get(usize::try_from(*n).ok()?.checked_sub(1)?);
+        let said: Vec<_> = said.unwrap_or_default().iter().filter_map(numbered).collect();
+        let chosen = if said.is_empty() {
+            let own: Vec<_> = self.list.iter().filter(|p| p.message == current).collect();
+            if own.is_empty() { self.list.iter().filter(|p| p.waiting).collect() } else { own }
+        } else {
+            had.clear();
+            said
+        };
+        for p in chosen {
+            if !had.contains(&p.file) {
+                had.push(p.file.clone());
+            }
+        }
+        had
+    }
 }
 
 async fn run(e: &AppState, mut m: Incoming) -> ApiResult<()> {
@@ -153,7 +241,7 @@ async fn run(e: &AppState, mut m: Incoming) -> ApiResult<()> {
 
     let state = e.clone();
     let (id, conversation) = (m.id.clone(), m.conversation_id.clone());
-    let (book, mut items, open, mut next) =
+    let (book, mut items, open, mut next, photos) =
         e.db.read(move |c| {
             let now = state.clock.seconds();
             let book = Book::read(c, state.clock.today())?;
@@ -165,12 +253,16 @@ async fn run(e: &AppState, mut m: Incoming) -> ApiResult<()> {
                 }
             }
             let next = all.iter().map(|p| p.number).max().unwrap_or(0) + 1;
-            let items = history(c, &conversation, &id)?;
-            Ok((book, items, all, next))
+            let photos = Photos::read(c, &conversation, &id)?;
+            let items = history(c, &conversation, &id, &photos)?;
+            Ok((book, items, all, next, photos))
         })
         .await?;
     let system = instructions(&book, &open);
-    let text = if m.text.is_empty() { "(photo)".into() } else { m.text.clone() };
+    let text = match photos.labels().get(m.id.as_str()) {
+        Some(label) => format!("({label}) {}", m.text).trim().to_owned(),
+        None => m.text.clone(),
+    };
     items.push(Item::User { text, photos: std::mem::take(&mut m.photos) });
 
     let mut drafts: Vec<Draft> = vec![];
@@ -207,7 +299,7 @@ async fn run(e: &AppState, mut m: Incoming) -> ApiResult<()> {
             let content = match outcome {
                 Ok(Outcome::Answer(v)) => v,
                 Ok(Outcome::Proposed(p)) => {
-                    match propose(e, &shared.1, &mut drafts, next, *p).await? {
+                    match propose(e, &shared.1, &mut drafts, next, *p, &photos, &m.id).await? {
                         Ok(v) => {
                             next += 1;
                             v
@@ -231,12 +323,7 @@ async fn run(e: &AppState, mut m: Incoming) -> ApiResult<()> {
 }
 
 /// Turns the recording into text and forgets it.
-async fn listen(
-    e: &AppState,
-    active: &Active,
-    voice: provider::Media,
-    m: &Incoming,
-) -> ApiResult<String> {
+async fn listen(e: &AppState, active: &Active, voice: Media, m: &Incoming) -> ApiResult<String> {
     let (endpoint, price) =
         active.voice.clone().ok_or(ApiError::Invalid(ErrorCode::AssistantNoVoice))?;
     let model = endpoint.model.clone();
@@ -270,19 +357,22 @@ async fn propose(
     drafts: &mut Vec<Draft>,
     number: i64,
     mut proposed: Proposed,
+    photos: &Photos,
+    message: &str,
 ) -> ApiResult<Result<serde_json::Value, String>> {
-    let (mut replaced, mut change) = (None, None);
+    let (mut replaced, mut change, mut had) = (None, None, vec![]);
     if let Some(n) = proposed.corrects {
         if let Some(i) = drafts.iter().position(|d| d.number == n) {
             let d = drafts.remove(i);
             proposed.keep(&d.input);
-            (replaced, change) = (d.corrects, d.change);
+            (replaced, change, had) = (d.corrects, d.change, d.files);
         } else if let Some(p) = open.iter().find(|p| p.number == n) {
             // One that is neither open nor saved no longer counts: this is simply a new one.
             let is_open = p.view.status == ProposalStatus::Open;
             if is_open {
                 proposed.keep(&p.view.data);
                 replaced = Some(p.view.id.clone());
+                had = p.view.files.iter().map(|f| f.id.clone()).collect();
             }
             if p.view.status == ProposalStatus::Confirmed || (is_open && p.change.is_some()) {
                 let transaction_id = p.transaction_id().to_owned();
@@ -346,9 +436,11 @@ async fn propose(
         return Ok(Err("You already proposed exactly this one.".into()));
     }
     let changes_saved = change.is_some();
-    drafts.push(Draft { number, input, corrects: replaced, change });
+    let files = photos.choose(proposed.photos.as_deref(), message, had);
+    let kept = files.len();
+    drafts.push(Draft { number, input, corrects: replaced, change, files });
     Ok(Ok(json!({ "shown_to_the_user": true, "proposal": number,
-        "changes_the_saved_one_when_confirmed": changes_saved,
+        "changes_the_saved_one_when_confirmed": changes_saved, "photos_kept_with_it": kept,
         "possible_duplicates": similar })))
 }
 
@@ -368,7 +460,7 @@ async fn finish(e: &AppState, m: Incoming, said: String, drafts: Vec<Draft>) -> 
             if let Some(id) = &d.corrects {
                 proposals::set_status(c, id, "replaced")?;
             }
-            proposals::save(c, &reply, d.number, &d.input, d.change.as_ref(), now)?;
+            proposals::save(c, &reply, d.number, &d.input, d.change.as_ref(), &d.files, now)?;
             record(c, &state, "propose", "", Usage::default(), 0, 0)?;
         }
         c.execute("UPDATE messages SET status = 'done', error = NULL WHERE id = ?1", [&m.id])?;
@@ -410,30 +502,42 @@ pub(super) fn record(
 }
 
 /// The last messages before this one, from oldest to newest and starting with the user.
-fn history(c: &Connection, conversation: &str, current: &str) -> ApiResult<Vec<Item>> {
-    let rows: Vec<(String, String, Option<String>)> = c
+fn history(
+    c: &Connection,
+    conversation: &str,
+    current: &str,
+    photos: &Photos,
+) -> ApiResult<Vec<Item>> {
+    let labels = photos.labels();
+    let rows: Vec<(String, String, String, Option<String>)> = c
         .prepare_cached(
-            "SELECT role, text, attachment FROM messages
+            "SELECT id, role, text, attachment FROM messages
              WHERE conversation_id = ?1 AND status = 'done' AND id <> ?2
              ORDER BY seq DESC LIMIT ?3",
         )?
         .query_map(params![conversation, current, REMEMBERED], |f| {
-            Ok((f.get(0)?, f.get(1)?, f.get(2)?))
+            Ok((f.get(0)?, f.get(1)?, f.get(2)?, f.get(3)?))
         })?
         .collect::<Result<_, _>>()?;
     let mut size = 0;
     let mut items: Vec<_> = rows
         .into_iter()
-        .take_while(|(_, text, _)| {
+        .take_while(|(_, _, text, _)| {
             size += text.len();
             size <= REMEMBERED_TEXT
         })
-        .map(|(role, text, attachment)| {
-            let photo = attachment.as_deref() == Some("photo");
+        .map(|(id, role, text, attachment)| {
+            let photo = match labels.get(id.as_str()) {
+                Some(label) => Some(format!("{label}, which you can no longer see")),
+                None if attachment.as_deref() == Some("photo") => {
+                    Some("a photo that is no longer available".to_owned())
+                }
+                None => None,
+            };
             if role != "user" {
                 Item::Assistant(text)
-            } else if photo {
-                let text = format!("(a photo that is no longer available) {text}");
+            } else if let Some(photo) = photo {
+                let text = format!("({photo}) {text}");
                 Item::User { text: text.trim().to_owned(), photos: vec![] }
             } else {
                 Item::User { text, photos: vec![] }
@@ -479,6 +583,10 @@ one, it is that one. \"A una cuota\" is installments 1.
 Money moved between their own accounts is a transfer, never an expense.
 - Currency is that of the account. If they paid in another currency, ask how much was charged.
 - Of a receipt, propose the total paid, once, with the shop as the description.
+- A photo and a recording may come together: the recording explains the photo.
+- Keel keeps the photos of the message with the transaction when it is confirmed. Say photos only when \
+several came and each one is of a different transaction, or to choose one of an earlier message. If they \
+send the receipt of something already saved, propose it again with its number in corrects.
 - If they correct something from the lists of proposals below, open or already saved, propose it again \
 complete, with its number in corrects. A saved one only changes when they confirm the new card.
 - If it is not clear which one they want to correct, ask.
@@ -488,6 +596,9 @@ complete, with its number in corrects. A saved one only changes when they confir
 Questions:
 - Use the tools for every figure and repeat the figures as Keel gives them. Keel adds up: do not add, \
 subtract or estimate yourself. If the tools do not give a figure, say that you do not have it.
+- For the installments (cuotas) of a card purchase or a loan, how many are left and how much each one \
+is, call get_installments. For savings goals, their stages or how long the emergency fund lasts, call \
+get_goals. Never say that you do not have those figures before calling them.
 - Write amounts the way they are written in Colombia, such as $25.000 or USD 12,50.
 - You may explain and organize, but do not recommend specific investments.
 

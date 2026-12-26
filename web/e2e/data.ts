@@ -128,10 +128,10 @@ export const setBudget = (api: APIRequestContext, category_id: string, amount: n
   put(api, "/budgets", { category_id, currency, from: today(), amount: amount && Math.round(amount * 100) });
 
 /** From before what Keel knows, unless an account is given. */
-export async function createLoan(api: APIRequestContext, name: string, direction: "lent" | "borrowed", amount: number, { account = "", due = null as string | null, annual = null as string | null } = {}) {
+export async function createLoan(api: APIRequestContext, name: string, direction: "lent" | "borrowed", amount: number, { account = "", due = null as string | null, annual = null as string | null, installment = null as number | null } = {}) {
   const id = newId();
   await post(api, "/loans", {
-    id, name, direction, currency: "COP", amount: Math.round(amount * 100), date: addDays(today(), -30), annual, due,
+    id, name, direction, currency: "COP", amount: Math.round(amount * 100), date: addDays(today(), -30), annual, due, installment: installment && installment * 100,
     money: account ? { source: "new", transaction_id: newId(), account_id: account, charges_gmf: false } : null,
   });
   return id;

@@ -153,7 +153,7 @@ async fn send_with(
     conversation: &str,
     id: &str,
     text: &str,
-    file: Option<(&str, &[u8])>,
+    files: impl IntoIterator<Item = (&str, &[u8])>,
 ) -> (StatusCode, Value) {
     let mut body = Vec::new();
     for (name, value) in [("id", id), ("text", text)] {
@@ -162,7 +162,7 @@ async fn send_with(
                 .bytes(),
         );
     }
-    if let Some((name, bytes)) = file {
+    for (name, bytes) in files {
         body.extend(
             format!(
                 "--line\r\nContent-Disposition: form-data; name=\"{name}\"; filename=\"x\"\r\n\r\n"
@@ -260,6 +260,110 @@ async fn a_message_a_photo_and_a_recording_end_in_one_transaction_with_any_provi
         let photo = seen.iter().any(|(_, _, b)| String::from_utf8_lossy(b).contains("/9j/AQID"));
         assert!(photo, "the photo reaches the model");
     }
+}
+
+/// The identifiers of the photos of a message, a proposal or a transaction.
+fn files(v: &Value) -> Vec<String> {
+    v["files"].as_array().unwrap().iter().map(|f| f["id"].as_str().unwrap().to_owned()).collect()
+}
+
+fn with_photos(mut step: Step, numbers: Value) -> Step {
+    if let Call(_, a) = &mut step {
+        a["photos"] = numbers;
+    }
+    step
+}
+
+const SECOND: &[u8] = &[0xFF, 0xD8, 0xFF, 4, 5, 6];
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_photo_explained_with_a_recording_stays_with_the_transaction() {
+    let (p, fake) = ready("openai").await;
+    cash(&p, 500_000_00).await;
+    *fake.heard.lock().unwrap() = "Es el mercado, en efectivo".into();
+    let (chat, message) = (id(), id());
+    // It fails after listening: neither the photo nor the recording are needed to try again.
+    fake.will([vec![Fail(400, json!("?"))]]);
+    let both = [("photo", PHOTO), ("voice", VOICE)];
+    let (status, v) = send_with(&p, &chat, &message, "", both).await;
+    assert_eq!(status, StatusCode::OK, "{v}");
+    let failed = settle(&p, &chat).await.remove(0);
+    assert_eq!((&failed["status"], &failed["attachment"]), (&json!("failed"), &json!("voice")));
+
+    fake.will([vec![expense("32000", "Mercado")], vec![Say("Confirma.")]]);
+    send_with(&p, &chat, &message, "", None).await;
+    let list = settle(&p, &chat).await;
+    assert_eq!(list[0]["text"], "Es el mercado, en efectivo");
+    assert_eq!((files(&list[0]).len(), files(&list[0])), (1, files(&failed)));
+    let asked = fake.requests();
+    let last = &asked[asked.len() - 2];
+    assert!(last.contains("/9j/AQID") && last.contains("(photo 1) Es el mercado, en efectivo"));
+
+    let proposal = &list[1]["proposals"][0];
+    assert_eq!(files(proposal), files(&list[0]));
+    let saved = confirm(&p, proposal).await;
+    assert_eq!(files(&saved), files(&list[0]));
+    assert_eq!(saved["files"][0]["name"], "Foto 2027-03-15.jpg");
+
+    // Forgetting the conversation does not take the photo away from the transaction.
+    p.ok("PUT", "/api/assistant", with(settings(&fake.url, "openai"), json!({ "keep_days": 1 })))
+        .await;
+    p.clock.fetch_add(2 * 86_400, std::sync::atomic::Ordering::Relaxed);
+    assert_eq!(assistant::forget_old(&p.state).await.unwrap(), 1);
+    let path = format!("/api/transactions/{}", saved["id"].as_str().unwrap());
+    assert_eq!(files(&p.ok("GET", &path, Value::Null).await), files(&saved));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn each_transaction_keeps_its_own_photos() {
+    let (p, fake) = ready("openai").await;
+    cash(&p, 500_000_00).await;
+    let chat = id();
+    // Two receipts at once, each with its own.
+    fake.will([
+        vec![
+            with_photos(expense("10000", "Pan"), json!([1])),
+            with_photos(expense("20000", "Taxi"), json!([2])),
+        ],
+        vec![Say("Confirma.")],
+    ]);
+    send_with(&p, &chat, &id(), "", [("photo", PHOTO), ("photo", SECOND)]).await;
+    let list = settle(&p, &chat).await;
+    let sent = files(&list[0]);
+    let (bread, taxi) = (&list[1]["proposals"][0], &list[1]["proposals"][1]);
+    assert_eq!((files(bread), files(taxi)), (vec![sent[0].clone()], vec![sent[1].clone()]));
+
+    // Correcting one that was not confirmed keeps its photo.
+    fake.will([vec![correction("12000", 1)], vec![Say("Listo.")]]);
+    let list = say(&p, &chat, "El pan fueron 12").await;
+    let bread = &list[3]["proposals"][0];
+    assert_eq!(files(bread), vec![sent[0].clone()]);
+    let saved = confirm(&p, bread).await;
+
+    // The receipt of something already saved, that the model has to ask about first.
+    fake.will([vec![Say("¿De qué es?")]]);
+    send_with(&p, &chat, &id(), "", [("photo", PHOTO)]).await;
+    let third = files(&settle(&p, &chat).await[4]);
+    fake.will([vec![correction("12000", 3)], vec![Say("Confirma.")]]);
+    let list = say(&p, &chat, "Del pan").await;
+    let asked = fake.requests();
+    assert!(asked.last().unwrap().contains("photo 3, which you can no longer see"));
+    let change = list.last().unwrap()["proposals"][0].clone();
+    assert_eq!((&change["changes_saved"], files(&change)), (&json!(true), third.clone()));
+    let both = confirm(&p, &change).await;
+    assert_eq!(both["id"], saved["id"]);
+    assert_eq!(files(&both), vec![sent[0].clone(), third[0].clone()]);
+
+    // Undoing the change takes away only what it brought.
+    p.ok("POST", &format!("/api/proposals/{}/undo", change["id"].as_str().unwrap()), Value::Null)
+        .await;
+    let path = format!("/api/transactions/{}", saved["id"].as_str().unwrap());
+    assert_eq!(files(&p.ok("GET", &path, Value::Null).await), vec![sent[0].clone()]);
+
+    // Without a photo of its own, the next one does not take those of others.
+    fake.will([vec![expense("3000", "Café")], vec![Say("Confirma.")]]);
+    let list = say(&p, &chat, "Café 3000").await;
+    assert_eq!(files(&list.last().unwrap()["proposals"][0]), Vec::<String>::new());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -540,6 +644,80 @@ async fn answers_with_the_figures_of_keel() {
     assert!(results[5].contains("error") && results[6].contains("no such tool"));
 }
 
+/// What the tools answered to the last question.
+fn told(fake: &Fake) -> Vec<Value> {
+    let v: Value = serde_json::from_str(fake.requests().last().unwrap()).unwrap();
+    let all = v["messages"].as_array().unwrap().iter().filter(|m| m["role"] == "tool");
+    all.map(|m| serde_json::from_str(m["content"].as_str().unwrap()).unwrap()).collect()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn knows_the_installments_and_the_goals() {
+    let (p, fake) = ready("compatible").await;
+    let cash = cash(&p, 9_000_000_00).await;
+    let card = id();
+    p.ok("POST", "/api/accounts", json!({ "id": card, "name": "Visa", "kind": "card",
+        "currency": "COP", "charges_gmf": false, "opening_balance": 0, "opening_date": "2027-01-01" })).await;
+    let terms = json!({ "cutoff_day": 10, "includes_cutoff_day": true,
+        "payment": { "rule": "day_of_month", "value": 5 }, "monthly_fee": 0,
+        "interest_method": "monthly", "defers_first_interest": false,
+        "charges_payment_day": false, "excess": "last_installments",
+        "truncates_installments": false, "alternative_percent": null });
+    p.ok(
+        "PUT",
+        &format!("/api/cards/{card}"),
+        json!({ "version": 0, "credit_limit": 9_000_000_00_i64,
+        "last4": "", "terms": terms, "rates": { "purchase": [], "advance": [], "late": [] } }),
+    )
+    .await;
+    let detail = json!({ "nature": "purchase", "installments": 12, "with_interest": false,
+        "annual_rate": null, "target_id": null });
+    let phone = with(
+        tx("expense", &card, 2_400_000_00, "2027-03-05"),
+        json!({ "description": "Phone", "card": detail }),
+    );
+    p.ok("POST", "/api/transactions", phone).await;
+    p.ok(
+        "POST",
+        "/api/loans",
+        json!({ "id": id(), "name": "Credit", "direction": "borrowed",
+        "currency": "COP", "amount": 500_000_00, "date": "2027-03-01", "annual": null, "due": null,
+        "installment": 100_000_00, "money": null }),
+    )
+    .await;
+    p.ok("POST", "/api/transactions", tx("expense", &cash, 2_000_000_00, "2027-01-01")).await;
+    let fund = id();
+    p.ok("POST", "/api/goals", json!({ "id": fund, "currency": "COP", "name": "Rainy day",
+        "kind": "emergency", "target": 6_000_000_00, "months": 6, "deadline": null, "milestones": [3] })).await;
+    let share = json!({ "account_id": cash, "share": { "by": "amount", "amount": 3_500_000_00 } });
+    p.ok("PUT", &format!("/api/goals/{fund}/shares"), json!({ "version": 1, "shares": [share] }))
+        .await;
+
+    fake.will([
+        vec![Call("get_installments", json!({})), Call("get_goals", json!({}))],
+        vec![Say("Te faltan 11 cuotas.")],
+    ]);
+    say(&p, &id(), "¿Cuántas cuotas debo del celular?").await;
+    let told = told(&fake);
+    let phone = &told[0]["card_purchases"][0];
+    assert_eq!((&phone["card"], &phone["purchase"]), (&json!("Visa"), &json!("Phone")));
+    assert_eq!(
+        (&phone["installments"], &phone["installments_not_charged_yet"]),
+        (&json!(12), &json!(11))
+    );
+    assert_eq!(phone["installment_without_interest"], "COP 200000.00");
+    assert_eq!(phone["charged_and_not_paid_yet"], "COP 200000.00");
+    assert_eq!(phone["last_payment_due"], "2028-03-05");
+    let loan = &told[0]["loans"][0];
+    assert_eq!(
+        (&loan["installment_with_interest"], &loan["installments_left"]),
+        (&json!("COP 100000.00"), &json!(5))
+    );
+    let goal = &told[1]["goals"][0];
+    assert_eq!(goal["lasts_months_of_expenses"], "3.5");
+    assert_eq!(goal["milestones"][0]["reached"], true);
+}
+
 /// The model may be fooled by a receipt; Keel still does nothing without the user.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn what_a_photo_orders_is_not_done() {
@@ -721,7 +899,7 @@ async fn a_key_stays_with_its_service() {
         let (_, v) = send_with(&p, &id(), &id(), "", Some(file)).await;
         assert_eq!(v["code"], code);
     }
-    let (_, v) = send_with(&p, &id(), &id(), "", Some(("photo", b"<svg>"))).await;
+    let (_, v) = send_with(&p, &id(), &id(), "", Some(("photo", b"<svg>".as_slice()))).await;
     assert_eq!(v["code"], "file_not_supported");
     assert_eq!(fake.requests().len(), before);
     let (status, _) = TestApp::new().await.request("GET", "/api/assistant", Value::Null).await;

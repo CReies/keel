@@ -241,7 +241,7 @@ function Form({ s }: { s: AssistantStatus }) {
             {shown.accepted}
           </p>
         )}
-        <p className="help">Keel borra las fotos y los audios apenas los lee, y oculta los números de tarjeta que escribas. En una foto no puede ocultarlos.</p>
+        <p className="help">Keel guarda las fotos en la conversación y en el movimiento que confirmes, y borra los audios apenas los lee. Oculta los números de tarjeta que escribas, pero en una foto no puede ocultarlos.</p>
       </div>
       <div className="actions">
         <button className="button strong" disabled={save.isPending}>

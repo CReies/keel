@@ -126,6 +126,9 @@ sealed interface Place {
     data object Cards : Place
 
     @Serializable
+    data object Installments : Place
+
+    @Serializable
     data class CardPage(val id: String) : Place
 
     @Serializable

@@ -172,6 +172,7 @@ private fun DataSettings() {
         Way("Exportar movimientos", "Todos, en un CSV para Excel. Para una parte, usa los filtros de Movimientos", Pictures.Export, "export") { export("keel-${today()}.csv", exportPath(Filter())) }
         Way("Copias de seguridad", "Cada día y antes de importar", Pictures.Shield, "backups") { navigator.open(Place.Backups) }
     }
+    StartOverSettings()
 }
 
 /** `6,2 s` */

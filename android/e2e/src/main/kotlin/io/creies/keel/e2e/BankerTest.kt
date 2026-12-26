@@ -59,12 +59,7 @@ class BankerTest : Phone() {
         find(By.text(Pattern.compile(".*6[02]3\\.000.*")))
     }
 
-    @Test
-    fun c_aPhotoIsTakenAndSent() {
-        open()
-        text("Wallet")
-        tab("Banker")
-        tag("camera").click()
+    private fun takePhoto() {
         val shutter = By.res(Pattern.compile(".*:id/shutter_button"))
         // The camera introduces itself the first time.
         for (i in 1..6) {
@@ -73,6 +68,15 @@ class BankerTest : Phone() {
         }
         find(shutter).click()
         find(By.res(Pattern.compile(".*:id/done_button"))).click()
+    }
+
+    @Test
+    fun c_aPhotoIsTakenAndSent() {
+        open()
+        text("Wallet")
+        tab("Banker")
+        tag("camera").click()
+        takePhoto()
         find(By.desc("Foto 1"))
         shot("10-foto")
         tag("message").text = "Bread 3000 from Wallet"
@@ -165,5 +169,46 @@ class BankerTest : Phone() {
         tag("search").text = "Game"
         gone(By.text("Taxi"))
         assertEquals(2, device.findObjects(By.text("Game mods")).size)
+    }
+
+    @Test
+    fun e_aPhotoExplainedWithAVoiceNoteStaysWithTheTransaction() {
+        open()
+        text("Wallet")
+        shell("pm grant $APP android.permission.RECORD_AUDIO")
+        tab("Banker")
+        tag("camera").click()
+        takePhoto()
+        find(By.desc("Foto 1"))
+        tag("voice").click()
+        containing("con 1 foto")
+        Thread.sleep(2_000)
+        shot("26-foto-y-voz")
+        tag("send-voice").click()
+        tag("proposal")
+        text("Adjuntos")
+        tag("confirm").click()
+        text("Guardado")
+        tab("Movimientos")
+        containing("1 adjunto")
+    }
+
+    @Test
+    fun f_aReceiptIsAttachedWhenRecording() {
+        open()
+        text("Wallet")
+        tag("record").click()
+        find(By.res("amount").focused(true))
+        type("4000")
+        tag("description").text = "Printed paper"
+        downTo(By.res("attach-camera")).click()
+        takePhoto()
+        containing("Foto 20")
+        shot("27-adjuntos")
+        tag("save").click()
+        text("Gasto guardado")
+        tab("Movimientos")
+        text("Printed paper").click()
+        downTo(By.textContains("Foto 20"))
     }
 }

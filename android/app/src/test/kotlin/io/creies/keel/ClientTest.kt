@@ -1,11 +1,25 @@
 package io.creies.keel
 
 import io.creies.keel.api.ApiError
+import io.creies.keel.api.Attached
 import io.creies.keel.api.Client
 import io.creies.keel.api.Credentials
+import io.creies.keel.api.Currency
+import io.creies.keel.api.ErrorDetail
+import io.creies.keel.api.FileView
+import io.creies.keel.api.GoalData
+import io.creies.keel.api.GoalKind
+import io.creies.keel.api.LoanDirection
+import io.creies.keel.api.LoanEdit
+import io.creies.keel.api.NewLoan
 import io.creies.keel.api.Person
 import io.creies.keel.api.closes
+import io.creies.keel.offline.Queued
+import io.creies.keel.offline.QueuedFile
+import io.creies.keel.settings.StartOver
+import io.creies.keel.settings.startOverIfReady
 import io.creies.keel.shared.isSamePerson
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -15,11 +29,16 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 private class Known(override val address: String?, override val token: String?, override val user: String?) : Credentials
 
 class ClientTest {
+    @get:Rule
+    val temporary = TemporaryFolder()
+
     private val server = MockWebServer()
     private val address get() = server.url("/").toString().removeSuffix("/")
     private val nobody = Client(Known(null, null, null))
@@ -50,6 +69,119 @@ class ClientTest {
         val asked = server.takeRequest()
         assertEquals("ana", asked.headers["X-Keel-User"])
         assertEquals("keel_session=made-up", asked.headers["Cookie"])
+    }
+
+    private fun made(name: String, content: String): File = File(temporary.root, name).apply { writeText(content) }
+
+    @Test
+    fun `a fund sends months and receives the amount of each stage`() = runBlocking {
+        val client = Client(Known(address, "made-up", "test-user"))
+        val body = """{"id":"g","version":1,"name":"Reserve","kind":"emergency","currency":"COP","target":60000,"months":6,"places":[],"saved":0,"missing":60000,"short":0,"milestones":[{"months":3,"amount":30000,"reached":false}]}"""
+        val data = GoalData("Reserve", GoalKind.Emergency, 60000, 6, null, listOf(3L))
+        answer(body)
+        val goal = client.addGoal("g", Currency.COP, data)
+        assertEquals(30000L, goal.milestones.single().amount)
+        assertTrue(server.takeRequest().body!!.utf8().contains("\"milestones\":[3]"))
+        answer(body)
+        client.changeGoal(goal, data.copy(milestones = null))
+        assertTrue(server.takeRequest().body!!.utf8().contains("\"milestones\":null"))
+        answer(body)
+        client.changeGoal(goal, data.copy(milestones = emptyList()))
+        assertTrue(server.takeRequest().body!!.utf8().contains("\"milestones\":[]"))
+    }
+
+    @Test
+    fun `the loan API distinguishes setting keeping and removing the installment`() = runBlocking {
+        val client = Client(Known(address, "made-up", "test-user"))
+        val body = """{"id":"l","version":1,"name":"Desk","direction":"borrowed","currency":"COP","archived":false,"owed":10000,"repaid":0,"interest":0,"movements":[],"untouched":true,"installment":2500,"installments_left":4}"""
+        answer(body)
+        val loan = client.addLoan(NewLoan("l", "Desk", LoanDirection.Borrowed, Currency.COP, 10000, "2027-01-10", null, null, null, 2500))
+        assertEquals(4, loan.installmentsLeft)
+        assertTrue(server.takeRequest().body!!.utf8().contains("\"installment\":2500"))
+        val edit = LoanEdit(loan.version, loan.name, null, null, false)
+        answer(body)
+        client.changeLoan(loan.id, edit)
+        assertTrue(server.takeRequest().body!!.utf8().contains("\"installment\":null"))
+        answer(body)
+        client.changeLoan(loan.id, edit.copy(installment = 0))
+        assertTrue(server.takeRequest().body!!.utf8().contains("\"installment\":0"))
+    }
+
+    @Test
+    fun `starting over needs both confirmations and cancellation forgets either step`() {
+        val client = Client(Known(address, "made-up", "test-user"))
+        answer("{}")
+        val flow = StartOver { runBlocking { client.startOver() } }
+        flow.open()
+        flow.cancel()
+        flow.proceed()
+        flow.confirm()
+        assertEquals(0, server.requestCount)
+        flow.open()
+        flow.proceed()
+        flow.proceed()
+        assertEquals(0, server.requestCount)
+        flow.cancel()
+        flow.confirm()
+        assertEquals(0, server.requestCount)
+        flow.open()
+        flow.confirm()
+        assertEquals(0, server.requestCount)
+        flow.proceed()
+        flow.confirm()
+        flow.confirm()
+        assertEquals(1, server.requestCount)
+        val sent = server.takeRequest()
+        assertEquals("POST", sent.method)
+        assertEquals("/api/start-over", sent.url.encodedPath)
+        assertEquals("test-user", sent.headers["X-Keel-User"])
+    }
+
+    @Test
+    fun `starting over checks connectivity and pending work again and clears only after success`() {
+        val client = Client(Known(address, "made-up", "test-user"))
+        var cleared = 0
+        suspend fun remove(online: Boolean = true, entries: List<Queued> = emptyList(), files: List<QueuedFile> = emptyList()) =
+            startOverIfReady(online, entries, files, client::startOver) { cleared++ }
+        val entry = queued(input())
+        val file = QueuedFile(entry.id, FileView("f", "Receipt.pdf", "application/pdf", 12))
+        assertEquals("start_over_blocked", failure { remove(online = false) }.code)
+        for (pending in listOf(entry, entry.copy(error = ErrorDetail("invalid")), entry.copy(discarded = true))) {
+            assertEquals("start_over_blocked", failure { remove(entries = listOf(pending)) }.code)
+        }
+        assertEquals("start_over_blocked", failure { remove(files = listOf(file)) }.code)
+        assertEquals(0, server.requestCount)
+        answer("""{"code":"internal"}""", 500)
+        assertEquals("internal", failure { remove() }.code)
+        assertEquals(0, cleared)
+        answer("{}")
+        runBlocking { remove() }
+        assertEquals(1, cleared)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `photos and the recording that explains them travel together`() = runBlocking {
+        answer("""{"id":"c","title":"Lunch","messages":[]}""")
+        val files = Attached(listOf(made("1.jpg", "first photo"), made("2.jpg", "second photo")), made("v.ogg", "recording"), 7)
+        Client(Known(address, "made-up", "ana")).say("c", "m", "", files)
+        val asked = server.takeRequest()
+        assertEquals("/api/conversations/c/messages", asked.url.encodedPath)
+        val body = asked.body!!.utf8()
+        for (part in listOf("first photo", "second photo", "recording", "name=\"seconds\"")) assertTrue(part, part in body)
+        assertEquals(2, body.split("name=\"photo\"").size - 1)
+    }
+
+    @Test
+    fun `a file is attached with its identifier and its name`() = runBlocking {
+        val saved = """{"id":"t","date":"2027-03-10","kind":"expense","description":"","note":"","tags":[],"version":1,"entries":[],"files":[{"id":"f","name":"Factura ñ.pdf","mime":"application/pdf","size":9}]}"""
+        answer(saved)
+        val m = Client(Known(address, "made-up", "ana")).attach("t", "f", "Factura ñ.pdf", made("f", "a document"))
+        assertEquals(listOf("Factura ñ.pdf"), m.files.map { it.name })
+        val asked = server.takeRequest()
+        assertEquals("/api/transactions/t/files", asked.url.encodedPath)
+        val body = asked.body!!.utf8()
+        for (part in listOf("name=\"id\"", "filename=\"Factura ñ.pdf\"", "a document")) assertTrue(part, part in body)
     }
 
     @Test

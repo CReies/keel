@@ -135,6 +135,9 @@ class Device(context: Context) {
     /** Those from before, in milliseconds, are not of who is in. */
     val readsSince: Long get() = file.getLong("reads_since", 0)
 
+    /** Rebinding the listener must not bring back old bank notifications. */
+    fun forgetEarlierNotices() = file.edit(commit = true) { putLong("reads_since", System.currentTimeMillis()) }
+
     private val hiddenAmounts = MutableStateFlow(file.getBoolean("hidden", false))
     val hidden: StateFlow<Boolean> = hiddenAmounts
     fun hide(value: Boolean) {

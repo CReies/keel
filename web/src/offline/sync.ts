@@ -4,6 +4,7 @@ import type { SessionStatus } from "../api/types/SessionStatus";
 import { pluralize } from "../shared/money.ts";
 import { notify } from "../shared/toasts.tsx";
 import { isOnline, onConnection } from "./connection.ts";
+import { areFilesWaiting, sendFiles } from "./files.ts";
 import { isLookWaiting, syncLook } from "./look.ts";
 import { flush, isSendable, onDrain, queued } from "./outbox.ts";
 import { watchOwner } from "./owner.ts";
@@ -27,6 +28,7 @@ async function rounds() {
   while (again) {
     again = false;
     const sent = await flush();
+    if (isOnline()) await sendFiles();
     if (sent) notify(sent === 1 ? "1 movimiento enviado" : `${pluralize(sent, "movimiento")} enviados`);
     if (isOnline()) await queryClient.invalidateQueries();
   }
@@ -39,7 +41,7 @@ function check() {
   if (document.visibilityState === "hidden") return;
   if (!isOnline()) return void ping();
   if (isLookWaiting()) void syncLook();
-  if (queued().some(isSendable)) void catchUp();
+  if (queued().some(isSendable) || areFilesWaiting()) void catchUp();
 }
 
 /** Keeps what is most used, seen or not, to have it without a connection. */
@@ -86,7 +88,7 @@ export function startSync() {
     const now = (e.query.state.data as SessionStatus | undefined)?.active;
     if (now && !active) {
       void syncLook();
-      if (queued().some(isSendable)) void catchUp();
+      if (queued().some(isSendable) || areFilesWaiting()) void catchUp();
       keepSoon();
     }
     active = now;

@@ -14,6 +14,7 @@ pub mod db;
 pub mod discord;
 pub mod error;
 pub mod export;
+pub mod files;
 pub mod goals;
 pub mod hub;
 pub mod import;

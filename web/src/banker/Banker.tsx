@@ -13,6 +13,7 @@ import { Sheet } from "../shared/Sheet.tsx";
 import { useWide } from "../shared/store.ts";
 import { notify, notifyError } from "../shared/toasts.tsx";
 import { Failure, Loading } from "../shared/ui.tsx";
+import { FileList } from "../transactions/Files.tsx";
 import { Composer } from "./Composer.tsx";
 import { blockOf, chatPath, sentFiles, usd } from "./model.ts";
 import { Proposal } from "./Proposal.tsx";
@@ -133,7 +134,7 @@ function Chat({ id, exists, status, online, onStart }: { id: string; exists: boo
 const Welcome = ({ wide }: { wide: boolean }) => (
   <>
     <p className="muted">
-      Cuéntale qué compraste, mándale la foto del recibo o pregúntale por tus finanzas. Nada se guarda hasta que lo confirmes.
+      Cuéntale qué compraste, mándale la foto del recibo, si quieres con una nota de voz que la explique, o pregúntale por tus finanzas. Nada se guarda hasta que lo confirmes.
     </p>
     {!wide && <Conversations current={null} />}
   </>
@@ -163,12 +164,13 @@ const ATTACHED = { photo: "Foto", voice: "Nota de voz" };
 
 function Message({ m, onRetry }: { m: ChatMessage; onRetry: () => void }) {
   const mine = m.role === "user";
-  // The photo is not kept: without it here, there is nothing to send again.
-  const canRetry = m.attachment === null || sentFiles.has(m.id) || (m.attachment === "voice" && m.text !== "");
+  // A recording is not kept, nor were the photos before: without them here, there is nothing to send again.
+  const canRetry = m.attachment === null || sentFiles.has(m.id) || (m.attachment === "voice" ? m.text !== "" : m.files.length > 0);
   return (
     <div className={`message ${m.role}`}>
       <p className="sr-only">{mine ? "Tú:" : "Banker:"}</p>
-      {m.attachment && <p className="attached">{ATTACHED[m.attachment]}</p>}
+      <FileList files={m.files} />
+      {m.attachment && !(m.attachment === "photo" && m.files.length) && <p className="attached">{ATTACHED[m.attachment]}</p>}
       {m.text && <p className="said">{m.text}</p>}
       {m.status === "failed" && (
         <div className="failed" role="alert">

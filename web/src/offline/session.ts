@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { SessionStatus } from "../api/types/SessionStatus";
 import { adoptOld, openOwn } from "./db.ts";
+import { watchFiles } from "./files.ts";
 import { openLook } from "./look.ts";
 import { watchOutbox } from "./outbox.ts";
 import { handOver, own, ownerId, remembered, startOver } from "./owner.ts";
@@ -10,7 +11,7 @@ async function open(id: string) {
   own(id);
   openOwn(id);
   openLook(id);
-  await watchOutbox();
+  await Promise.all([watchOutbox(), watchFiles()]);
 }
 
 /** What was seen the last time shows up at once, also without a connection. */

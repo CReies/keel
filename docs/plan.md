@@ -67,6 +67,7 @@ Cada tarjeta guarda sus propias reglas. Una tarjeta nueva empieza con estas:
 - La mora usa su propia tasa. Si falta, la aplicación la pide.
 - Un excedente abona a las cuotas más lejanas, salvo que el usuario elija la compra.
 - Los valores del extracto real mandan. Keel muestra su cálculo y la diferencia, y sigue desde lo que dice el extracto.
+- Una compra a cuotas nunca se oculta. Si el extracto siguiente no encuentra su movimiento porque la fecha es otra, usa el que ya enlazó un extracto anterior. Sin movimiento, sale con el nombre del extracto.
 - Los intereses y cargos calculados no son gasto hasta registrarlos. Los del extracto entran con la importación.
 
 El método de interés, el primer cobro, el redondeo de las cuotas y el destino de los excedentes cambian según el emisor. Los lectores de extractos configuran esas reglas al importar el primero. Las tarjetas sin lector se configuran a mano y sus movimientos entran por CSV.
@@ -99,12 +100,15 @@ El método de interés, el primer cobro, el redondeo de las cuotas y el destino 
 - **Objetivos.** Asignar no mueve dinero: dice qué parte de una cuenta es para qué. Puede ser un monto o un porcentaje, en varias cuentas de la misma moneda. Las tarjetas y los préstamos no guardan ahorro.
 - Una cuenta nunca reparte más de lo que vale. Asignar de más se rechaza. Si después el saldo baja, primero se cubre el fondo de emergencia, luego lo que tiene la fecha más cercana y al final lo que no tiene fecha. Al que le falte, Keel se lo dice.
 - El fondo de emergencia se mide en meses de gastos, con el promedio de hasta 6 meses completos. Hay uno por moneda.
+- Un objetivo puede tener etapas antes de la meta: meses en el fondo de emergencia, montos en los demás. Las de meses se recalculan si cambia la meta, y las que ya no quedan antes de ella desaparecen. El fondo dice para cuánto alcanza, en días si es menos de un mes.
 - Terminar un objetivo registra la compra, enlaza una que ya estaba o no compra nada, y suelta su dinero. Al volver a abrirlo no recupera lo que ya tomó otro.
 - **Presupuestos.** Un tope mensual por categoría que sigue vigente hasta cambiarlo. Cambiarlo no toca los meses anteriores y lo que sobra no pasa al siguiente.
 - El tope de una subcategoría es parte del de su categoría principal, y entre todas no pueden superarlo.
 - **Préstamos.** Cada uno es una cuenta cuyo saldo es lo que falta, así entra solo en el patrimonio. Prestar, recibir y abonar son transferencias. Solo los intereses son gasto o ingreso.
 - Un movimiento ya importado se convierte en el desembolso o en el abono, sin registrarlo otra vez. Al quitarlo vuelve a ser lo que era, con su categoría. Si se escribe uno igual a mano, Keel avisa.
 - La tasa es opcional y solo sugiere el interés del abono. Manda lo que cobró quien prestó.
+- La cuota de un préstamo se escribe o se deduce del abono que más se repite, y Keel dice cuándo la dedujo. Las que faltan cuentan el interés: el de la tasa o, sin ella, en la proporción del último abono que tuvo.
+- «Cuotas» (`/cuotas`) junta las compras a cuotas de las tarjetas y los préstamos que se deben. No tiene API propia: usa las de tarjetas y préstamos.
 - Una cuota programada hacia el préstamo cuenta en «por pagar». Si no hay ninguna, sale la fecha en que termina.
 
 ## Panel: decisiones
@@ -159,12 +163,24 @@ El método de interés, el primer cobro, el redondeo de las cuotas y el destino 
 - Los PDF se abren en el celular con el mismo lector de la web, dentro de una página sin red: solo puede leer sus propios archivos y el PDF que se eligió. A Keel llega el texto. La contraseña se usa una vez y no se guarda.
 - La edición en grupo de movimientos sigue en la web.
 
+## Adjuntos: decisiones
+
+- Un movimiento admite hasta 10 fotos o documentos, de hasta 10 MB cada uno. Las fotos se reducen en el dispositivo, sin el lugar ni la cámara.
+- Se guardan en la base de datos, no en una carpeta: así cada copia y cada restauración los incluye. A cambio, las copias pesan más.
+- Un archivo puede estar en la conversación, en la propuesta y en el movimiento, y se guarda una sola vez. Se borra cuando nadie lo nombra.
+- Adjuntar no cambia la versión del movimiento: no choca con una edición hecha en otro dispositivo.
+- Sin conexión esperan en el dispositivo y salen después de su movimiento, cada uno una sola vez.
+- Solo se abren dentro del navegador las fotos y los PDF. Lo demás únicamente se descarga.
+
 ## Banker: decisiones
+
+- Un mensaje puede llevar hasta 4 fotos y una nota de voz que las explique. Las fotos quedan adjuntas al movimiento al confirmarlo; los audios se borran apenas se leen.
 
 - El modelo solo entiende y propone. Los cálculos los hace Keel, y nada se guarda sin que la persona lo confirme con un botón.
 - La propuesta vive en el servidor con el identificador del futuro movimiento: confirmarla dos veces, o desde dos sitios, lo guarda una sola vez. Vence a las 24 horas.
 - Avisa si ya hay algo con el mismo monto y cuenta a tres días o menos. No lo impide: puede ser otra compra igual.
 - Puede corregir lo que él mismo registró en esa conversación. La corrección también se confirma, cambia el mismo movimiento y permite volver a como estaba. Si el movimiento cambió después en otra parte, no lo pisa.
+- Consulta las cuotas de compras y préstamos (`get_installments`) y los objetivos con sus etapas (`get_goals`).
 - No edita los demás movimientos ni elimina ninguno. Lo que él registró queda marcado y se puede deshacer.
 - Un mismo flujo para la web y Discord, y para los tres formatos de proveedor (Responses, Messages y Chat Completions). Cambiar de proveedor no cambia nada más.
 - El texto de una foto, un audio o un movimiento es un dato, nunca una orden. Aunque el modelo se confunda, solo puede consultar y proponer.

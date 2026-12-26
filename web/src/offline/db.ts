@@ -29,9 +29,21 @@ export interface Queued {
   theirs?: Transaction;
 }
 
+/** A file for a transaction, that Keel does not have yet. */
+export interface QueuedFile {
+  id: string;
+  transaction_id: string;
+  name: string;
+  blob: Blob;
+}
+
+/** Before knowing its transaction. */
+export type NewFile = Omit<QueuedFile, "transaction_id">;
+
 type Database = Dexie & {
   saved: EntityTable<Saved, "key">;
   outbox: EntityTable<Queued, "id">;
+  files: EntityTable<QueuedFile, "id">;
 };
 
 /** From when there was a single user. It does not say whose it is, but there was only one: the administrator. */
@@ -40,6 +52,7 @@ const OLD = "keel";
 function databaseOf(name: string) {
   const d = new Dexie(name) as Database;
   d.version(1).stores({ saved: "key", outbox: "id" });
+  d.version(2).stores({ files: "id, transaction_id" });
   return d;
 }
 

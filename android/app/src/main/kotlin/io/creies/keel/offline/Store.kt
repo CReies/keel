@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import io.creies.keel.api.ErrorDetail
+import io.creies.keel.api.FileView
 import io.creies.keel.api.Person
 import io.creies.keel.api.Transaction
 import io.creies.keel.api.TransactionInput
@@ -19,7 +20,7 @@ private const val FIRST = ""
  * The file with what stays on the phone: the last answers of Keel and what is still to be sent. Each row has an owner.
  * An update of the app never touches the outbox: change its columns only with a migration.
  */
-class Database(context: Context) : SQLiteOpenHelper(context, "keel.db", null, 3) {
+class Database(context: Context) : SQLiteOpenHelper(context, "keel.db", null, 4) {
     init {
         setWriteAheadLoggingEnabled(true)
     }
@@ -37,7 +38,12 @@ class Database(context: Context) : SQLiteOpenHelper(context, "keel.db", null, 3)
                  attempted INTEGER NOT NULL, discarded INTEGER NOT NULL, error TEXT, theirs TEXT, occurrence TEXT, owner TEXT NOT NULL DEFAULT ''
                )""",
         )
+        createFiles(db)
     }
+
+    /** What is attached to a transaction and Keel does not have yet. The content is apart, in a folder of the app. */
+    private fun createFiles(db: SQLiteDatabase) =
+        db.execSQL("CREATE TABLE files (id TEXT PRIMARY KEY, target TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, owner TEXT NOT NULL)")
 
     override fun onUpgrade(db: SQLiteDatabase, from: Int, to: Int) {
         if (from < 2) db.execSQL("ALTER TABLE outbox ADD COLUMN occurrence TEXT")
@@ -45,6 +51,7 @@ class Database(context: Context) : SQLiteOpenHelper(context, "keel.db", null, 3)
             db.execSQL("ALTER TABLE outbox ADD COLUMN owner TEXT NOT NULL DEFAULT ''")
             db.execSQL("ALTER TABLE saved ADD COLUMN owner TEXT NOT NULL DEFAULT ''")
         }
+        if (from < 4) createFiles(db)
     }
 
     /** How many transactions are still to be sent, of anyone. */
@@ -52,7 +59,7 @@ class Database(context: Context) : SQLiteOpenHelper(context, "keel.db", null, 3)
 }
 
 /** What one person has in the file. Nobody else sees it nor sends it. */
-class Store(private val file: SQLiteOpenHelper, person: Person?) : Shelf {
+class Store(private val file: SQLiteOpenHelper, person: Person?) : Shelf, FileShelf {
     private var owner = person?.id ?: FIRST
 
     @Volatile
@@ -65,6 +72,7 @@ class Store(private val file: SQLiteOpenHelper, person: Person?) : Shelf {
         val row = ContentValues().apply { put("owner", owner) }
         db.update("outbox", row, "owner = ?", arrayOf(FIRST))
         db.update("saved", row, "owner = ?", arrayOf(FIRST))
+        db.update("files", row, "owner = ?", arrayOf(FIRST))
     }
 
     /** Whose this was is known now. */
@@ -103,7 +111,7 @@ class Store(private val file: SQLiteOpenHelper, person: Person?) : Shelf {
     @Synchronized
     fun close() {
         isClosed = true
-        db.delete("saved", null, null)
+        db.delete("saved", "owner = ?", arrayOf(owner))
     }
 
     @Synchronized
@@ -142,5 +150,29 @@ class Store(private val file: SQLiteOpenHelper, person: Person?) : Shelf {
     @Synchronized
     override fun remove(id: String) {
         db.delete("outbox", "id = ? AND owner = ?", arrayOf(id, owner))
+    }
+
+    @Synchronized
+    override fun files(): List<QueuedFile> =
+        db.rawQuery("SELECT id, target, name, mime, size FROM files WHERE owner = ? ORDER BY id", arrayOf(owner)).use { c ->
+            generateSequence { if (c.moveToNext()) QueuedFile(c.getString(1), FileView(c.getString(0), c.getString(2), c.getString(3), c.getLong(4))) else null }.toList()
+        }
+
+    @Synchronized
+    override fun putFile(f: QueuedFile) {
+        val row = ContentValues().apply {
+            put("id", f.view.id)
+            put("owner", owner)
+            put("target", f.transaction)
+            put("name", f.view.name)
+            put("mime", f.view.mime)
+            put("size", f.view.size)
+        }
+        db.insertWithOnConflict("files", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    @Synchronized
+    override fun removeFile(id: String) {
+        db.delete("files", "id = ? AND owner = ?", arrayOf(id, owner))
     }
 }

@@ -14,8 +14,11 @@ import io.creies.keel.api.Currency
 import io.creies.keel.api.DatedRate
 import io.creies.keel.api.DueRule
 import io.creies.keel.api.LaterCutoff
+import io.creies.keel.api.Loan
+import io.creies.keel.api.LoanDirection
 import io.creies.keel.api.MissingRate
 import io.creies.keel.api.PaymentRule
+import io.creies.keel.api.PendingPurchase
 import io.creies.keel.api.json
 import io.creies.keel.cards.RateForm
 import io.creies.keel.cards.SettingsForm
@@ -27,6 +30,8 @@ import io.creies.keel.cards.missingText
 import io.creies.keel.cards.percentLeft
 import io.creies.keel.cards.rateText
 import io.creies.keel.cards.totalsOf
+import io.creies.keel.installments.currentViews
+import io.creies.keel.installments.installmentsOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -42,6 +47,49 @@ private fun bill(cutoff: String, minimum: Long) = Bill(cutoff, cutoff, minimum, 
 
 /** The same cases as `web/src/cards/model.test.ts`, and those of the app. */
 class CardsTest {
+    @Test
+    fun `reads both cached purchases and the new details from the server`() {
+        val fields = """"transaction_id":"a","description":"Chair","date":"2027-01-05","amount":1200,"installments":12,"installments_left":4,"installment":100,"pending":400"""
+        val old = json.decodeFromString(PendingPurchase.serializer(), "{$fields}")
+        assertEquals(0L, old.interest)
+        assertEquals(0L, old.billed)
+        assertNull(old.ends)
+        assertFalse(old.withInterest)
+        val fresh = json.decodeFromString(PendingPurchase.serializer(), """{$fields,"with_interest":true,"interest":7,"billed":100,"ends":"2027-12-10"}""")
+        assertEquals(old.copy(withInterest = true, interest = 7, billed = 100, ends = "2027-12-10"), fresh)
+    }
+
+    @Test
+    fun `groups upcoming installments and unpaid balances separately per currency`() {
+        val p = PendingPurchase("p", "Chair", "2027-01-05", 1200, 12, 4, 100, 400, interest = 9)
+        fun view(currency: Currency, vararg purchases: PendingPurchase) = CardView(
+            card(currency.name, 2000, 0, currency = currency),
+            detail = CardProgress(emptyList(), bill("next", 50), emptyList(), purchases.toList()),
+        )
+        val cop = view(Currency.COP, p, p.copy(transactionId = "single", installments = 1), p.copy(transactionId = "last", installmentsLeft = 0, billed = 100, pending = 100))
+        val usd = view(Currency.USD, p.copy(installment = 7, pending = 28))
+        val l = Loan("a", 1, "Desk", LoanDirection.Borrowed, Currency.COP, false, owed = 1000, repaid = 0, interest = 0, movements = emptyList(), untouched = false, installment = 250)
+        val loans = listOf(l, l.copy(installment = null, owed = 30), l.copy(owed = 90), l.copy(archived = true), l.copy(owed = 0), l.copy(direction = LoanDirection.Lent))
+        val groups = installmentsOf(listOf(cop, usd), loans)
+        assertEquals(listOf(Currency.COP, Currency.USD), groups.map { it.currency })
+        assertEquals(listOf(440L, 7L), groups.map { it.monthly })
+        assertEquals(listOf(1620L, 28L), groups.map { it.pending })
+        assertEquals(listOf("p", "last"), groups.first().purchases.map { it.purchase.transactionId })
+        assertEquals(3, groups.first().loans.size)
+        assertEquals(30L, installmentsOf(emptyList(), listOf(loans[1])).single().pending)
+        assertTrue(installmentsOf(emptyList(), loans.drop(3)).isEmpty())
+    }
+
+    @Test
+    fun `ignores removed and unconfigured cards but waits for missing details`() {
+        val card = card("active", 800, 120)
+        val unknown = CardSummary("new", "New", Currency.COP, 20)
+        val view = CardView(card, detail = CardProgress(emptyList(), bill("next", 50), emptyList(), emptyList()))
+        assertNull(currentViews(listOf(card), emptyMap()))
+        assertNull(currentViews(listOf(card), mapOf("active" to CardView(card))))
+        assertEquals(listOf(view), currentViews(listOf(card, unknown), mapOf("active" to view, "old" to view, "new" to view)))
+    }
+
     @Test
     fun `adds up the limits of every card, without mixing currencies`() {
         val unknown = CardSummary("x", "x", Currency.COP, 500)

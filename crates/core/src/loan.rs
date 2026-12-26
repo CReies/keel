@@ -49,10 +49,44 @@ pub fn interest(owed: i64, annual: Rate, from: Date, to: Date) -> Option<i64> {
     i64::try_from(divide_rounding(i128::from(owed.max(0)) * (factor - one), one)).ok()
 }
 
+/// How many equal installments are left to pay what is owed. `interest` is that of a month on a
+/// balance. `None` if they would not even cover it, or if it would take a lifetime.
+pub fn installments_left(
+    owed: i64,
+    installment: i64,
+    interest: impl Fn(i64) -> i64,
+) -> Option<u32> {
+    let mut left = owed.max(0);
+    for n in 0..=600 {
+        // What rounding leaves behind goes with the last one.
+        if left < 100 {
+            return Some(n);
+        }
+        let capital = installment.checked_sub(interest(left)).filter(|c| *c > 0)?;
+        left = (left - capital).max(0);
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use jiff::civil::date;
+
+    #[test]
+    fn counts_the_installments_left() {
+        let free = |_| 0;
+        assert_eq!(installments_left(1_000_00, 250_00, free), Some(4));
+        assert_eq!(installments_left(1_000_01, 250_00, free), Some(4), "a cent is no installment");
+        assert_eq!(installments_left(1_010_00, 250_00, free), Some(5));
+        assert_eq!(installments_left(0, 250_00, free), Some(0));
+        assert_eq!(installments_left(-5, 250_00, free), Some(0));
+        assert_eq!(installments_left(1_000_00, 0, free), None);
+        // At 2 % a month, 1,000,000 in 12 installments is 94,559.60.
+        let two = |balance: i64| balance / 50;
+        assert_eq!(installments_left(1_000_000_00, 94_559_60, two), Some(12));
+        assert_eq!(installments_left(1_000_000_00, 20_000_00, two), None, "only the interest");
+    }
 
     #[test]
     fn suggests_the_interest_of_the_days() {

@@ -119,6 +119,10 @@ data class CardDetail(
     @SerialName("target_id") val targetId: String? = null,
 )
 
+/** A photo or a document that Keel keeps. */
+@Serializable
+data class FileView(val id: String, val name: String, val mime: String, val size: Long)
+
 @Serializable
 data class Transaction(
     val id: String,
@@ -132,6 +136,7 @@ data class Transaction(
     val assistant: Boolean = false,
     val entries: List<Entry>,
     val card: CardDetail? = null,
+    val files: List<FileView> = emptyList(),
 )
 
 @Serializable
@@ -288,6 +293,8 @@ data class Proposal(
     /** It changes a transaction that was already saved, instead of adding one. */
     @SerialName("changes_saved") val changesSaved: Boolean,
     val similar: List<Similar> = emptyList(),
+    /** What will be attached when confirming it. */
+    val files: List<FileView> = emptyList(),
 )
 
 @Serializable
@@ -296,6 +303,7 @@ data class ChatMessage(
     val role: ChatRole,
     val text: String,
     val attachment: Attachment? = null,
+    val files: List<FileView> = emptyList(),
     val status: MessageStatus,
     val error: ErrorDetail? = null,
     val proposals: List<Proposal> = emptyList(),

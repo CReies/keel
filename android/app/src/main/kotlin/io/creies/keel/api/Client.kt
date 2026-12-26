@@ -52,7 +52,7 @@ private val JSON_TYPE = "application/json".toMediaType()
 private const val COOKIE = "keel_session"
 private const val USER = "X-Keel-User"
 
-/** What can be said to the assistant besides text. */
+/** What can be said to the assistant besides text. A recording may explain the photos. */
 data class Attached(val photos: List<File> = emptyList(), val voice: File? = null, val seconds: Int? = null) {
     val isEmpty get() = photos.isEmpty() && voice == null
 }
@@ -74,7 +74,7 @@ private const val PATIENCE = 8L
 private const val UPLOAD = 90L
 
 /** Everything the app asks Keel. Failures are always an [ApiError]. */
-class Client(private val credentials: Credentials, private val onAnswer: (reached: Boolean) -> Unit = {}) : TransactionsApi, SchedulesApi {
+class Client(private val credentials: Credentials, private val onAnswer: (reached: Boolean) -> Unit = {}) : TransactionsApi, SchedulesApi, FilesApi {
     private val http = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
         .callTimeout(PATIENCE, TimeUnit.SECONDS)
@@ -268,6 +268,15 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
         }
         write(BatchResult.serializer(), "POST", "/transactions/batch", body)
     }
+
+    override suspend fun attach(transaction: String, id: String, name: String, content: File): Transaction {
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("id", id)
+            .addFormDataPart("file", name, content.asRequestBody("application/octet-stream".toMediaType()))
+        return decode(Transaction.serializer(), send("POST", "/transactions/$transaction/files", form.build(), client = patient).body)
+    }
+
+    override suspend fun detach(transaction: String, id: String) = write(Transaction.serializer(), "DELETE", "/transactions/$transaction/files/$id")
 
     // Accounts.
 
@@ -608,6 +617,11 @@ class Client(private val credentials: Credentials, private val onAnswer: (reache
     suspend fun backups() = get(ListSerializer(BackupFile.serializer()), "/backups")
 
     suspend fun backUp() = decode(ListSerializer(BackupFile.serializer()), send("POST", "/backups", client = patient).body)
+
+    suspend fun startOver() {
+        // A backup can take time. Never repeat the removal after a connection failure.
+        send("POST", "/start-over", client = patient.newBuilder().retryOnConnectionFailure(false).build())
+    }
 
     /** Brings a file as it is, without holding it in memory. */
     suspend fun download(path: String, to: () -> OutputStream): Unit = withContext(Dispatchers.IO) {

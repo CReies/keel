@@ -17,7 +17,7 @@ import { Sheet } from "../shared/Sheet.tsx";
 import { notify } from "../shared/toasts.tsx";
 import { Amount, AmountInput, CategoryOptions, Field } from "../shared/ui.tsx";
 import { MovementPicker } from "../transactions/MovementPicker.tsx";
-import { draftOfShare, goalPath, readShare, readShares, type ShareDraft } from "./model.ts";
+import { draftOfShare, goalPath, readShare, readShares, readStages, type ShareDraft } from "./model.ts";
 
 type SheetProps = { open: boolean; onClose: () => void };
 
@@ -42,6 +42,8 @@ function GoalForm({ goal: g, onClose }: { goal: Goal | undefined; onClose: () =>
   const [months, setMonths] = useState(g?.months ?? 3);
   const [typed, setTarget] = useState(g ? toInput(g.target) : undefined);
   const [deadline, setDeadline] = useState(g?.deadline ?? "");
+  const [stops, setStops] = useState(() => g?.milestones.flatMap((m) => (m.months ? [m.months] : [])) ?? []);
+  const [amounts, setAmounts] = useState(() => g?.milestones.flatMap((m) => (m.months ? [] : [toInput(m.amount)])) ?? []);
   const [submitted, setSubmitted] = useState(false);
   const emergency = kind === "emergency";
   const expenses = list?.totals.find((t) => t.currency === currency)?.monthly_expenses ?? null;
@@ -49,7 +51,12 @@ function GoalForm({ goal: g, onClose }: { goal: Goal | undefined; onClose: () =>
   const target = typed ?? (emergency && expenses ? toInput(Math.round((expenses * months) / 100) * 100) : "");
   const value = parseAmount(target);
   const shownName = name || (emergency ? "Fondo de emergencia" : "");
-  const errors = { name: shownName.trim() ? undefined : "Escribe para qué ahorras.", target: value ? undefined : "Escribe cuánto necesitas." };
+  const milestones = emergency ? stops.filter((m) => m < months) : readStages(amounts, value);
+  const errors = {
+    name: shownName.trim() ? undefined : "Escribe para qué ahorras.",
+    target: value ? undefined : "Escribe cuánto necesitas.",
+    stages: milestones ? undefined : "Cada etapa es un monto menor que la meta.",
+  };
   const currencies = (Object.keys(CURRENCY_NAME) as Currency[]).filter((c) => c === currency || accounts.some((a) => a.currency === c && !a.archived));
   const save = useWrite((d: GoalData) =>
     g ? request<Goal>("PUT", `/goals/${g.id}`, { ...d, version: g.version }) : request<Goal>("POST", "/goals", { ...d, id, currency }),
@@ -58,9 +65,9 @@ function GoalForm({ goal: g, onClose }: { goal: Goal | undefined; onClose: () =>
   function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    if (errors.name || errors.target) return;
+    if (errors.name || errors.target || errors.stages) return;
     save.mutate(
-      { name: shownName.trim(), kind, target: value!, months: emergency ? months : null, deadline: deadline || null },
+      { name: shownName.trim(), kind, target: value!, months: emergency ? months : null, deadline: deadline || null, milestones },
       {
         onSuccess() {
           onClose();
@@ -126,8 +133,60 @@ function GoalForm({ goal: g, onClose }: { goal: Goal | undefined; onClose: () =>
           {(a) => <input {...a} type="date" min="1990-01-01" max="2100-12-31" value={deadline} onChange={(e) => setDeadline(e.target.value)} />}
         </Field>
       </div>
+      {emergency ? (
+        months > 1 && <MonthStages before={months} chosen={stops} onChange={setStops} />
+      ) : (
+        <AmountStages texts={amounts} onChange={setAmounts} error={submitted ? errors.stages : undefined} />
+      )}
       <SheetFoot error={save.error} pending={save.isPending} label="Guardar objetivo" />
     </form>
+  );
+}
+
+/** Months of expenses where the emergency fund stops on its way. */
+function MonthStages({ before, chosen, onChange }: { before: number; chosen: number[]; onChange: (m: number[]) => void }) {
+  const options = [...new Set([...MONTHS, ...chosen])].filter((m) => m < before).sort((a, b) => a - b);
+  return (
+    <fieldset className="stages">
+      <legend>Etapas para llegar a {pluralize(before, "mes", "meses")} (opcional)</legend>
+      <div className="stage-checks">
+        {options.map((m) => (
+          <label key={m} className="check">
+            <input type="checkbox" checked={chosen.includes(m)} onChange={(e) => onChange(e.target.checked ? [...chosen, m] : chosen.filter((x) => x !== m))} />
+            {pluralize(m, "mes", "meses")}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+const MAX_STAGES = 12;
+
+/** Amounts where any other goal stops on its way. */
+function AmountStages({ texts, onChange, error }: { texts: string[]; onChange: (t: string[]) => void; error: string | undefined }) {
+  return (
+    <fieldset className="stages">
+      <legend>Etapas (opcional)</legend>
+      {texts.map((t, i) => (
+        <div key={i} className="stage">
+          <AmountInput aria-label={`Etapa ${i + 1}`} value={t} onChange={(v) => onChange(texts.with(i, v))} placeholder="0" />
+          <button type="button" className="button quiet" aria-label={`Quitar la etapa ${i + 1}`} onClick={() => onChange(texts.toSpliced(i, 1))}>
+            Quitar
+          </button>
+        </div>
+      ))}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {texts.length < MAX_STAGES && (
+        <button type="button" className="button" onClick={() => onChange([...texts, ""])}>
+          Agregar etapa
+        </button>
+      )}
+    </fieldset>
   );
 }
 
