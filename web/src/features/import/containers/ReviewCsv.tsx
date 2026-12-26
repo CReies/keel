@@ -1,18 +1,15 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useCsvPreview, saveTemplate } from "../facades/review.ts";
 import { useMemo, useState } from "react";
-import { request } from "../infrastructure/http/client.ts";
-import { useAccounts } from "../features/accounts/facades/accounts.ts";
-import type { IgnoreReason } from "../api/types/IgnoreReason";
-import type { ParsedCsv } from "../api/types/ParsedCsv";
-import type { Decimal } from "../api/types/Decimal";
-import type { DateFormat } from "../api/types/DateFormat";
-import type { Reading } from "../api/types/Reading";
-import type { CsvOptions } from "../api/types/CsvOptions";
-import { pluralize } from "../shared/lib/money.ts";
-import { newId } from "../shared/lib/id.ts";
-import { Field } from "../shared/ui/blocks/Field.tsx";
-import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
-import { Link } from "../shared/ui/elements/Link.tsx";
+import { useAccounts } from "../../accounts/facades/accounts.ts";
+import type { IgnoreReason } from "../../../api/types/IgnoreReason";
+import type { Decimal } from "../../../api/types/Decimal";
+import type { DateFormat } from "../../../api/types/DateFormat";
+import type { Reading } from "../../../api/types/Reading";
+import type { CsvOptions } from "../../../api/types/CsvOptions";
+import { pluralize } from "../../../shared/lib/money.ts";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { ReviewReadings } from "./ReviewReadings.tsx";
 
 const FORMATS: Record<DateFormat, string> = { dmy: "Día, mes, año", mdy: "Mes, día, año", ymd: "Año, mes, día" };
@@ -27,19 +24,11 @@ type AmountLayout = "single" | "inverted" | "split";
 type Props = { name: string; text: string; hasNext: boolean; onDone: () => void };
 
 export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
-  const [key] = useState(newId);
   const [options, setOptions] = useState<CsvOptions | null>(null);
   const [account, setAccount] = useState("");
   const [template, setTemplate] = useState("");
   const { data: accounts = [] } = useAccounts();
-  const q = useQuery({
-    queryKey: ["preview", key, options],
-    queryFn: () => request<ParsedCsv>("POST", "/imports/csv", { text, options }),
-    placeholderData: keepPreviousData,
-    staleTime: Infinity,
-    gcTime: 0,
-    retry: false,
-  });
+  const q = useCsvPreview(text, options);
   const d = q.data;
   const readings = useMemo<Reading[]>(() => {
     if (!account || !d?.rows.length) return [];
@@ -186,7 +175,7 @@ export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
           readings={readings}
           hasNext={hasNext}
           onImport={async () => {
-            if (template.trim()) await request("PUT", `/csv-templates/${encodeURIComponent(template.trim())}`, { headers: d.headers, options: o });
+            if (template.trim()) await saveTemplate(template, d.headers, o);
           }}
           onDone={onDone}
         />

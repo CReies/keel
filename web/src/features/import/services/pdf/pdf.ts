@@ -1,6 +1,6 @@
 import { GlobalWorkerOptions, PDFWorker, PasswordException, getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-import { toLines, type Chunk } from "./lines.ts";
+import { toLines, type Chunk } from "../../model/lines.ts";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 

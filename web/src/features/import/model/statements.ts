@@ -1,9 +1,9 @@
-import type { Statement } from "../api/types/Statement";
-import type { ProductStatements } from "../api/types/ProductStatements";
-import type { Reading } from "../api/types/Reading";
-import type { Product } from "../api/types/Product";
-import type { AccountKind } from "../api/types/AccountKind";
-import { addDays } from "../shared/lib/dates.ts";
+import type { Statement } from "../../../api/types/Statement";
+import type { ProductStatements } from "../../../api/types/ProductStatements";
+import type { Reading } from "../../../api/types/Reading";
+import type { Product } from "../../../api/types/Product";
+import type { AccountKind } from "../../../api/types/AccountKind";
+import { addDays } from "../../../shared/lib/dates.ts";
 
 export const PRODUCTS: Record<Product, { name: string; kind: AccountKind }> = {
   nequi: { name: "Nequi", kind: "wallet" },

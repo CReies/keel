@@ -1,4 +1,4 @@
-import type { StatementText } from "../api/types/StatementText";
+import type { StatementText } from "../../../api/types/StatementText";
 
 export interface Pdf {
   name: string;
@@ -62,7 +62,7 @@ export async function readFiles(files: File[], onProgress: (done: number, total:
 /** Adds the text of the PDFs to `loaded`. Those asking for another password stay in `locked`. */
 export async function readPdfs(pdfs: Pdf[], loaded: LoadedFiles, password: string | undefined, onProgress: (done: number, total: number) => void) {
   if (!pdfs.length) return;
-  const { LockedPdf, createReader } = await import("./pdf.ts");
+  const { LockedPdf, createReader } = await import("./pdf/pdf.ts");
   const reader = createReader();
   try {
     for (const [i, p] of pdfs.entries()) {

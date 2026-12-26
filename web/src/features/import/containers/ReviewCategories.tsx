@@ -1,30 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
+import { useCategoryPreview, useSaveCategories } from "../facades/review.ts";
 import { useState } from "react";
-import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../infrastructure/http/client.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { ChosenCategory } from "../api/types/ChosenCategory";
-import type { FoundCategory } from "../api/types/FoundCategory";
-import type { SavedCategories } from "../api/types/SavedCategories";
-import { newId } from "../shared/lib/id.ts";
-import { pluralize } from "../shared/lib/money.ts";
-import { notify } from "../shared/lib/toasts.ts";
-import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
+import { messageOf } from "../../../shared/lib/errors.ts";
+import type { ChosenCategory } from "../../../api/types/ChosenCategory";
+import type { FoundCategory } from "../../../api/types/FoundCategory";
+import { pluralize } from "../../../shared/lib/money.ts";
+import { notify } from "../../../shared/lib/toasts.ts";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 
 const keyOf = (c: FoundCategory, child = "") => `${c.kind}\u0000${c.name}\u0000${child}`;
 
 /** The categories of Cashew that are missing. Those with subcategories come already chosen. */
 export function ReviewCategories({ text, hasNext, onDone }: { text: string; hasNext: boolean; onDone: () => void }) {
-  const [key] = useState(newId);
   const [changed, setChanged] = useState<ReadonlySet<string>>(new Set());
-  const q = useQuery({
-    queryKey: ["preview", key],
-    queryFn: () => request<FoundCategory[]>("POST", "/imports/categories/preview", { text }),
-    staleTime: Infinity,
-    gcTime: 0,
-    retry: false,
-  });
-  const save = useWrite((chosen: ChosenCategory[]) => request<SavedCategories>("POST", "/imports/categories", chosen));
+  const q = useCategoryPreview(text);
+  const save = useSaveCategories();
   if (q.isPending) return <Loading />;
   if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
 

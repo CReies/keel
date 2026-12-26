@@ -20,7 +20,7 @@ import { CalendarPage } from "./features/schedules/containers/Calendar.tsx";
 import { SchedulePage } from "./features/schedules/containers/SchedulePage.tsx";
 import { Schedules } from "./features/schedules/containers/Schedules.tsx";
 import { useSession } from "./features/session/facades/session.ts";
-import { Import } from "./import/Import.tsx";
+import { Import } from "./features/import/containers/Import.tsx";
 import { Login } from "./login/Login.tsx";
 import { ConnectionNotice } from "./features/transactions/containers/Pending.tsx";
 import { Settings } from "./settings/Settings.tsx";

@@ -1,19 +1,17 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useReadings } from "../facades/review.ts";
 import { useMemo, useState } from "react";
-import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../infrastructure/http/client.ts";
-import { useCategories } from "../features/categories/facades/categories.ts";
-import { useAccounts } from "../features/accounts/facades/accounts.ts";
-import type { RowStatus } from "../api/types/RowStatus";
-import type { ReadRow } from "../api/types/ReadRow";
-import type { Reading } from "../api/types/Reading";
-import type { ReadingResult } from "../api/types/ReadingResult";
-import { shortDate } from "../shared/lib/dates.ts";
-import { newId } from "../shared/lib/id.ts";
-import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { describe } from "../features/transactions/model/transactions.ts";
-import { Comparisons, List, ImportFooter, ImportResult, RowLine } from "./ui.tsx";
+import { messageOf } from "../../../shared/lib/errors.ts";
+import { useCategories } from "../../categories/facades/categories.ts";
+import { useAccounts } from "../../accounts/facades/accounts.ts";
+import type { RowStatus } from "../../../api/types/RowStatus";
+import type { ReadRow } from "../../../api/types/ReadRow";
+import type { Reading } from "../../../api/types/Reading";
+import type { ReadingResult } from "../../../api/types/ReadingResult";
+import { shortDate } from "../../../shared/lib/dates.ts";
+import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { describe } from "../../transactions/model/transactions.ts";
+import { Comparisons, List, ImportFooter, ImportResult, RowLine } from "../ui/Review.tsx";
 
 const GROUPS: { status: RowStatus; title: string }[] = [
   { status: "new", title: "Nuevos" },
@@ -28,26 +26,10 @@ type Props = { file: string; readings: Reading[]; hasNext: boolean; onImport?: (
 
 /** Preview and confirmation of rows read from statements or a CSV. */
 export function ReviewReadings({ file, readings, hasNext, onImport, onDone }: Props) {
-  const [key] = useState(newId);
   const [decision, setDecision] = useState<Decision>({});
   const { data: accounts = [] } = useAccounts();
-  const c = useQueryClient();
   const body = useMemo(() => ({ file, readings: readings.map((l) => ({ ...l, ...decision[l.account_id] })) }), [file, readings, decision]);
-  const q = useQuery({
-    queryKey: ["preview", key, body],
-    queryFn: () => request<ReadingResult[]>("POST", "/imports/reading/preview", body),
-    placeholderData: keepPreviousData,
-    staleTime: Infinity,
-    gcTime: 0,
-    retry: false,
-  });
-  const importMutation = useMutation({
-    async mutationFn() {
-      await onImport?.();
-      return request<ReadingResult[]>("POST", "/imports/reading", body);
-    },
-    onSuccess: () => c.invalidateQueries({ predicate: (x) => x.queryKey[0] !== "preview" }),
-  });
+  const { q, importMutation } = useReadings(body, onImport);
   const account = (id: string) => accounts.find((x) => x.id === id);
   const countNew = (l: ReadingResult[]) => l.reduce((a, x) => a + x.rows.filter((f) => f.status === "new").length, 0);
 

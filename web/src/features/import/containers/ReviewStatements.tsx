@@ -1,15 +1,12 @@
+import { useStatementAccount } from "../facades/review.ts";
 import { useMemo, useState } from "react";
-import { request } from "../infrastructure/http/client.ts";
-import { useAccounts } from "../features/accounts/facades/accounts.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { Account } from "../api/types/Account";
-import type { ProductStatements } from "../api/types/ProductStatements";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { pluralize } from "../shared/lib/money.ts";
-import { shortDate } from "../shared/lib/dates.ts";
-import { newId } from "../shared/lib/id.ts";
-import { Field } from "../shared/ui/blocks/Field.tsx";
-import { PRODUCTS, openingFor, readingFor } from "./model.ts";
+import { useAccounts } from "../../accounts/facades/accounts.ts";
+import type { ProductStatements } from "../../../api/types/ProductStatements";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { pluralize } from "../../../shared/lib/money.ts";
+import { shortDate } from "../../../shared/lib/dates.ts";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { PRODUCTS, readingFor } from "../model/statements.ts";
 import { ReviewReadings } from "./ReviewReadings.tsx";
 
 type Props = { name: string; products: ProductStatements[]; hasNext: boolean; onDone: () => void };
@@ -20,9 +17,7 @@ export function ReviewStatements({ name, products, hasNext, onDone }: Props) {
   const chosen = Object.values(targets).filter(Boolean);
   const repeated = new Set(chosen).size < chosen.length;
   const readings = useMemo(() => products.flatMap((p) => (targets[p.product] ? [readingFor(p, targets[p.product]!)] : [])), [products, targets]);
-  const create = useWrite((p: ProductStatements) =>
-    request<Account>("POST", "/accounts", { id: newId(), ...PRODUCTS[p.product], currency: "COP", charges_gmf: false, ...openingFor(p.statements[0]!) }),
-  );
+  const create = useStatementAccount();
   const set = (p: ProductStatements, id: string) => setTargets((d) => ({ ...d, [p.product]: id }));
 
   return (

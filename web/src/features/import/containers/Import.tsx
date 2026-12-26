@@ -1,19 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../infrastructure/http/client.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import { useImports } from "../features/import/facades/imports.ts";
-import type { Undone } from "../api/types/Undone";
-import type { ParsedStatements } from "../api/types/ParsedStatements";
-import type { ImportRecord } from "../api/types/ImportRecord";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { pluralize } from "../shared/lib/money.ts";
-import { dayOf, shortDate } from "../shared/lib/dates.ts";
-import { newId } from "../shared/lib/id.ts";
-import { Field } from "../shared/ui/blocks/Field.tsx";
-import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { isCashew, readFiles, readPdfs, type LoadedFiles } from "./files.ts";
+import { messageOf } from "../../../shared/lib/errors.ts";
+import { useImports } from "../facades/imports.ts";
+import type { ParsedStatements } from "../../../api/types/ParsedStatements";
+import type { ImportRecord } from "../../../api/types/ImportRecord";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { pluralize } from "../../../shared/lib/money.ts";
+import { dayOf, shortDate } from "../../../shared/lib/dates.ts";
+import { newId } from "../../../shared/lib/id.ts";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { readStatements, useUndoImport, isCashew, readFiles, readPdfs, type LoadedFiles } from "../facades/review.ts";
 import { ReviewActual } from "./ReviewActual.tsx";
 import { ReviewCategories } from "./ReviewCategories.tsx";
 import { ReviewCsv } from "./ReviewCsv.tsx";
@@ -39,7 +36,7 @@ export function Import() {
 
   async function prepare(loaded: LoadedFiles) {
     const statements: ParsedStatements = loaded.texts.length
-      ? await request("POST", "/imports/statements", loaded.texts)
+      ? await readStatements(loaded.texts)
       : { products: [], unread: [] };
     const parts: ImportPart[] = loaded.csv.map((c) => ({ kind: isCashew(c.text) ? "categories" : "csv", id: newId(), ...c }));
     if (loaded.actual) parts.unshift({ kind: "actual", id: newId(), file: loaded.actual, statements });
@@ -194,7 +191,7 @@ function ImportHistory() {
 
 function PastImport({ i }: { i: ImportRecord }) {
   const [confirming, setConfirming] = useState(false);
-  const undo = useWrite(() => request<Undone>("POST", `/imports/${i.id}/undo`));
+  const undo = useUndoImport(i.id);
   const howMany = pluralize(i.transactions, "movimiento");
   return (
     <li className="line">

@@ -1,7 +1,7 @@
 {
   "eslint(max-depth)": {
     "scripts/drawings.ts": 2,
-    "src/import/files.ts": 4,
+    "src/features/import/services/files.ts": 4,
     "src/shared/themes.test.ts": 1
   },
   "eslint(max-lines)": {
@@ -22,7 +22,7 @@
   "eslint(max-lines-per-function)": {
     "src/features/banker/containers/BankerSettings.tsx": 1,
     "src/features/transactions/containers/RecordSheet.tsx": 1,
-    "src/import/ReviewCsv.tsx": 1
+    "src/features/import/containers/ReviewCsv.tsx": 1
   },
   "eslint(no-nested-ternary)": {
     "e2e/prices.ts": 2,
@@ -45,12 +45,12 @@
     "src/features/transactions/model/card.ts": 2,
     "src/features/transactions/model/entries.ts": 1,
     "src/features/transactions/model/transactions.ts": 1,
-    "src/import/Import.tsx": 2,
-    "src/import/ReviewActual.tsx": 1,
-    "src/import/ReviewCategories.tsx": 1,
-    "src/import/ReviewCsv.tsx": 1,
-    "src/import/ReviewStatements.tsx": 1,
-    "src/import/ui.tsx": 1,
+    "src/features/import/containers/Import.tsx": 2,
+    "src/features/import/containers/ReviewActual.tsx": 1,
+    "src/features/import/containers/ReviewCategories.tsx": 1,
+    "src/features/import/containers/ReviewCsv.tsx": 1,
+    "src/features/import/containers/ReviewStatements.tsx": 1,
+    "src/features/import/ui/Review.tsx": 1,
     "src/settings/Account.tsx": 1,
     "src/settings/Appearance.tsx": 1,
     "src/settings/Data.tsx": 1,
@@ -66,13 +66,13 @@
     "src/features/transactions/containers/RecordSheet.tsx": 1
   },
   "jsx-a11y(no-autofocus)": {
-    "src/import/Import.tsx": 1,
+    "src/features/import/containers/Import.tsx": 1,
     "src/settings/LookSheet.tsx": 1
   },
   "jsx-a11y(no-noninteractive-tabindex)": {
     "src/features/dashboard/containers/Categories.tsx": 1,
     "src/features/dashboard/containers/Trends.tsx": 1,
-    "src/import/ReviewCsv.tsx": 1
+    "src/features/import/containers/ReviewCsv.tsx": 1
   },
   "jsx-a11y(prefer-tag-over-role)": {
     "src/features/banker/containers/Discord.tsx": 1,
@@ -83,9 +83,9 @@
     "src/features/transactions/containers/Pending.tsx": 2,
     "src/features/transactions/containers/RecordSheet.tsx": 2,
     "src/features/transactions/containers/Transactions.tsx": 2,
-    "src/import/Import.tsx": 1,
-    "src/import/ReviewCsv.tsx": 1,
-    "src/import/ui.tsx": 1,
+    "src/features/import/containers/Import.tsx": 1,
+    "src/features/import/containers/ReviewCsv.tsx": 1,
+    "src/features/import/ui/Review.tsx": 1,
     "src/settings/ColorChoice.tsx": 1,
     "src/settings/Users.tsx": 1
   },
