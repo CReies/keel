@@ -92,8 +92,8 @@ export function App() {
 
 function Inside() {
   const s = useSession();
-  if (s.isPending) return <Loading />;
-  if (s.isError) return <Failure error={s.error} onRetry={() => void s.refetch()} />;
+  if (s.isPending) return <Loading title="Keel" />;
+  if (s.isError) return <Failure title="Keel" error={s.error} onRetry={() => void s.refetch()} />;
   if (!s.data.active) return <Login configured={s.data.configured} />;
   return (
     <RecordProvider>

@@ -1,3 +1,4 @@
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useAdjustment, useDeleteTransaction, useRestore, useVerify } from "../../transactions/facades/changes.ts";
 import { useState } from "react";
 import { useReconciliation } from "../facades/reconciliation.ts";
@@ -15,7 +16,7 @@ import { useDebounced } from "../../../shared/lib/debounce.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
-import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
+import { Loading, Failure, Missing } from "../../../shared/ui/blocks/states.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
@@ -28,19 +29,10 @@ import { AccountSheet } from "./Accounts.tsx";
 export function AccountDetail() {
   const id = new URLSearchParams(useSearch()).get("id");
   const q = useAccounts();
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Cuenta" />;
+  if (q.isError) return <Failure title="Cuenta" error={q.error} onRetry={() => void q.refetch()} />;
   const account = q.data.find((c) => c.id === id);
-  if (!account) {
-    return (
-      <div className="empty">
-        <p>Esa cuenta no existe.</p>
-        <Link className="button" href="/cuentas">
-          Ver cuentas
-        </Link>
-      </div>
-    );
-  }
+  if (!account) return <Missing title="Cuenta" text="Esa cuenta no existe." href="/cuentas" back="Ver cuentas" />;
   return <Detail key={account.id} account={account} />;
 }
 
@@ -129,7 +121,7 @@ function Reconcile({ account }: { account: Account }) {
         </Field>
       </div>
       <p className="line">
-        <span>Keel tiene al {shortDate(date)}</span>
+        <span>Keel tiene al <Day date={date} /></span>
         <Amount value={q.data.keel_balance} currency={account.currency} />
       </p>
       <div className="verdict" role="status">
@@ -149,7 +141,7 @@ function Reconcile({ account }: { account: Account }) {
                 disabled={close.isPending}
                 onClick={() => close.mutate({ date, balance: balance! }, { onSuccess: () => notify("Cuenta cuadrada"), onError: notifyError })}
               >
-                Cuadrar al {shortDate(date)}
+                Cuadrar al <Day date={date} />
               </button>
             )}
           </>
@@ -194,13 +186,13 @@ function ChangeNotice({ closing, account, onReview }: { closing: Closing; accoun
   return (
     <div className="change-notice" role="alert">
       <p>
-        El saldo al {shortDate(closing.date)} cambió en <Amount value={closing.change} currency={account.currency} signed /> después de cuadrar la cuenta.
+        El saldo al <Day date={closing.date} /> cambió en <Amount value={closing.change} currency={account.currency} signed /> después de cuadrar la cuenta.
       </p>
       {closing.changed.length > 0 && (
         <ul>
           {closing.changed.map((m) => (
             <li key={m.id}>
-              {m.description || "Sin descripción"}, {shortDate(m.date)}
+              {m.description || "Sin descripción"}, <Day date={m.date} />
               {m.deleted ? " (eliminado)" : ""}
             </li>
           ))}
@@ -253,7 +245,7 @@ function Hint({ explanation: e, transactions, account, date }: { explanation: Ex
             .catch(notifyError)
         }
       >
-        Eliminar el del {shortDate(last.date)}
+        Eliminar el del <Day date={last.date} />
       </button>
     ),
     pending: () => null,
@@ -294,7 +286,7 @@ function Hint({ explanation: e, transactions, account, date }: { explanation: Ex
       <ul>
         {sample.map((m) => (
           <li key={m.id} className="muted">
-            {describe(m, accounts, categories).title}, {shortDate(m.date)}: <Amount value={amountIn(m, account)} currency={account.currency} signed />
+            {describe(m, accounts, categories).title}, <Day date={m.date} />: <Amount value={amountIn(m, account)} currency={account.currency} signed />
           </li>
         ))}
         {own.length > sample.length && <li className="muted">y {own.length - sample.length} más</li>}
@@ -314,7 +306,7 @@ function Closings({ closings, account }: { closings: Closing[]; account: Account
         {closings.map((c) => (
           <li key={c.date} className="line">
             <span>
-              {shortDate(c.date)}
+              <Day date={c.date} />
               {c.change !== 0 && <span className="status error">Cambió después</span>}
             </span>
             <button
@@ -376,7 +368,7 @@ function Unverified({ account }: { account: Account }) {
                     <input type="checkbox" checked={false} disabled={mark.isPending} onChange={() => verify([m])} />
                     <span className="row-text">
                       <span className="row-title">{v.title}</span>
-                      <span className="muted">{shortDate(m.date)}</span>
+                      <span className="muted"><Day date={m.date} /></span>
                     </span>
                     <Amount value={amountIn(m, account)} currency={account.currency} signed />
                   </label>

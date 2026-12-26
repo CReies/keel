@@ -1,3 +1,4 @@
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { readOpening } from "../../transactions/facades/changes.ts";
 import { useRef, useState, type FormEvent } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
@@ -7,7 +8,7 @@ import type { Currency } from "../../../api/types/Currency";
 import type { AccountKind } from "../../../api/types/AccountKind";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { CURRENCY_NAME, parseAmount } from "../../../shared/lib/money.ts";
-import { shortDate, today } from "../../../shared/lib/dates.ts";
+import { today } from "../../../shared/lib/dates.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { newId } from "../../../shared/lib/id.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
@@ -21,8 +22,8 @@ import { ACCOUNT_KINDS, accountPath, groupAccounts, type AccountGroup, type Acco
 export function Accounts() {
   const q = useAccounts();
   const [creating, setCreating] = useState(false);
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Cuentas" />;
+  if (q.isError) return <Failure title="Cuentas" error={q.error} onRetry={() => void q.refetch()} />;
   const active = q.data.filter((c) => !c.archived);
   const archived = q.data.filter((c) => c.archived);
   return (
@@ -119,8 +120,8 @@ const AccountLines = ({ accounts }: { accounts: Account[] }) => (
 export function AccountStatus({ account: c }: { account: Account }) {
   if (c.kind === "investment" || c.kind === "loan") return null;
   if (!c.closed_until) return <span className="status muted">Sin cuadrar</span>;
-  if (!c.closed_change) return <span className="status muted">Cuadrada al {shortDate(c.closed_until)}</span>;
-  return <span className="status error">Cambió después de cuadrarla al {shortDate(c.closed_until)}</span>;
+  if (!c.closed_change) return <span className="status muted">Cuadrada al <Day date={c.closed_until} /></span>;
+  return <span className="status error">Cambió después de cuadrarla al <Day date={c.closed_until} /></span>;
 }
 
 /** Creates an account or edits the one it receives. */

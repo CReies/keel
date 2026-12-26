@@ -1,3 +1,4 @@
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
 import { useImports } from "../facades/imports.ts";
@@ -5,7 +6,7 @@ import type { ParsedStatements } from "../../../api/types/ParsedStatements";
 import type { ImportRecord } from "../../../api/types/ImportRecord";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { pluralize } from "../../../shared/lib/money.ts";
-import { dayOf, shortDate } from "../../../shared/lib/dates.ts";
+import { dayOf } from "../../../shared/lib/dates.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
@@ -198,7 +199,7 @@ function PastImport({ i }: { i: ImportRecord }) {
       <span>
         {i.file}
         <span className="status muted">
-          {shortDate(dayOf(i.created_at))}. {i.undone ? "Deshecha." : i.transactions ? `Creó ${howMany}.` : "No creó movimientos."}
+          <Day date={dayOf(i.created_at)} />. {i.undone ? "Deshecha." : i.transactions ? `Creó ${howMany}.` : "No creó movimientos."}
         </span>
       </span>
       {!i.undone && !confirming && (

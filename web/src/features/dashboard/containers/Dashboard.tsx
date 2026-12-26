@@ -1,3 +1,4 @@
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useRates } from "../../investments/facades/rates.ts";
 import { useSummary } from "../facades/summary.ts";
@@ -7,7 +8,7 @@ import type { CurrencySummary } from "../../../api/types/CurrencySummary";
 import type { Summary } from "../../../api/types/Summary";
 import { isWaiting } from "../../transactions/model/entries.ts";
 import { useOutbox } from "../../transactions/facades/pending.ts";
-import { today, monthOffset, shortDate } from "../../../shared/lib/dates.ts";
+import { today, monthOffset } from "../../../shared/lib/dates.ts";
 import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
@@ -28,8 +29,8 @@ import { transactionsPath } from "../../transactions/model/transactions.ts";
 
 export function Dashboard() {
   const q = useAccounts();
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title="Panel" />;
+  if (q.isError) return <Failure title="Panel" error={q.error} onRetry={() => void q.refetch()} />;
   const active = q.data.filter((c) => !c.archived);
   if (!active.length) {
     return (
@@ -87,7 +88,7 @@ function InPesos({ accounts }: { accounts: Account[] }) {
       </p>
       {used.map((r) => (
         <p key={r!.currency} className="muted">
-          {rateText(r!)}, del {shortDate(r!.date)}.
+          {rateText(r!)}, del <Day date={r!.date} />.
         </p>
       ))}
     </div>

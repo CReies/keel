@@ -1,3 +1,4 @@
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useDeleteTransaction, useRestore, useSaveTransaction } from "../facades/changes.ts";
 import { useAttachments, changeFiles, discard, takeBack } from "../facades/pending.ts";
 import type { NewFile } from "../../../shared/lib/pending.ts";
@@ -359,7 +360,7 @@ function EditForm({
       )}
       {changesCurrency && official && suggested > 0 && suggested !== toValue && (
         <button type="button" className="button wrap" onClick={() => setToAmount(toInput(suggested))}>
-          Usar la tasa del {shortDate(official.date)}: {format(suggested, target.currency)}
+          Usar la tasa del <Day date={official.date} />: {format(suggested, target.currency)}
         </button>
       )}
       {isTransfer && <DateField value={date} onChange={setDate} notice={closingNotice} />}

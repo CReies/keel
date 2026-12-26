@@ -25,8 +25,8 @@ export function Banker() {
   const status = useAssistant();
   const [fresh, setFresh] = useState(newId);
   const { online } = useConnection();
-  if (status.isPending) return <Loading />;
-  if (status.isError) return <Failure error={status.error} onRetry={() => void status.refetch()} />;
+  if (status.isPending) return <Loading title="Banker" />;
+  if (status.isError) return <Failure title="Banker" error={status.error} onRetry={() => void status.refetch()} />;
   const s = status.data;
   return (
     <div className="banker">
@@ -151,7 +151,7 @@ function Conversations({ current }: { current: string | null }) {
           <li key={c.id}>
             <Link href={chatPath(c.id)} aria-current={c.id === current ? "page" : undefined}>
               <span>{c.title}</span>
-              <span className="muted">{when(c)}</span>
+              <span className="muted"><time dateTime={new Date(c.updated_at * 1000).toISOString()}>{when(c)}</time></span>
             </Link>
           </li>
         ))}
@@ -167,7 +167,7 @@ function Message({ m, onRetry }: { m: ChatMessage; onRetry: () => void }) {
   // A recording is not kept, nor were the photos before: without them here, there is nothing to send again.
   const canRetry = m.attachment === null || sentFiles.has(m.id) || (m.attachment === "voice" ? m.text !== "" : m.files.length > 0);
   return (
-    <div className={`message ${m.role}`}>
+    <article className={`message ${m.role}`}>
       <p className="sr-only">{mine ? "Tú:" : "Banker:"}</p>
       <FileList files={m.files} />
       {m.attachment && !(m.attachment === "photo" && m.files.length) && <p className="attached">{ATTACHED[m.attachment]}</p>}
@@ -187,7 +187,7 @@ function Message({ m, onRetry }: { m: ChatMessage; onRetry: () => void }) {
       {m.proposals.map((p) => (
         <Proposal key={p.id} p={p} />
       ))}
-    </div>
+    </article>
   );
 }
 

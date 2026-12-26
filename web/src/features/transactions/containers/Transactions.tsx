@@ -1,3 +1,4 @@
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useBatch, useRestore } from "../facades/changes.ts";
 import { useConnection, RECENT } from "../facades/pending.ts";
 import { pluralize } from "../../../shared/lib/money.ts";
@@ -9,7 +10,7 @@ import type { BatchChange } from "../../../api/types/BatchChange";
 import type { Transaction } from "../../../api/types/Transaction";
 import { useWide } from "../../../shared/lib/media.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
-import { shortDate, today, dayName } from "../../../shared/lib/dates.ts";
+import { today, dayName } from "../../../shared/lib/dates.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
@@ -87,7 +88,7 @@ export function Transactions() {
         )}
       </header>
 
-      <div className="filters" role="search">
+      <search className="filters">
         <SearchBox value={filter.text ?? ""} onChange={(text) => applyFilter({ text })} />
         {wide ? (
           <Filters filter={filter} applyFilter={applyFilter} />
@@ -102,7 +103,7 @@ export function Transactions() {
           </button>
         )}
         {wide && exportLink}
-      </div>
+      </search>
 
       {(selectedTxs.length > 0 || selecting) && <BatchBar selectedTxs={selectedTxs} onDone={finish} />}
 
@@ -270,7 +271,7 @@ function BatchBar({ selectedTxs, onDone }: { selectedTxs: Transaction[]; onDone:
   }
 
   return (
-    <div className="batch" role="region" aria-label="Edición de varios movimientos">
+    <section className="batch" aria-label="Edición de varios movimientos">
       <p aria-live="polite">{n ? `${n} ${n === 1 ? "seleccionado" : "seleccionados"}` : "Toca los que quieras cambiar"}</p>
       <button type="button" className="button" disabled={!n || batch.isPending} onClick={() => setOpen(true)}>
         Cambiar
@@ -301,7 +302,7 @@ function BatchBar({ selectedTxs, onDone }: { selectedTxs: Transaction[]; onDone:
           </form>
         </div>
       </Sheet>
-    </div>
+    </section>
   );
 }
 
@@ -332,7 +333,7 @@ function Table({ rows, selected, toggle, toggleAll, onOpen }: ListProps & { togg
             <td className="mark">
               <input type="checkbox" aria-label={`Seleccionar ${v.title}`} checked={selected.has(m.id)} onChange={() => toggle(m.id)} />
             </td>
-            <td className="date">{shortDate(m.date)}</td>
+            <td className="date"><Day date={m.date} /></td>
             <td className="description">
               <button type="button" onClick={() => onOpen(m)} title={v.title}>
                 {v.title}
@@ -362,7 +363,7 @@ function ByDay({ rows, selected, selecting, toggle, onOpen }: ListProps & { sele
   const base = useId();
   return [...days].map(([date, ofDay]) => (
     <section key={date} className="day" aria-labelledby={base + date}>
-      <h2 id={base + date}>{dayName(date)}</h2>
+      <h2 id={base + date}><Day date={date}>{dayName(date)}</Day></h2>
       <ul>
         {ofDay.map(({ m, v }) => (
           <li key={m.id}>

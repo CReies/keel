@@ -1,10 +1,10 @@
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useState } from "react";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useTransactions } from "../facades/transactions.ts";
 import { useCategories } from "../../categories/facades/categories.ts";
 import type { Currency } from "../../../api/types/Currency";
 import type { Transaction } from "../../../api/types/Transaction";
-import { shortDate } from "../../../shared/lib/dates.ts";
 import { useDebounced } from "../../../shared/lib/debounce.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
@@ -51,7 +51,7 @@ export function MovementPicker(p: {
                 <span>
                   <input type="radio" name="movement" checked={p.value === m.id} onChange={() => p.onChange(m)} /> {v.title}
                   <span className="muted">
-                    {shortDate(m.date)}, {v.account}
+                    <Day date={m.date} />, {v.account}
                   </span>
                 </span>
                 <Amount value={v.amount} currency={v.currency} />
