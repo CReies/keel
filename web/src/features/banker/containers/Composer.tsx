@@ -26,6 +26,7 @@ export function Composer(p: {
   const [text, setText] = useState("");
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [error, setError] = useState("");
+  const [retry, setRetry] = useState<{ voice: Blob; seconds: number }>();
   const [sending, setSending] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const files = useRef<HTMLInputElement>(null);
@@ -37,10 +38,12 @@ export function Composer(p: {
     setError("");
     try {
       await p.onSend(id.current, text.trim(), { photos: photos.map((f) => f.blob), ...(voice && { voice }), ...(seconds && { seconds }) });
+      setRetry(undefined);
       id.current = newId();
       setText("");
       setPhotos([]);
     } catch (e) {
+      if (voice && seconds) setRetry({ voice, seconds });
       setError(messageOf(e));
     } finally {
       setSending(false);
@@ -81,22 +84,14 @@ export function Composer(p: {
     if (!disabled && !empty) void send();
   }
 
-  if (seconds !== null) {
-    return (
-      <div className="composer recording">
-        <p role="timer" aria-label="Grabando">
-          Grabando {clock(seconds)}
-          {photos.length > 0 && `, con ${pluralize(photos.length, "foto")}`}
-        </p>
-        <button type="button" className="button quiet" onClick={() => stop(false)}>
-          Descartar
-        </button>
-        <button type="button" className="button strong" onClick={() => stop(true)}>
-          Enviar
-        </button>
-      </div>
-    );
+  function discardVoice() {
+    setRetry(undefined);
+    setError("");
   }
+
+  if (retry) return <RetryVoice error={error} sending={sending} disabled={disabled} onDiscard={discardVoice} onRetry={() => void send(retry.voice, retry.seconds)} />;
+  if (seconds !== null) return <Recording seconds={seconds} photos={photos.length} stop={stop} />;
+
   return (
     <form className="composer" onSubmit={onSubmit}>
       {photos.length > 0 && (
@@ -162,4 +157,33 @@ export function Composer(p: {
       )}
     </form>
   );
+}
+
+function RetryVoice({ error, sending, disabled, onDiscard, onRetry }: {
+  error: string; sending: boolean; disabled: boolean; onDiscard: () => void; onRetry: () => void;
+}) {
+  return (
+    <div className="composer recording">
+      {error && <p role="alert" className="error">{error}</p>}
+      <button type="button" className="button quiet" disabled={sending} onClick={onDiscard}>Descartar</button>
+      <button type="button" className="button strong" disabled={disabled} onClick={onRetry}>Reintentar</button>
+    </div>
+  );
+}
+
+function Recording({ seconds, photos, stop }: { seconds: number; photos: number; stop: (send: boolean) => void }) {
+    return (
+      <div className="composer recording">
+        <p role="timer" aria-label="Grabando">
+          Grabando {clock(seconds)}
+          {photos > 0 && `, con ${pluralize(photos, "foto")}`}
+        </p>
+        <button type="button" className="button quiet" onClick={() => stop(false)}>
+          Descartar
+        </button>
+        <button type="button" className="button strong" onClick={() => stop(true)}>
+          Enviar
+        </button>
+      </div>
+    );
 }

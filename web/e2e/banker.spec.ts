@@ -299,3 +299,18 @@ test("stops at the limit until the user goes on, and the rest does not depend on
   await page.goto(`/movimientos?text=${m}`);
   await expect(page.locator("main").getByRole("button", { name: new RegExp(`Alone ${m}`) })).toBeVisible();
 });
+
+test("a failed voice note can be sent again without recording twice", async ({ page }) => {
+  const m = unique();
+  await setUp(page);
+  await createAccount(page.request, `Wallet ${m}`, 100_000);
+  await page.goto("/banker");
+  await page.request.post(`${MODEL()}/heard`, { data: { text: `Bread 8000 from Wallet ${m}` } });
+  await page.getByRole("button", { name: "Grabar una nota de voz" }).click();
+  await expect(page.getByText(/Grabando 0:0[1-9]/)).toBeVisible();
+  await page.route("**/api/conversations/*/messages", (route) => route.fulfill({ status: 503, json: { code: "internal" } }), { times: 1 });
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await expect(page.getByText(`Bread 8000 from Wallet ${m}`)).toBeVisible();
+  await expect(cards(page)).toHaveCount(1);
+});
