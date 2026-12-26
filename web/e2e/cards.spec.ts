@@ -67,6 +67,7 @@ test("simulates a payment and then records it as a transfer", async ({ page }) =
   const id = await createCard(page.request, name, 5_000_000);
   await page.goto(`/tarjeta?id=${id}`);
   const simulator = page.getByRole("region", { name: "Simular un pago" });
+  await expect(simulator).toHaveCount(1);
   await simulator.getByLabel("Si pago").fill("1000000");
   await expect(simulator).toContainText("Te faltan");
   await expect(simulator).toContainText(money("550.000"));

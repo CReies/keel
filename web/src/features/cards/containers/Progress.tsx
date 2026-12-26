@@ -40,7 +40,6 @@ export function Progress({ summary, detail }: { summary: CardSummary; detail: Ca
         <NextCutoffs next={next} later={later} currency={currency} />
       </div>
       <div>
-        {summary.debt > 0 && <Simulator id={id} currency={currency} next={next} purchases={purchases} minimum={status!.minimum_pending} />}
         {long.length > 0 && (
           <section aria-labelledby="t-installments">
             <h2 id="t-installments">Compras a cuotas</h2>
