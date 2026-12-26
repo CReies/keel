@@ -311,6 +311,6 @@ test("a failed voice note can be sent again without recording twice", async ({ p
   await page.route("**/api/conversations/*/messages", (route) => route.fulfill({ status: 503, json: { code: "internal" } }), { times: 1 });
   await page.getByRole("button", { name: "Enviar" }).click();
   await page.getByRole("button", { name: "Reintentar" }).click();
-  await expect(page.getByText(`Bread 8000 from Wallet ${m}`)).toBeVisible();
+  await expect(page.getByRole("log", { name: "Mensajes" }).getByText(`Bread 8000 from Wallet ${m}`)).toBeVisible();
   await expect(cards(page)).toHaveCount(1);
 });
