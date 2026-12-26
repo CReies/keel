@@ -67,6 +67,11 @@ function htmlOf(raw: string) {
 }
 
 async function show(page: Page, s: Screen, still: boolean) {
+  if (s.name === "categories-loading") {
+    // Stop the previous screen from filling the saved queries again as they are cleared.
+    await page.route("**/compare-blank", (r) => r.fulfill({ contentType: "text/html", body: "<body></body>" }));
+    await page.goto(ADDRESS + "/compare-blank");
+  }
   await s.prepare?.(page);
   await page.goto(ADDRESS + s.path);
   await page.locator("main h1, main p").first().waitFor();
