@@ -13,25 +13,14 @@ use keel_domain::{
     transactions::TransactionKind,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
+pub use keel_application::accounts::{AccountKind, Account, NewAccount, AccountEdit};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "lowercase")]
-#[ts(export)]
-pub enum AccountKind {
-    Bank,
-    Wallet,
-    Cash,
-    Platform,
-    Card,
-    /// CDT, funds and stocks.
-    Investment,
-    /// Given or received. It is only created and edited from the loans.
-    Loan,
+trait Columns: Sized {
+    const ALL: [Self; 6];
+    fn columns(self) -> (&'static str, &'static str);
 }
 
-impl AccountKind {
+impl Columns for AccountKind {
     /// Those that can be told apart by their columns.
     const ALL: [Self; 6] =
         [Self::Bank, Self::Wallet, Self::Cash, Self::Platform, Self::Card, Self::Investment];
@@ -48,50 +37,6 @@ impl AccountKind {
             Self::Loan => ("platform", "available"),
         }
     }
-}
-
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct Account {
-    pub id: String,
-    pub name: String,
-    pub kind: AccountKind,
-    pub loan: Option<LoanDirection>,
-    pub currency: Currency,
-    pub charges_gmf: bool,
-    pub archived: bool,
-    pub version: i64,
-    /// Sum of its entries up to today, in cents.
-    pub balance: i64,
-    /// What it is worth today. It only differs from the balance in an investment.
-    pub value: i64,
-    pub transactions: i64,
-    pub closed_until: Option<String>,
-    /// How much the balance moved as of the last closing date. Zero if nothing earlier changed.
-    pub closed_change: i64,
-}
-
-#[derive(Clone, Deserialize, TS)]
-#[ts(export)]
-pub struct NewAccount {
-    pub id: String,
-    pub name: String,
-    pub kind: AccountKind,
-    pub currency: Currency,
-    pub charges_gmf: bool,
-    pub opening_balance: i64,
-    #[ts(type = "string")]
-    pub opening_date: Date,
-}
-
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct AccountEdit {
-    version: i64,
-    name: String,
-    kind: AccountKind,
-    charges_gmf: bool,
-    archived: bool,
 }
 
 const QUERY: &str = "
