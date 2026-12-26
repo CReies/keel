@@ -8,6 +8,7 @@ mod concepts;
 pub mod db;
 mod export;
 mod goals;
+mod loans;
 mod look;
 mod reconciliation;
 mod summary;

@@ -5,7 +5,6 @@ use crate::accounts::{self, Account, AccountKind};
 use crate::calendar;
 use crate::cards;
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::loans;
 use crate::sqlite::Sqlite;
 use crate::sqlite::transactions::filter::{Bound, MATCHES};
 use jiff::{ToSpan, civil::Date};
@@ -14,6 +13,7 @@ use keel_application::cards::CardDetail;
 use keel_application::categories::{Category, CategoryKind, CategoryReads};
 use keel_application::goals;
 use keel_application::input::check_date;
+use keel_application::loans;
 use keel_application::summary::{self, SummaryReads};
 use keel_application::transactions::{self, TransactionFilter, TransactionInput};
 use keel_domain::cards::CardNature;
@@ -636,7 +636,7 @@ fn installments(c: &Connection, book: &Book) -> ApiResult<Value> {
             without_terms.push(&a.name);
         }
     }
-    let loans: Vec<_> = loans::all(c, book.today)?
+    let loans: Vec<_> = loans::all(&Sqlite(c), book.today)?
         .into_iter()
         .filter(|l| !l.archived && l.owed > 0)
         .map(|l| {

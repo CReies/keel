@@ -8,6 +8,8 @@ use crate::error::AppResult;
 use crate::export::ExportReads;
 use crate::goals::GoalReads;
 use crate::goals::GoalWrites;
+use crate::loans::LoanReads;
+use crate::loans::LoanWrites;
 use crate::look::LookReads;
 use crate::look::LookWrites;
 use crate::reconciliation::ReconciliationReads;
@@ -45,6 +47,7 @@ pub trait Reading:
     CategoryReads
     + BudgetReads
     + SummaryReads
+    + LoanReads
     + GoalReads
     + ExportReads
     + TrendReads
@@ -61,6 +64,7 @@ impl<
     S: CategoryReads
         + BudgetReads
         + SummaryReads
+        + LoanReads
         + GoalReads
         + ExportReads
         + TrendReads
@@ -80,6 +84,7 @@ pub trait Writing:
     Reading
     + CategoryWrites
     + BudgetWrites
+    + LoanWrites
     + GoalWrites
     + ReconciliationWrites
     + LookWrites
@@ -93,6 +98,7 @@ impl<
     S: Reading
         + CategoryWrites
         + BudgetWrites
+        + LoanWrites
         + GoalWrites
         + ReconciliationWrites
         + LookWrites

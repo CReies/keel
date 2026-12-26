@@ -12,6 +12,7 @@ pub mod export;
 pub mod fingerprint;
 pub mod goals;
 pub mod input;
+pub mod loans;
 pub mod look;
 pub mod reconciliation;
 pub mod summary;
