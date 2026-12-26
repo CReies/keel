@@ -1,4 +1,4 @@
-use crate::accounts::AccountReads;
+use crate::accounts::{AccountBalances, AccountReads, AccountWrites};
 use crate::budgets::{BudgetReads, BudgetWrites};
 use crate::cards::{CardReads, CardWrites};
 use crate::categories::{CategoryReads, CategoryWrites};
@@ -32,17 +32,33 @@ pub trait Database: Clone + Send + Sync + 'static {
 
 /// Every port that reads. Each use case asks only for the ones it needs.
 pub trait Reading:
-    CategoryReads + BudgetReads + SummaryReads + AccountReads + CardReads + TransactionReads
+    CategoryReads
+    + BudgetReads
+    + SummaryReads
+    + AccountReads
+    + AccountBalances
+    + CardReads
+    + TransactionReads
 {
 }
-impl<S: CategoryReads + BudgetReads + SummaryReads + AccountReads + CardReads + TransactionReads>
-    Reading for S
+impl<
+    S: CategoryReads
+        + BudgetReads
+        + SummaryReads
+        + AccountReads
+        + AccountBalances
+        + CardReads
+        + TransactionReads,
+> Reading for S
 {
 }
 
 /// Every port, to change something and read it in the same transaction.
 pub trait Writing:
-    Reading + CategoryWrites + BudgetWrites + CardWrites + TransactionWrites
+    Reading + CategoryWrites + BudgetWrites + AccountWrites + CardWrites + TransactionWrites
 {
 }
-impl<S: Reading + CategoryWrites + BudgetWrites + CardWrites + TransactionWrites> Writing for S {}
+impl<S: Reading + CategoryWrites + BudgetWrites + AccountWrites + CardWrites + TransactionWrites>
+    Writing for S
+{
+}
