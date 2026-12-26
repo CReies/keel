@@ -148,6 +148,52 @@ async fn imports_actual_up_to_where_statements_reach() {
 }
 
 #[tokio::test]
+async fn a_card_payment_finds_the_money_that_left_the_bank() {
+    let p = TestApp::logged_in().await;
+    let texts = [
+        "Made-up street • • • • 3333 • • • • 4444
+Fecha límite de pago Fecha de corte Periodo facturado
+13 OCT 2027 20 SEP 2027 21 AGO 2027 - 19 SEP
+Tu cupo definido $8.000.000,00 Intereses + $0,00
+Comisiones de avances + $0,00
+Cargos por conversión + $0,00
+PAGO MÍNIMO $150.000,00
+DEUDA TOTAL HASTA EL 19 SEPTIEMBRE $150.000,00
+12 SEP 2027 Shop $150.000,00 1 de 1 $150.000,00 2.00% $0,00 $150.000,00 $0,00
+28 AGO Pago $90.000,00 $0,00 $0,00",
+        "NEQUI S.A.
+Estado de cuenta para el período de: 2027/08/01 a 2027/08/31
+Saldo anterior $100,000.00
+Saldo actual $10,000.00
+28/08/2027 PAGO PSE $-90,000.00 $10,000.00",
+    ];
+    let texts: Vec<_> = texts
+        .iter()
+        .map(|t| json!({ "file": "x.pdf", "lines": t.lines().collect::<Vec<_>>() }))
+        .collect();
+    let parsed = p.ok("POST", "/api/imports/statements", json!(texts)).await;
+    assert_eq!(parsed["unread"], json!([]));
+    let statements: Vec<_> = parsed["products"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|x| x["statements"].as_array().unwrap().clone())
+        .collect();
+    // In Actual the card comes before the bank.
+    let target = |key: &str, product: &str, kind: &str| {
+        json!({ "key": key, "product": product, "to": null,
+                "target": { "action": "create", "name": product, "kind": kind } })
+    };
+    let accounts = [target("n", "nu_card", "card"), target("t", "nequi", "wallet")];
+    let options = json!({ "statements": statements, "accounts": accounts });
+    let (status, v) = actual(&p, "", &options).await;
+    assert_eq!(status, StatusCode::OK, "{v}");
+    let v = p.ok("GET", "/api/transactions?from=2027-08-28&to=2027-08-28", Value::Null).await;
+    let kinds: Vec<_> = v["transactions"].as_array().unwrap().iter().map(|t| &t["kind"]).collect();
+    assert_eq!(kinds, ["transfer"]);
+}
+
+#[tokio::test]
 async fn keeps_splits_refunds_and_dates_of_each_side() {
     let p = TestApp::logged_in().await;
     actual(&p, "", &json!({ "statements": [], "accounts": [] })).await;

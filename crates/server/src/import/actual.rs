@@ -594,12 +594,17 @@ impl<'a> Job<'a> {
                 }
             }
         }
-        for (account, f) in self
-            .prepared
-            .values()
+        let mut rows: Vec<_> = self
+            .ledger
+            .accounts
+            .iter()
+            .filter_map(|a| self.prepared.get(a.id.as_str()))
             .filter_map(|p| Some((p.account_id.as_ref()?, p)))
             .flat_map(|(id, p)| p.crosscheck.statement_only.iter().map(move |f| (id, *f)))
-        {
+            .collect();
+        // Those of the cards go last: a payment looks for the money that left the bank.
+        rows.sort_by_key(|(_, f)| f.nature.is_some());
+        for (account, f) in rows {
             let key = keys.of(account, f);
             let (status, _) = reading::register(&self.r, account, f, &key, false)?;
             if status == reading::RowStatus::New {
