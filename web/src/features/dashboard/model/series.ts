@@ -1,5 +1,5 @@
-import type { DayExpense } from "../api/types/DayExpense";
-import { addDays, daysBetween } from "../shared/lib/dates.ts";
+import type { DayExpense } from "../../../api/types/DayExpense";
+import { addDays, daysBetween } from "../../../shared/lib/dates.ts";
 
 /** What had been spent at the end of each day of the period. */
 export function accumulate(days: DayExpense[], from: string, to: string): number[] {

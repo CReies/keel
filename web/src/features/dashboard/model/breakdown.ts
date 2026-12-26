@@ -1,6 +1,6 @@
-import type { Category } from "../api/types/Category";
-import type { CategoryExpense } from "../api/types/CategoryExpense";
-import type { Currency } from "../api/types/Currency";
+import type { Category } from "../../../api/types/Category";
+import type { CategoryExpense } from "../../../api/types/CategoryExpense";
+import type { Currency } from "../../../api/types/Currency";
 
 /** Expenses of a main category with its subcategories, or of a single one. */
 export interface Part {

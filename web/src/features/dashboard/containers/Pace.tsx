@@ -1,14 +1,14 @@
 import { useState } from "react";
-import type { CurrencySummary } from "../api/types/CurrencySummary";
-import type { DateRange } from "../api/types/DateRange";
-import { addDays, shortDate } from "../shared/lib/dates.ts";
-import { format } from "../shared/lib/money.ts";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { useAmountVisibility } from "../shared/lib/amounts.ts";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { transactionsPath } from "../features/transactions/model/transactions.ts";
+import type { CurrencySummary } from "../../../api/types/CurrencySummary";
+import type { DateRange } from "../../../api/types/DateRange";
+import { addDays, shortDate } from "../../../shared/lib/dates.ts";
+import { format } from "../../../shared/lib/money.ts";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { useAmountVisibility } from "../../../shared/lib/amounts.ts";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { transactionsPath } from "../../transactions/model/transactions.ts";
 import { Cross, Dot, Key, Line, Plot } from "./Plot.tsx";
-import { accumulate, scaleOf } from "./series.ts";
+import { accumulate, scaleOf } from "../model/series.ts";
 
 /** How fast the money goes, against the other period. */
 export function Pace({ m, period, previous, pair }: { m: CurrencySummary; period: DateRange; previous: DateRange; pair: string }) {

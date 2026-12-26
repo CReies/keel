@@ -1,17 +1,17 @@
 import { useState, type CSSProperties } from "react";
-import { useTrends } from "../features/dashboard/facades/summary.ts";
-import type { CurrencyTrend } from "../api/types/CurrencyTrend";
-import type { MonthTrend } from "../api/types/MonthTrend";
-import { monthName } from "../shared/lib/dates.ts";
-import { CURRENCY_NAME, format } from "../shared/lib/money.ts";
-import { useStyle } from "../offline/look.ts";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { useAmountVisibility } from "../shared/lib/amounts.ts";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
-import { transactionsPath } from "../features/transactions/model/transactions.ts";
+import { useTrends } from "../facades/summary.ts";
+import type { CurrencyTrend } from "../../../api/types/CurrencyTrend";
+import type { MonthTrend } from "../../../api/types/MonthTrend";
+import { monthName } from "../../../shared/lib/dates.ts";
+import { CURRENCY_NAME, format } from "../../../shared/lib/money.ts";
+import { useStyle } from "../../../offline/look.ts";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { useAmountVisibility } from "../../../shared/lib/amounts.ts";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { transactionsPath } from "../../transactions/model/transactions.ts";
 import { Cross, Dot, Key, Line, Plot } from "./Plot.tsx";
-import { heightOf, scaleOf } from "./series.ts";
+import { heightOf, scaleOf } from "../model/series.ts";
 
 /** The last twelve months: what came in, what was spent and what everything was worth. */
 export function Trends({ month }: { month: string }) {

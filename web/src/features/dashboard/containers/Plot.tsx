@@ -1,8 +1,8 @@
 import { useId, type PointerEvent, type ReactNode } from "react";
-import { useStyle } from "../offline/look.ts";
-import { useAmountVisibility } from "../shared/lib/amounts.ts";
-import { compact } from "../shared/lib/money.ts";
-import { heightOf, type Scale } from "./series.ts";
+import { useStyle } from "../../../offline/look.ts";
+import { useAmountVisibility } from "../../../shared/lib/amounts.ts";
+import { compact } from "../../../shared/lib/money.ts";
+import { heightOf, type Scale } from "../model/series.ts";
 
 /**
  * The frame of a chart: axis, grid and the position being read. It is chosen by moving over it, touching it

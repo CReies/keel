@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import type { Category } from "../api/types/Category";
+import type { Category } from "../../../api/types/Category";
 import { breakdown, DOTS, dotOf, dotsOf, percents, percentText, readInside, ringOf, slicePath, slicesOf, spread, withInside } from "./breakdown.ts";
-import { THEMES } from "../shared/themes.ts";
+import { THEMES } from "../../../shared/themes.ts";
 
 const category = (id: string, parent_id: string | null = null): Category => ({ id, name: id.toUpperCase(), parent_id, kind: "expense", archived: false, system: false });
 const categories = [category("daily"), category("market", "daily"), category("taxi", "daily"), category("games"), category("arcade", "games"), category("home")];

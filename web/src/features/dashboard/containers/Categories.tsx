@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useCategories } from "../features/categories/facades/categories.ts";
-import type { CurrencySummary } from "../api/types/CurrencySummary";
-import type { DateRange } from "../api/types/DateRange";
-import { useStyle } from "../offline/look.ts";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { useSearch } from "../shared/lib/route.ts";
-import { createPreference } from "../shared/lib/preference.ts";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { transactionsPath } from "../features/transactions/model/transactions.ts";
-import { arcOf, breakdown, DOTS, dotOf, dotsOf, percentText, readInside, ringOf, slicePath, slicesOf, spread, withInside, type Breakdown, type Part, type Slice } from "./breakdown.ts";
+import { useCategories } from "../../categories/facades/categories.ts";
+import type { CurrencySummary } from "../../../api/types/CurrencySummary";
+import type { DateRange } from "../../../api/types/DateRange";
+import { useStyle } from "../../../offline/look.ts";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { useSearch } from "../../../shared/lib/route.ts";
+import { createPreference } from "../../../shared/lib/preference.ts";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { transactionsPath } from "../../transactions/model/transactions.ts";
+import { arcOf, breakdown, DOTS, dotOf, dotsOf, percentText, readInside, ringOf, slicePath, slicesOf, spread, withInside, type Breakdown, type Part, type Slice } from "../model/breakdown.ts";
 
 const VIEWS = ["bars", "pie"] as const;
 const VIEW_NAME = { bars: "Barras", pie: "Torta" };

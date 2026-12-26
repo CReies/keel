@@ -1,5 +1,5 @@
-import type { CompareWith } from "../api/types/CompareWith";
-import { addDays, daysBetween, monthName, monthOffset, monthOnly, shortDate } from "../shared/lib/dates.ts";
+import type { CompareWith } from "../../../api/types/CompareWith";
+import { addDays, daysBetween, monthName, monthOffset, monthOnly, shortDate } from "../../../shared/lib/dates.ts";
 
 export type PeriodKind = "month" | "year" | "range";
 export interface Period {
