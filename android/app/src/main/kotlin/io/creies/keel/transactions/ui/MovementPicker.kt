@@ -10,13 +10,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -24,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
@@ -39,20 +39,15 @@ import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.shortDate
-import io.creies.keel.core.network.ApiError
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.WhenEnded
+import io.creies.keel.session.screenModel
 import io.creies.keel.transactions.domain.EntryRole
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.Line
 import io.creies.keel.transactions.domain.Transaction
 import io.creies.keel.transactions.domain.TransactionKind
-import io.creies.keel.transactions.domain.TransactionPage
 import io.creies.keel.transactions.domain.describe
-import kotlinx.coroutines.delay
-
-/** While typing in the search box. */
-private const val PAUSE = 300L
 
 /** Chooses an expense or income that is already recorded. */
 @Composable
@@ -61,48 +56,42 @@ fun MovementPicker(
     /** Whether what was bought with a card also counts. */
     cards: Boolean = false,
 ) {
-    val session = LocalSession.current
-    val accounts by session.accounts.collectAsState(null)
+    val accounts by LocalSession.current.accounts.collectAsState(null)
     val describe = rememberDescribe()
+    val model = screenModel { PickerViewModel(tools) { filter, before -> client.transactions.transactions(filter, before) } }
+    val found by model.found.collectAsState()
+    val doing by model.state.collectAsState()
     var text by rememberSaveable { mutableStateOf("") }
-    var page by remember { mutableStateOf<TransactionPage?>(null) }
-    var trouble by remember { mutableStateOf<String?>(null) }
-    var tries by remember { mutableIntStateOf(0) }
-    val doing = rememberDoing()
-    LaunchedEffect(text.trim(), kind, tries) {
-        if (page != null) delay(PAUSE)
-        try {
-            page = session.client.transactions.transactions(Filter(text = text.trim(), kind = kind))
-            trouble = null
-        } catch (e: ApiError) {
-            trouble = e.message
+    val filter = Filter(text = text.trim(), kind = kind)
+    LaunchedEffect(model, filter) { model.look(filter) }
+    DisposableEffect(model) { onDispose(model::forget) }
+    WhenEnded(model.tasks)
+    TextEntry("Buscar el movimiento", text, { text = it }, "movement-search", error = error)
+    val trouble = found.error
+    val page = found.page
+    when {
+        trouble != null && page == null -> {
+            Problem(trouble)
+            Action("Reintentar", onClick = model::retry)
+        }
+        page == null -> Muted("Cargando…")
+        else -> Column(Modifier.selectableGroup()) {
+            val list = choosable(page.transactions, accounts.orEmpty(), kind, currency, cards)
+            list.forEach { m -> key(m.id) { Choice(describe(m), m.date, m.id == chosen) { onChoose(m) } } }
+            if (list.isEmpty()) Muted("No hay movimientos que coincidan.")
+            val next = page.next
+            if (next != null) Action("Ver más", look = Look.Quiet, enabled = MORE !in doing.busy) { model.more(filter, next) }
         }
     }
-    val usable = accounts.orEmpty().filter { it.currency == currency && it.kind != AccountKind.Loan && (cards || it.kind != AccountKind.Card) }.mapTo(HashSet()) { it.id }
-    val list = page?.transactions.orEmpty().filter { m ->
+}
+
+/** Those that took money out of an account, or put it in, in that currency. */
+internal fun choosable(list: List<Transaction>, accounts: List<Account>, kind: TransactionKind, currency: Currency, cards: Boolean): List<Transaction> {
+    val usable = accounts.filter { it.currency == currency && it.kind != AccountKind.Loan && (cards || it.kind != AccountKind.Card) }.mapTo(HashSet()) { it.id }
+    return list.filter { m ->
         val main = m.entries.filter { it.role == EntryRole.Main }
         val total = main.sumOf { it.amount } * (if (kind == TransactionKind.Expense) -1 else 1)
         main.firstOrNull()?.accountId in usable && (cards || main.size == 1) && total > 0
-    }
-    TextEntry("Buscar el movimiento", text, { text = it }, "movement-search", error = error)
-    val now = page
-    when {
-        trouble != null && now == null -> {
-            Problem(trouble.orEmpty())
-            Action("Reintentar") { tries++ }
-        }
-        now == null -> Muted("Cargando…")
-        else -> Column(Modifier.selectableGroup()) {
-            list.forEach { m -> key(m.id) { Choice(describe(m), m.date, m.id == chosen) { onChoose(m) } } }
-            if (list.isEmpty()) Muted("No hay movimientos que coincidan.")
-            val next = now.next
-            if (next != null) Action("Ver más", look = Look.Quiet, enabled = !doing.busy) {
-                doing.run {
-                    val more = session.client.transactions.transactions(Filter(text = text.trim(), kind = kind), before = next)
-                    if (page?.next == next) page = TransactionPage(now.transactions + more.transactions, more.next)
-                }
-            }
-        }
     }
 }
 

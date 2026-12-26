@@ -22,16 +22,13 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberDoing
 
 /** The rates of the currencies in use, and the published values. */
 @Composable
-internal fun Prices(p: Portfolio) {
-    val session = LocalSession.current
+internal fun Prices(p: Portfolio, model: PricesViewModel) {
     val navigator = LocalNavigator.current
-    val accounts by session.accounts.collectAsState(null)
-    val connection by session.connection.state.collectAsState()
-    val doing = rememberDoing()
+    val accounts by LocalSession.current.accounts.collectAsState(null)
+    val state by model.state.collectAsState()
     val foreign = listOf(Currency.USD, Currency.EUR).filter { c -> accounts.orEmpty().any { it.currency == c && !it.archived } }
     val updates = Currency.USD in foreign || p.accounts.any { a -> a.assets.any { it.fundCode != null } }
     if (foreign.isEmpty() && !updates) return
@@ -44,12 +41,6 @@ internal fun Prices(p: Portfolio) {
             if (r?.stale == true) Muted("La fuente no respondió la última vez.")
             Action("Escribir la $name", Modifier.testTag("write-rate")) { navigator.open(Place.WriteRate(c, now())) }
         }
-        if (updates) Action(if (doing.busy) "Actualizando…" else "Actualizar precios", enabled = !doing.busy && connection.online) {
-            doing.run {
-                val all = session.client.investments.refreshPrices()
-                session.investments.refreshPortfolio()
-                session.notices.say(if (all) "Precios al día" else "Una fuente no respondió. Se conservan los últimos precios.")
-            }
-        }
+        if (updates) Action(if (REFRESH in state.busy) "Actualizando…" else "Actualizar precios", enabled = state.can(REFRESH), onClick = model::refresh)
     }
 }

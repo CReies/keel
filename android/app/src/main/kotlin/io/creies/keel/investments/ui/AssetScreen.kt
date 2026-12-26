@@ -44,10 +44,12 @@ import io.creies.keel.investments.domain.nameOf
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
+import io.creies.keel.session.DELETE
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
+import io.creies.keel.session.WhenEnded
 import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.screenModel
 
 /** With the price next to them they would tell the amount: they are hidden with it. */
 @Composable
@@ -60,6 +62,8 @@ fun AssetScreen(id: String) {
     val assets by session.investments.assets.collectAsState()
     val portfolio by session.investments.portfolio.collectAsState()
     val asked = rememberAsked(id) { session.investments.refreshAsset(id) }
+    val model = screenModel { AssetViewModel(tools, investments::delete, investments::deletePrice) }
+    WhenEnded(model.tasks) { if (it == DELETE) navigator.leave(Place.AssetPage(id)) }
     val d = assets[id]
     // Without having opened it before, at least what the portfolio knows.
     val a = d?.asset ?: portfolio?.accounts?.firstNotNullOfOrNull { x -> x.assets.find { it.id == id } }
@@ -78,7 +82,7 @@ fun AssetScreen(id: String) {
         }
         if (d != null) {
             if (d.prices.size > 2) item("line") { PriceLine(d, Modifier.padding(horizontal = Edge, vertical = 12.dp)) }
-            item("actions") { AssetActions(d) }
+            item("actions") { AssetActions(d, model) }
         }
         item("gain") { Gains(a) }
         if (d == null) return@Page
@@ -102,16 +106,14 @@ fun AssetScreen(id: String) {
             }
         }
         if (typed.isNotEmpty()) item("typed") { Title("Precios escritos a mano", Modifier.padding(start = Edge, end = Edge, top = 28.dp, bottom = 10.dp)) }
-        items(typed, { "price ${it.date}" }) { TypedPrice(a, it, Modifier.animateItem()) }
+        items(typed, { "price ${it.date}" }) { TypedPrice(a, it, model, Modifier.animateItem()) }
     }
 }
 
 @Composable
-private fun AssetActions(d: AssetDetail) {
-    val session = LocalSession.current
+private fun AssetActions(d: AssetDetail, model: AssetViewModel) {
     val navigator = LocalNavigator.current
-    val connection by session.connection.state.collectAsState()
-    val doing = rememberDoing()
+    val state by model.state.collectAsState()
     val a = d.asset
     fun operate(kind: OperationKind) = navigator.open(Place.Operate(a.id, kind, null, now()))
     Column(Modifier.padding(horizontal = Edge, vertical = 8.dp)) {
@@ -120,13 +122,7 @@ private fun AssetActions(d: AssetDetail) {
             if (a.isHeld) Action(nameOf(OperationKind.Sell, a.kind), Modifier.testTag("sell")) { operate(OperationKind.Sell) }
             if (d.operations.isNotEmpty()) Action(nameOf(OperationKind.Dividend, a.kind), Modifier.testTag("dividend")) { operate(OperationKind.Dividend) }
             Action("Escribir precio", Modifier.testTag("write-price"), Look.Quiet) { navigator.open(Place.WritePrice(a.id, now())) }
-            if (d.operations.isEmpty()) DeleteAction(a.name, !doing.busy && connection.online) {
-                doing.run(then = { navigator.leave(Place.AssetPage(a.id)) }) {
-                    session.client.investments.deleteAsset(a)
-                    session.investments.forget(a)
-                    session.notices.say("${a.name} eliminado")
-                }
-            }
+            if (d.operations.isEmpty()) DeleteAction(a.name, state.can(DELETE)) { model.delete(a) }
         }
     }
 }
@@ -151,13 +147,11 @@ private fun Gains(a: Asset) {
 }
 
 @Composable
-private fun TypedPrice(a: Asset, p: AssetPrice, modifier: Modifier) {
-    val session = LocalSession.current
-    val connection by session.connection.state.collectAsState()
-    val doing = rememberDoing()
+private fun TypedPrice(a: Asset, p: AssetPrice, model: AssetViewModel, modifier: Modifier) {
+    val state by model.state.collectAsState()
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
-        LineRow(end = { Action("Quitar", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { session.investments.saw(session.client.investments.deletePrice(a.id, p.date)) } } }) {
+        LineRow(end = { Action("Quitar", look = Look.Quiet, enabled = state.can(p.date)) { model.forgetPrice(a, p.date) } }) {
             Text("${a.currency.symbol}\u00a0${formatDecimal(p.price)}")
             Muted(shortDate(p.date))
         }

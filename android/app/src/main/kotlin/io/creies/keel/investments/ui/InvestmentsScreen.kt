@@ -25,7 +25,9 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
+import io.creies.keel.session.WhenEnded
 import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.screenModel
 
 @Composable
 fun InvestmentsScreen() {
@@ -33,6 +35,8 @@ fun InvestmentsScreen() {
     val navigator = LocalNavigator.current
     val portfolio by session.investments.portfolio.collectAsState()
     val asked = rememberAsked { session.investments.refreshPortfolio() }
+    val model = screenModel { PricesViewModel(tools, investments::refreshPrices, investments::refreshPortfolio) }
+    WhenEnded(model.tasks)
     Header("Inversiones", onBack = navigator::back)
     val p = portfolio ?: return Unseen(asked)
     Page(Modifier.fillMaxSize().testTag("portfolio"), 32.dp) {
@@ -56,6 +60,6 @@ fun InvestmentsScreen() {
             }
             item("holdings ${a.id}") { Holdings(a) }
         }
-        item("prices") { Prices(p) }
+        item("prices") { Prices(p, model) }
     }
 }

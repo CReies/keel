@@ -1,0 +1,94 @@
+package io.creies.keel.accounts.ui
+
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
+import io.creies.keel.accounts.domain.NewAccount
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.today
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.FormModel
+import io.creies.keel.session.Tools
+import io.creies.keel.transactions.domain.Transaction
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class AccountForm(
+    val kind: AccountKind,
+    val name: String = "",
+    val currency: Currency = Currency.COP,
+    val chargesGmf: Boolean = false,
+    /** Only for a new one. */
+    val balance: String = "",
+    val date: String = today(),
+)
+
+private fun formOf(a: Account?, kind: AccountKind) = if (a == null) AccountForm(kind) else AccountForm(a.kind, a.name, a.currency, a.chargesGmf)
+
+class AccountFormReading(form: AccountForm, val account: Account?) {
+    val opening = if (form.balance.isEmpty()) 0L else parseAmount(form.balance)
+    val nameError = "Escribe el nombre de la cuenta.".takeIf { form.name.isBlank() }
+    val balanceError = "Ese monto no se puede leer.".takeIf { opening == null }
+    val isReady = nameError == null && balanceError == null
+
+    /** Only pesos pay it. */
+    val gmf = form.chargesGmf && form.currency == Currency.COP
+}
+
+/** Where the form goes once it did what was asked. */
+sealed interface Ending {
+    data object Leave : Ending
+    data object Stay : Ending
+
+    /** Its initial balance is corrected as what it is, another transaction. */
+    data class Opening(val transaction: Transaction) : Ending
+}
+
+/** The ways an account is saved, and the transaction with its initial balance. */
+class AccountWriter(
+    val add: suspend (NewAccount) -> Account, val change: suspend (Account, name: String, kind: AccountKind, chargesGmf: Boolean, archived: Boolean) -> Account,
+    val opening: suspend (account: String) -> Transaction?,
+)
+
+class EditAccountViewModel(private val place: Place.EditAccount, opened: Account?, accounts: Flow<List<Account>?>, tools: Tools, draft: String?, private val send: AccountWriter) :
+    FormModel<AccountForm, AccountFormReading>(tools, AccountForm.serializer(), draft, { formOf(opened, place.kind) }) {
+    private val first = opened
+    private val accounts = accounts.whileOpen()
+
+    /** Of the last thing that went well. */
+    var ending: Ending = Ending.Leave
+        private set
+
+    init {
+        follow(this.accounts)
+    }
+
+    override fun read(form: AccountForm) = AccountFormReading(form, if (place.isNew) null else accounts.value?.find { it.id == place.id } ?: first)
+
+    fun save() {
+        val (form, read) = state.value
+        submit.save(read.isReady) {
+            val name = form.name.trim()
+            if (read.account == null) send.add(NewAccount(place.id, name, form.kind, form.currency, read.gmf, read.opening!!, form.date))
+            else send.change(read.account, name, form.kind, read.gmf, read.account.archived)
+            ending = Ending.Leave
+            notices.say("Cuenta guardada")
+        }
+    }
+
+    fun archive(a: Account) {
+        val (form, read) = state.value
+        submit.save(read.isReady) {
+            send.change(a, form.name.trim(), form.kind, read.gmf, !a.archived)
+            ending = Ending.Leave
+            notices.say(if (a.archived) "Cuenta reactivada" else "Cuenta archivada")
+        }
+    }
+
+    fun fixOpening(a: Account) = submit.save(isReady = true) {
+        val found = send.opening(a.id)
+        ending = if (found == null) Ending.Stay else Ending.Opening(found)
+        if (found == null) notices.say("Esta cuenta empezó en cero, sin saldo inicial.")
+    }
+}
