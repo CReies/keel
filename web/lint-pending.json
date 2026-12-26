@@ -10,8 +10,8 @@
     "e2e/offline.spec.ts": 1,
     "e2e/people.spec.ts": 1,
     "scripts/themes.ts": 1,
-    "src/banker/Banker.tsx": 1,
-    "src/banker/BankerSettings.tsx": 1,
+    "src/features/banker/containers/Banker.tsx": 1,
+    "src/features/banker/containers/BankerSettings.tsx": 1,
     "src/features/dashboard/containers/Categories.tsx": 1,
     "src/features/dashboard/containers/Dashboard.tsx": 1,
     "src/features/accounts/containers/AccountDetail.tsx": 1,
@@ -20,7 +20,7 @@
     "src/features/transactions/containers/Transactions.tsx": 1
   },
   "eslint(max-lines-per-function)": {
-    "src/banker/BankerSettings.tsx": 1,
+    "src/features/banker/containers/BankerSettings.tsx": 1,
     "src/features/transactions/containers/RecordSheet.tsx": 1,
     "src/import/ReviewCsv.tsx": 1
   },
@@ -29,11 +29,11 @@
     "scripts/drawings.ts": 1,
     "scripts/themes.ts": 3,
     "src/App.tsx": 1,
-    "src/banker/Banker.tsx": 3,
-    "src/banker/BankerSettings.tsx": 1,
-    "src/banker/Discord.tsx": 2,
-    "src/banker/Proposal.tsx": 1,
-    "src/banker/model.ts": 2,
+    "src/features/banker/containers/Banker.tsx": 3,
+    "src/features/banker/containers/BankerSettings.tsx": 1,
+    "src/features/banker/containers/Discord.tsx": 2,
+    "src/features/banker/containers/Proposal.tsx": 1,
+    "src/features/banker/model/banker.ts": 2,
     "src/features/dashboard/containers/Categories.tsx": 3,
     "src/features/dashboard/containers/Dashboard.tsx": 4,
     "src/features/dashboard/containers/Trends.tsx": 1,
@@ -62,7 +62,7 @@
     "src/shared/store.ts": 2
   },
   "jsx-a11y(control-has-associated-label)": {
-    "src/banker/BankerSettings.tsx": 2,
+    "src/features/banker/containers/BankerSettings.tsx": 2,
     "src/features/transactions/containers/RecordSheet.tsx": 1
   },
   "jsx-a11y(no-autofocus)": {
@@ -75,8 +75,8 @@
     "src/import/ReviewCsv.tsx": 1
   },
   "jsx-a11y(prefer-tag-over-role)": {
-    "src/banker/Discord.tsx": 1,
-    "src/banker/Proposal.tsx": 1,
+    "src/features/banker/containers/Discord.tsx": 1,
+    "src/features/banker/containers/Proposal.tsx": 1,
     "src/features/dashboard/containers/Categories.tsx": 1,
     "src/features/dashboard/containers/Trends.tsx": 2,
     "src/features/accounts/containers/AccountDetail.tsx": 1,
@@ -96,7 +96,7 @@
     "src/features/transactions/containers/Transactions.tsx": 2
   },
   "react-hooks(exhaustive-deps)": {
-    "src/banker/Banker.tsx": 1,
+    "src/features/banker/containers/Banker.tsx": 1,
     "src/features/transactions/containers/Transactions.tsx": 1
   },
   "react-hooks(rules-of-hooks)": {

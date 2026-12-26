@@ -1,26 +1,24 @@
-import { request } from "../infrastructure/http/client.ts";
-import { useAccounts } from "../features/accounts/facades/accounts.ts";
-import { useCategories } from "../features/categories/facades/categories.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { ProposalView } from "../api/types/ProposalView";
-import type { Transaction } from "../api/types/Transaction";
-import { asTransaction } from "../features/transactions/model/entries.ts";
-import { dayName, shortDate, today } from "../shared/lib/dates.ts";
-import { notifyError } from "../shared/lib/toasts.ts";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { KIND_NAME } from "../features/transactions/model/transactions.ts";
-import { FileList } from "../features/transactions/ui/Files.tsx";
-import { useRecord } from "../features/transactions/containers/RecordSheet.tsx";
-import { STATUS_NAME } from "./model.ts";
+import { useUndoProposal, useConfirmProposal, useCancelProposal } from "../facades/banker.ts";
+import { useAccounts } from "../../accounts/facades/accounts.ts";
+import { useCategories } from "../../categories/facades/categories.ts";
+import type { ProposalView } from "../../../api/types/ProposalView";
+import { asTransaction } from "../../transactions/model/entries.ts";
+import { dayName, shortDate, today } from "../../../shared/lib/dates.ts";
+import { notifyError } from "../../../shared/lib/toasts.ts";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { KIND_NAME } from "../../transactions/model/transactions.ts";
+import { FileList } from "../../../shared/ui/blocks/FileList.tsx";
+import { useRecord } from "../../transactions/containers/RecordSheet.tsx";
+import { STATUS_NAME } from "../model/banker.ts";
 
 /** What the assistant understood. Nothing is saved until the user confirms it. */
 export function Proposal({ p }: { p: ProposalView }) {
   const { data: accounts = [] } = useAccounts();
   const { data: categories = [] } = useCategories();
   const edit = useRecord();
-  const undo = useWrite(() => request<null>("POST", `/proposals/${p.id}/undo`));
-  const confirm = useWrite(() => request<Transaction>("POST", `/proposals/${p.id}/confirm`));
-  const cancel = useWrite(() => request<null>("POST", `/proposals/${p.id}/cancel`));
+  const undo = useUndoProposal(p.id);
+  const confirm = useConfirmProposal(p.id);
+  const cancel = useCancelProposal(p.id);
   const d = p.data;
   const open = p.status === "open";
   const account = accounts.find((a) => a.id === d.account_id);

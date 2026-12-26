@@ -1,23 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
+import { useDiscord, useCreateCode, useRemoveDiscord, useUnlinkDiscord, useSaveDiscord } from "../facades/banker.ts";
 import { useState, type FormEvent } from "react";
-import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../infrastructure/http/client.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { DiscordInput } from "../api/types/DiscordInput";
-import type { DiscordStatus } from "../api/types/DiscordStatus";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
-import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
-import { Field } from "../shared/ui/blocks/Field.tsx";
+import { messageOf } from "../../../shared/lib/errors.ts";
+import type { DiscordStatus } from "../../../api/types/DiscordStatus";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
 
 /** The same assistant through the bot of this Keel, which is one for everyone. */
 export function Discord({ admin }: { admin: boolean }) {
-  const q = useQuery({
-    queryKey: ["discord"],
-    queryFn: () => request<DiscordStatus>("GET", "/discord"),
-    // What happens in Discord is seen here without reloading.
-    refetchInterval: (x) => (x.state.data && x.state.data.token !== "missing" ? 4000 : false),
-  });
+  const q = useDiscord();
   return (
     <section className="discord" aria-labelledby="t-discord">
       <h2 id="t-discord">Discord</h2>
@@ -32,9 +24,9 @@ export function Discord({ admin }: { admin: boolean }) {
 function Bot({ s, admin }: { s: DiscordStatus; admin: boolean }) {
   const [changing, setChanging] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const code = useWrite(() => request<DiscordStatus>("POST", "/discord/code"));
-  const remove = useWrite(() => request<DiscordStatus>("DELETE", "/discord"));
-  const unlink = useWrite(() => request<DiscordStatus>("DELETE", "/discord/link"));
+  const code = useCreateCode();
+  const remove = useRemoveDiscord();
+  const unlink = useUnlinkDiscord();
   if (s.token === "missing") return admin ? <Token /> : <p>Todavía no hay un bot. Lo configura quien administra este Keel.</p>;
   const broken = s.token === "unreadable" || s.rejected;
   return (
@@ -131,7 +123,7 @@ function Bot({ s, admin }: { s: DiscordStatus; admin: boolean }) {
 function Token({ onDone }: { onDone?: () => void }) {
   const [token, setToken] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const save = useWrite((d: DiscordInput) => request<DiscordStatus>("PUT", "/discord", d));
+  const save = useSaveDiscord();
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);

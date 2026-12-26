@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { clock, parseUsd, usd, usdInput } from "./model.ts";
+import { clock, parseUsd, usd, usdInput } from "../model/banker.ts";
 
 test("dollars go back and forth without losing a millionth", () => {
   for (const [text, micros] of [["5", 5_000_000], ["0,10", 100_000], ["0,0045", 4_500], ["12,5", 12_500_000]] as const) {

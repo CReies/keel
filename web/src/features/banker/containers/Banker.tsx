@@ -1,24 +1,23 @@
-import { FileList } from "../features/transactions/ui/Files.tsx";
+import { useUnlockAssistant, useDeleteConversation } from "../facades/banker.ts";
+import { FileList } from "../../../shared/ui/blocks/FileList.tsx";
 import { useEffect, useRef, useState } from "react";
-import { ApiError, messageOf, errorText } from "../shared/lib/errors.ts";
-import { request } from "../infrastructure/http/client.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { AssistantStatus } from "../api/types/AssistantStatus";
-import type { ChatMessage } from "../api/types/ChatMessage";
-import type { ConversationSummary } from "../api/types/ConversationSummary";
-import { useConnection } from "../infrastructure/offline/connection.ts";
-import { dayOf, shortDate, timeOf, today } from "../shared/lib/dates.ts";
-import { newId } from "../shared/lib/id.ts";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { navigate, useSearch } from "../shared/lib/route.ts";
-import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
-import { useWide } from "../shared/lib/media.ts";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
+import { ApiError, messageOf, errorText } from "../../../shared/lib/errors.ts";
+import type { AssistantStatus } from "../../../api/types/AssistantStatus";
+import type { ChatMessage } from "../../../api/types/ChatMessage";
+import type { ConversationSummary } from "../../../api/types/ConversationSummary";
+import { useConnection } from "../../transactions/facades/pending.ts";
+import { dayOf, shortDate, timeOf, today } from "../../../shared/lib/dates.ts";
+import { newId } from "../../../shared/lib/id.ts";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { navigate, useSearch } from "../../../shared/lib/route.ts";
+import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
+import { useWide } from "../../../shared/lib/media.ts";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Composer } from "./Composer.tsx";
-import { blockOf, chatPath, sentFiles, usd } from "./model.ts";
+import { blockOf, chatPath, sentFiles, usd } from "../model/banker.ts";
 import { Proposal } from "./Proposal.tsx";
-import { isAnswering, useAssistant, useConversation, useConversations, useSend } from "./queries.ts";
+import { isAnswering, useAssistant, useConversation, useConversations, useSend } from "../facades/banker.ts";
 
 export function Banker() {
   const wide = useWide();
@@ -193,7 +192,7 @@ function Message({ m, onRetry }: { m: ChatMessage; onRetry: () => void }) {
 }
 
 function Blocked({ why, status }: { why: "off" | "key" | "limit"; status: AssistantStatus }) {
-  const unlock = useWrite(() => request<AssistantStatus>("POST", "/assistant/unlock"));
+  const unlock = useUnlockAssistant();
   if (why === "limit") {
     return (
       <div className="notice">
@@ -226,7 +225,7 @@ function Blocked({ why, status }: { why: "off" | "key" | "limit"; status: Assist
 }
 
 function Remove({ id, onDone }: { id: string; onDone: () => void }) {
-  const remove = useWrite(() => request<null>("DELETE", `/conversations/${id}`));
+  const remove = useDeleteConversation(id);
   return (
     <div className="form">
       <p>Se borran los mensajes y las propuestas sin confirmar. Los movimientos que confirmaste se quedan. No se puede deshacer.</p>

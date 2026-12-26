@@ -1,5 +1,5 @@
-import type { AssistantStatus } from "../api/types/AssistantStatus";
-import type { ProposalStatus } from "../api/types/ProposalStatus";
+import type { AssistantStatus } from "../../../api/types/AssistantStatus";
+import type { ProposalStatus } from "../../../api/types/ProposalStatus";
 
 export const chatPath = (id?: string) => (id ? `/banker?c=${id}` : "/banker");
 

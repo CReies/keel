@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { AccountDetail } from "./features/accounts/containers/AccountDetail.tsx";
 import { Accounts } from "./features/accounts/containers/Accounts.tsx";
 import { Around, Behind, Corner } from "./adornments/around.tsx";
-import { Banker } from "./banker/Banker.tsx";
+import { Banker } from "./features/banker/containers/Banker.tsx";
 import { Dashboard } from "./features/dashboard/containers/Dashboard.tsx";
 import { Budgets } from "./features/budgets/containers/Budgets.tsx";
 import { CardPage } from "./features/cards/containers/CardPage.tsx";

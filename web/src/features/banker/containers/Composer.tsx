@@ -1,12 +1,12 @@
-import { pluralize } from "../shared/lib/money.ts";
-import { asDataUrl, shrink } from "../shared/photos.ts";
+import { pluralize } from "../../../shared/lib/money.ts";
+import { asDataUrl, shrink } from "../../../shared/photos.ts";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { messageOf } from "../shared/lib/errors.ts";
-import { Icon } from "../shared/ui/elements/Icon.tsx";
-import { newId } from "../shared/lib/id.ts";
-import { useWide } from "../shared/lib/media.ts";
-import { clock, type Attached } from "./model.ts";
-import { useRecorder } from "./recorder.ts";
+import { messageOf } from "../../../shared/lib/errors.ts";
+import { Icon } from "../../../shared/ui/elements/Icon.tsx";
+import { newId } from "../../../shared/lib/id.ts";
+import { useWide } from "../../../shared/lib/media.ts";
+import { clock, type Attached } from "../model/banker.ts";
+import { useRecorder } from "../facades/recorder.ts";
 
 const MAX_PHOTOS = 4;
 type Photo = { key: string; blob: Blob; url: string };

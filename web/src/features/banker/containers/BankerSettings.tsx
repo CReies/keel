@@ -1,21 +1,19 @@
+import { useSaveAssistant } from "../facades/banker.ts";
 import { useState, type FormEvent } from "react";
-import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../infrastructure/http/client.ts";
-import { useSession } from "../features/session/facades/session.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { AssistantInput } from "../api/types/AssistantInput";
-import type { AssistantStatus } from "../api/types/AssistantStatus";
-import type { KeyState } from "../api/types/KeyState";
-import type { ModelPrice } from "../api/types/ModelPrice";
-import type { Provider } from "../api/types/Provider";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { navigate } from "../shared/lib/route.ts";
-import { notify } from "../shared/lib/toasts.ts";
-import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
-import { Field } from "../shared/ui/blocks/Field.tsx";
+import { messageOf } from "../../../shared/lib/errors.ts";
+import { useSession } from "../../session/facades/session.ts";
+import type { AssistantStatus } from "../../../api/types/AssistantStatus";
+import type { KeyState } from "../../../api/types/KeyState";
+import type { ModelPrice } from "../../../api/types/ModelPrice";
+import type { Provider } from "../../../api/types/Provider";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { navigate } from "../../../shared/lib/route.ts";
+import { notify } from "../../../shared/lib/toasts.ts";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { Discord } from "./Discord.tsx";
-import { chatPath, parseUsd, usd, usdInput } from "./model.ts";
-import { useAssistant } from "./queries.ts";
+import { chatPath, parseUsd, usd, usdInput } from "../model/banker.ts";
+import { useAssistant } from "../facades/banker.ts";
 
 const PROVIDER_NAME: Record<Provider, string> = { openai: "OpenAI", anthropic: "Anthropic", compatible: "Otro compatible con OpenAI" };
 const LISTENER = { url: "https://api.openai.com/v1", model: "gpt-transcribe", price: 4_500 };
@@ -80,7 +78,7 @@ function Form({ s }: { s: AssistantStatus }) {
   const [keep, setKeep] = useState(String(was?.keep_days ?? ""));
   const [accepted, setAccepted] = useState(was !== null);
   const [submitted, setSubmitted] = useState(false);
-  const save = useWrite((d: AssistantInput) => request<AssistantStatus>("PUT", "/assistant", d));
+  const save = useSaveAssistant();
 
   const known = s.models.filter((m) => m.provider === provider);
   function choose(next: Provider) {
