@@ -147,6 +147,13 @@ function EditForm({
     accounts.find((c) => c.id === (chosenAccount ?? suggestions?.account_id) && (chosenAccount || c.id !== chosenTarget)) ??
     accounts.find((c) => c.id !== chosenTarget) ??
     accounts[0];
+  const others = accounts.filter((c) => c.id !== account?.id);
+  const target = others.find((c) => c.id === chosenTarget) ?? others[0];
+  const isTransfer = kind === "transfer";
+  const hasCategory = kind === "expense" || kind === "income";
+  const changesCurrency = isTransfer && target && account && target.currency !== account.currency;
+  // With pesos on one side, the official rate suggests the other. What really arrived is typed.
+  const { data: rates } = useRates(date, Boolean(changesCurrency));
   if (isSuccess && !account) {
     return (
       <div className="empty">
@@ -157,13 +164,6 @@ function EditForm({
       </div>
     );
   }
-  const others = accounts.filter((c) => c.id !== account?.id);
-  const target = others.find((c) => c.id === chosenTarget) ?? others[0];
-  const isTransfer = kind === "transfer";
-  const hasCategory = kind === "expense" || kind === "income";
-  const changesCurrency = isTransfer && target && account && target.currency !== account.currency;
-  // With pesos on one side, the official rate suggests the other. What really arrived is typed.
-  const { data: rates } = useRates(date, Boolean(changesCurrency));
   const foreign = account?.currency === "COP" ? target?.currency : account?.currency;
   const official = changesCurrency && [account.currency, target.currency].includes("COP") ? rates?.find((r) => r.currency === foreign) : undefined;
   const paysGmf = (kind === "expense" || isTransfer) && account?.currency === "COP" && (account.kind !== "card" || account.charges_gmf);
