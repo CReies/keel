@@ -1,7 +1,7 @@
 //! What is kept with a transaction: the photo of the receipt, the invoice or any other document.
 
 pub mod csv;
-pub mod csv;
+
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
