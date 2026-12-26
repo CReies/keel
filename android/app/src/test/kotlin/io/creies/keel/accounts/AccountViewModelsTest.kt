@@ -55,11 +55,11 @@ class AccountViewModelsTest {
     fun `it compares when the typing stops, and says when it matches`() {
         val model = watched()
         model.setDate(DAY)
-        fake.wait()
+        fake.advanceUntilIdle()
         for (text in listOf("1", "10", "100")) model.type(text)
         assertTrue(model.state.value.isComparing)
         assertFalse(model.state.value.matches)
-        fake.wait()
+        fake.advanceUntilIdle()
         assertTrue(model.state.value.matches)
         assertEquals(listOf(null, 100_00L), asked.filter { it.date == DAY }.map { it.balance })
     }
@@ -100,7 +100,7 @@ class AccountViewModelsTest {
         val model = watched()
         compare = { throw ApiError("internal", "Keel falló.") }
         model.type("100")
-        fake.wait()
+        fake.advanceUntilIdle()
         assertTrue(model.state.value.isComparing)
         assertNull(model.state.value.error)
     }

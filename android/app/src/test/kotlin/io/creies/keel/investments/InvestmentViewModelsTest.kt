@@ -152,7 +152,7 @@ class InvestmentViewModelsTest {
         }
         for (text in listOf("a", "ac", "acc", "acci", "acci ")) model.type(text)
         assertNull(model.state.value.found)
-        fake.wait()
+        fake.advanceUntilIdle()
         assertEquals(listOf("acci"), asked)
         assertEquals("acci ", model.state.value.text)
         assertEquals(1, model.state.value.found?.size)

@@ -73,7 +73,7 @@ class ListViewModelTest {
     fun `it is asked when the typing stops`() {
         val model = list().watched()
         for (text in listOf("r", "re", "rent")) model.show(Filter(text = text))
-        fake.wait()
+        fake.advanceUntilIdle()
         assertEquals(listOf("", "rent"), asked.map { it.first })
     }
 
