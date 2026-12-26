@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { ACTIVE, adornmentColors, ADORNMENTS, change, isAdorned, marksOf, NO_LOOK, outfits, pending, receive, sceneOf, toSend, variablesOf, WITH_ADORNMENTS, worn, type LookState } from "./look.ts";
-import { THEMES } from "../../../shared/themes.ts";
+import { THEMES } from "./themes.ts";
 
 const KEEL = THEMES[0].id;
 const mine = { theme: KEEL, name: "Mío", accent: "#39ff14" };

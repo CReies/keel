@@ -1,0 +1,33 @@
+/* Without a connection */
+.connection {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.9rem;
+  border: var(--line-width) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 0.9375rem;
+  box-shadow: var(--shadow);
+}
+.connection a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+.waiting {
+  margin: 1rem 0 1.5rem;
+  max-width: 44rem;
+}
+.waiting li {
+  border-bottom: var(--line-width) solid var(--rule);
+}
+.waiting .hint {
+  border-top: 0;
+  padding-top: 0;
+}
+.versions {
+  width: 100%;
+}

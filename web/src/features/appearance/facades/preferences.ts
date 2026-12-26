@@ -1,7 +1,7 @@
 import { useMedia } from "../../../shared/lib/media.ts";
 import { createPreference } from "../../../shared/lib/preference.ts";
 import { paletteOf } from "../model/look.ts";
-import { THEMES, type Colors, type Mode, type Theme } from "../../../shared/themes.ts";
+import { THEMES, type Colors, type Mode, type Theme } from "../model/themes.ts";
 
 const root = document.documentElement;
 export const MODES = ["system", "light", "dark"] as const;

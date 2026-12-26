@@ -1,0 +1,139 @@
+/* Cards: the dark part of the bar is what is left */
+.limit-bar {
+  display: flex;
+  gap: 4px;
+  margin: 0.5rem 0;
+}
+.limit-bar span {
+  flex: 1 1 0;
+  height: 18px;
+  border-radius: var(--bar-corner);
+  background: var(--groove);
+  mask: var(--gauge-mask);
+  overflow: hidden;
+}
+.limit-bar.thin span {
+  height: 12px;
+}
+.limit-bar i {
+  display: block;
+  width: var(--part);
+  height: 100%;
+  background: var(--bar);
+  transition: width calc(350ms * var(--pace)) var(--ease-out);
+}
+.limit-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.to-pay {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: var(--line-width) solid var(--rule);
+}
+.cards + .cards {
+  margin-top: 2.5rem;
+}
+.card-list {
+  margin-top: 1.75rem;
+}
+.card-row {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.25rem 0;
+  border-top: var(--line-width) solid var(--rule);
+}
+.card-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.card-row h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.available > .amount {
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.card-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.card-due strong {
+  font-size: 1.1875rem;
+}
+.card-detail {
+  margin-top: 2rem;
+}
+.card-detail > div {
+  display: grid;
+  align-content: start;
+  gap: 2.5rem;
+  min-width: 0;
+}
+.card-detail section {
+  min-width: 0;
+}
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin: 0.75rem 0;
+}
+.figures dt {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.figures dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.breakdown {
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+.breakdown dd {
+  margin: 0;
+}
+.breakdown > :is(li, div) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.45rem 0;
+  border-top: var(--line-width) solid var(--rule);
+}
+.breakdown > :is(li, div) > :first-child {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.cutoff .button {
+  height: auto;
+  padding-block: 0.4rem;
+  white-space: normal;
+}
+.simulator {
+  display: grid;
+  gap: 0.75rem;
+}
+.simulator > .button {
+  justify-self: start;
+}
+.simulator h2 {
+  margin-bottom: 0;
+}
+.installments .check {
+  align-self: end;
+}
+.split.rate {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+}

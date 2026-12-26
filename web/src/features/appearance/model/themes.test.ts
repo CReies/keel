@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { files, written } from "../../../../scripts/themes.ts";
 import { paletteOf } from "./look.ts";
-import { SCENE_COLORS, SEASONS, SUGGESTIONS, THEMES, type Colors, type Mode, type Palette, type SceneId, type SeasonId, type Theme } from "../../../shared/themes.ts";
+import { SCENE_COLORS, SEASONS, SUGGESTIONS, THEMES, type Colors, type Mode, type Palette, type SceneId, type SeasonId, type Theme } from "./themes.ts";
 import { behind, contrast, hexOf, isHex, lchOf, looksLikeAlert, MARK, TEXT, wasAdjusted } from "./tint.ts";
 
 const MODES: Mode[] = ["light", "dark"];

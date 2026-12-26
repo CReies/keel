@@ -1,0 +1,119 @@
+/* Transactions */
+.day {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+.filters > input {
+  flex: 1 1 10rem;
+}
+.day h2 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: calc(0.6rem + env(safe-area-inset-top)) 0 0.4rem;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+.day h2::first-letter {
+  text-transform: uppercase;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.5rem 0;
+  border: 0;
+  border-top: var(--line-width) solid var(--rule);
+  background: none;
+  text-align: left;
+}
+.row:active {
+  background: var(--track);
+}
+.row-text {
+  display: grid;
+  min-width: 0;
+}
+.row-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row-text .muted {
+  font-size: 0.9375rem;
+}
+.row[role="checkbox"]::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--border);
+  border-radius: 4px;
+}
+.row[aria-checked="true"]::before {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 4px var(--paper);
+}
+.row[role="checkbox"] .row-text {
+  flex: 1;
+}
+.batch {
+  position: sticky;
+  z-index: 2;
+  bottom: calc(4.6rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+  border: var(--line-width) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.batch p {
+  flex: 1 1 9rem;
+}
+.splits {
+  display: grid;
+  gap: 0.5rem;
+}
+.splits > .button {
+  justify-self: start;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.action {
+  display: grid;
+  gap: 0.5rem;
+}
+.more {
+  display: flex;
+  margin: 1.25rem auto;
+}
+.tag {
+  margin-left: 0.5rem;
+  padding: 0 0.45em;
+  border: var(--line-width) solid var(--rule);
+  border-radius: var(--radius-small);
+  color: var(--muted);
+  font-size: 0.875rem;
+}

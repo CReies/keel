@@ -21,7 +21,6 @@
     "import/default": "off"
   },
   // What each layer cannot import. A file is in a single one: another override with the same rule would replace this one.
-  // The folders of `src` that are not here have not been moved to this structure yet.
   "overrides": [
     {
       "files": ["src/features/*/ui/**"],
@@ -95,7 +94,7 @@
     },
     {
       // Written by `pnpm themes`.
-      "files": ["src/shared/themes.ts", "src/features/appearance/model/drawings.ts"],
+      "files": ["src/features/appearance/model/themes.ts", "src/features/appearance/model/drawings.ts"],
       "rules": { "max-lines": "off" }
     }
   ]

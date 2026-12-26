@@ -8,7 +8,7 @@ import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { MODES, setEffects, setMode, useEffects, useMode, useShownMode } from "../facades/preferences.ts";
 import { setAmountVisibility, useAmountVisibility } from "../../../shared/lib/amounts.ts";
 import { useStill } from "../../../shared/lib/media.ts";
-import { SCENE_NAME } from "../../../shared/themes.ts";
+import { SCENE_NAME } from "../model/themes.ts";
 import { LookEditor } from "./LookSheet.tsx";
 import { MiniScreen } from "./MiniScreen.tsx";
 

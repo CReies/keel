@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { seasonOf } from "../src/features/appearance/model/calendar.ts";
 import { behind, tint } from "../src/features/appearance/model/tint.ts";
-import type { AdornmentColors, Both, Colors, Mode, Palette, SceneId, SeasonId, Suggestion, Theme } from "../src/shared/themes.ts";
+import type { AdornmentColors, Both, Colors, Mode, Palette, SceneId, SeasonId, Suggestion, Theme } from "../src/features/appearance/model/themes.ts";
 import { draw, type Piece, type Shapes } from "./drawings.ts";
 
 const ROOT = join(import.meta.dirname, "../..");
@@ -247,8 +247,8 @@ const DAYS = [
 
 const RES = "android/app/src/main/res";
 export const files = (): Record<string, string> => ({
-  "web/src/themes.css": `/* ${NOTE} */\n${THEMES.map(css).join("")}${cssSeasons()}`,
-  "web/src/shared/themes.ts": `// ${NOTE}
+  "web/src/app/styles/themes.css": `/* ${NOTE} */\n${THEMES.map(css).join("")}${cssSeasons()}`,
+  "web/src/features/appearance/model/themes.ts": `// ${NOTE}
 export type Mode = "light" | "dark";
 export type Both<T> = { light: T; dark: T };
 export type SeasonId = ${Object.keys(SEASONS).map((s) => `"${s}"`).join(" | ")};
@@ -299,7 +299,7 @@ export const SCENE_HAS: Record<SceneId, string> = ${JSON.stringify(Object.fromEn
 export const SCENE_COLORS: Record<SceneId, Both<AdornmentColors>> = ${JSON.stringify(SCENES, null, 2)};
 `,
   "web/src/features/appearance/model/drawings.ts": `// ${NOTE}
-import type { SceneId } from "../../../shared/themes.ts";
+import type { SceneId } from "./themes.ts";
 
 export type Paint = "own" | "flake0" | "flake1" | "strong0" | "strong1" | "strong2" | "strong3" | "wood" | "flame" | "paper" | "sheet";
 export type Move = { kind: "spin" | "twinkle" | "flicker" | "sway" | "beat" | "burst"; x: number; y: number; phase: number };

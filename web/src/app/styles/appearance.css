@@ -1,0 +1,240 @@
+/* Themes: each one is seen before it is used */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 1.25rem 1rem;
+  width: 100%;
+}
+.look {
+  display: grid;
+  justify-items: start;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.look > .mini {
+  margin-bottom: 0.4rem;
+  transition: transform calc(160ms * var(--pace)) var(--ease-out);
+}
+.look:active > .mini {
+  transform: scale(0.97);
+}
+.look[aria-current] > .mini {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.look:focus-visible {
+  outline-offset: 6px;
+}
+.look-name {
+  max-width: 100%;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.mini {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  background: var(--grid), var(--paper);
+  color: var(--ink);
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+.mini-label {
+  color: var(--muted);
+}
+.mini-figure {
+  font-family: var(--figures);
+  font-size: 1.125rem;
+  font-weight: var(--figure-weight);
+  white-space: nowrap;
+}
+.mini-card {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.mini[data-chart="dots"] {
+  --dot: 6px;
+}
+.mini[data-chart="dots"] .mini-bars i {
+  height: round(var(--tall), 6px);
+}
+.mini[data-cards="line"] .mini-card {
+  border: 1px solid var(--rule);
+}
+.mini[data-cards="soft"] .mini-card {
+  background: var(--soft-0);
+}
+.mini-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 2.25rem;
+}
+.mini-bars i {
+  flex: 1;
+  height: var(--tall);
+  border-radius: var(--bar-corner) var(--bar-corner) var(--bar-start) var(--bar-start);
+  background: var(--mark);
+  mask: var(--bar-mask);
+}
+.mini-bars .income {
+  mask: var(--ring-mask);
+}
+.mini-card svg {
+  width: 100%;
+  height: 1.25rem;
+  overflow: visible;
+}
+.mini-card path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: var(--stroke);
+  stroke-dasharray: var(--dash);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.mini-button {
+  justify-self: start;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-button);
+  background: var(--fill);
+  color: var(--on-fill);
+  box-shadow: var(--glow);
+  font-weight: 550;
+}
+.mini-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  /* What is being changed is below: this stays in sight. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-bottom: 1rem;
+  padding: 0.25rem 0 0.5rem;
+  background: var(--paper);
+}
+@media (max-height: 600px) {
+  .mini-pair {
+    position: static;
+  }
+}
+.mini-pair figure {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  margin: 0;
+}
+.mini-pair figcaption {
+  font-size: 0.9375rem;
+}
+.color-choice {
+  display: grid;
+  gap: 0.6rem;
+}
+.color-choice > legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 550;
+}
+.color-choice > legend > .muted {
+  font-weight: 400;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.swatches label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--mark);
+  background-clip: padding-box;
+  cursor: pointer;
+  transition: transform calc(120ms * var(--pace)) ease-out;
+}
+.swatches label:active {
+  transform: scale(0.92);
+}
+.swatches input {
+  position: absolute;
+  opacity: 0;
+}
+.swatches label:has(:checked) {
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ink);
+}
+.swatches label:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 6px;
+}
+.swatches .any > svg {
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+}
+.any-color {
+  display: grid;
+  gap: 0.25rem;
+  animation: arrive-below calc(220ms * var(--pace)) var(--ease-out);
+}
+@keyframes arrive-below {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.slider,
+.color-code {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: center;
+  min-height: 44px;
+}
+.color-code input {
+  max-width: 8rem;
+}
+.slider input[type="range"] {
+  appearance: none;
+  min-height: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(to right, var(--colors)) center / 100% 14px no-repeat;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}

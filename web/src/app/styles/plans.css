@@ -1,0 +1,69 @@
+/* Goals, budgets and loans: the bar and its note take the whole width of the row */
+.agenda-row > .track,
+.agenda-row > .wide {
+  grid-column: 1 / -1;
+}
+main > .track {
+  display: block;
+  max-width: 44rem;
+  margin: 0.5rem 0 0.75rem;
+}
+.budgets {
+  margin: 1.25rem 0 0.75rem;
+}
+.agenda-row.inside {
+  padding-left: 1rem;
+}
+.share {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  gap: 0.5rem;
+}
+.share > select {
+  align-self: start;
+  margin-top: 1.6rem;
+}
+.picker {
+  max-height: 20rem;
+  margin: 0;
+  padding: 0 0.25rem;
+  border: 0;
+  overflow-y: auto;
+}
+.picker .agenda-row {
+  min-height: 48px;
+}
+.picker .muted {
+  display: block;
+  font-size: 0.9375rem;
+}
+.wrap {
+  overflow-wrap: anywhere;
+  height: auto;
+  min-height: 48px;
+  padding-block: 0.5rem;
+  white-space: normal;
+}
+.funds {
+  display: grid;
+  max-height: 19rem;
+  overflow-y: auto;
+  border: var(--line-width) solid var(--border);
+  border-radius: var(--radius);
+}
+.funds label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.1rem 0.75rem;
+  align-items: start;
+  padding: 0.7rem 0.75rem;
+  border-top: var(--line-width) solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.funds label:first-of-type {
+  border-top: 0;
+}
+.funds .muted {
+  display: block;
+  font-size: 0.9375rem;
+}

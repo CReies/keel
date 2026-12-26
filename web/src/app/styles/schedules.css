@@ -1,0 +1,155 @@
+/* Schedules: name and date on the left, amount on the right, answers below */
+.agenda-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-top: var(--line-width) solid var(--rule);
+}
+.agenda-row > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.agenda-row > div > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  text-decoration: none;
+}
+.agenda-row p {
+  font-size: 0.9375rem;
+}
+.row-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.schedules > div {
+  display: grid;
+  align-content: start;
+  gap: 2rem;
+  min-width: 0;
+}
+.schedules h2,
+.agenda-day h2,
+.overdue h2 {
+  margin-bottom: 0.4rem;
+}
+.notices {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: var(--line-width) solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+  box-shadow: var(--shadow);
+}
+.notices .button {
+  height: auto;
+  margin-top: 0.5rem;
+  white-space: normal;
+}
+.soon {
+  margin-top: 2.5rem;
+}
+.soon .head {
+  margin-bottom: 0;
+}
+.soon > .notices {
+  margin: 0.75rem 0;
+}
+.soon > ul {
+  margin-top: 0.75rem;
+}
+.month-title::first-letter,
+.agenda-day h2::first-letter {
+  text-transform: uppercase;
+}
+.agenda-day,
+.overdue {
+  margin-top: 1.5rem;
+  max-width: 44rem;
+}
+.agenda-day h2 {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+.marks {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 1rem;
+  text-align: center;
+}
+.marks span {
+  position: relative;
+  padding: 0.35rem 0 0.7rem;
+}
+.marks .now {
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.marks :is(.open, .recorded)::after {
+  content: "";
+  position: absolute;
+  bottom: 0.2rem;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--bar);
+  border-radius: 50%;
+}
+.marks .open::after {
+  background: var(--bar);
+}
+.calendar {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.calendar th {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 2px solid var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+.calendar td {
+  height: 6rem;
+  padding: 0.35rem 0.5rem;
+  border-bottom: var(--line-width) solid var(--rule);
+  vertical-align: top;
+}
+.calendar td + td {
+  border-left: var(--line-width) solid var(--rule);
+}
+.calendar td[aria-current] {
+  background: var(--track);
+}
+.calendar td[aria-current] time {
+  font-weight: 750;
+}
+.event {
+  display: grid;
+  padding: 0.2rem 0;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.event > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.event > :first-child {
+  font-weight: 600;
+}
+.event.due > :first-child {
+  color: var(--alert);
+}
+.event.recorded {
+  color: var(--muted);
+}

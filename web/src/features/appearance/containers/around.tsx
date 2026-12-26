@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useScene } from "../facades/look.ts";
 import { useEffects } from "../facades/preferences.ts";
 import { useStill } from "../../../shared/lib/media.ts";
-import { SCENE_HAS } from "../../../shared/themes.ts";
+import { SCENE_HAS } from "../model/themes.ts";
 import { CornerArt, Ends, Falling } from "./Adornments.tsx";
 
 /**

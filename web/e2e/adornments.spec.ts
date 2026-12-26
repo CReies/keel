@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { SCENE_HAS, type SceneId } from "../src/shared/themes.ts";
+import { SCENE_HAS, type SceneId } from "../src/features/appearance/model/themes.ts";
 import { addPerson, PASSWORD, unique } from "./data.ts";
 
 const DAY: Record<SceneId, string> = {

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "re
 import { useLook } from "../facades/look.ts";
 import { adornmentColors, paletteOf, worn } from "../model/look.ts";
 import { useShownMode } from "../facades/preferences.ts";
-import type { SceneId } from "../../../shared/themes.ts";
+import type { SceneId } from "../model/themes.ts";
 import { DRAWINGS, SHAPES, type Art, type Falls, type Piece, type Wave } from "../model/drawings.ts";
 import { countOf, flakeAt, seedsOf } from "../model/falls.ts";
 

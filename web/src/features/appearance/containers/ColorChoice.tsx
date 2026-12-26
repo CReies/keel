@@ -2,7 +2,7 @@ import { useId, useState, type CSSProperties } from "react";
 import { tick } from "../../../shared/lib/haptics.ts";
 import { Icon, PENCIL } from "../../../shared/ui/elements/Icon.tsx";
 import { useShownMode } from "../facades/preferences.ts";
-import { SUGGESTIONS, type Colors } from "../../../shared/themes.ts";
+import { SUGGESTIONS, type Colors } from "../model/themes.ts";
 import { hexOf, isHex, lchOf } from "../model/tint.ts";
 
 /** One of the colors of a theme: its own, one of those suggested, or any. */

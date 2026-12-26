@@ -2,7 +2,7 @@ import type { LookPiece } from "../../../api/types/LookPiece";
 import type { LookPieceChange } from "../../../api/types/LookPieceChange";
 import { seasonOf } from "./calendar.ts";
 import { today } from "../../../shared/lib/dates.ts";
-import { SCENE_COLORS, SEASONS, SUGGESTIONS, THEMES, type Colors, type Mode, type Palette, type SceneId, type Theme } from "../../../shared/themes.ts";
+import { SCENE_COLORS, SEASONS, SUGGESTIONS, THEMES, type Colors, type Mode, type Palette, type SceneId, type Theme } from "./themes.ts";
 import { behind, tint } from "./tint.ts";
 
 /**

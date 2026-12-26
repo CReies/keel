@@ -1,0 +1,87 @@
+/*
+ * Themes with cards. What goes together has its own piece, with a soft color or a thin line. Without cards
+ * nothing of this applies: things are only set apart by lines.
+ */
+:root[data-cards] {
+  :where(.chart, .soon, .simulator, .connection, .card-row, .agenda-row:has(> .track), .sum + .sum) {
+    padding: 1rem;
+    border: 0;
+    border-radius: var(--radius-card);
+    --block: var(--paper);
+    background: var(--block);
+  }
+  .chart + .chart,
+  li + li > .card-row,
+  li + li > .agenda-row:has(> .track),
+  .agenda-row:has(> .track) + .agenda-row:has(> .track) {
+    margin-top: 0.75rem;
+  }
+  .soon {
+    margin-top: 1.5rem;
+  }
+  .sum + .sum {
+    margin-bottom: 1rem;
+  }
+  .bottom-bar a[aria-current] {
+    box-shadow: none;
+  }
+  .segment > legend + label > span {
+    margin-left: 0;
+  }
+  .chat .notice {
+    border-left: 0;
+    border-radius: var(--radius);
+  }
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    padding-inline: 1rem;
+  }
+}
+:root[data-cards="line"] {
+  :where(.chart, .soon, .simulator, .connection, .card-row, .agenda-row:has(> .track), .sum + .sum) {
+    border: 1px solid var(--rule);
+  }
+}
+:root[data-cards="soft"] {
+  :where(.chart, .soon, .simulator, .connection, .card-row, .agenda-row:has(> .track), .sum + .sum) {
+    --block: var(--soft-0);
+    /* On a color, what separates and what is chosen are a little of the ink. */
+    --rule: color-mix(in srgb, var(--ink) 14%, transparent);
+    --track: color-mix(in srgb, var(--ink) 10%, transparent);
+    --control: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+  .soon,
+  .connection {
+    --block: var(--soft-2);
+  }
+  .month-figures > .chart {
+    --block: var(--soft-5);
+  }
+  .chart + .chart,
+  .sum + .sum {
+    --block: var(--soft-1);
+  }
+  li:nth-child(6n + 1) { --turn: var(--soft-3); }
+  li:nth-child(6n + 2) { --turn: var(--soft-1); }
+  li:nth-child(6n + 3) { --turn: var(--soft-5); }
+  li:nth-child(6n + 4) { --turn: var(--soft-0); }
+  li:nth-child(6n + 5) { --turn: var(--soft-2); }
+  li:nth-child(6n) { --turn: var(--soft-4); }
+  .card-row,
+  .agenda-row:has(> .track) {
+    --block: var(--turn, var(--soft-3));
+  }
+  .sheet-foot .error,
+  .chat .notice,
+  .change-notice {
+    padding: 0.75rem 1rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--soft-4);
+  }
+  .notices {
+    border: 0;
+    background: var(--surface);
+  }
+}

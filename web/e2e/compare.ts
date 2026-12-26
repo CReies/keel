@@ -13,7 +13,7 @@ import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { THEMES } from "../src/shared/themes.ts";
+import { THEMES } from "../src/features/appearance/model/themes.ts";
 import { put } from "./data.ts";
 import { startModel } from "./model.ts";
 import { startPrices } from "./prices.ts";

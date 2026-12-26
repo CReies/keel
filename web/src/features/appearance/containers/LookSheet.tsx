@@ -4,7 +4,7 @@ import { done, tick } from "../../../shared/lib/haptics.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { ACTIVE, isAdorned, isSame, MAX_MINE, outfits, paletteOf, sceneOf, worn, type Outfit } from "../model/look.ts";
 import { useShownMode } from "../facades/preferences.ts";
-import { SCENE_NAME, type Colors, type Mode } from "../../../shared/themes.ts";
+import { SCENE_NAME, type Colors, type Mode } from "../model/themes.ts";
 import { looksLikeAlert, wasAdjusted } from "../model/tint.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";

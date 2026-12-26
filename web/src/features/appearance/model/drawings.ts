@@ -1,5 +1,5 @@
 // Made by web/scripts/themes.ts from themes/. Change it there.
-import type { SceneId } from "../../../shared/themes.ts";
+import type { SceneId } from "./themes.ts";
 
 export type Paint = "own" | "flake0" | "flake1" | "strong0" | "strong1" | "strong2" | "strong3" | "wood" | "flame" | "paper" | "sheet";
 export type Move = { kind: "spin" | "twinkle" | "flicker" | "sway" | "beat" | "burst"; x: number; y: number; phase: number };

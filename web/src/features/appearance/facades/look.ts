@@ -4,7 +4,7 @@ import type { LookPiece } from "../../../api/types/LookPiece";
 import { today } from "../../../shared/lib/dates.ts";
 import { adornmentVariables, ADORNMENTS, change, isAdorned, marksOf, NO_LOOK, pending, receive, sceneOf, themeOf, toSend, variablesOf, WITH_ADORNMENTS, worn, type LookState } from "../model/look.ts";
 import { paintPaper } from "./preferences.ts";
-import { SCENE_HAS, THEMES, type Colors, type SceneId } from "../../../shared/themes.ts";
+import { SCENE_HAS, THEMES, type Colors, type SceneId } from "../model/themes.ts";
 import { ownerId } from "../../../infrastructure/storage/owner.ts";
 
 /**
