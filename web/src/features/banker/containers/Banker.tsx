@@ -1,9 +1,6 @@
-import { useUnlockAssistant, useDeleteConversation } from "../facades/banker.ts";
-import { FileList } from "../../../shared/ui/blocks/FileList.tsx";
 import { useEffect, useRef, useState } from "react";
-import { ApiError, messageOf, errorText } from "../../../shared/lib/errors.ts";
+import { ApiError } from "../../../shared/lib/errors.ts";
 import type { AssistantStatus } from "../../../api/types/AssistantStatus";
-import type { ChatMessage } from "../../../api/types/ChatMessage";
 import type { ConversationSummary } from "../../../api/types/ConversationSummary";
 import { useConnection } from "../../transactions/facades/pending.ts";
 import { dayOf, shortDate, timeOf, today } from "../../../shared/lib/dates.ts";
@@ -12,12 +9,13 @@ import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { navigate, useSearch } from "../../../shared/lib/route.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useWide } from "../../../shared/lib/media.ts";
-import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { notifyError } from "../../../shared/lib/toasts.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Composer } from "./Composer.tsx";
-import { blockOf, chatPath, sentFiles, usd } from "../model/banker.ts";
-import { Proposal } from "./Proposal.tsx";
+import { blockOf, chatPath, sentFiles } from "../model/banker.ts";
 import { isAnswering, useAssistant, useConversation, useConversations, useSend } from "../facades/banker.ts";
+import { Blocked, Remove } from "./ChatActions.tsx";
+import { Message } from "./Message.tsx";
 
 export function Banker() {
   const wide = useWide();
@@ -157,101 +155,5 @@ function Conversations({ current }: { current: string | null }) {
         ))}
       </ul>
     </nav>
-  );
-}
-
-const ATTACHED = { photo: "Foto", voice: "Nota de voz" };
-
-function Message({ m, onRetry }: { m: ChatMessage; onRetry: () => void }) {
-  const mine = m.role === "user";
-  // A recording is not kept, nor were the photos before: without them here, there is nothing to send again.
-  const canRetry = m.attachment === null || sentFiles.has(m.id) || (m.attachment === "voice" ? m.text !== "" : m.files.length > 0);
-  return (
-    <article className={`message ${m.role}`}>
-      <p className="sr-only">{mine ? "Tú:" : "Banker:"}</p>
-      <FileList files={m.files} />
-      {m.attachment && !(m.attachment === "photo" && m.files.length) && <p className="attached">{ATTACHED[m.attachment]}</p>}
-      {m.text && <p className="said">{m.text}</p>}
-      {m.status === "failed" && (
-        <div className="failed" role="alert">
-          <p className="error">{m.error ? errorText(m.error) : "No se pudo responder."}</p>
-          {canRetry ? (
-            <button type="button" className="button" onClick={onRetry}>
-              Reintentar
-            </button>
-          ) : (
-            <p className="muted">Vuelve a enviarla para intentarlo de nuevo.</p>
-          )}
-        </div>
-      )}
-      {m.proposals.map((p) => (
-        <Proposal key={p.id} p={p} />
-      ))}
-    </article>
-  );
-}
-
-function Blocked({ why, status }: { why: "off" | "key" | "limit"; status: AssistantStatus }) {
-  const unlock = useUnlockAssistant();
-  if (why === "limit") {
-    return (
-      <div className="notice">
-        <p>
-          <strong>Llegaste al tope del mes:</strong> llevas {usd(status.spent)} de {usd(status.settings!.monthly_limit)}. El resto de Keel sigue igual.
-        </p>
-        <div className="actions">
-          <button type="button" className="button strong" disabled={unlock.isPending} onClick={() => unlock.mutate(undefined, { onError: notifyError })}>
-            Seguir usándolo este mes
-          </button>
-          <Link className="button" href="/asistente">
-            Cambiar el tope
-          </Link>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="empty">
-      <p>
-        {why === "off"
-          ? "El Banker registra gastos por ti a partir de un mensaje, una foto o una nota de voz, y responde preguntas sobre tus finanzas. Usa un modelo de un proveedor que eliges tú, con tu propia clave."
-          : "Falta la clave del proveedor, o se guardó en otra instalación y hay que escribirla de nuevo."}
-      </p>
-      <Link className="button strong" href="/asistente">
-        Configurar el Banker
-      </Link>
-    </div>
-  );
-}
-
-function Remove({ id, onDone }: { id: string; onDone: () => void }) {
-  const remove = useDeleteConversation(id);
-  return (
-    <div className="form">
-      <p>Se borran los mensajes y las propuestas sin confirmar. Los movimientos que confirmaste se quedan. No se puede deshacer.</p>
-      <footer className="sheet-foot">
-        {remove.isError && (
-          <p className="error" role="alert">
-            {messageOf(remove.error)}
-          </p>
-        )}
-        <button
-          type="button"
-          className="button strong"
-          disabled={remove.isPending}
-          onClick={() =>
-            remove.mutate(undefined, {
-              onSuccess() {
-                onDone();
-                navigate(chatPath(), { replace: true });
-                notify("Conversación eliminada");
-              },
-            })
-          }
-        >
-          Eliminar conversación
-        </button>
-      </footer>
-    </div>
   );
 }
