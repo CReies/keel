@@ -50,6 +50,9 @@ data class Loan(
     val movements: List<LoanMovement>,
     /** Only what was recorded when it was created: it can be deleted. */
     val untouched: Boolean,
+    val installment: Long? = null,
+    @SerialName("installment_guessed") val installmentGuessed: Boolean = false,
+    @SerialName("installments_left") val installmentsLeft: Int? = null,
 ) {
     /** Everything that was owed at some point, to know how much of it is paid. */
     val total get() = maxOf(0, owed) + repaid
@@ -88,10 +91,15 @@ data class NewLoan(
     val due: String?,
     /** Empty if the money moved before what Keel knows. */
     val money: LoanMoney?,
+    val installment: Long? = null,
 )
 
 @Serializable
-data class LoanEdit(val version: Long, val name: String, val annual: String?, val due: String?, val archived: Boolean)
+data class LoanEdit(
+    val version: Long, val name: String, val annual: String?, val due: String?, val archived: Boolean,
+    /** Zero clears the written installment. Null keeps it. */
+    val installment: Long? = null,
+)
 
 @Serializable
 data class LoanPayment(

@@ -2,7 +2,6 @@ package io.creies.keel.importing
 
 import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import io.creies.keel.api.Client
 import io.creies.keel.api.Cutoff
 import io.creies.keel.api.ParsedStatements
@@ -10,6 +9,7 @@ import io.creies.keel.api.ProductStatements
 import io.creies.keel.api.Reading
 import io.creies.keel.api.Statement
 import io.creies.keel.api.StatementText
+import io.creies.keel.core.files.nameOf
 import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
@@ -130,10 +130,6 @@ class Importing(private val client: Client, private val scope: CoroutineScope) {
         now.value = Step.Start()
     }
 }
-
-private fun nameOf(context: Context, uri: Uri): String =
-    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-        ?: uri.lastPathSegment.orEmpty()
 
 fun readingFor(p: ProductStatements, account: String) = Reading(
     account, p.product, p.statements.flatMap { it.rows }, p.statements.map { Cutoff(it.to, it.finalBalance) }, cards = p.statements.mapNotNull { it.card },

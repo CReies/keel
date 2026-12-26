@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
 import { request } from "../infrastructure/http/client.ts";
 import { useBackups } from "../api/queries.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
@@ -28,13 +30,66 @@ export function Data() {
         </a>
       </section>
       <Backups />
+      <StartOver />
     </>
+  );
+}
+
+/** Asks twice: once to explain what goes and what stays, and once more before doing it. */
+function StartOver() {
+  const [step, setStep] = useState<"closed" | "explained" | "sure">("closed");
+  const remove = useWrite(() => request("POST", "/start-over"));
+  const close = () => setStep("closed");
+  function confirm() {
+    remove.mutate(undefined, {
+      onSuccess() {
+        close();
+        notify("Todo eliminado");
+      },
+      onError: notifyError,
+    });
+  }
+  return (
+    <section>
+      <h2>Empezar de cero</h2>
+      <p className="muted">Deja Keel como recién instalado, para volver a importar tus datos.</p>
+      <button type="button" className="button danger" onClick={() => setStep("explained")}>
+        Eliminar todo
+      </button>
+      <Sheet title={step === "sure" ? "¿Seguro?" : "Eliminar todo"} open={step !== "closed"} onClose={close}>
+        {step === "sure" ? (
+          <>
+            <p>No se puede deshacer desde aquí.</p>
+            <button type="button" className="button danger" disabled={remove.isPending} onClick={confirm}>
+              {remove.isPending ? "Eliminando…" : "Sí, eliminar todo"}
+            </button>
+          </>
+        ) : (
+          <>
+            <p>
+              Se eliminan las cuentas y sus saldos, los movimientos, las tarjetas, los programados, las inversiones, los objetivos, los presupuestos, los préstamos, lo importado y las conversaciones con el Banker. Las categorías vuelven a las iniciales.
+            </p>
+            <p>Se conservan tu contraseña, tus dispositivos, la apariencia y la configuración del Banker. Antes se guarda una copia de seguridad.</p>
+            <button type="button" className="button" onClick={() => setStep("sure")}>
+              Continuar
+            </button>
+          </>
+        )}
+      </Sheet>
+    </section>
   );
 }
 
 const inMegabytes = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
 
 const backupPath = (r: BackupFile) => `/api/backups/${encodeURIComponent(r.name)}`;
+
+function backupReason(name: string) {
+  if (name.startsWith("before-import")) return "Antes de importar. ";
+  if (name.startsWith("before-undo")) return "Antes de deshacer. ";
+  if (name.startsWith("before-delete-all")) return "Antes de eliminar todo. ";
+  return "";
+}
 
 function Backups() {
   const q = useBackups();
@@ -74,7 +129,7 @@ function Backups() {
                     <span>
                       {when(r)}
                       <span className="status muted">
-                        {r.name.startsWith("before-import") ? "Antes de importar. " : r.name.startsWith("before-undo") ? "Antes de deshacer. " : ""}
+                        {backupReason(r.name)}
                         {inMegabytes.format(r.bytes / 1e6)} MB
                       </span>
                     </span>

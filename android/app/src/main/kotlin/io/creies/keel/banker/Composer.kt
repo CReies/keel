@@ -2,18 +2,15 @@ package io.creies.keel.banker
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,16 +19,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -46,7 +39,12 @@ import io.creies.keel.core.design.components.Icons
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.files.Thumbnail
+import io.creies.keel.core.files.attachedFile
+import io.creies.keel.core.files.rememberCamera
+import io.creies.keel.core.files.shrink
 import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.network.ApiError
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +52,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** What is said to the assistant: text, photos or a recording. It is kept while the camera is open, even if the phone closes the app. */
+private const val MAX_PHOTOS = 4
+
+private fun withPhotos(n: Int) = if (n > 0) ", con ${pluralize(n, "foto")}" else ""
+
+/** What is said to the assistant: text or a recording, with or without photos. It is kept while the camera is open, even if the phone closes the app. */
 @Composable
 fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean, onSend: suspend (id: String, text: String, files: Attached) -> Unit) {
     val context = LocalContext.current
@@ -64,7 +66,6 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
     var photos by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     // The same one until it arrives: trying again does not repeat it.
     var id by rememberSaveable { mutableStateOf(newId()) }
-    var shot by rememberSaveable { mutableStateOf<String?>(null) }
     var unsent by rememberSaveable { mutableStateOf<String?>(null) }
     var unsentSeconds by rememberSaveable { mutableIntStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -78,11 +79,12 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
         scope.launch {
             try {
                 val recorded = unsent?.let(::File)
-                val files = if (recorded != null) Attached(voice = recorded, seconds = unsentSeconds) else Attached(photos.map(::File))
+                val files = Attached(photos.map(::File), recorded, unsentSeconds.takeIf { recorded != null })
                 onSend(id, text.trim(), files)
                 id = newId()
                 text = ""
-                if (recorded == null) photos = arrayListOf() else unsent = null
+                photos = arrayListOf()
+                unsent = null
             } catch (e: ApiError) {
                 error = e.message
             } finally {
@@ -113,11 +115,7 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
         send()
     }
 
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
-        val file = shot?.let(::File)
-        shot = null
-        if (taken && file != null) add(listOf(uriOf(context, file)))
-    }
+    val camera = rememberCamera(onMissing = { error = "Este celular no tiene una app de cámara." }) { add(listOf(it)) }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PHOTOS)) { add(it) }
     val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         if (allowed) record() else error = "Keel no tiene permiso para usar el micrófono. Actívalo en los ajustes de Android."
@@ -135,7 +133,7 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
 
     if (voice.isRecording) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Text("Grabando ${clock(voice.seconds)}", Modifier.weight(1f).testTag("recording"))
+            Text("Grabando ${clock(voice.seconds)}${withPhotos(photos.size)}", Modifier.weight(1f).testTag("recording"))
             Action("Descartar", look = Look.Quiet) { finish(false) }
             Action("Enviar", Modifier.testTag("send-voice"), Look.Strong) { finish(true) }
         }
@@ -146,7 +144,7 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
         error?.let { Problem(it, Modifier.testTag("error")) }
         if (unsent != null) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Text(if (sending) "Enviando la nota de voz…" else "Nota de voz sin enviar", Modifier.weight(1f))
+                Text(if (sending) "Enviando la nota de voz…" else "Nota de voz sin enviar${withPhotos(photos.size)}", Modifier.weight(1f))
                 if (!sending) {
                     Action("Descartar", look = Look.Quiet) {
                         unsent = null
@@ -160,7 +158,7 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     photos.forEachIndexed { i, path ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Preview(path, "Foto ${i + 1}")
+                            Thumbnail(path, "Foto ${i + 1}", 64.dp)
                             IconAction(Icons.Close, "Quitar la foto ${i + 1}", enabled = !sending) { photos = ArrayList(photos - path) }
                         }
                     }
@@ -173,44 +171,24 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 val room = photos.size < MAX_PHOTOS
                 if (reads) {
-                    IconAction(Icons.Camera, "Tomar una foto", Modifier.testTag("camera"), enabled = !disabled && room) {
-                        val file = attachedFile(context, "jpg")
-                        shot = file.path
-                        gate.isOutOnPurpose = true
-                        if (runCatching { camera.launch(uriOf(context, file)) }.isFailure) error = "Este celular no tiene una app de cámara."
-                    }
+                    IconAction(Icons.Camera, "Tomar una foto", Modifier.testTag("camera"), enabled = !disabled && room, onClick = camera)
                     IconAction(Icons.Gallery, "Elegir fotos", Modifier.testTag("gallery"), enabled = !disabled && room) {
                         gate.isOutOnPurpose = true
                         gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                if (listens && text.isBlank() && photos.isEmpty()) {
-                    IconAction(Icons.Mic, "Grabar una nota de voz", Modifier.testTag("voice"), strong = true, enabled = !disabled) {
+                val isEmpty = text.isBlank() && photos.isEmpty()
+                if (listens && text.isBlank()) {
+                    IconAction(Icons.Mic, "Grabar una nota de voz", Modifier.testTag("voice"), strong = isEmpty, enabled = !disabled) {
                         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) record()
                         else microphone.launch(Manifest.permission.RECORD_AUDIO)
                     }
-                } else {
-                    IconAction(Icons.Send, "Enviar", Modifier.testTag("send"), strong = true, enabled = !disabled && (text.isNotBlank() || photos.isNotEmpty()), onClick = ::send)
+                }
+                if (!listens || !isEmpty) {
+                    IconAction(Icons.Send, "Enviar", Modifier.testTag("send"), strong = true, enabled = !disabled && !isEmpty, onClick = ::send)
                 }
             }
         }
     }
-}
-
-/** Enough for a small square on any screen, in pixels. */
-private const val PREVIEW = 256
-
-@Composable
-private fun Preview(path: String, name: String) {
-    val image by produceState<ImageBitmap?>(null, path) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                ImageDecoder.decodeBitmap(ImageDecoder.createSource(File(path))) { decoder, info, _ ->
-                    decoder.setTargetSampleSize(maxOf(1, minOf(info.size.width, info.size.height) / PREVIEW))
-                }.asImageBitmap()
-            }.getOrNull()
-        }
-    }
-    image?.let { Image(it, name, Modifier.size(64.dp), contentScale = ContentScale.Crop) } ?: Spacer(Modifier.size(64.dp))
 }

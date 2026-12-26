@@ -52,6 +52,8 @@ class Sync(private val app: Context, private val session: Session) {
             round.value++
             untellPaid(app, session.agenda.reminders())
             session.dresser.dress()
+            // After the amounts: a photo may take a while.
+            if (session.files.flush() > 0) round.value++
             // One at a time: the server may be a small machine.
             session.keptSuggestions.refresh()
             session.categories.refresh()

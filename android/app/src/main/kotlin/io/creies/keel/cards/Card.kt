@@ -35,7 +35,6 @@ import io.creies.keel.api.CardProgress
 import io.creies.keel.api.CardSummary
 import io.creies.keel.api.PendingPurchase
 import io.creies.keel.api.RealStatement
-import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.charts.Key
 import io.creies.keel.core.design.charts.Plot
 import io.creies.keel.core.design.charts.bar
@@ -68,12 +67,13 @@ import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.groove
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
-import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.shortMonth
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
+import io.creies.keel.installments.domain.inInstallments
+import io.creies.keel.installments.ui.PurchaseRow
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -128,17 +128,22 @@ fun CardScreen(id: String) {
             item("loading") { Loading() }
             return@Page
         }
+        val (long, single) = detail.purchases.partition { it.inInstallments }
+        if (long.isNotEmpty()) {
+            item("installments") { Title("Compras a cuotas", Modifier.padding(start = Edge, end = Edge, top = 28.dp, bottom = 12.dp)) }
+            items(long, { it.transactionId }) { PurchaseRow(it, card.currency, Modifier.animateItem()) }
+        }
         item("cutoffs") { Cutoffs(id, detail, card.currency, Modifier.padding(top = 28.dp)) }
         if (card.debt > 0) item("simulator") { Simulator(id, card.currency, detail, status.minimumPending, card.debt, Modifier.padding(top = 28.dp)) }
         item("purchases") {
             Column(Modifier.padding(start = Edge, end = Edge, top = 28.dp, bottom = 6.dp), Arrangement.spacedBy(4.dp)) {
-                Title("Compras por pagar")
-                if (detail.purchases.isEmpty()) Muted("No debes ninguna compra.")
+                Title(if (long.isEmpty()) "Compras por pagar" else "Compras a 1 cuota por pagar")
+                if (single.isEmpty()) Muted(if (long.isEmpty()) "No debes ninguna compra." else "No debes ninguna compra a 1 cuota.")
             }
         }
-        items(if (all) detail.purchases else detail.purchases.take(SHOWN), { it.transactionId }) { Purchase(it, card.currency, Modifier.animateItem()) }
-        if (detail.purchases.size > SHOWN) {
-            item("more") { Action(if (all) "Ver menos" else "Ver las ${detail.purchases.size} compras", Modifier.padding(start = 10.dp), Look.Quiet) { all = !all } }
+        items(if (all) single else single.take(SHOWN), { it.transactionId }) { Purchase(it, card.currency, Modifier.animateItem()) }
+        if (single.size > SHOWN) {
+            item("more") { Action(if (all) "Ver menos" else "Ver las ${single.size} compras", Modifier.padding(start = 10.dp), Look.Quiet) { all = !all } }
         }
     }
 }
@@ -362,13 +367,7 @@ private fun Purchase(m: PendingPurchase, currency: Currency, modifier: Modifier)
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
         LineRow(end = { Amount(m.pending, currency) }) {
             Text(m.description.ifEmpty { "Compra" }, maxLines = 2)
-            val left = when {
-                m.installments <= 1 -> null
-                m.installmentsLeft == 0 -> "última cuota ya cobrada"
-                else -> "${if (m.installmentsLeft == 1) "queda" else "quedan"} ${m.installmentsLeft} de ${pluralize(m.installments, "cuota")} de ${said(m.installment, currency)}"
-            }
-            Muted(listOfNotNull(shortDate(m.date), left, m.annualRate?.let(::rateText)).joinToString(", "))
-            if (m.installments > 1) Gauge((m.installments - m.installmentsLeft).toFloat() / m.installments, palette.chart(), Modifier.padding(top = 6.dp))
+            Muted(listOfNotNull(shortDate(m.date), m.annualRate?.let(::rateText)).joinToString(", "))
         }
     }
 }

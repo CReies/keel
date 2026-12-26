@@ -5,6 +5,7 @@ import androidx.work.Configuration
 import io.creies.keel.core.database.Database
 import io.creies.keel.people.data.Access
 import io.creies.keel.session.Device
+import io.creies.keel.session.Pass
 import io.creies.keel.session.Session
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +51,20 @@ class KeelApp : Application(), Configuration.Provider {
         if (s !== session) return
         device.logOut(s.wardrobe.look.value)
         replace(Session(this, null))
+    }
+
+    /** Discard the old screens, local data and background work, keeping the same credentials and preferences. */
+    @Synchronized
+    fun startedOver(k: Session, pass: Pass) {
+        if (k !== session) return
+        device.forgetEarlierNotices()
+        val next = Session(this, pass, "Todo eliminado")
+        replace(next)
+        if (!isOnScreen) {
+            next.sync.start()
+            next.reminders.later()
+        }
+        restyleWidgets(this, device.widgetStyle.value)
     }
 
     private fun replace(next: Session) {

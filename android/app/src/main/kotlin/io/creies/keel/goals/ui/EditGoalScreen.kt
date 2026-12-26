@@ -1,6 +1,8 @@
 package io.creies.keel.goals.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -9,13 +11,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.currenciesOf
+import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.AmountEntry
+import io.creies.keel.core.design.components.Check
 import io.creies.keel.core.design.components.DateEntry
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.FormPage
 import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.IconAction
+import io.creies.keel.core.design.components.Icons
+import io.creies.keel.core.design.components.Labelled
 import io.creies.keel.core.design.components.Loading
 import io.creies.keel.core.design.components.Option
 import io.creies.keel.core.design.components.Pick
@@ -47,6 +58,7 @@ internal fun goalOf(id: String, title: String): Goal? {
     return g
 }
 
+private const val MAX_STAGES = 12
 private val MONTHS = listOf(1, 2, 3, 4, 5, 6, 9, 12)
 
 @Composable
@@ -65,7 +77,7 @@ fun EditGoalScreen(place: Place.EditGoal) {
         if (g == null) "Agregar objetivo" else "Editar objetivo", "Guardar objetivo", navigator::back,
         {
             saving.save(read.isReady, { if (g != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.GoalPage(place.id)) }) {
-                session.goals.saw(if (g == null) session.client.goals.addGoal(place.id, form.currency, read.data()) else session.client.goals.changeGoal(g, read.data()))
+                session.goals.saw(if (g == null) session.client.goals.addGoal(place.id, form.currency, read.data()) else session.client.goals.changeGoal(g, read.data(editing = true)))
                 session.notices.say("Objetivo guardado")
             }
         },
@@ -82,5 +94,32 @@ fun EditGoalScreen(place: Place.EditGoal) {
         )
         AmountEntry("Necesito", read.target, { v -> form = form.copy(target = v) }, "amount", large = true, error = saving.said(read.targetError))
         DateEntry("Para el", form.deadline, { v -> form = form.copy(deadline = v) }, "deadline", help = "Déjalo sin elegir si no hay prisa.", onClear = { form = form.copy(deadline = null) })
+        if (read.isEmergency) {
+            if (form.months > 1) MonthStages(form.months, form.stops) { form = form.copy(stops = it, stagesChanged = true) }
+        } else AmountStages(form.amounts, saving.said(read.stagesError)) { form = form.copy(amounts = it, stagesChanged = true) }
+    }
+}
+
+@Composable
+private fun MonthStages(before: Int, chosen: List<Int>, onChange: (List<Int>) -> Unit) {
+    Labelled("Etapas para llegar a ${pluralize(before, "mes", "meses")} (opcional)") {
+        (MONTHS + chosen).distinct().filter { it < before }.sorted().forEach { month ->
+            Check(pluralize(month, "mes", "meses"), month in chosen, Modifier.testTag("stage-month-$month")) { checked ->
+                onChange(if (checked) chosen + month else chosen - month)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AmountStages(texts: List<String>, error: String?, onChange: (List<String>) -> Unit) {
+    Labelled("Etapas (opcional)", error = error) {
+        texts.forEachIndexed { i, text ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                AmountEntry("Etapa ${i + 1}", text, { v -> onChange(texts.toMutableList().apply { this[i] = v }) }, "stage-$i", Modifier.weight(1f))
+                IconAction(Icons.Close, "Quitar la etapa ${i + 1}") { onChange(texts.toMutableList().apply { removeAt(i) }) }
+            }
+        }
+        if (texts.size < MAX_STAGES) Action("Agregar etapa", Modifier.testTag("add-stage")) { onChange(texts + "") }
     }
 }

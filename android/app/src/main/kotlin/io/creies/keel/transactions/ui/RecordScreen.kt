@@ -25,6 +25,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -40,17 +41,23 @@ import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.files.clearOldFiles
 import io.creies.keel.core.format.newId
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Session
+import io.creies.keel.transactions.data.NewFile
 import io.creies.keel.transactions.domain.Form
 import io.creies.keel.transactions.domain.Reading
 import io.creies.keel.transactions.domain.Transaction
 import io.creies.keel.transactions.domain.TransactionInput
 import io.creies.keel.transactions.domain.TransactionKind
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
 
 private val SAVED = mapOf(
     TransactionKind.Expense to "Gasto guardado",
@@ -74,6 +81,11 @@ fun RecordScreen(first: Form, openedAt: Long) {
     var submitted by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val queued by session.files.list.collectAsState()
+    var added by rememberSaveable(stateSaver = jsonSaver(ListSerializer(NewFile.serializer()))) { mutableStateOf(emptyList()) }
+    var removed by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var reading by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val amount = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val haptic = LocalHapticFeedback.current
@@ -90,6 +102,7 @@ fun RecordScreen(first: Form, openedAt: Long) {
         navigator.replace(Place.EditAccount(newId(), isNew = true, AccountKind.Bank, SystemClock.elapsedRealtime()))
     }
 
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { clearOldFiles(context) } }
     LaunchedEffect(Unit) {
         // From a notification the amount is already there.
         if (!form.isNew || form.amount.isNotEmpty()) return@LaunchedEffect
@@ -107,7 +120,7 @@ fun RecordScreen(first: Form, openedAt: Long) {
     fun save() {
         submitted = true
         if (read.amountError != null) amount.requestFocus()
-        if (!read.isReady || saving) return
+        if (!read.isReady || saving || reading) return
         val input = read.input()
         if (form.isNew && form.notice == null && form.kind == TransactionKind.Expense) session.device.setRecordedIn(SystemClock.elapsedRealtime() - openedAt)
         saving = true
@@ -119,14 +132,23 @@ fun RecordScreen(first: Form, openedAt: Long) {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 leave()
             }
-        }) { send(session, form, input) }
+        }) { send(session, form, input, added, removed) }
     }
 
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 6.dp), Arrangement.spacedBy(16.dp)) {
             if (form.original?.assistant == true) Muted("Lo propuso el Banker y tú lo confirmaste.")
             first.notice?.let { NoticeText(it, isAccountKnown = first.account != null) }
-            Fields(form, { form = it }, read, suggestions, submitted, amount)
+            Fields(form, { form = it }, read, suggestions, submitted, amount) {
+                val toSend = queued.filter { it.transaction == form.id }.map { it.view }
+                Attachments(
+                    filesOf(form.original?.files.orEmpty(), toSend, added.map { it.view }, removed),
+                    local = { id -> added.find { it.view.id == id }?.let { File(it.path) } ?: session.files.contentOf(id).takeIf { toSend.any { f -> f.id == id } } },
+                    reading, onReading = { reading = it },
+                    onAdd = { added = added + it },
+                    onRemove = { id -> if (added.any { it.view.id == id }) added = added.filter { it.view.id != id } else removed = ArrayList(removed + id) },
+                )
+            }
         }
         Rule()
         Column(Modifier.padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(4.dp)) {
@@ -134,7 +156,7 @@ fun RecordScreen(first: Form, openedAt: Long) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 Action(
                     if (saving) "Guardando…" else "${if (form.proposal) "Confirmar" else "Guardar"} ${form.kind.label.lowercase()}",
-                    Modifier.weight(1f).testTag("save"), Look.Strong, !saving, ::save,
+                    Modifier.weight(1f).testTag("save"), Look.Strong, !saving && !reading, ::save,
                 )
                 if (!form.isNew && !form.proposal && form.kind != TransactionKind.Opening) {
                     Action(if (form.isWaiting) "Descartar" else "Eliminar", look = Look.Danger, enabled = !saving) {
@@ -150,12 +172,15 @@ fun RecordScreen(first: Form, openedAt: Long) {
     }
 }
 
-private suspend fun send(session: Session, form: Form, input: TransactionInput) {
+private suspend fun send(session: Session, form: Form, input: TransactionInput, added: List<NewFile>, removed: List<String>) {
     val said = SAVED.getValue(input.kind)
     val original = form.original
+    var id = input.id
+    if (original == null || form.proposal || form.isWaiting) session.files.hold(id, added)
     when {
         form.proposal -> {
-            session.client.assistant.confirm(input.id, input)
+            // A correction of the Banker is saved in the transaction it corrects.
+            id = session.client.assistant.confirm(input.id, input).id
             session.notices.say(said)
         }
         form.isWaiting -> {
@@ -168,6 +193,7 @@ private suspend fun send(session: Session, form: Form, input: TransactionInput) 
         }
         else -> record(session, input, form.notice)
     }
+    session.changeFiles(id, added, removed)
 }
 
 /** A new one, that can be undone. If it comes from a notification of the bank, undoing it leaves it to be reviewed again. */

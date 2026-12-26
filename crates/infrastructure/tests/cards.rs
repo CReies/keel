@@ -77,6 +77,9 @@ async fn the_reference_example_is_exact() {
     // Two installments of 400,000 left.
     let left = &v["detail"]["purchases"][0];
     assert_eq!((&left["installments_left"], &left["installment"]), (&json!(2), &json!(400_000_00)));
+    // One is charged and not paid; the last one is paid two cutoffs later.
+    assert_eq!((&left["billed"], &left["ends"]), (&json!(400_000_00), &json!("2027-06-05")));
+    assert_eq!(v["detail"]["purchases"][1]["ends"], "2027-04-05");
     assert_eq!(v["detail"]["next"]["minimum"], 400_000_00);
     assert_eq!(v["detail"]["later"].as_array().unwrap().len(), 1);
 
@@ -308,6 +311,42 @@ async fn imports_the_rows_of_a_card_once() {
     assert_eq!(p.balance(&id).await, -80_900_00);
     let path = format!("/api/cards/{id}/statements/2027-02-27");
     assert_eq!(p.request("DELETE", &path, Value::Null).await.1["code"], "statement_imported");
+}
+
+#[tokio::test]
+async fn a_purchase_in_installments_is_never_hidden() {
+    // Its transaction has another date than the one the bank gives it: the next statement does not
+    // find it by its date.
+    let p = TestApp::logged_in().await;
+    let id = card(&p, "Tarjeta").await;
+    p.ok("POST", "/api/imports/reading", reading(&p, &id, &[JANUARY]).await).await;
+    let t = p.ok("GET", "/api/transactions?text=furniture", Value::Null).await;
+    let t = &t["transactions"][0];
+    let path = format!("/api/transactions/{}", t["id"].as_str().unwrap());
+    let edit = with(
+        tx("expense", &id, 90_000_00, "2027-01-28"),
+        json!({ "id": t["id"], "version": t["version"], "description": "New sofa" }),
+    );
+    p.ok("PUT", &path, edit).await;
+    p.ok("POST", "/api/imports/reading", reading(&p, &id, &[FEBRUARY]).await).await;
+    let v = view(&p, &id).await;
+    let sofa = &v["detail"]["purchases"][0];
+    assert_eq!((&sofa["transaction_id"], &sofa["description"]), (&t["id"], &json!("New sofa")));
+    assert_eq!(
+        (&sofa["installments"], &sofa["installments_left"], &sofa["installment"]),
+        (&json!(3), &json!(1), &json!(30_000_00))
+    );
+    assert!(sofa["interest"].as_i64().unwrap() > 0);
+    assert_eq!(v["summary"]["debt"], 80_900_00);
+
+    // Without any transaction, it says what the statement says.
+    let p = TestApp::logged_in().await;
+    let id = card(&p, "Tarjeta").await;
+    p.ok("POST", "/api/imports/reading", reading(&p, &id, &[FEBRUARY]).await).await;
+    let v = view(&p, &id).await;
+    let list = v["detail"]["purchases"].as_array().unwrap();
+    let found = list.iter().find(|x| x["description"] == "FURNITURE").unwrap();
+    assert_eq!((&found["installments_left"], &found["billed"]), (&json!(1), &json!(30_000_00)));
 }
 
 #[tokio::test]

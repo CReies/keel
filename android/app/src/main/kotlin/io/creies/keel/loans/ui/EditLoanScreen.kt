@@ -30,6 +30,8 @@ import io.creies.keel.loans.domain.MoneyReading
 import io.creies.keel.loans.domain.NewLoan
 import io.creies.keel.loans.domain.Source
 import io.creies.keel.loans.domain.label
+import io.creies.keel.loans.domain.readInstallment
+import io.creies.keel.loans.domain.writtenInstallment
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
@@ -56,10 +58,12 @@ fun EditLoanScreen(place: Place.EditLoan) {
     val isBefore = form.money.source == Source.None
     val nameError = (if (l != null) "Escribe un nombre." else if (borrowed) "Escribe a quién le debes." else "Escribe quién te debe.").takeIf { form.name.isBlank() }
     val rateError = "Escribe la tasa, como 9,5.".takeIf { form.annual.isNotBlank() && parseRate(form.annual) == null }
+    val installment = readInstallment(form.installment, editing = l != null)
+    val installmentError = "Ese monto no se puede leer.".takeIf { !form.installment.isNullOrEmpty() && installment == null }
     val amountError = "Escribe cuánto.".takeIf { l == null && !money.isExisting && value == null }
     // Without an account in that currency, the money has to come from somewhere else.
     val moneyError = if (l != null || isBefore) null else money.error ?: "Elige de dónde salió el dinero.".takeIf { money.money == null }
-    val isReady = listOfNotNull(nameError, rateError, amountError, moneyError).isEmpty()
+    val isReady = listOfNotNull(nameError, rateError, installmentError, amountError, moneyError).isEmpty()
     FormPage(
         if (l == null) "Agregar préstamo" else "Editar préstamo", "Guardar préstamo", navigator::back,
         {
@@ -67,8 +71,8 @@ fun EditLoanScreen(place: Place.EditLoan) {
                 val rate = parseRate(form.annual)
                 try {
                     session.loans.saw(
-                        if (l != null) session.client.loans.changeLoan(l.id, LoanEdit(l.version, form.name.trim(), rate, form.due, l.archived))
-                        else session.client.loans.addLoan(NewLoan(place.id, form.name.trim(), form.direction, form.currency, if (money.isExisting) 0 else value!!, form.date, rate, form.due, money.money.takeIf { !isBefore })),
+                        if (l != null) session.client.loans.changeLoan(l.id, LoanEdit(l.version, form.name.trim(), rate, form.due, l.archived, installment))
+                        else session.client.loans.addLoan(NewLoan(place.id, form.name.trim(), form.direction, form.currency, if (money.isExisting) 0 else value!!, form.date, rate, form.due, money.money.takeIf { !isBefore }, installment)),
                     )
                 } catch (e: ApiError) {
                     if (e.code == ALREADY) repeated = true
@@ -96,6 +100,11 @@ fun EditLoanScreen(place: Place.EditLoan) {
                 DateEntry(if (isBefore) "A la fecha" else "Fecha", form.date, { v -> form = form.copy(date = v) }, "date", last = today())
             }
         }
+        AmountEntry(
+            "Cuota de cada mes (opcional)", form.installment ?: l?.writtenInstallment().orEmpty(), { v -> form = form.copy(installment = v) }, "installment", error = saving.said(installmentError),
+            help = if (l != null && l.installmentGuessed && l.installment != null) "Según tus abonos es de ${said(l.installment, l.currency)}."
+            else "Con ella Keel dice cuántas cuotas faltan.",
+        )
         TextEntry(
             "Tasa E.A. %", form.annual, { v -> form = form.copy(annual = v) }, "rate", help = "Vacía si no cobra intereses.", error = saving.said(rateError),
             placeholder = "9,5", limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal),

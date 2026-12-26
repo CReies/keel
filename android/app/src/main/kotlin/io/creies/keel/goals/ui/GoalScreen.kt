@@ -10,6 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.AccountKind
@@ -26,6 +29,7 @@ import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Header
 import io.creies.keel.core.design.components.LineRow
+import io.creies.keel.core.design.components.LocalHidden
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Page
@@ -33,14 +37,18 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.formatDecimal
 import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.goals.domain.Goal
+import io.creies.keel.goals.domain.Milestone
 import io.creies.keel.goals.domain.Share
-import io.creies.keel.goals.domain.monthsText
+import io.creies.keel.goals.domain.lastsText
+import io.creies.keel.goals.domain.nextStage
 import io.creies.keel.goals.domain.progress
+import io.creies.keel.goals.domain.stageName
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -52,14 +60,48 @@ import io.creies.keel.session.rememberDoing
 /** What is left, by when and what does not add up. */
 @Composable
 fun GoalStatus(g: Goal) {
+    g.covers?.let(::lastsText)?.let { Text("Te alcanza para $it de gastos.", fontWeight = Strong) }
+    nextStage(g)?.let { next ->
+        Text("Próxima etapa, ${stageName(next, g.currency, LocalHidden.current)}: faltan ${said(next.amount - g.saved, g.currency)}.")
+    }
     Muted(
         listOfNotNull(
             if (g.isDone) "Completo: la meta es ${said(g.target, g.currency)}." else "Faltan ${said(g.missing, g.currency)} de ${said(g.target, g.currency)}.",
             if (!g.isDone && g.deadline != null && g.monthly != null) "Ahorra ${said(g.monthly, g.currency)} al mes para llegar en ${monthName(g.deadline)}." else null,
-            g.covers?.let { "Alcanza para ${monthsText(it)} de gastos." },
         ).joinToString(" "),
     )
     if (g.short > 0) Problem("Sus cuentas ya no tienen ${said(g.short, g.currency)} de lo que le asignaste.")
+}
+
+@Composable
+private fun GoalGauge(g: Goal, color: Color) {
+    val mark = palette.ink
+    val edge = palette.sheet
+    Gauge(g.progress(), color, Modifier.drawWithContent {
+        drawContent()
+        if (g.target > 0) g.milestones.forEach { stage ->
+            val x = (size.width * stage.amount.toDouble() / g.target).toFloat()
+            drawLine(edge, Offset(x, 0f), Offset(x, size.height), 4.dp.toPx())
+            drawLine(mark, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
+        }
+    }, height = 14.dp)
+}
+
+@Composable
+private fun Stages(g: Goal) {
+    Title("Etapas", Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 10.dp))
+    val last = Milestone(months = g.months, amount = g.target, reached = g.isDone)
+    (g.milestones + last).forEach { stage ->
+        Column(Modifier.padding(horizontal = Edge)) { Rule() }
+        LineRow(end = { if (stage.months != null || stage === last) Amount(stage.amount, g.currency) }) {
+            when {
+                stage.months != null -> Text(stageName(stage, g.currency))
+                stage === last -> Text("Meta")
+                else -> Amount(stage.amount, g.currency)
+            }
+            if (stage.reached) Text("Lista", color = palette.income) else Muted("Faltan ${said(stage.amount - g.saved, g.currency)}")
+        }
+    }
 }
 
 @Composable
@@ -84,11 +126,12 @@ fun GoalScreen(id: String) {
                 if (closing != null) {
                     Text("Es lo que tenías ahorrado al terminar, el ${shortDate(closing.date)}.${closing.spent?.let { " La compra costó ${said(it, g.currency)}." }.orEmpty()}")
                 } else {
-                    Gauge(g.progress(), color, height = 14.dp)
+                    GoalGauge(g, color)
                     GoalStatus(g)
                 }
             }
         }
+        if (g.closing == null && g.milestones.isNotEmpty()) item("stages") { Stages(g) }
         if (g.closing == null) item("places") {
             Title("Dónde está", Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 10.dp))
             if (g.places.isEmpty()) Muted("Todavía no has dicho qué dinero es para este objetivo.", Modifier.padding(horizontal = Edge))

@@ -7,7 +7,10 @@ import android.database.sqlite.SQLiteOpenHelper
 import io.creies.keel.api.Person
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.core.network.json
+import io.creies.keel.transactions.data.FileShelf
+import io.creies.keel.transactions.data.QueuedFile
 import io.creies.keel.transactions.data.Shelf
+import io.creies.keel.transactions.domain.FileView
 import io.creies.keel.transactions.domain.Occurrence
 import io.creies.keel.transactions.domain.Queued
 import io.creies.keel.transactions.domain.Transaction
@@ -18,7 +21,7 @@ import kotlinx.serialization.KSerializer
 private const val FIRST = ""
 
 /** What one person has in the file. Nobody else sees it nor sends it. */
-class Store(private val file: SQLiteOpenHelper, person: Person?) : Shelf {
+class Store(private val file: SQLiteOpenHelper, person: Person?) : Shelf, FileShelf {
     private var owner = person?.id ?: FIRST
 
     @Volatile
@@ -31,6 +34,7 @@ class Store(private val file: SQLiteOpenHelper, person: Person?) : Shelf {
         val row = ContentValues().apply { put("owner", owner) }
         db.update("outbox", row, "owner = ?", arrayOf(FIRST))
         db.update("saved", row, "owner = ?", arrayOf(FIRST))
+        db.update("files", row, "owner = ?", arrayOf(FIRST))
     }
 
     /** Whose this was is known now. */
@@ -69,7 +73,7 @@ class Store(private val file: SQLiteOpenHelper, person: Person?) : Shelf {
     @Synchronized
     fun close() {
         isClosed = true
-        db.delete("saved", null, null)
+        db.delete("saved", "owner = ?", arrayOf(owner))
     }
 
     @Synchronized
@@ -108,5 +112,29 @@ class Store(private val file: SQLiteOpenHelper, person: Person?) : Shelf {
     @Synchronized
     override fun remove(id: String) {
         db.delete("outbox", "id = ? AND owner = ?", arrayOf(id, owner))
+    }
+
+    @Synchronized
+    override fun files(): List<QueuedFile> =
+        db.rawQuery("SELECT id, target, name, mime, size FROM files WHERE owner = ? ORDER BY id", arrayOf(owner)).use { c ->
+            generateSequence { if (c.moveToNext()) QueuedFile(c.getString(1), FileView(c.getString(0), c.getString(2), c.getString(3), c.getLong(4))) else null }.toList()
+        }
+
+    @Synchronized
+    override fun putFile(f: QueuedFile) {
+        val row = ContentValues().apply {
+            put("id", f.view.id)
+            put("owner", owner)
+            put("target", f.transaction)
+            put("name", f.view.name)
+            put("mime", f.view.mime)
+            put("size", f.view.size)
+        }
+        db.insertWithOnConflict("files", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    @Synchronized
+    override fun removeFile(id: String) {
+        db.delete("files", "id = ? AND owner = ?", arrayOf(id, owner))
     }
 }

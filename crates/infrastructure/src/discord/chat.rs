@@ -377,7 +377,7 @@ fn explain_code(code: &str) -> &'static str {
         "assistant_unavailable" => "Tu proveedor no respondió. Envíamelo de nuevo en un momento.",
         "nothing_heard" => "No entendí nada en el audio. Grábalo de nuevo.",
         "file_not_supported" | "invalid_data" => {
-            "Solo entiendo texto, hasta 4 fotos o una nota de voz de menos de 20 MB."
+            "Solo entiendo texto, hasta 4 fotos y una nota de voz, de menos de 20 MB."
         }
         "proposal_expired" => "Esa propuesta venció. Vuelve a pedírmela.",
         "proposal_closed" | "proposal_not_found" => "Esa propuesta ya se resolvió.",

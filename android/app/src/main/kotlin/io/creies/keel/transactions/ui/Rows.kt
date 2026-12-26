@@ -30,6 +30,7 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.network.errorText
 import io.creies.keel.schedules.answer
@@ -45,7 +46,7 @@ import io.creies.keel.transactions.domain.asTransaction
 import io.creies.keel.transactions.domain.describe
 
 @Composable
-internal fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: Boolean = false, date: String? = null, onClick: (() -> Unit)?) {
+internal fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: Boolean = false, date: String? = null, files: Int = 0, onClick: (() -> Unit)?) {
     val categories by LocalSession.current.categories.all.collectAsState()
     val marks = remember(categories) { marksOf(categories.orEmpty()) }
     Column(modifier) {
@@ -65,7 +66,7 @@ internal fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: B
             end = { Amount(v.amount, v.currency, signed = v.signed, color = if (v.signed && v.amount > 0) palette.inflow else palette.ink) },
         ) {
             Text(v.title, maxLines = 2)
-            Muted(listOfNotNull(date?.let(::shortDate), v.detail, "por el Banker".takeIf { assistant }).joinToString(", "))
+            Muted(listOfNotNull(date?.let(::shortDate), v.detail, "por el Banker".takeIf { assistant }, pluralize(files, "adjunto").takeIf { files > 0 }).joinToString(", "))
         }
     }
 }
@@ -73,8 +74,9 @@ internal fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: B
 @Composable
 internal fun WaitingRow(q: Queued, describe: (Transaction) -> Line, onOpen: (Transaction) -> Unit) {
     val session = LocalSession.current
+    val files by session.files.list.collectAsState()
     val m = asTransaction(q.input)
-    TransactionRow(describe(m), date = m.date) { onOpen(m) }
+    TransactionRow(describe(m), date = m.date, files = countFiles(m, files)) { onOpen(m) }
     q.error?.let { e ->
         Column(Modifier.padding(horizontal = Edge, vertical = 6.dp)) {
             Problem("Keel no lo aceptó. ${errorText(e)}")

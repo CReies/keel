@@ -807,7 +807,7 @@ dependencies = [
 
 [[package]]
 name = "keel-application"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "jiff",
  "keel-domain",
@@ -819,7 +819,7 @@ dependencies = [
 
 [[package]]
 name = "keel-domain"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "jiff",
  "serde",
@@ -829,7 +829,7 @@ dependencies = [
 
 [[package]]
 name = "keel-infrastructure"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "argon2",
  "axum",

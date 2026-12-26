@@ -14,7 +14,7 @@ use axum::{
 use jiff::civil::Date;
 use keel_domain::goals::{Share, hand_out, monthly_saving, months_covered};
 use keel_domain::money::rate::Rate;
-use keel_domain::money::{Currency, MAX_AMOUNT, sum};
+use keel_domain::money::{Currency, MAX_AMOUNT, divide_rounding, sum};
 use keel_domain::transactions::TransactionKind;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -39,6 +39,10 @@ pub struct GoalData {
     pub months: Option<i64>,
     #[ts(type = "string | null")]
     pub deadline: Option<Date>,
+    /// The stops before the target: months in an emergency fund, an amount in any other. Without
+    /// them, they stay as they were.
+    #[serde(default)]
+    pub milestones: Option<Vec<i64>>,
 }
 
 #[derive(Debug, Deserialize, TS)]
@@ -120,6 +124,16 @@ pub struct GoalClosing {
     pub spent: Option<i64>,
 }
 
+/// A stop before the target.
+#[derive(Debug, Serialize, TS)]
+#[ts(export)]
+pub struct Milestone {
+    /// Of expenses. Only in an emergency fund.
+    pub months: Option<i64>,
+    pub amount: i64,
+    pub reached: bool,
+}
+
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
 pub struct Goal {
@@ -132,6 +146,8 @@ pub struct Goal {
     pub months: Option<i64>,
     #[ts(type = "string | null")]
     pub deadline: Option<Date>,
+    /// From the smallest. The target is not one of them.
+    pub milestones: Vec<Milestone>,
     pub places: Vec<GoalPlace>,
     /// What its accounts really have for it.
     pub saved: i64,
@@ -193,6 +209,7 @@ struct Stored {
     transaction_id: Option<String>,
     recorded: bool,
     shares: Vec<GoalShare>,
+    milestones: Vec<i64>,
 }
 
 fn invalid(code: ErrorCode) -> ApiError {
@@ -210,6 +227,8 @@ fn load(c: &Connection) -> ApiResult<Vec<Stored>> {
     let mut shares = c.prepare_cached(
         "SELECT account_id, amount, percent FROM goal_shares WHERE goal_id = ?1 ORDER BY account_id",
     )?;
+    let mut milestones =
+        c.prepare_cached("SELECT value FROM goal_milestones WHERE goal_id = ?1 ORDER BY value")?;
     let mut s = c.prepare_cached(&format!(
         "SELECT id, version, name, kind, currency, target, months, deadline, closed_on,
                 closed_amount, transaction_id, recorded FROM goals ORDER BY {ORDER}"
@@ -253,6 +272,7 @@ fn load(c: &Connection) -> ApiResult<Vec<Stored>> {
             transaction_id: f.get(10)?,
             recorded: f.get(11)?,
             shares: own,
+            milestones: milestones.query_map([&id], |x| x.get(0))?.collect::<Result<_, _>>()?,
             id,
         });
     }
@@ -264,7 +284,7 @@ fn holds_money(a: &Account) -> bool {
     !a.archived && !matches!(a.kind, AccountKind::Card | AccountKind::Loan)
 }
 
-fn build(c: &Connection, today: Date) -> ApiResult<GoalList> {
+pub fn build(c: &Connection, today: Date) -> ApiResult<GoalList> {
     let (open, closed): (Vec<_>, Vec<_>) =
         load(c)?.into_iter().partition(|g| g.closed_on.is_none());
     let all = accounts::all(c, today)?;
@@ -347,7 +367,17 @@ fn view(
         }
         _ => None,
     };
+    let milestones = g.milestones.iter().map(|value| {
+        // The part of the target that those months are, also if it was written by hand.
+        let amount = g.months.map_or(*value, |months| {
+            let whole = i128::from(g.target) * i128::from(*value);
+            i64::try_from(divide_rounding(whole, i128::from(months))).unwrap_or(g.target)
+        });
+        let had = g.closed_amount.unwrap_or(saved);
+        Milestone { months: g.months.map(|_| *value), amount, reached: had >= amount }
+    });
     Ok(Goal {
+        milestones: milestones.collect(),
         saved,
         missing,
         short: wanted - saved,
@@ -417,6 +447,29 @@ fn check(d: &GoalData) -> ApiResult<String> {
     Ok(name)
 }
 
+/// More than these are no longer stops.
+const MAX_MILESTONES: usize = 12;
+
+/// Replaces the milestones, if they come. Those that no longer fit before the target leave.
+fn save_milestones(c: &Connection, id: &str, d: &GoalData, before: &[i64]) -> ApiResult<()> {
+    let end = d.months.unwrap_or(d.target);
+    let list = match &d.milestones {
+        Some(list) => {
+            if list.len() > MAX_MILESTONES || list.iter().any(|v| !(1..end).contains(v)) {
+                return Err(invalid(ErrorCode::InvalidGoal));
+            }
+            list.as_slice()
+        }
+        None => before,
+    };
+    c.execute("DELETE FROM goal_milestones WHERE goal_id = ?1", [id])?;
+    let mut s = c.prepare_cached("INSERT OR IGNORE INTO goal_milestones VALUES (?1, ?2)")?;
+    for value in list.iter().filter(|v| **v < end) {
+        s.execute(params![id, value])?;
+    }
+    Ok(())
+}
+
 fn kind_code(kind: GoalKind) -> &'static str {
     match kind {
         GoalKind::Saving => "saving",
@@ -453,6 +506,7 @@ pub async fn create(e: AppState, JsonBody(d): JsonBody<NewGoal>) -> ApiResult<Js
                     now
                 ],
             ))?;
+            save_milestones(c, &id, &d.data, &[])?;
         }
         Ok(Json(one(c, &id, today)?))
     })
@@ -466,7 +520,7 @@ pub async fn edit(
 ) -> ApiResult<Json<Goal>> {
     let today = e.clock.today();
     e.db.write(move |c| {
-        unchanged(c, &id, version)?;
+        let before = unchanged(c, &id, version)?;
         let name = check(&d)?;
         save(c.execute(
             "UPDATE goals SET name = ?2, kind = ?3, target = ?4, months = ?5, deadline = ?6,
@@ -480,6 +534,9 @@ pub async fn edit(
                 d.deadline.map(|x| x.to_string())
             ],
         ))?;
+        // Months and amounts are not the same thing.
+        let kept = if before.kind == d.kind { before.milestones.as_slice() } else { &[] };
+        save_milestones(c, &id, &d, kept)?;
         Ok(Json(one(c, &id, today)?))
     })
     .await

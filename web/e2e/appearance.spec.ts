@@ -1,8 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { addDays, monthOffset, today } from "../src/shared/lib/dates.ts";
+import { newId } from "../src/shared/lib/id.ts";
 import { THEMES } from "../src/shared/themes.ts";
-import { createAccount, createCard, createCdt, createGoal, createLoan, createSchedule, createStock, payLoan, setBudget } from "./data.ts";
+import { createAccount, createCard, createCdt, createGoal, createLoan, createSchedule, createStock, payLoan, post, put, setBudget } from "./data.ts";
 import { NEQUI_STATEMENT, pdf } from "./files.ts";
 
 const lookOf = (info: TestInfo) => info.config.metadata.look as string;
@@ -146,6 +147,22 @@ for (const theme of ["light", "dark"] as const) {
       await check(name);
       await page.screenshot({ path: `${folderOf(info)}/${info.project.name}-${theme}-${name}-full.png`, fullPage: true });
     }
+    const bank = await createAccount(page.request, `Reserve ${theme}`, 9_000_000);
+    const fund = newId();
+    await post(page.request, "/goals", { id: fund, name: `Fund ${theme}`, currency: "COP", kind: "emergency", target: 12_000_000_00, months: 6, deadline: null, milestones: [1, 3] });
+    await put(page.request, `/goals/${fund}/shares`, { version: 1, shares: [{ account_id: bank, share: { by: "amount", amount: 4_500_000_00 } }] });
+    await createCard(page.request, `Visa plans ${theme}`, 5_000_000, { interest: true });
+    for (const [path, name, text] of [[`/objetivo?id=${fund}`, "fund", "Próxima etapa"], ["/cuotas", "installments", "Compras con tarjeta"]] as const) {
+      await page.goto(path);
+      await expect(page.getByText(text).first()).toBeVisible();
+      await check(name);
+      await page.screenshot({ path: `${folderOf(info)}/${info.project.name}-${theme}-${name}-full.png`, fullPage: true });
+    }
+    await page.goto(`/objetivo?id=${fund}`);
+    await page.getByRole("button", { name: "Editar" }).click();
+    await expect(page.getByLabel("3 meses", { exact: true })).toBeChecked();
+    await check("fund-edit");
+    await page.request.delete(`/api/goals/${fund}?version=2`);
     const sheets = [["/objetivos", "Agregar objetivo", "goal-new"], [`/objetivo?id=${goal}`, "Cambiar el reparto", "goal-shares"], [`/objetivo?id=${goal}`, "Terminar", "goal-close"], ["/presupuestos", "Agregar presupuesto", "budget-new"], ["/prestamos", "Agregar préstamo", "loan-new"], [`/prestamo?id=${loan}`, "Registrar abono", "loan-payment"]] as const;
     for (const [path, button, name] of sheets) {
       await page.goto(path);

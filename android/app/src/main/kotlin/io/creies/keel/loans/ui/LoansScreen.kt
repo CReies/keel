@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.core.design.charts.Ring
+import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
 import io.creies.keel.core.design.components.BigFigure
@@ -36,6 +37,7 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
@@ -45,6 +47,7 @@ import io.creies.keel.loans.domain.LoanDirection
 import io.creies.keel.loans.domain.groupsOf
 import io.creies.keel.loans.domain.label
 import io.creies.keel.loans.domain.progress
+import io.creies.keel.loans.domain.termText
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -60,7 +63,10 @@ fun LoansScreen() {
     val asked = rememberAsked { session.loans.refresh() }
     var showsArchived by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditLoan(newId(), isNew = true, now()))
-    Header("Préstamos", onBack = navigator::back) { IconAction(Pictures.Plus, "Agregar préstamo", Modifier.testTag("add-loan")) { add() } }
+    Header("Préstamos", onBack = navigator::back) {
+        Action("Cuotas", Modifier.testTag("installments"), Look.Quiet) { navigator.open(Place.Installments) }
+        IconAction(Pictures.Plus, "Agregar préstamo", Modifier.testTag("add-loan")) { add() }
+    }
     val list = loans ?: return Unseen(asked)
     val groups = remember(list) { groupsOf(list) }
     val archived = list.filter { it.archived }
@@ -109,7 +115,20 @@ private fun LoanRow(l: Loan, modifier: Modifier) {
             end = { Amount(l.owed, l.currency) },
         ) {
             Text(l.name)
+            if (l.installment != null) LoanTerm(l)
             if (late) Problem(text) else Muted(text)
         }
     }
+}
+
+@Composable
+fun LoanTerm(l: Loan) {
+    if (l.owed <= 0) return
+    if (l.installment == null) {
+        if (l.direction == LoanDirection.Borrowed) Muted("Escribe el valor de la cuota al editar el préstamo y Keel dirá cuántas faltan.")
+        return
+    }
+    Text(termText(l.installmentsLeft, said(l.installment, l.currency)), fontWeight = Strong)
+    if (l.installmentsLeft == null) Muted("No alcanza a cubrir los intereses: así la deuda no termina.")
+    if (l.installmentGuessed) Muted("Calculado con tus abonos. Al editar el préstamo puedes escribir la cuota exacta.")
 }

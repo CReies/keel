@@ -49,6 +49,7 @@ import io.creies.keel.core.design.effects.seenBehind
 import io.creies.keel.core.design.effects.transitionOf
 import io.creies.keel.core.design.theme.Cards
 import io.creies.keel.core.design.theme.finish
+import io.creies.keel.goals.ui.Celebration
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Navigator
 import io.creies.keel.navigation.Place
@@ -141,6 +142,7 @@ internal fun Shell() {
                     screens.SaveableStateProvider(places.entry()) { WithModels(navigator, places.entry()) { Screen(places.last()) } }
                 }
                 SnackbarHost(bar, Modifier.align(Alignment.BottomCenter).padding(bottom = below))
+                Celebration(session)
             }
             }
             if (hasBar) BottomBar(navigator, behind, Modifier.onSizeChanged { covered = with(density) { it.height.toDp() } })

@@ -140,6 +140,10 @@ pub enum ErrorCode {
     TransactionNotFound,
     ZeroAdjustment,
     ZeroSplit,
+    // Files.
+    FileNotFound,
+    FileTooLarge,
+    TooManyFiles,
     // Imports.
     AccountWithoutTransactions {
         name: String,

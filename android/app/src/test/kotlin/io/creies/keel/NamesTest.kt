@@ -43,7 +43,7 @@ class NamesTest {
             Accounts AccountPage EditAccount Reconcile Categories EditCategory Backups WidgetStyles
             EditLook Import SetUpBanker Discord Statement Movements Panel CategoryPage
             Banker Settings SettingsPage ChangePassword Users UserPage Invite Notices
-            Learned Record Cards CardPage Configure Schedules SchedulePage Confirm
+            Learned Record Cards Installments CardPage Configure Schedules SchedulePage Confirm
             NewPrice EditSchedule Calendar Goals GoalPage EditGoal ShareGoal CloseGoal
             Budgets EditBudget Loans LoanPage EditLoan PayLoan LoanInterest Investments
             InvestmentPage CdtPage EditCdt ReceiveCdt AssetPage EditAsset Operate WritePrice
@@ -76,7 +76,7 @@ class NamesTest {
     fun theKeysOfWhatIsKeptStay() {
         assertEquals("accounts asset budgets card cards categories goals investments loans month recent schedule schedules soon suggestions summary trends", written("""Kept(?:Each)?\(store, "(\w+)""""))
         assertEquals("desk", written("""store\.(?:read|write)\("(\w+)""""))
-        assertEquals("keel.db", written("""SQLiteOpenHelper\(context, "([\w.]+)", null, 3\)"""))
+        assertEquals("keel.db", written("""SQLiteOpenHelper\(context, "([\w.]+)", null, 4\)"""))
     }
 
     @Test

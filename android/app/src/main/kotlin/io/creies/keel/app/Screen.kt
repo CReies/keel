@@ -27,6 +27,7 @@ import io.creies.keel.goals.ui.GoalScreen
 import io.creies.keel.goals.ui.GoalsScreen
 import io.creies.keel.goals.ui.ShareGoalScreen
 import io.creies.keel.importing.ImportScreen
+import io.creies.keel.installments.ui.InstallmentsScreen
 import io.creies.keel.investments.ui.AssetScreen
 import io.creies.keel.investments.ui.CdtScreen
 import io.creies.keel.investments.ui.CorrectCashScreen
@@ -97,6 +98,7 @@ internal fun Screen(place: Place) {
             Place.Learned -> LearnedScreen()
             is Place.Record -> RecordScreen(place.form, place.openedAt)
             Place.Cards -> CardsScreen()
+            Place.Installments -> InstallmentsScreen()
             is Place.CardPage -> CardScreen(place.id)
             is Place.Configure -> ConfigureScreen(place)
             Place.Schedules -> SchedulesScreen()

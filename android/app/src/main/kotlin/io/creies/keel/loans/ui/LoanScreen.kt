@@ -75,6 +75,7 @@ fun LoanScreen(id: String) {
                         l.due?.takeIf { l.owed > 0 }?.let { "${if (it < today()) "Debía terminar" else "Termina"} el ${shortDate(it)}, ${relativeDay(it)}." },
                     ).joinToString(" "),
                 )
+                LoanTerm(l)
             }
         }
         item("actions") { LoanActions(l) }

@@ -3,20 +3,27 @@ package io.creies.keel.loans
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.network.json
 import io.creies.keel.loans.domain.Loan
 import io.creies.keel.loans.domain.LoanDirection
+import io.creies.keel.loans.domain.LoanEdit
 import io.creies.keel.loans.domain.LoanMoney
 import io.creies.keel.loans.domain.MoneyForm
 import io.creies.keel.loans.domain.MoneyReading
 import io.creies.keel.loans.domain.Source
 import io.creies.keel.loans.domain.groupsOf
+import io.creies.keel.loans.domain.readInstallment
+import io.creies.keel.loans.domain.termText
+import io.creies.keel.loans.domain.writtenInstallment
 import io.creies.keel.transactions.account
 import io.creies.keel.transactions.domain.Entry
 import io.creies.keel.transactions.domain.Transaction
 import io.creies.keel.transactions.domain.TransactionKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LoansTest {
@@ -45,5 +52,34 @@ class LoansTest {
         val movement = Transaction("t", "2026-12-01", TransactionKind.Expense, "", "", emptyList(), 1, entries = listOf(Entry("bank", -700)))
         val existing = MoneyReading(MoneyForm(source = Source.Existing, movement = movement), accounts, Currency.COP)
         assertEquals(LoanMoney.Existing("t") to 700L, existing.money to existing.moved)
+    }
+
+    @Test
+    fun `a guessed installment stays a suggestion when editing a loan`() {
+        val old = """{"id":"l","version":1,"name":"Loan","direction":"borrowed","currency":"COP","archived":false,"owed":10000,"repaid":0,"interest":0,"movements":[],"untouched":true}"""
+        val saved = json.decodeFromString(Loan.serializer(), old)
+        assertNull(saved.installment)
+        assertNull(saved.installmentsLeft)
+        assertFalse(saved.installmentGuessed)
+        val updated = old.dropLast(1) + ""","installment":2500,"installment_guessed":true,"installments_left":4}"""
+        val guessed = json.decodeFromString(Loan.serializer(), updated)
+        assertTrue(guessed.installmentGuessed)
+        assertEquals(4, guessed.installmentsLeft)
+        assertEquals("", guessed.writtenInstallment())
+        assertEquals("25", guessed.copy(installmentGuessed = false).writtenInstallment())
+        assertEquals(2500L, readInstallment("25", editing = false))
+        assertNull(readInstallment("", editing = false))
+        assertNull(readInstallment(null, editing = true))
+        assertEquals(1750L, readInstallment("17,5", editing = true))
+        assertNull(readInstallment("x", editing = true))
+        assertEquals(0L, readInstallment("", editing = true))
+        assertNull(LoanEdit(saved.version, saved.name, null, null, archived = true).installment)
+    }
+
+    @Test
+    fun `the remaining term distinguishes the last installment and unpayable interest`() {
+        assertEquals("Cuota de $ 25", termText(null, "$ 25"))
+        assertEquals("Queda 1 cuota de $ 25", termText(1, "$ 25"))
+        assertEquals("Quedan 4 cuotas de $ 25", termText(4, "$ 25"))
     }
 }

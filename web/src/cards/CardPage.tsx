@@ -9,7 +9,6 @@ import type { Currency } from "../api/types/Currency";
 import type { CardCutoff } from "../api/types/CardCutoff";
 import type { PendingPurchase } from "../api/types/PendingPurchase";
 import { shortDate, today } from "../shared/lib/dates.ts";
-import { pluralize } from "../shared/lib/money.ts";
 import { Link } from "../shared/ui/elements/Link.tsx";
 import { useSearch } from "../shared/lib/route.ts";
 import { notify, notifyError } from "../shared/lib/toasts.ts";
@@ -18,7 +17,9 @@ import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
 import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { transactionsPath } from "../transactions/model.ts";
 import { useRecord } from "../transactions/RecordSheet.tsx";
-import { missingText, rateText } from "./model.ts";
+import { inInstallments } from "../installments/model.ts";
+import { PurchaseRow } from "../installments/PurchaseRow.tsx";
+import { missingText } from "./model.ts";
 import { SettingsSheet } from "./SettingsSheet.tsx";
 import { Simulator } from "./Simulator.tsx";
 import { StatementSheet } from "./StatementSheet.tsx";
@@ -100,6 +101,8 @@ function Progress({ summary, detail }: { summary: CardSummary; detail: CardProgr
   const [last, ...older] = detail.closed;
   const { next, later, purchases } = detail;
   const record = useRecord();
+  const long = purchases.filter(inInstallments);
+  const single = purchases.filter((p) => !inInstallments(p));
   return (
     <div className="reconciliation card-detail">
       <div>
@@ -140,10 +143,20 @@ function Progress({ summary, detail }: { summary: CardSummary; detail: CardProgr
         </section>
       </div>
       <div>
+        {long.length > 0 && (
+          <section aria-labelledby="t-installments">
+            <h2 id="t-installments">Compras a cuotas</h2>
+            <ul>
+              {long.map((p) => (
+                <PurchaseRow key={p.transaction_id} purchase={p} currency={currency} />
+              ))}
+            </ul>
+          </section>
+        )}
         {summary.debt > 0 && <Simulator id={id} currency={currency} next={next} purchases={purchases} minimum={status!.minimum_pending} />}
         <section aria-labelledby="t-purchases">
-          <h2 id="t-purchases">Compras por pagar</h2>
-          <Purchases list={purchases} currency={currency} />
+          <h2 id="t-purchases">{long.length ? "Compras a 1 cuota por pagar" : "Compras por pagar"}</h2>
+          <Purchases list={single} currency={currency} none={long.length ? "No debes ninguna compra a 1 cuota." : "No debes ninguna compra."} />
         </section>
         {older.length > 0 && (
           <section aria-labelledby="t-older">
@@ -287,9 +300,9 @@ function Difference({ bill, real, currency }: { bill: CardCutoff["bill"]; real: 
 
 const SHOWN = 8;
 
-function Purchases({ list, currency }: { list: PendingPurchase[]; currency: Currency }) {
+function Purchases({ list, currency, none }: { list: PendingPurchase[]; currency: Currency; none: string }) {
   const [all, setAll] = useState(false);
-  if (!list.length) return <p className="muted">No debes ninguna compra.</p>;
+  if (!list.length) return <p className="muted">{none}</p>;
   return (
     <>
       <ul>
@@ -297,18 +310,7 @@ function Purchases({ list, currency }: { list: PendingPurchase[]; currency: Curr
           <li key={p.transaction_id} className="line">
             <span>
               {p.description || "Compra"}
-              <span className="status muted">
-                {shortDate(p.date)}
-                {p.installments > 1 &&
-                  (p.installments_left ? (
-                    <>
-                      , {p.installments_left === 1 ? "queda" : "quedan"} {p.installments_left} de {pluralize(p.installments, "cuota")} de <Amount value={p.installment} currency={currency} />
-                    </>
-                  ) : (
-                    ", última cuota ya cobrada"
-                  ))}
-                {p.annual_rate && `, ${rateText(p.annual_rate)}`}
-              </span>
+              <span className="status muted">{shortDate(p.date)}</span>
             </span>
             <Amount value={p.pending} currency={currency} />
           </li>

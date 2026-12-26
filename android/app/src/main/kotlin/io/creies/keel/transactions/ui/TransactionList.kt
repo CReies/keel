@@ -78,6 +78,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
     val recent by session.recent.collectAsState()
     val categories by session.categories.all.collectAsState()
     val queued by session.outbox.list.collectAsState()
+    val files by session.files.list.collectAsState()
     val describe = rememberDescribe()
     var pages by remember { mutableStateOf<Pages?>(null) }
     var error by remember { mutableStateOf<ApiError?>(null) }
@@ -144,7 +145,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
                     Text(dayName(date), Modifier.background(palette.sheet.copy(alpha = 0.92f), finish.chip).border(1.dp, shine, finish.chip).padding(horizontal = 14.dp, vertical = 5.dp), palette.muted, fontWeight = Strong)
                 } else Text(dayName(date), Modifier.fillMaxWidth().background(palette.paper).padding(start = Edge, end = Edge, top = 18.dp, bottom = 6.dp), palette.muted, fontWeight = Strong)
             }
-            items(list, { it.id }) { TransactionRow(describe(it), Modifier.animateItem(), it.assistant) { open(it) } }
+            items(list, { it.id }) { TransactionRow(describe(it), Modifier.animateItem(), it.assistant, files = countFiles(it, files)) { open(it) } }
         }
         val trouble = error
         when {

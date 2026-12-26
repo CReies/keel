@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addDays, shortDate, today } from "../src/shared/lib/dates.ts";
-import { balance, createAccount, createCard, createExpense, unique } from "./data.ts";
+import { balance, createAccount, createCard, createExpense, createLoan, unique } from "./data.ts";
 import { CARD_STATEMENTS, pdf } from "./files.ts";
 
 const money = (text: string) => new RegExp(`\\$\\s${text.replaceAll(".", "\\.")}(?![\\d.,])`);
@@ -15,7 +15,7 @@ test("the reference example is exact, with and without interest", async ({ page 
   await expect(last(page)).toContainText(money("2.350.000"));
   await expect(last(page)).toContainText(shortDate(addDays(today(), 19)));
   await expect(page.getByText(money("5.650.000")).first()).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "Fridge" })).toContainText("quedan 2 de 3 cuotas");
+  await expect(page.getByRole("listitem").filter({ hasText: "Fridge" })).toContainText("Quedan 2 de 3 cuotas");
   await page.goto(`/tarjeta?id=${interest}`);
   await expect(last(page)).toContainText(money("1.555.631"));
   await expect(last(page).getByRole("listitem").filter({ hasText: "Intereses corrientes" })).toContainText(money("5.631"));
@@ -46,7 +46,7 @@ test("configures a new card and buys in installments", async ({ page }) => {
   await sheet.getByRole("button", { name: "Guardar gasto" }).click();
   await expect(page.getByText("Gasto guardado")).toBeVisible();
   const purchase = page.getByRole("listitem").filter({ hasText: `Bicycle ${m}` });
-  await expect(purchase).toContainText("quedan 3 de 3 cuotas");
+  await expect(purchase).toContainText("Quedan 3 de 3 cuotas");
   await expect(page.getByText(money("1.100.000")).first()).toBeVisible();
 
   // It asks for the rate instead of assuming one.
@@ -139,7 +139,7 @@ test("a refund goes to the purchase it returns", async ({ page }) => {
   await target.selectOption((await target.locator("option").filter({ hasText: "Fridge" }).getAttribute("value"))!);
   await sheet.getByRole("button", { name: "Guardar gasto" }).click();
   await expect(page.getByText("Gasto guardado")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Compras por pagar" }).getByRole("listitem").filter({ hasText: "Fridge" })).toContainText(money("400.000"));
+  await expect(page.getByRole("region", { name: "Compras a cuotas" }).getByRole("listitem").filter({ hasText: "Fridge" })).toContainText(money("400.000"));
   expect(await balance(page, name)).toBe(-1_550_000);
 });
 
@@ -159,7 +159,7 @@ test("imports the rows of card statements once and undoes them", async ({ page }
   await expect(page.getByRole("heading", { name: /RappiCard 2222/ })).toBeVisible();
   await expect(page.getByText(money("2.919.100")).first()).toBeVisible();
   await expect(page.getByRole("region", { name: "Cortes anteriores" })).toContainText(money("50.900"));
-  await expect(page.getByRole("region", { name: "Compras por pagar" }).getByRole("listitem").filter({ hasText: "FURNITURE" })).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Compras a cuotas" }).getByRole("listitem").filter({ hasText: "FURNITURE" })).toHaveCount(1);
 
   await page.goto("/importar");
   await choose();
@@ -193,4 +193,24 @@ test("editing a purchase keeps its installments", async ({ page }) => {
   await expect(page.getByText("Gasto guardado")).toBeVisible();
   const list = await (await page.request.get(`/api/transactions?account_id=${id}&kind=expense`)).json();
   expect(list.transactions[0]).toMatchObject({ description: `Blue lamp ${m}`, card: { installments: 6, with_interest: false } });
+});
+
+test("one screen says what is left of the purchases in installments and the loans", async ({ page }) => {
+  const m = unique();
+  const card = `Visa ${m}`;
+  await createCard(page.request, card, 5_000_000);
+  await createLoan(page.request, `Credit ${m}`, "borrowed", 1_000_000, { installment: 250_000 });
+  await page.goto("/tarjetas");
+  await page.getByRole("link", { name: "Ver compras a cuotas" }).click();
+  await expect(page.getByRole("heading", { name: "Cuotas", exact: true })).toBeVisible();
+  const fridge = page.getByRole("region", { name: "Compras con tarjeta" }).getByRole("listitem").filter({ hasText: card }).filter({ hasText: "Fridge" });
+  await expect(fridge).toContainText("Quedan 2 de 3 cuotas");
+  await expect(fridge).toContainText(money("400.000"));
+  await expect(fridge).toContainText("sin intereses");
+  const loan = page.getByRole("region", { name: "Préstamos" }).getByRole("listitem").filter({ hasText: `Credit ${m}` });
+  await expect(loan).toContainText("Quedan 4 cuotas");
+  await expect(loan).toContainText(money("250.000"));
+  await fridge.getByRole("link", { name: card }).click();
+  await expect(page.getByRole("region", { name: "Compras a cuotas" })).toContainText("Fridge");
+  await expect(page.getByRole("region", { name: "Compras a 1 cuota por pagar" })).not.toContainText("Fridge");
 });

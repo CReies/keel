@@ -66,6 +66,7 @@ import io.creies.keel.core.design.effects.breathing
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.files.clearOldFiles
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
@@ -78,6 +79,7 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Session
+import io.creies.keel.transactions.ui.FileList
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -248,7 +250,7 @@ private fun Welcome(online: Boolean) {
         }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item { Muted("Cuéntale qué compraste, mándale la foto del recibo o pregúntale por tus finanzas. Nada se guarda hasta que lo confirmes.", Modifier.padding(horizontal = Edge)) }
+        item { Muted("Cuéntale qué compraste, mándale la foto del recibo, si quieres con una nota de voz que la explique, o pregúntale por tus finanzas. Nada se guarda hasta que lo confirmes.", Modifier.padding(horizontal = Edge)) }
         if (list.isNotEmpty()) item { Title("Conversaciones", Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 8.dp)) }
         items(list, { it.id }) { c ->
             Column(Modifier.padding(horizontal = Edge)) { Rule() }
@@ -276,13 +278,14 @@ private fun Messages(chat: Conversation, onChanged: () -> Unit, onRetry: (ChatMe
 @Composable
 private fun Message(m: ChatMessage, onChanged: () -> Unit, onRetry: () -> Unit) {
     val mine = m.role == ChatRole.User
-    // The photo is not kept: without it here, there is nothing to send again.
-    val canRetry = m.attachment == null || m.id in sentFiles || (m.attachment == Attachment.Voice && m.text.isNotEmpty())
+    // A recording is not kept, nor were the photos before: without them here, there is nothing to send again.
+    val canRetry = m.attachment == null || m.id in sentFiles || (if (m.attachment == Attachment.Voice) m.text.isNotEmpty() else m.files.isNotEmpty())
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), if (mine) Alignment.End else Alignment.Start) {
         if (m.text.isNotEmpty() || m.attachment != null) {
             val bubble = Modifier.widthIn(max = 300.dp).background(palette.track, finish.bubble).padding(horizontal = 14.dp, vertical = 10.dp)
             Column((if (mine) bubble else Modifier).semantics { contentDescription = if (mine) "Tú" else "Banker" }) {
-                m.attachment?.let { Muted(it.label) }
+                FileList(m.files)
+                m.attachment?.takeIf { it == Attachment.Voice || m.files.isEmpty() }?.let { Muted(it.label) }
                 if (m.text.isNotEmpty()) SelectionContainer { Text(m.text) }
             }
         }

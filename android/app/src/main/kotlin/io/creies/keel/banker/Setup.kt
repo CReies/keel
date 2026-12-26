@@ -238,7 +238,7 @@ private fun SetupFields(place: Place.SetUpBanker, s: AssistantStatus) {
             form.accepted, Modifier.testTag("accepted"),
         ) { form = form.copy(accepted = it) }
         saving.said(read.acceptedError)?.let { Problem(it) }
-        Muted("Keel borra las fotos y los audios apenas los lee, y oculta los números de tarjeta que escribas. En una foto no puede ocultarlos.")
+        Muted("Keel guarda las fotos en la conversación y en el movimiento que confirmes, y borra los audios apenas los lee. Oculta los números de tarjeta que escribas, pero en una foto no puede ocultarlos.")
     }
 }
 

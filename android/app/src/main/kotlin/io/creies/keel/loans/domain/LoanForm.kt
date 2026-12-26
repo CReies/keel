@@ -14,4 +14,6 @@ internal data class LoanForm(
     val annual: String = "",
     val due: String? = null,
     val money: MoneyForm = MoneyForm(),
+    /** Null until edited: an older cached loan may not know its installment. */
+    val installment: String? = null,
 )

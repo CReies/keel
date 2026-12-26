@@ -1,5 +1,6 @@
 use crate::cards::{self, CardDetail};
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::files::{self, FileView};
 use crate::sqlite::Sqlite;
 use crate::web::JsonBody;
 use crate::{AppState, accounts, session};
@@ -102,6 +103,8 @@ pub struct Transaction {
     pub assistant: bool,
     pub entries: Vec<EntryView>,
     pub card: Option<CardDetail>,
+    /// The receipt or any other document. They do not change its version.
+    pub files: Vec<FileView>,
 }
 
 #[derive(Debug, Serialize, TS)]
@@ -340,6 +343,7 @@ pub fn find(c: &Connection, id: &str) -> ApiResult<Transaction> {
     let kind = TransactionKind::from_code(&kind)
         .ok_or_else(|| ApiError::Internal(format!("unknown kind: {kind}")))?;
     let card = cards::detail_of(c, id)?;
+    let files = files::of(c, files::Owner::Transaction, id)?;
     Ok(Transaction {
         id: id.to_owned(),
         date,
@@ -351,6 +355,7 @@ pub fn find(c: &Connection, id: &str) -> ApiResult<Transaction> {
         assistant,
         entries,
         card,
+        files,
     })
 }
 
@@ -675,8 +680,9 @@ pub(crate) fn show(c: &Connection, f: &TransactionFilter) -> ApiResult<Transacti
     };
     let mut s = c.prepare_cached(&format!(
         "SELECT m.id, m.date FROM transactions m
-         WHERE {MATCHES} AND (:date_limit IS NULL OR (m.date, m.id) < (:date_limit, :id_limit))
-         ORDER BY m.date DESC, m.id DESC LIMIT :limit"
+         WHERE {MATCHES} AND (:date_limit IS NULL OR (m.date, m.created_at, m.id) <
+             (:date_limit, (SELECT created_at FROM transactions WHERE id = :id_limit), :id_limit))
+         ORDER BY m.date DESC, m.created_at DESC, m.id DESC LIMIT :limit"
     ))?;
     let mut rows: Vec<(String, String)> = s
         .query_map(

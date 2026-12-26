@@ -58,6 +58,10 @@ data class CardDetail(
     @SerialName("target_id") val targetId: String? = null,
 )
 
+/** A photo or a document that Keel keeps. */
+@Serializable
+data class FileView(val id: String, val name: String, val mime: String, val size: Long)
+
 @Serializable
 data class Transaction(
     val id: String,
@@ -71,6 +75,7 @@ data class Transaction(
     val assistant: Boolean = false,
     val entries: List<Entry>,
     val card: CardDetail? = null,
+    val files: List<FileView> = emptyList(),
 )
 
 @Serializable
