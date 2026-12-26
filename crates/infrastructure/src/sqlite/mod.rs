@@ -4,11 +4,16 @@ mod accounts;
 mod budgets;
 pub mod cards;
 mod categories;
+mod concepts;
 pub mod db;
+mod export;
+mod look;
+mod reconciliation;
 mod summary;
 #[cfg(test)]
 mod tests;
 pub mod transactions;
+mod trends;
 
 use crate::error::is_duplicate;
 use db::Db;

@@ -2,16 +2,11 @@
 //! the web and in the app: here is only what was chosen, piece by piece, so that changing one on a
 //! phone does not lose what was changed in another one on the computer.
 
-use crate::AppState;
-use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::web::JsonBody;
-use axum::Json;
-use rusqlite::{Connection, OptionalExtension};
+use crate::error::{AppError, AppResult, ErrorCode};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use ts_rs::TS;
 
-const KEY: &str = "look";
 const MAX_PIECES: usize = 100;
 const MAX_KEY: usize = 40;
 const MAX_NAME: usize = 40;
@@ -59,14 +54,14 @@ pub struct Look {
     pieces: BTreeMap<String, LookPiece>,
 }
 
-#[derive(Serialize, Deserialize)]
-struct Kept {
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Kept {
     value: Option<LookPiece>,
     /// In milliseconds, on the clock of the server.
     at: i64,
 }
 
-type Pieces = BTreeMap<String, Kept>;
+pub type Pieces = BTreeMap<String, Kept>;
 
 fn is_id(text: &str) -> bool {
     (1..=MAX_KEY).contains(&text.len())
@@ -100,50 +95,87 @@ fn is_valid(c: &LookPieceChange) -> bool {
         })
 }
 
-fn read(c: &Connection) -> ApiResult<Pieces> {
-    let text: Option<String> = c
-        .prepare_cached("SELECT value FROM settings WHERE key = ?1")?
-        .query_row([KEY], |f| f.get(0))
-        .optional()?;
-    text.map_or_else(
-        || Ok(Pieces::new()),
-        |t| serde_json::from_str(&t).map_err(|e| ApiError::Internal(e.to_string())),
-    )
+pub trait LookReads {
+    fn pieces(&self) -> AppResult<Pieces>;
 }
 
-fn answer(all: Pieces) -> Json<Look> {
-    Json(Look { pieces: all.into_iter().filter_map(|(k, p)| Some((k, p.value?))).collect() })
+pub trait LookWrites {
+    fn save_pieces(&self, pieces: &Pieces) -> AppResult<()>;
 }
 
-pub async fn show(e: AppState) -> ApiResult<Json<Look>> {
-    e.db.read(|c| Ok(answer(read(c)?))).await
+fn answer(all: Pieces) -> Look {
+    Look { pieces: all.into_iter().filter_map(|(k, p)| Some((k, p.value?))).collect() }
+}
+
+pub fn show(s: &dyn LookReads) -> AppResult<Look> {
+    Ok(answer(s.pieces()?))
+}
+
+impl LookChange {
+    fn validate(&self) -> AppResult<()> {
+        if self.changes.len() > MAX_PIECES || !self.changes.iter().all(is_valid) {
+            return Err(AppError::Invalid(ErrorCode::InvalidData));
+        }
+        Ok(())
+    }
 }
 
 /// Of each piece stays the most recent change, whichever device it comes from and whenever it arrives.
-pub async fn save(e: AppState, JsonBody(d): JsonBody<LookChange>) -> ApiResult<Json<Look>> {
-    if d.changes.len() > MAX_PIECES || !d.changes.iter().all(is_valid) {
-        return Err(ApiError::Invalid(ErrorCode::InvalidData));
+pub fn save(
+    s: &(impl LookReads + LookWrites + ?Sized),
+    d: LookChange,
+    now: i64,
+) -> AppResult<Look> {
+    d.validate()?;
+    let mut all = s.pieces()?;
+    for change in d.changes {
+        let at = now.saturating_sub(change.ago.max(0));
+        if all.get(&change.key).is_none_or(|kept| kept.at <= at) {
+            all.insert(change.key, Kept { value: change.value, at });
+        }
     }
-    let now = e.clock.millis();
-    e.db.write(move |c| {
-        let mut all = read(c)?;
-        for change in d.changes {
-            let at = now.saturating_sub(change.ago.max(0));
-            if all.get(&change.key).is_none_or(|kept| kept.at <= at) {
-                all.insert(change.key, Kept { value: change.value, at });
-            }
+    all.retain(|_, p| p.value.is_some() || p.at > now - REMEMBERED);
+    if all.len() > MAX_PIECES {
+        return Err(AppError::Invalid(ErrorCode::InvalidData));
+    }
+
+    s.save_pieces(&all)?;
+    Ok(answer(all))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    #[derive(Default)]
+    struct Device(RefCell<Pieces>);
+
+    impl LookReads for Device {
+        fn pieces(&self) -> AppResult<Pieces> {
+            Ok(self.0.borrow().clone())
         }
-        all.retain(|_, p| p.value.is_some() || p.at > now - REMEMBERED);
-        if all.len() > MAX_PIECES {
-            return Err(ApiError::Invalid(ErrorCode::InvalidData));
+    }
+
+    impl LookWrites for Device {
+        fn save_pieces(&self, pieces: &Pieces) -> AppResult<()> {
+            self.0.replace(pieces.clone());
+            Ok(())
         }
-        let text = serde_json::to_string(&all).map_err(|e| ApiError::Internal(e.to_string()))?;
-        c.prepare_cached(
-            "INSERT INTO settings (key, value) VALUES (?1, ?2)
-             ON CONFLICT DO UPDATE SET value = excluded.value",
-        )?
-        .execute([KEY, &text])?;
-        Ok(answer(all))
-    })
-    .await
+    }
+
+    #[test]
+    fn an_older_offline_change_cannot_restore_a_recently_deleted_piece() {
+        let device = Device::default();
+        let change = |value, ago| LookChange {
+            changes: vec![LookPieceChange { key: "mine".into(), value, ago }],
+        };
+        let theme =
+            LookPiece { theme: "keel".into(), name: None, accent: None, paper: None, chart: None };
+        save(&device, change(None, 0), 100).unwrap();
+        let delayed = save(&device, change(Some(theme.clone()), 20), 110).unwrap();
+        assert!(delayed.pieces.is_empty());
+        let next = save(&device, change(Some(theme), 0), 120).unwrap();
+        assert!(next.pieces.contains_key("mine"));
+    }
 }

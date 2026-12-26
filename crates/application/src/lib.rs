@@ -6,11 +6,16 @@ pub mod accounts;
 pub mod budgets;
 pub mod cards;
 pub mod categories;
+pub mod concepts;
 pub mod error;
+pub mod export;
 pub mod fingerprint;
 pub mod input;
+pub mod look;
+pub mod reconciliation;
 pub mod summary;
 pub mod transactions;
+pub mod trends;
 mod unit_of_work;
 
 pub use unit_of_work::{Database, Reading, Writing};

@@ -8,13 +8,14 @@ use super::{Comparison, Effect, MAX_SIZE, Record, reading::account_for};
 use crate::accounts::{self, AccountKind, NewAccount};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
-use crate::{AppState, backups, cards, reconciliation};
+use crate::{AppState, backups, cards};
 use axum::{
     Json,
     extract::{Multipart, multipart::MultipartError},
 };
 use jiff::civil::Date;
 use keel_application::categories::{self, CategoryKind, CategoryReads};
+use keel_application::reconciliation::ReconciliationReads;
 use keel_application::transactions::{self, TransactionInput, TransactionWrites};
 use keel_domain::money::Currency;
 use keel_domain::reconciliation::days;
@@ -822,7 +823,7 @@ impl<'a> Job<'a> {
                     for e in p.statements {
                         comparisons.push(self.r.compare(id, e.to, e.final_balance)?);
                     }
-                    keel_balance = reconciliation::balance_at(self.r.c, id, to)?;
+                    keel_balance = Sqlite(self.r.c).balance_at(id, to)?;
                 }
                 Ok(ActualAccount {
                     name: a.name.clone(),
