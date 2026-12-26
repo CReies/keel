@@ -115,12 +115,16 @@ class AccountViewModelsTest {
         assertEquals(10_00L, model.state.value.difference)
     }
 
-    // As it is today, and wrong.
     @Test
-    fun `it does not notice that the session ended when it looks for the unverified ones`() {
+    fun `the unverified list reports a closed session independently of the comparison`() {
         unverified = { throw ApiError("no_session", "Entra otra vez.") }
-        watched()
-        assertEquals(emptyList<String>(), fake.failures)
+        val model = watched()
+        assertEquals(listOf("no_session"), fake.failures)
+        assertEquals("Entra otra vez.", model.state.value.unverifiedError)
+        assertNull(model.state.value.error)
+        unverified = { TransactionPage(emptyList()) }
+        model.retry()
+        assertNull(model.state.value.unverifiedError)
     }
 
     private fun edit(isNew: Boolean, sent: MutableList<Any>, opening: Transaction? = null): EditAccountViewModel {

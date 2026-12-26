@@ -101,7 +101,9 @@ private fun Compared(a: Account, r: Reconciliation, state: ReconcileState, model
             items(r.explanations, { "${it.reason} ${it.ids.joinToString()}" }) { Hint(it, r.transactions, a, state.form.date, tasks, Modifier.animateItem()) }
             item("fix") { Fix(a, difference, state.form.date, tasks) }
         }
-        state.unverified?.let { unverified(it, a, tasks) }
+        val unverifiedError = state.unverifiedError
+        if (unverifiedError != null) item("unverified-error") { Empty(unverifiedError, action = "Reintentar", onClick = model::retry) }
+        else state.unverified?.let { unverified(it, a, tasks) }
         if (r.closings.isNotEmpty()) item("closings") { Closings(r.closings, a, tasks) }
     }
 }

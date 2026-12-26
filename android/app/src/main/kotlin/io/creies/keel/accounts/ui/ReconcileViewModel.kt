@@ -43,14 +43,12 @@ data class ReconcileState(
     val isLoading: Boolean = true, val isOnline: Boolean = true,
     /** What was answered, and to what. */
     val answered: Question? = null, val answer: Reconciliation? = null,
-    val unverified: TransactionPage? = null, val trouble: String? = null,
+    val unverified: TransactionPage? = null, val error: String? = null, val unverifiedError: String? = null,
 ) {
     val question = Question(form.date, account?.let { balanceOf(form.text, it.owes) })
-    val isComparing get() = trouble == null && answered != question
-    val difference get() = answer?.difference?.takeIf { question.balance != null && trouble == null && answered == question }
+    val isComparing get() = error == null && answered != question
+    val difference get() = answer?.difference?.takeIf { question.balance != null && error == null && answered == question }
     val matches get() = answer != null && !isComparing && difference == 0L
-
-    val error get() = trouble
 }
 
 /** Compares an account with what its bank says. */
@@ -89,24 +87,25 @@ class ReconcileViewModel(
             .distinctUntilChanged().map { it.second }
 
     private suspend fun ask(q: Question) {
-        current.update { it.copy(trouble = null) }
+        current.update { it.copy(error = null) }
         val before = current.value
         if (before.answer != null && before.answered != q) delay(PAUSE)
         try {
             val answer = compare(q)
-            current.update { it.copy(answered = q, answer = answer, trouble = null) }
+            current.update { it.copy(answered = q, answer = answer, error = null) }
         } catch (e: ApiError) {
             onFailure(e)
-            current.update { it.copy(trouble = e.message) }
+            current.update { it.copy(error = e.message) }
         }
     }
 
     private suspend fun lookForUnverified() {
         try {
             val page = askUnverified()
-            current.update { it.copy(unverified = page) }
+            current.update { it.copy(unverified = page, unverifiedError = null) }
         } catch (e: ApiError) {
-            current.update { it.copy(trouble = e.message) }
+            onFailure(e)
+            current.update { it.copy(unverifiedError = e.message) }
         }
     }
 }
