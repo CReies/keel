@@ -1,6 +1,6 @@
 mod writes;
 use super::Sqlite;
-use crate::prices::stored_date;
+use super::stored_date;
 use jiff::civil::Date;
 use keel_application::error::{AppError, AppResult};
 use keel_application::loans::{Existing, LoanReads, Posting, Terms};

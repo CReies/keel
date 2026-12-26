@@ -12,6 +12,8 @@ use crate::loans::LoanReads;
 use crate::loans::LoanWrites;
 use crate::look::LookReads;
 use crate::look::LookWrites;
+use crate::prices::PriceReads;
+use crate::prices::PriceWrites;
 use crate::reconciliation::ReconciliationReads;
 use crate::reconciliation::ReconciliationWrites;
 use crate::summary::SummaryReads;
@@ -47,6 +49,7 @@ pub trait Reading:
     CategoryReads
     + BudgetReads
     + SummaryReads
+    + PriceReads
     + LoanReads
     + GoalReads
     + ExportReads
@@ -64,6 +67,7 @@ impl<
     S: CategoryReads
         + BudgetReads
         + SummaryReads
+        + PriceReads
         + LoanReads
         + GoalReads
         + ExportReads
@@ -84,6 +88,7 @@ pub trait Writing:
     Reading
     + CategoryWrites
     + BudgetWrites
+    + PriceWrites
     + LoanWrites
     + GoalWrites
     + ReconciliationWrites
@@ -98,6 +103,7 @@ impl<
     S: Reading
         + CategoryWrites
         + BudgetWrites
+        + PriceWrites
         + LoanWrites
         + GoalWrites
         + ReconciliationWrites

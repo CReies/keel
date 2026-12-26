@@ -8,6 +8,7 @@ pub mod export;
 pub mod goals;
 pub mod loans;
 pub mod look;
+pub mod prices;
 pub mod reconciliation;
 pub mod summary;
 pub mod transactions;

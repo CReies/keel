@@ -1,7 +1,7 @@
 mod writes;
 use super::Sqlite;
+use super::stored_date;
 use crate::error::{ApiError, ApiResult};
-use crate::prices::stored_date;
 use jiff::civil::Date;
 use keel_application::error::AppResult;
 use keel_application::goals::{GoalKind, GoalReads, GoalShare, Stored};
