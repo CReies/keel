@@ -263,7 +263,8 @@ input[type="checkbox"] {
   min-width: 0;
 }
 .field > label,
-.segment > legend {
+.segment > legend,
+.attachments > legend {
   color: var(--muted);
   font-size: 0.9375rem;
 }
@@ -556,6 +557,18 @@ summary.line {
 }
 .track.over span {
   background: var(--alert);
+}
+/* The stops before the target: a cut in the bar. */
+.track:has(> i) {
+  position: relative;
+}
+.track > i {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 var(--at);
+  width: 3px;
+  margin-left: -1px;
+  background: var(--paper);
 }
 .month-figures .total {
   margin-top: 0.75rem;
@@ -1182,6 +1195,8 @@ circle.dotted.ring {
 }
 .breakdown {
   margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
 }
 .breakdown dd {
   margin: 0;
@@ -1398,6 +1413,40 @@ circle.dotted.ring {
 }
 .gain {
   font-weight: 550;
+}
+
+.lasts {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.stages .check {
+  min-height: 40px;
+}
+.stages .check + .check {
+  margin: 0;
+}
+.stages,
+.stage-checks {
+  display: grid;
+  gap: 0.5rem;
+}
+.stages > legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.stages > .button {
+  justify-self: start;
+}
+.stage-checks {
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0 0.75rem;
+}
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
 }
 
 /* Goals, budgets and loans: the bar and its note take the whole width of the row */
@@ -2560,6 +2609,54 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   height: 5.5rem;
   object-fit: cover;
   border-radius: var(--radius);
+}
+.files {
+  display: grid;
+  gap: 0.5rem;
+}
+.files li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.file {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 44px;
+}
+.file :is(img, .file-kind) {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-small);
+}
+.file img {
+  object-fit: cover;
+}
+.file-kind {
+  display: grid;
+  place-items: center;
+  background: var(--track);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.file-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.attachments {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+.attachments > legend {
+  padding: 0;
+}
+.attachments .files {
+  width: 100%;
 }
 .conversations a {
   display: flex;

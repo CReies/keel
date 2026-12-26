@@ -1,5 +1,10 @@
 package io.creies.keel.api
 
+import io.creies.keel.core.format.Currency
+import io.creies.keel.goals.domain.Purchase
+import io.creies.keel.investments.domain.Cdt
+import io.creies.keel.loans.domain.Loan
+import io.creies.keel.transactions.domain.TransactionKind
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -101,6 +106,11 @@ data class PendingPurchase(
     /** Everything left to pay, billed or not. */
     val pending: Long,
     @SerialName("annual_rate") val annualRate: String? = null,
+    @SerialName("with_interest") val withInterest: Boolean = annualRate != null,
+    val interest: Long = 0,
+    /** Already charged and still unpaid. */
+    val billed: Long = 0,
+    val ends: String? = null,
 )
 
 @Serializable

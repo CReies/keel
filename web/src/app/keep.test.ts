@@ -12,8 +12,9 @@ test("each person has the same database as always", async () => {
   const { db, openOwn } = await import("../infrastructure/storage/db.ts");
   openOwn("someone");
   expect(db().name).toBe("keel-someone");
-  expect(db().verno).toBe(1);
-  expect(db().tables.map((t) => [t.name, t.schema.primKey.src])).toEqual([["saved", "key"], ["outbox", "id"]]);
+  expect(db().verno).toBe(2);
+  expect(db().tables.map((t) => [t.name, t.schema.primKey.src])).toEqual([["saved", "key"], ["outbox", "id"], ["files", "id"]]);
+  expect(db().files.schema.indexes.map((i) => i.src)).toEqual(["transaction_id"]);
 });
 
 test("the browser remembers who is in under the same name", async () => {

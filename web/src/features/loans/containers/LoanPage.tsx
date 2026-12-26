@@ -1,3 +1,4 @@
+import { LoanTerm } from "../../../shared/ui/blocks/LoanTerm.tsx";
 import { useState } from "react";
 import type { Loan } from "../../../api/types/Loan";
 import { relativeDay, today } from "../../../shared/lib/dates.ts";
@@ -36,7 +37,7 @@ function Page({ loan: l }: { loan: Loan }) {
   const close = () => setSheet(null);
   const archive = (archived: boolean) =>
     edit.mutate(
-      { version: l.version, name: l.name, annual: l.annual, due: l.due, archived },
+      { version: l.version, name: l.name, annual: l.annual, due: l.due, installment: null, archived },
       { onError: notifyError, onSuccess: () => notify(archived ? "Préstamo archivado" : "Préstamo reactivado") },
     );
   return (
@@ -67,6 +68,7 @@ function Page({ loan: l }: { loan: Loan }) {
           </>
         )}
       </p>
+      <LoanTerm loan={l} />
       <dl className="figures">
         <Pair name="Pagado">
           <Amount value={l.repaid} currency={l.currency} />

@@ -52,7 +52,7 @@ function GoalRow({ goal: g }: { goal: Goal }) {
         <Link href={goalPath(g.id)}>{g.name}</Link>
       </div>
       <Amount value={g.saved} currency={g.currency} />
-      <Progress value={g.saved} of={g.target} />
+      <Progress value={g.saved} of={g.target} marks={g.milestones.map((m) => m.amount)} />
       <div className="wide">
         <GoalStatus goal={g} />
       </div>

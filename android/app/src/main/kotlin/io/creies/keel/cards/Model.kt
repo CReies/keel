@@ -8,16 +8,16 @@ import io.creies.keel.api.CardRates
 import io.creies.keel.api.CardSettings
 import io.creies.keel.api.CardSummary
 import io.creies.keel.api.CardTerms
-import io.creies.keel.api.Currency
 import io.creies.keel.api.DatedRate
 import io.creies.keel.api.DueRule
 import io.creies.keel.api.LaterCutoff
 import io.creies.keel.api.MissingRate
 import io.creies.keel.api.PaymentRule
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.toInput
-import io.creies.keel.transactions.parseRate
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.toInput
+import io.creies.keel.transactions.domain.parseRate
 import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 

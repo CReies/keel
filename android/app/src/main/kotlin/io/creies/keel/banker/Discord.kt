@@ -27,25 +27,25 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.DiscordStatus
 import io.creies.keel.api.KeyState
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Sheet
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.ends
-import io.creies.keel.shared.rememberAsked
-import io.creies.keel.transactions.Buttons
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Buttons
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Sheet
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.components.ends
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberDoing
 import kotlinx.coroutines.delay
 
 /** How often it is looked at: what happens in Discord is seen here by itself. */
@@ -54,25 +54,25 @@ private const val EVERY = 4_000L
 /** The same assistant through the bot of this Keel, which is one for everyone. */
 @Composable
 fun DiscordScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val context = LocalContext.current
-    val connection by keel.connection.collectAsState()
-    val person by keel.person.collectAsState()
+    val connection by session.connection.state.collectAsState()
+    val person by session.person.collectAsState()
     val isAdmin = person?.admin != false
     val doing = rememberDoing()
     var status by remember { mutableStateOf<DiscordStatus?>(null) }
     var token by remember { mutableStateOf("") }
     var changing by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
-    val asked = rememberAsked { status = keel.client.discord() }
+    val asked = rememberAsked { status = session.client.discord.discord() }
     val waits = status?.let { it.token != KeyState.Missing } == true && !doing.busy
     LaunchedEffect(waits, connection.online) {
         while (waits && connection.online) {
             delay(EVERY)
             // A silent look: if it fails, the next one will tell.
             try {
-                status = keel.client.discord()
+                status = session.client.discord.discord()
             } catch (_: ApiError) {
             }
         }
@@ -109,15 +109,15 @@ fun DiscordScreen() {
                 doing.run(then = {
                     token = ""
                     changing = false
-                }) { status = keel.client.connectDiscord(token.trim()) }
+                }) { status = session.client.discord.connectDiscord(token.trim()) }
             }
         }
         if (!isNew) Buttons {
-            if (!broken && s.code == null) Action(if (s.linked != null) "Vincular otra cuenta" else "Vincular mi cuenta", Modifier.testTag("link-discord"), enabled = enabled) { doing.run { status = keel.client.discordCode() } }
+            if (!broken && s.code == null) Action(if (s.linked != null) "Vincular otra cuenta" else "Vincular mi cuenta", Modifier.testTag("link-discord"), enabled = enabled) { doing.run { status = session.client.discord.discordCode() } }
             if (s.linked != null) Action("Desvincular", enabled = enabled) {
                 doing.run {
-                    status = keel.client.unlinkDiscord()
-                    keel.notify("El bot ya no te responde")
+                    status = session.client.discord.unlinkDiscord()
+                    session.notices.say("El bot ya no te responde")
                 }
             }
             if (isAdmin && !broken && !changing) Action("Cambiar el token", enabled = enabled) { changing = true }
@@ -128,8 +128,8 @@ fun DiscordScreen() {
             Buttons {
                 Action("Quitar el bot", look = Look.Danger, enabled = enabled) {
                     doing.run(then = { removing = false }) {
-                        status = keel.client.disconnectDiscord()
-                        keel.notify("Discord desconectado")
+                        status = session.client.discord.disconnectDiscord()
+                        session.notices.say("Discord desconectado")
                     }
                 }
                 Action("No", look = Look.Quiet) { removing = false }

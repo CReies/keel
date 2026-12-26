@@ -9,30 +9,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.StatementInput
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.AmountEntry
-import io.creies.keel.shared.DateEntry
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.FormPage
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.rememberSaving
-import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.toInput
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.AmountEntry
+import io.creies.keel.core.design.components.DateEntry
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.FormPage
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.toInput
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.rememberSaving
 
 /** What the bank charged in a cutoff, typed by hand. It rules over what Keel calculates. */
 @Composable
 fun StatementScreen(place: Place.Statement) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val views by keel.agenda.views.collectAsState()
-    val connection by keel.connection.collectAsState()
+    val views by session.agenda.views.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val card = views[place.card]?.summary
     val c = remember { views[place.card]?.detail?.closed?.find { it.bill.cutoff == place.cutoff } }
@@ -54,8 +54,8 @@ fun StatementScreen(place: Place.Statement) {
         "Extracto del ${shortDate(place.cutoff)}", "Guardar valores", navigator::back,
         {
             saving.save(isReady, { navigator.leave(place) }) {
-                keel.agenda.saw(keel.client.typeStatement(place.card, place.cutoff, StatementInput(due, parseAmount(minimum)!!, parseAmount(total)!!, costs[0]!!, costs[1]!!)))
-                keel.notify("Valores del extracto guardados")
+                session.agenda.saw(session.client.cards.typeStatement(place.card, place.cutoff, StatementInput(due, parseAmount(minimum)!!, parseAmount(total)!!, costs[0]!!, costs[1]!!)))
+                session.notices.say("Valores del extracto guardados")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
@@ -67,8 +67,8 @@ fun StatementScreen(place: Place.Statement) {
         AmountEntry("Intereses de mora", late, { late = it }, "late", error = wrong(late).takeIf { late.isNotEmpty() })
         if (real != null && !real.imported) Action("Quitar estos valores", Modifier.testTag("remove-statement"), Look.Danger, !saving.busy && connection.online) {
             saving.save(isReady = true, { navigator.leave(place) }) {
-                keel.agenda.saw(keel.client.forgetStatement(place.card, place.cutoff))
-                keel.notify("Valores del extracto quitados")
+                session.agenda.saw(session.client.cards.forgetStatement(place.card, place.cutoff))
+                session.notices.say("Valores del extracto quitados")
             }
         }
     }

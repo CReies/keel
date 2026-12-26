@@ -806,8 +806,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "keel-core"
-version = "0.17.0"
+name = "keel-application"
+version = "0.18.0"
+dependencies = [
+ "jiff",
+ "keel-domain",
+ "serde",
+ "thiserror",
+ "ts-rs",
+ "uuid",
+]
+
+[[package]]
+name = "keel-domain"
+version = "0.18.0"
 dependencies = [
  "jiff",
  "serde",
@@ -816,8 +828,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "keel-server"
-version = "0.17.0"
+name = "keel-infrastructure"
+version = "0.18.0"
 dependencies = [
  "argon2",
  "axum",
@@ -828,7 +840,8 @@ dependencies = [
  "hex",
  "http-body-util",
  "jiff",
- "keel-core",
+ "keel-application",
+ "keel-domain",
  "ring",
  "rusqlite",
  "rustls",

@@ -1,3 +1,5 @@
+import { Celebration } from "./features/plans/containers/Celebration.tsx";
+import { InstallmentsPage } from "./features/installments/containers/InstallmentsPage.tsx";
 import { useEffect } from "react";
 import { AccountDetail } from "./accounts/AccountDetail.tsx";
 import { Accounts } from "./accounts/Accounts.tsx";
@@ -43,6 +45,7 @@ const SCHEDULES = { path: "/programados", name: "Programados", View: Schedules, 
 const CARDS = { path: "/tarjetas", name: "Tarjetas", View: Cards, parent: "/cuentas" };
 const INVESTMENTS = { path: "/inversiones", name: "Inversiones", View: Investments, parent: "/cuentas" };
 const LOANS = { path: "/prestamos", name: "Préstamos", View: Loans, parent: "/cuentas" };
+const INSTALLMENTS = { path: "/cuotas", name: "Cuotas", View: InstallmentsPage, parent: "/cuentas" };
 const GOALS = { path: "/objetivos", name: "Objetivos", View: Goals, parent: "/" };
 const BANKER = { path: "/banker", name: "Banker", View: Banker, parent: "/" };
 const BUDGETS = { path: "/presupuestos", name: "Presupuestos", View: Budgets, parent: "/" };
@@ -66,6 +69,7 @@ const INNER_VIEWS = [
   { path: "/activo", name: "Inversión", View: AssetPage, parent: "/inversiones" },
   LOANS,
   { path: "/prestamo", name: "Préstamo", View: LoanPage, parent: "/prestamos" },
+  INSTALLMENTS,
   GOALS,
   { path: "/objetivo", name: "Objetivo", View: GoalPage, parent: "/objetivos" },
   BUDGETS,
@@ -103,7 +107,7 @@ function Shell() {
   const view = INNER_VIEWS.find((v) => v.path === path) ?? VIEWS.find((v) => v.path === path) ?? VIEWS[0]!;
   const hidden = useAmountVisibility() === "hidden";
   const wide = useWide();
-  const menu = wide ? VIEWS.toSpliced(3, 0, CARDS, INVESTMENTS, LOANS, GOALS, BUDGETS, SCHEDULES).toSpliced(1, 0, BANKER) : VIEWS;
+  const menu = wide ? VIEWS.toSpliced(3, 0, CARDS, INVESTMENTS, LOANS, INSTALLMENTS, GOALS, BUDGETS, SCHEDULES).toSpliced(1, 0, BANKER) : VIEWS;
   let inMenu = view.path;
   while (!menu.some((v) => v.path === inMenu)) inMenu = INNER_VIEWS.find((v) => v.path === inMenu)?.parent ?? "/";
   const record = useRecord();
@@ -183,6 +187,7 @@ function Shell() {
         <view.View />
       </main>
       <Around />
+      <Celebration />
     </div>
   );
 }

@@ -71,7 +71,6 @@ export function missingText(missing: MissingRate[]): string | null {
 }
 
 /** `25.5` to `25,5 %`. */
-export const rateText = (annual: string) => `${annual.replace(".", ",")}\u00a0% EA`;
 
 export const DEFAULT_TERMS: Omit<CardTerms, "cutoff_day" | "payment"> = {
   includes_cutoff_day: true,

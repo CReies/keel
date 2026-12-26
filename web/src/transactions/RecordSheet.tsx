@@ -1,3 +1,6 @@
+import type { NewFile } from "../infrastructure/storage/db.ts";
+import { asView, changeFiles, holdFiles, useQueuedFiles } from "../infrastructure/offline/files.ts";
+import { Attachments } from "./Files.tsx";
 import { createContext, useContext, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
 import { request } from "../infrastructure/http/client.ts";
@@ -131,12 +134,27 @@ function EditForm({
   const [chosenGmf, setGmf] = useState(tx ? tx.entries.some((p) => p.role === "gmf") : undefined);
   const [card, setCard] = useState(() => draftOf(tx?.card));
   const [submitted, setSubmitted] = useState(false);
+  const toSend = useQueuedFiles(tx?.id);
+  const [added, setAdded] = useState<NewFile[]>([]);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [reading, setReading] = useState(false);
+  // One that arrives while the form is open is in both places for a moment.
+  const files = [
+    ...(tx?.files ?? []),
+    ...[...toSend, ...added].map((f) => ({ ...asView(f), blob: f.blob })),
+  ].filter((f, i, all) => !removed.includes(f.id) && all.findIndex((o) => o.id === f.id) === i);
 
   // Version zero: it is still waiting on this device.
   const waiting = tx?.version === 0 && !proposal;
-  const save = useWrite((d: TransactionInput): Promise<Transaction | "queued"> =>
-    proposal ? request<Transaction>("POST", `/proposals/${d.id}/confirm`, d) : waiting ? rewrite(d) : tx ? request<Transaction>("PUT", `/transactions/${tx.id}`, { ...d, version: tx.version }) : record(d),
-  );
+  const save = useWrite(async (d: TransactionInput): Promise<Transaction | "queued"> => {
+    if (tx && !proposal && !waiting) return request<Transaction>("PUT", `/transactions/${tx.id}`, { ...d, version: tx.version });
+    // At the same time: neither waits for the other if the page closes on the way.
+    const [saved] = await Promise.all([
+      proposal ? request<Transaction>("POST", `/proposals/${d.id}/confirm`, d) : waiting ? rewrite(d) : record(d),
+      holdFiles(d.id, added),
+    ]);
+    return saved;
+  });
   const deletion = useWrite((m: Transaction) => applyBatch([m], { action: "delete" }));
   const undo = useWrite(restore);
 
@@ -233,6 +251,8 @@ function EditForm({
     };
     save.mutate(input, {
       onSuccess(m) {
+        // A correction of the Banker is saved in the transaction it corrects.
+        void changeFiles(m === "queued" ? input.id : m.id, added, removed);
         onDone();
         const undone = () => notify(`${KIND_NAME[kind]} sin guardar`);
         if (m === "queued") notify("Guardado en este dispositivo", tx ? undefined : () => takeBack(input).then(undone));
@@ -378,6 +398,14 @@ function EditForm({
         {suggestions?.descriptions.filter((d) => d.kind === kind).slice(0, 60).map((d) => <option key={d.description} value={d.description} />)}
       </datalist>
 
+      <Attachments
+        files={files}
+        reading={reading}
+        onReading={setReading}
+        onAdd={(more) => setAdded([...added, ...more])}
+        onRemove={(id) => (added.some((f) => f.id === id) ? setAdded(added.filter((f) => f.id !== id)) : setRemoved([...removed, id]))}
+      />
+
       <details open={Boolean(tx?.note || tx?.tags.length || arrival?.date || refund || tx?.card?.target_id || tx?.card?.annual_rate || (submitted && cardProblems.rate))}>
         <summary>Más detalles</summary>
         {hasCategory && !splitting && (
@@ -415,7 +443,7 @@ function EditForm({
             {messageOf(save.error)}
           </p>
         )}
-        <button className="button strong" disabled={save.isPending}>
+        <button className="button strong" disabled={save.isPending || reading}>
           {save.isPending ? "Guardando…" : `${proposal ? "Confirmar" : "Guardar"} ${KIND_NAME[kind].toLowerCase()}`}
         </button>
         {tx && !proposal && tx.kind !== "opening" && (

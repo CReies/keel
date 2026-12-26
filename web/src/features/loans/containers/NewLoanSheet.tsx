@@ -16,7 +16,7 @@ import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { currenciesIn } from "../../accounts/model/accounts.ts";
 import { isDuplicate, useCreateLoan } from "../facades/loans.ts";
 import { useMoney } from "../facades/money.ts";
-import { DIRECTION_NAME, loanPath, rateError } from "../model/loans.ts";
+import { DIRECTION_NAME, loanPath, termErrors } from "../model/loans.ts";
 import { TermFields } from "../ui/TermFields.tsx";
 import { MoneyFields } from "./MoneyFields.tsx";
 
@@ -38,7 +38,7 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
   const [currency, setCurrency] = useState<Currency>("COP");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
-  const [terms, setTerms] = useState({ annual: "", due: "" });
+  const [terms, setTerms] = useState({ annual: "", due: "", installment: "" });
   const [submitted, setSubmitted] = useState(false);
   const money = useMoney(currency);
   const save = useCreateLoan();
@@ -48,7 +48,7 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
   const errors = {
     name: name.trim() ? undefined : NAMELESS[direction],
     amount: money.existing || value ? undefined : "Escribe cuánto.",
-    annual: rateError(terms.annual),
+    ...termErrors(terms),
     movement: money.incomplete ? "Elige el movimiento." : undefined,
   };
   const shown = (e: string | undefined) => (submitted ? e : undefined);
@@ -58,7 +58,7 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
     setSubmitted(true);
     if (Object.values(errors).some(Boolean)) return;
     save.mutate(
-      { id, name: name.trim(), direction, currency, amount: value ?? 0, date, annual: terms.annual.trim() || null, due: terms.due || null, money: money.money },
+      { id, name: name.trim(), direction, currency, amount: value ?? 0, date, annual: terms.annual.trim() || null, due: terms.due || null, installment: parseAmount(terms.installment), money: money.money },
       {
         onSuccess() {
           onClose();
@@ -109,7 +109,7 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
           <PastDate label={known ? "A la fecha" : "Fecha"} value={date} onChange={setDate} />
         </div>
       )}
-      <TermFields terms={terms} onChange={setTerms} error={shown(errors.annual)} />
+      <TermFields terms={terms} onChange={setTerms} errors={submitted ? errors : {}} />
       <SheetFoot error={save.error} pending={save.isPending} label="Guardar préstamo" />
     </form>
   );

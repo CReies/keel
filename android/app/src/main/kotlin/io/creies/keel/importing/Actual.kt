@@ -14,38 +14,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.Place
-import io.creies.keel.api.Account
-import io.creies.keel.api.AccountKind
+import io.creies.keel.accounts.domain.Account
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.api.AccountTarget
 import io.creies.keel.api.ActualAccount
 import io.creies.keel.api.ActualImport
 import io.creies.keel.api.ActualOptions
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Target
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.DateEntry
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.pluralize
-import io.creies.keel.shared.rememberSaving
-import io.creies.keel.shared.shortDate
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.DateEntry
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.rememberSaving
 
 @Composable
 fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNext: Boolean, onDone: () -> Unit) {
-    val keel = LocalKeel.current
-    val all by keel.accounts.collectAsState(null)
+    val session = LocalSession.current
+    val all by session.accounts.collectAsState(null)
     val saving = rememberSaving()
     val open = rememberOpen()
     var targets by remember { mutableStateOf<List<AccountTarget>>(emptyList()) }
     val statements = remember { part.statements.flatMap { it.statements } }
-    val preview = rememberPreview(targets) { keel.client.actual(part.file.data, ActualOptions(statements, targets), confirm = false) }
+    val preview = rememberPreview(targets) { session.client.imports.actual(part.file.data, ActualOptions(statements, targets), confirm = false) }
     var done by remember { mutableStateOf<ActualImport?>(null) }
     done?.let { d ->
         return ImportResult(d.created, d.accounts.mapNotNull { x -> (x.target.target as? Target.Use)?.let { ImportedAccount(x.name, Place.AccountPage(it.accountId), Currency.COP, x.comparisons) } }, hasNext, onDone)
@@ -61,7 +61,7 @@ fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNex
             saving.error ?: preview.error?.message,
         ) {
             var answer: ActualImport? = null
-            saving.save(preview.error == null, { done = answer }) { answer = keel.client.actual(part.file.data, ActualOptions(statements, targets), confirm = true) }
+            saving.save(preview.error == null, { done = answer }) { answer = session.client.imports.actual(part.file.data, ActualOptions(statements, targets), confirm = true) }
         }
     }) {
         left()

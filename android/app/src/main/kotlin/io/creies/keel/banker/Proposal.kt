@@ -21,38 +21,39 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
-import io.creies.keel.api.CardNature
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Proposal
 import io.creies.keel.api.ProposalStatus
-import io.creies.keel.api.TransactionKind
-import io.creies.keel.offline.asTransaction
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.LocalHidden
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.dayName
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.format
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.today
-import io.creies.keel.transactions.Buttons
-import io.creies.keel.transactions.formOf
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.Buttons
+import io.creies.keel.core.design.components.LocalHidden
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.dayName
+import io.creies.keel.core.format.format
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalSession
+import io.creies.keel.transactions.domain.CardNature
+import io.creies.keel.transactions.domain.TransactionKind
+import io.creies.keel.transactions.domain.asTransaction
+import io.creies.keel.transactions.domain.formOf
+import io.creies.keel.transactions.ui.FileList
 import kotlin.math.abs
 
 /** What the assistant understood. Nothing is saved until the user confirms it. */
 @Composable
 fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val accounts by keel.accounts.collectAsState(null)
-    val categories by keel.categories.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
+    val categories by session.categories.all.collectAsState()
     var busy by remember(p.status) { mutableStateOf(false) }
     val d = p.data
     val account = accounts?.find { it.id == d.accountId }
@@ -67,7 +68,7 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
 
     fun run(f: suspend () -> Unit) {
         busy = true
-        keel.act(done = {
+        session.writer.act(done = {
             busy = false
             onChanged()
         }, f)
@@ -97,6 +98,10 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
         }
         if (d.chargesGmf) Fact("4x1000", "Se suma")
         if (d.note.isNotEmpty()) Fact("Nota", d.note)
+        if (p.files.isNotEmpty()) {
+            Muted("Adjuntos")
+            FileList(p.files)
+        }
         if (p.similar.isNotEmpty()) {
             Text("Puede estar repetido. Mismo monto y misma cuenta:", Modifier.padding(top = 6.dp), fontWeight = Strong)
             p.similar.forEach { Muted("${it.description.ifEmpty { "Sin descripción" }}, ${shortDate(it.date)}${if (it.waiting) " (propuesto antes, sin confirmar)" else ""}") }
@@ -104,15 +109,15 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
         if (open) {
             if (p.changesSaved) Muted("Al confirmar, cambia el que ya guardaste.")
             Buttons {
-                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), Look.Strong, !busy) { run { keel.client.confirm(p.id) } }
-                Action("Editar", Modifier.testTag("edit"), enabled = !busy) { navigator.open(Place.Record(formOf(asTransaction(d), proposal = true), SystemClock.elapsedRealtime())) }
-                Action("Cancelar", look = Look.Quiet, enabled = !busy) { run { keel.client.cancel(p.id) } }
+                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), Look.Strong, !busy) { run { session.client.assistant.confirm(p.id) } }
+                Action("Editar", Modifier.testTag("edit"), enabled = !busy) { navigator.open(Place.Record(formOf(asTransaction(d).copy(files = p.files), proposal = true), SystemClock.elapsedRealtime())) }
+                Action("Cancelar", look = Look.Quiet, enabled = !busy) { run { session.client.assistant.cancel(p.id) } }
             }
         } else {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(p.status.label, Modifier.testTag("status"), fontWeight = Strong)
                 if (p.status == ProposalStatus.Confirmed) {
-                    Action(if (p.changesSaved) "Dejarlo como estaba" else "Deshacer", look = Look.Quiet, enabled = !busy) { run { keel.client.undo(p.id) } }
+                    Action(if (p.changesSaved) "Dejarlo como estaba" else "Deshacer", look = Look.Quiet, enabled = !busy) { run { session.client.assistant.undo(p.id) } }
                 }
             }
         }

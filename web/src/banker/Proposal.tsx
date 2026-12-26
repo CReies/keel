@@ -9,6 +9,7 @@ import { dayName, shortDate, today } from "../shared/lib/dates.ts";
 import { notifyError } from "../shared/lib/toasts.ts";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { KIND_NAME } from "../transactions/model.ts";
+import { FileList } from "../transactions/Files.tsx";
 import { useRecord } from "../transactions/RecordSheet.tsx";
 import { STATUS_NAME } from "./model.ts";
 
@@ -93,6 +94,14 @@ export function Proposal({ p }: { p: ProposalView }) {
             <dd>{d.note}</dd>
           </div>
         )}
+        {p.files.length > 0 && (
+          <div>
+            <dt>Adjuntos</dt>
+            <dd>
+              <FileList files={p.files} />
+            </dd>
+          </div>
+        )}
       </dl>
       {p.similar.length > 0 && (
         <div className="notice">
@@ -120,7 +129,7 @@ export function Proposal({ p }: { p: ProposalView }) {
           >
             {confirm.isPending ? "Guardando…" : "Confirmar"}
           </button>
-          <button type="button" className="button" disabled={busy} onClick={() => edit(asTransaction(d), undefined, true)}>
+          <button type="button" className="button" disabled={busy} onClick={() => edit(asTransaction(d, p.files), undefined, true)}>
             Editar
           </button>
           <button type="button" className="button quiet" disabled={busy} onClick={() => cancel.mutate(undefined, { onError: notifyError })}>

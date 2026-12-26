@@ -1,1 +1,3 @@
 allow-unwrap-in-tests = true
+# mod, impl and fn count too. It goes down as each module is moved.
+excessive-nesting-threshold = 6

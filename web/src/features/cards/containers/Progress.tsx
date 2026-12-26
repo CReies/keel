@@ -1,3 +1,5 @@
+import { inInstallments } from "../../installments/model/installments.ts";
+import { PurchaseRow } from "../../../shared/ui/blocks/PurchaseRow.tsx";
 import type { CardProgress } from "../../../api/types/CardProgress";
 import type { CardSummary } from "../../../api/types/CardSummary";
 import { today } from "../../../shared/lib/dates.ts";
@@ -14,6 +16,8 @@ export function Progress({ summary, detail }: { summary: CardSummary; detail: Ca
   const { currency, account_id: id, status } = summary;
   const [last, ...older] = detail.closed;
   const { next, later, purchases } = detail;
+  const long = purchases.filter(inInstallments);
+  const single = purchases.filter((p) => !inInstallments(p));
   const record = useRecord();
   return (
     <div className="reconciliation card-detail">
@@ -37,9 +41,20 @@ export function Progress({ summary, detail }: { summary: CardSummary; detail: Ca
       </div>
       <div>
         {summary.debt > 0 && <Simulator id={id} currency={currency} next={next} purchases={purchases} minimum={status!.minimum_pending} />}
+        {long.length > 0 && (
+          <section aria-labelledby="t-installments">
+            <h2 id="t-installments">Compras a cuotas</h2>
+            <ul>
+              {long.map((p) => (
+                <PurchaseRow key={p.transaction_id} purchase={p} currency={currency} />
+              ))}
+            </ul>
+          </section>
+        )}
+        {summary.debt > 0 && <Simulator id={id} currency={currency} next={next} purchases={purchases} minimum={status!.minimum_pending} />}
         <section aria-labelledby="t-purchases">
-          <h2 id="t-purchases">Compras por pagar</h2>
-          <Purchases list={purchases} currency={currency} />
+          <h2 id="t-purchases">{long.length ? "Compras a 1 cuota por pagar" : "Compras por pagar"}</h2>
+          <Purchases list={single} currency={currency} none={long.length ? "No debes ninguna compra a 1 cuota." : "No debes ninguna compra."} />
         </section>
         {older.length > 0 && (
           <section aria-labelledby="t-older">

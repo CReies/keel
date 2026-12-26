@@ -1,0 +1,14 @@
+# Only what is asked of every file: few levels and functions that fit in one look.
+# The lambdas of Compose are not counted as levels. Those are looked at by hand.
+complexity:
+  NestedBlockDepth:
+    active: true
+    allowedDepth: 3
+  LongMethod:
+    active: true
+    allowedLines: 100
+    # Generated from `themes/`.
+    excludes: ["**/Drawings.kt"]
+  LargeClass:
+    active: true
+    allowedLines: 250

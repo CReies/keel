@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Account } from "../src/api/types/Account";
 import { today } from "../src/shared/lib/dates.ts";
-import { balance, createAccount, createLoan, post, unique } from "./data.ts";
+import { balance, createAccount, createLoan, payLoan, post, unique } from "./data.ts";
 
 const money = (text: string) => new RegExp(`\\$\\s${text.replaceAll(".", "\\.")}(?![.,]?\\d)`);
 /** The open form. The notices are dialogs too. */
@@ -122,4 +122,24 @@ test("says what is missing when no account has the currency of the loan", async 
   await dialog(page).getByRole("button", { name: "Registrar abono" }).click();
   await expect(dialog(page).getByText("Elige una cuenta o un movimiento.")).toBeVisible();
   await expect(dialog(page).getByLabel("Pagaste desde")).toHaveAttribute("aria-invalid", "true");
+});
+
+test("says how many installments are left, from the payments or as written", async ({ page }) => {
+  const m = unique();
+  const bank = await createAccount(page.request, `Bank ${m}`, 5_000_000);
+  const id = await createLoan(page.request, `Credit ${m}`, "borrowed", 1_000_000);
+  await page.goto(`/prestamo?id=${id}`);
+  await expect(page.getByText("Escribe el valor de la cuota al editar")).toBeVisible();
+  await payLoan(page.request, id, bank, 100_000);
+  await page.reload();
+  await expect(page.getByText(/^Quedan 9 cuotas/)).toContainText(money("100.000"));
+  await expect(page.getByText("Calculado con tus abonos.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Editar" }).click();
+  await expect(dialog(page).getByText(/Según tus abonos/)).toContainText(money("100.000"));
+  await dialog(page).getByLabel("Cuota de cada mes (opcional)").fill("300000");
+  await dialog(page).getByRole("button", { name: "Guardar préstamo" }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByText(/^Quedan 3 cuotas/)).toContainText(money("300.000"));
+  await expect(page.getByText("Calculado con tus abonos.")).toBeHidden();
 });

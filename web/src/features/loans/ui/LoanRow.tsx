@@ -1,3 +1,4 @@
+import { LoanTerm } from "../../../shared/ui/blocks/LoanTerm.tsx";
 import type { Loan } from "../../../api/types/Loan";
 import { today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
@@ -15,6 +16,7 @@ export function LoanRow({ loan: l }: { loan: Loan }) {
       </div>
       <Amount value={l.owed} currency={l.currency} />
       <Progress value={l.repaid} of={loanTotal(l)} />
+      {l.installment !== null && <LoanTerm loan={l} />}
       <p className={late ? "error wide" : "muted wide"}>
         {l.owed <= 0 ? (
           "Pagado."

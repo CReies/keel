@@ -1,3 +1,4 @@
+import { Stages } from "../ui/Stages.tsx";
 import { useState } from "react";
 import type { Goal } from "../../../api/types/Goal";
 import type { GoalAccount } from "../../../api/types/GoalAccount";
@@ -52,8 +53,9 @@ function Page({ goal: g, accounts }: { goal: Goal; accounts: GoalAccount[] }) {
         <Ending closing={closing} currency={g.currency} />
       ) : (
         <>
-          <Progress value={g.saved} of={g.target} />
+          <Progress value={g.saved} of={g.target} marks={g.milestones.map((m) => m.amount)} />
           <GoalStatus goal={g} />
+          {g.milestones.length > 0 && <Stages goal={g} />}
         </>
       )}
       {!closing && <GoalPlaces goal={g} accounts={all} />}

@@ -1,7 +1,7 @@
 package io.creies.keel.bank
 
-import io.creies.keel.api.TransactionInput
-import io.creies.keel.shared.newId
+import io.creies.keel.core.format.newId
+import io.creies.keel.transactions.domain.TransactionInput
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

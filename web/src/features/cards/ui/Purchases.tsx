@@ -1,16 +1,14 @@
 import { useState } from "react";
 import type { Currency } from "../../../api/types/Currency";
 import type { PendingPurchase } from "../../../api/types/PendingPurchase";
-import { pluralize } from "../../../shared/lib/money.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
-import { rateText } from "../model/cards.ts";
 
 const SHOWN = 8;
 
-export function Purchases({ list, currency }: { list: PendingPurchase[]; currency: Currency }) {
+export function Purchases({ list, currency, none }: { list: PendingPurchase[]; currency: Currency; none: string }) {
   const [all, setAll] = useState(false);
-  if (!list.length) return <p className="muted">No debes ninguna compra.</p>;
+  if (!list.length) return <p className="muted">{none}</p>;
   return (
     <>
       <ul>
@@ -35,19 +33,8 @@ const PurchaseRow = ({ purchase: p, currency }: RowProps) => (
       {p.description || "Compra"}
       <span className="status muted">
         <Day date={p.date} />
-        {p.installments > 1 && <Installments purchase={p} currency={currency} />}
-        {p.annual_rate && `, ${rateText(p.annual_rate)}`}
       </span>
     </span>
     <Amount value={p.pending} currency={currency} />
   </li>
 );
-
-function Installments({ purchase: p, currency }: RowProps) {
-  if (!p.installments_left) return ", última cuota ya cobrada";
-  return (
-    <>
-      , {p.installments_left === 1 ? "queda" : "quedan"} {p.installments_left} de {pluralize(p.installments, "cuota")} de <Amount value={p.installment} currency={currency} />
-    </>
-  );
-}
