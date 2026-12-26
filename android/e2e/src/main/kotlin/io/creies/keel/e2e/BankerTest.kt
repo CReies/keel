@@ -200,10 +200,13 @@ class BankerTest : Phone() {
         tag("record").click()
         find(By.res("amount").focused(true))
         type("4000")
-        tag("description").text = "Printed paper"
+        // The amount keyboard covers the lower part of the form.
+        device.pressBack()
+        downTo(By.res("description")).text = "Printed paper"
         downTo(By.res("attach-camera")).click()
         takePhoto()
-        containing("Foto 20")
+        tag("attach-camera")
+        downTo(By.textContains("Foto 20"))
         shot("27-adjuntos")
         tag("save").click()
         text("Gasto guardado")
