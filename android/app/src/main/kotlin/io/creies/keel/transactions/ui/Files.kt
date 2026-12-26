@@ -51,6 +51,7 @@ import io.creies.keel.transactions.data.NewFile
 import io.creies.keel.transactions.data.QueuedFile
 import io.creies.keel.transactions.domain.FileView
 import io.creies.keel.transactions.domain.Transaction
+import io.creies.keel.transactions.data.copyAttachment
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -166,17 +167,7 @@ private fun prepare(context: Context, from: Uri, name: String, id: String): NewF
     val input = context.contentResolver.openInputStream(from) ?: throw IOException()
     input.use { source ->
         file.outputStream().use { to ->
-            val piece = ByteArray(64 * 1024)
-            var size = 0L
-            while (true) {
-                val n = source.read(piece)
-                if (n < 0) break
-                size += n
-                // Not the whole of a long video, only to say no.
-                if (size > MAX_SIZE) break
-                to.write(piece, 0, n)
-            }
-            if (size == 0L || size > MAX_SIZE) {
+            if (!copyAttachment(source, to, MAX_SIZE)) {
                 file.delete()
                 throw WrongSize()
             }
