@@ -108,6 +108,17 @@ test("ends with an expense that was already recorded and is deleted", async ({ p
   expect(await balance(page, `Bank ${m}`)).toBe(600_000);
 });
 
+test("a purchase cannot be of the category that the system uses", async ({ page }) => {
+  const m = unique();
+  const bank = await createAccount(page.request, `Bank ${m}`, 1_000_000);
+  const id = await createGoal(page.request, `Chair ${m}`, 500_000, { [bank]: 500_000 });
+  await page.goto(`/objetivo?id=${id}`);
+  await page.getByRole("button", { name: "Terminar", exact: true }).click();
+  const category = dialog(page).getByLabel("Categoría");
+  await expect(category.getByRole("option", { name: "Mercado", exact: true })).toBeAttached();
+  await expect(category.getByRole("option", { name: "4x1000" })).toHaveCount(0);
+});
+
 test("an emergency fund goes by stages and says how long it lasts", async ({ page }) => {
   const m = unique();
   const bank = await createAccount(page.request, `Bank ${m}`, 1_000_000);

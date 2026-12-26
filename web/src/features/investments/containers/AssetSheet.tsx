@@ -1,0 +1,70 @@
+import { useState } from "react";
+import type { AssetDetail } from "../../../api/types/AssetDetail";
+import type { AssetView } from "../../../api/types/AssetView";
+import type { Place } from "../../../api/types/Place";
+import { newId } from "../../../shared/lib/id.ts";
+import { navigate } from "../../../shared/lib/route.ts";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
+import { useAccounts } from "../../accounts/facades/accounts.ts";
+import { useChangeAsset, useCreateAsset } from "../facades/assets.ts";
+import { useRefreshPrices } from "../facades/rates.ts";
+import { assetPath } from "../model/investments.ts";
+import { AssetForm, type AssetDraft } from "../ui/AssetForm.tsx";
+import { FundPicker } from "./FundPicker.tsx";
+
+type Props = { asset?: AssetView; account?: string | undefined; onClose: () => void };
+
+/** Adds a fund or a stock, or edits one. */
+export function AssetSheet({ open, ...p }: Props & { open: boolean }) {
+  return (
+    <Sheet title={p.asset ? "Editar inversión" : "Agregar fondo o acción"} open={open} onClose={p.onClose}>
+      {p.asset ? <Edit asset={p.asset} onClose={p.onClose} /> : <Add {...p} />}
+    </Sheet>
+  );
+}
+
+/** The price of a fund that was just chosen is asked for right away. */
+function useFirstPrice() {
+  const refresh = useRefreshPrices();
+  return (saved: AssetDetail, before?: string | null) => {
+    if (saved.asset.fund_code && saved.asset.fund_code !== before) void refresh.mutateAsync(undefined).catch(notifyError);
+  };
+}
+
+function Add({ account, onClose }: Props) {
+  const { data: accounts = [] } = useAccounts();
+  const [id] = useState(newId);
+  const firstPrice = useFirstPrice();
+  const { mutate, isPending, error } = useCreateAsset();
+  const save = (d: AssetDraft, place: Place) =>
+    mutate(
+      { ...d, id, place },
+      {
+        onSuccess(saved) {
+          onClose();
+          notify("Inversión guardada");
+          firstPrice(saved);
+          navigate(assetPath(saved.asset.id));
+        },
+      },
+    );
+  return <AssetForm account={account} accounts={accounts} FundPicker={FundPicker} pending={isPending} error={error} onSubmit={save} />;
+}
+
+function Edit({ asset, onClose }: { asset: AssetView; onClose: () => void }) {
+  const firstPrice = useFirstPrice();
+  const { mutate, isPending, error } = useChangeAsset(asset.id);
+  const save = (d: AssetDraft) =>
+    mutate(
+      { ...d, version: asset.version },
+      {
+        onSuccess(saved) {
+          onClose();
+          notify("Inversión guardada");
+          firstPrice(saved, asset.fund_code);
+        },
+      },
+    );
+  return <AssetForm asset={asset} accounts={[]} FundPicker={FundPicker} pending={isPending} error={error} onSubmit={save} />;
+}

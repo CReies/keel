@@ -18,7 +18,7 @@ test("the reference example is exact, with and without interest", async ({ page 
   await expect(page.getByRole("listitem").filter({ hasText: "Fridge" })).toContainText("Quedan 2 de 3 cuotas");
   await page.goto(`/tarjeta?id=${interest}`);
   await expect(last(page)).toContainText(money("1.555.631"));
-  await expect(last(page).getByRole("listitem").filter({ hasText: "Intereses corrientes" })).toContainText(money("5.631"));
+  await expect(last(page).locator("dl > div").filter({ hasText: "Intereses corrientes" })).toContainText(money("5.631"));
 });
 
 test("configures a new card and buys in installments", async ({ page }) => {
@@ -67,12 +67,13 @@ test("simulates a payment and then records it as a transfer", async ({ page }) =
   const id = await createCard(page.request, name, 5_000_000);
   await page.goto(`/tarjeta?id=${id}`);
   const simulator = page.getByRole("region", { name: "Simular un pago" });
+  await expect(simulator).toHaveCount(1);
   await simulator.getByLabel("Si pago").fill("1000000");
   await expect(simulator).toContainText("Te faltan");
   await expect(simulator).toContainText(money("550.000"));
   await simulator.getByLabel("Si pago").fill("1950000");
   await expect(simulator).toContainText("Cubre el mínimo.");
-  await expect(simulator.getByRole("listitem").filter({ hasText: "Abona a cuotas futuras" })).toContainText(money("400.000"));
+  await expect(simulator.locator("dl > div").filter({ hasText: "Abona a cuotas futuras" })).toContainText(money("400.000"));
   await expect(simulator).toContainText("terminas 1 corte antes");
   expect(await balance(page, name)).toBe(-2_350_000);
 
@@ -100,7 +101,7 @@ test("the bank's figures rule and the difference is shown", async ({ page }) => 
   await expect(last(page)).toContainText("Valores del extracto.");
   await expect(last(page)).toContainText(money("1.552.000"));
   await last(page).getByText("Comparar con lo calculado").click();
-  await expect(last(page).getByRole("listitem").filter({ hasText: "Mínimo" })).toContainText(/\+\$\s2\.000/);
+  await expect(last(page).locator("dl > div").filter({ hasText: /^Mínimo/ })).toContainText(/\+\$\s2\.000/);
   await last(page).getByRole("button", { name: /^Registrar .* de intereses y cargos$/ }).click();
   await expect(page.getByText("Intereses y cargos registrados")).toBeVisible();
   await expect(last(page).getByRole("button", { name: /de intereses y cargos$/ })).toHaveCount(0);
@@ -193,6 +194,33 @@ test("editing a purchase keeps its installments", async ({ page }) => {
   await expect(page.getByText("Gasto guardado")).toBeVisible();
   const list = await (await page.request.get(`/api/transactions?account_id=${id}&kind=expense`)).json();
   expect(list.transactions[0]).toMatchObject({ description: `Blue lamp ${m}`, card: { installments: 6, with_interest: false } });
+});
+
+test("an amount that cannot be read is said instead of saved as zero", async ({ page }) => {
+  const name = `Huge ${unique()}`;
+  const id = await createCard(page.request, name, 5_000_000);
+  const huge = "9".repeat(20);
+  const sheet = page.getByRole("dialog");
+  await page.goto(`/tarjeta?id=${id}`);
+  await last(page).getByRole("button", { name: "Escribir los valores del extracto" }).click();
+  await sheet.getByLabel("Pago mínimo").fill("1552000");
+  await sheet.getByLabel("Pago total").fill("2352000");
+  await sheet.getByLabel("Intereses corrientes").fill(huge);
+  await sheet.getByLabel("Intereses de mora").fill(huge);
+  await sheet.getByRole("button", { name: "Guardar valores" }).click();
+  await expect(sheet.getByText("Ese monto no se puede leer.")).toHaveCount(2);
+  await sheet.getByLabel("Intereses de mora").fill("");
+  await sheet.getByLabel("Intereses corrientes").fill("2000");
+  await sheet.getByRole("button", { name: "Guardar valores" }).click();
+  await expect(last(page)).toContainText("Valores del extracto.");
+
+  await page.getByRole("button", { name: "Configurar" }).click();
+  await sheet.getByLabel("Cuota de manejo mensual").fill(huge);
+  await sheet.getByRole("button", { name: "Guardar tarjeta" }).click();
+  await expect(sheet.getByText("Ese monto no se puede leer.")).toBeVisible();
+  await sheet.getByLabel("Cuota de manejo mensual").fill("");
+  await sheet.getByRole("button", { name: "Guardar tarjeta" }).click();
+  await expect(page.getByText("Tarjeta guardada")).toBeVisible();
 });
 
 test("one screen says what is left of the purchases in installments and the loans", async ({ page }) => {

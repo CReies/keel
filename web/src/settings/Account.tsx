@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
 import { request } from "../infrastructure/http/client.ts";
-import { useSession, useSessions } from "../api/queries.ts";
+import { useSession } from "../features/session/facades/session.ts";
+import { useSessions } from "../features/session/facades/devices.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { Device } from "../api/types/Device";
 import type { PasswordInput } from "../api/types/PasswordInput";

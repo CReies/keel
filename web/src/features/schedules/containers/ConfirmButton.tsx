@@ -1,0 +1,17 @@
+import { useState } from "react";
+import type { Schedule } from "../../../api/types/Schedule";
+import { shortDate } from "../../../shared/lib/dates.ts";
+import type { OpenDate } from "../model/schedules.ts";
+import { ConfirmSheet } from "./ConfirmSheet.tsx";
+
+export function ConfirmButton({ schedule, occurrence, label = "Confirmar" }: { schedule: Schedule; occurrence: OpenDate; label?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="button" aria-label={`${label} ${schedule.name}, ${shortDate(occurrence.date)}`} onClick={() => setOpen(true)}>
+        {label}
+      </button>
+      <ConfirmSheet schedule={schedule} occurrence={occurrence} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}

@@ -194,3 +194,20 @@ test("recognizes what already existed and what the bank charged", async ({ page 
   await expect(history(page)).toContainText(money("66.000"));
   expect(await balance(page, `Mixed ${m}`)).toBe(409_000);
 });
+
+test("deleting asks once more, like everything that cannot be undone", async ({ page }) => {
+  const m = unique();
+  const bank = await createAccount(page.request, `Bank ${m}`, 1_000_000);
+  const id = await createSchedule(page.request, bank, `Gym ${m}`, 90_000, { start: addDays(today(), 5) });
+  const exists = async () => (await page.request.get(`/api/schedules/${id}`)).ok();
+  await page.goto(`/programado?id=${id}`);
+  await page.getByRole("button", { name: "Eliminar", exact: true }).click();
+  await page.getByRole("button", { name: "No", exact: true }).click();
+  await page.getByRole("button", { name: "Eliminar", exact: true }).click();
+  await expect(page.getByRole("button", { name: `Sí, eliminar Gym ${m}` })).toBeVisible();
+  expect(await exists()).toBe(true);
+  await page.getByRole("button", { name: `Sí, eliminar Gym ${m}` }).click();
+  await expect(page.getByText(`Gym ${m} eliminado`)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Programados" })).toBeVisible();
+  expect(await exists()).toBe(false);
+});

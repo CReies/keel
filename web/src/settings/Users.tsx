@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
 import { request } from "../infrastructure/http/client.ts";
-import { useUsers } from "../api/queries.ts";
+import { useUsers } from "../features/session/facades/users.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { Invitation } from "../api/types/Invitation";
 import type { User } from "../api/types/User";

@@ -1198,7 +1198,10 @@ circle.dotted.ring {
   padding: 0;
   list-style: none;
 }
-.breakdown li {
+.breakdown dd {
+  margin: 0;
+}
+.breakdown > :is(li, div) {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -1206,7 +1209,7 @@ circle.dotted.ring {
   padding: 0.45rem 0;
   border-top: var(--line-width) solid var(--rule);
 }
-.breakdown li > :first-child {
+.breakdown > :is(li, div) > :first-child {
   flex: 1 1 8rem;
   min-width: 0;
 }
@@ -1957,6 +1960,7 @@ details > :is(.field, .check, .button) + :is(.field, .check) {
   font-size: 2rem;
 }
 .loading {
+  display: block;
   padding: 1.5rem;
   color: var(--muted);
   animation: appear calc(200ms * var(--pace)) calc(300ms * var(--pace)) backwards;

@@ -1,0 +1,32 @@
+import type { AverageExpense } from "../../../api/types/AverageExpense";
+import type { BudgetInput } from "../../../api/types/BudgetInput";
+import { notify } from "../../../shared/lib/toasts.ts";
+import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
+import { useAccounts } from "../../accounts/facades/accounts.ts";
+import { useCategories } from "../../categories/facades/categories.ts";
+import { useSetBudget } from "../facades/budgets.ts";
+import { BudgetForm, type BudgetTarget } from "../ui/BudgetForm.tsx";
+
+type Props = { target: BudgetTarget; month: string; averages: AverageExpense[]; onClose: () => void };
+
+export function BudgetSheet({ open, ...p }: Props & { open: boolean }) {
+  return (
+    <Sheet title={p.target.line ? `Presupuesto de ${p.target.line.name}` : "Agregar presupuesto"} open={open} onClose={p.onClose}>
+      <Editor {...p} />
+    </Sheet>
+  );
+}
+
+function Editor({ onClose, ...p }: Props) {
+  const { data: categories = [] } = useCategories();
+  const { data: accounts = [] } = useAccounts();
+  const { mutate, isPending, error } = useSetBudget();
+  const save = (d: BudgetInput, notice: string) =>
+    mutate(d, {
+      onSuccess() {
+        onClose();
+        notify(notice);
+      },
+    });
+  return <BudgetForm {...p} accounts={accounts} categories={categories} pending={isPending} error={error} onSubmit={save} />;
+}

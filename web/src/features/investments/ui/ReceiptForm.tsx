@@ -1,0 +1,54 @@
+import { useState, type FormEvent } from "react";
+import type { Account } from "../../../api/types/Account";
+import type { CdtView } from "../../../api/types/CdtView";
+import { today } from "../../../shared/lib/dates.ts";
+import { parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { PastDate } from "../../../shared/ui/blocks/PastDate.tsx";
+import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
+import type { DuePayment } from "../model/investments.ts";
+import { MoneyAccount } from "./MoneyAccount.tsx";
+
+type Props = {
+  cdt: CdtView;
+  /** Of the interest. Without it, the end of the CDT. */
+  payment?: DuePayment | undefined;
+  options: Account[];
+  pending: boolean;
+  error: unknown;
+  onSubmit: (r: { date: string; amount: number; to: string }) => void;
+};
+
+export function ReceiptForm({ cdt, payment, options, pending, error, onSubmit }: Props) {
+  const due = payment?.date ?? cdt.terms.maturity;
+  const [amount, setAmount] = useState(toInput(payment?.amount ?? cdt.at_maturity));
+  const [date, setDate] = useState(due < today() ? due : today());
+  const [chosen, setChosen] = useState<string>();
+  const [submitted, setSubmitted] = useState(false);
+  const to = chosen ?? options[0]?.id ?? "";
+  const value = parseAmount(amount);
+  const early = !payment && date < cdt.terms.maturity;
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitted(true);
+    if (value) onSubmit({ date, amount: value, to });
+  }
+
+  return (
+    <form className="form" onSubmit={submit} noValidate>
+      <Field
+        className="large"
+        label={payment ? "Recibiste" : "Recibiste, con el capital"}
+        error={submitted && !value ? "Escribe cuánto recibiste." : undefined}
+        help="Es un cálculo, ya descontada la retención. Cámbialo por lo que dice el banco."
+      >
+        {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+      </Field>
+      <PastDate label="Fecha" value={date} onChange={setDate} help={early ? "Es antes del vencimiento." : undefined} />
+      <MoneyAccount label="El dinero llegó a" stays="Se quedó en la cuenta de inversión" options={options} value={to} onChange={setChosen} />
+      <SheetFoot error={error} pending={pending} label="Registrar" />
+    </form>
+  );
+}

@@ -7,7 +7,7 @@ import { pluralize } from "../shared/lib/money.ts";
 import { shortDate } from "../shared/lib/dates.ts";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { Link } from "../shared/ui/elements/Link.tsx";
-import { accountPath } from "../accounts/model.ts";
+import { accountPath } from "../features/accounts/model/accounts.ts";
 
 const INITIAL_ROWS = 50;
 

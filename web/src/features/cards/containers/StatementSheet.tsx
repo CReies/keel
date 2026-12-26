@@ -1,0 +1,30 @@
+import type { Bill } from "../../../api/types/Bill";
+import type { RealStatement } from "../../../api/types/RealStatement";
+import type { StatementInput } from "../../../api/types/StatementInput";
+import { notify } from "../../../shared/lib/toasts.ts";
+import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
+import { useSaveStatement } from "../facades/cards.ts";
+import { StatementForm } from "../ui/StatementForm.tsx";
+
+type Props = { id: string; bill: Bill; real: RealStatement | null; onClose: () => void };
+
+/** What the bank charged in a cutoff, typed by hand. It rules over what Keel calculates. */
+export function StatementSheet({ open, ...p }: Props & { open: boolean }) {
+  return (
+    <Sheet title="Valores del extracto" open={open} onClose={p.onClose}>
+      <Editor {...p} />
+    </Sheet>
+  );
+}
+
+function Editor({ id, bill, real, onClose }: Props) {
+  const { mutate, isPending, error } = useSaveStatement(id);
+  const save = (d: StatementInput & { cutoff: string }) =>
+    mutate(d, {
+      onSuccess() {
+        onClose();
+        notify("Valores del extracto guardados");
+      },
+    });
+  return <StatementForm bill={bill} real={real} pending={isPending} error={error} onSubmit={save} />;
+}

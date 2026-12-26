@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useState } from "react";
 import { messageOf } from "../shared/lib/errors.ts";
 import { request } from "../infrastructure/http/client.ts";
-import { useAccounts } from "../api/queries.ts";
+import { useAccounts } from "../features/accounts/facades/accounts.ts";
 import type { ActualAccount } from "../api/types/ActualAccount";
 import type { AccountTarget } from "../api/types/AccountTarget";
 import type { ProductStatements } from "../api/types/ProductStatements";
@@ -14,7 +14,7 @@ import { newId } from "../shared/lib/id.ts";
 import { Field } from "../shared/ui/blocks/Field.tsx";
 import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { ACCOUNT_KINDS } from "../accounts/model.ts";
+import { ACCOUNT_KINDS } from "../features/accounts/model/accounts.ts";
 import { Comparisons, List, ImportFooter, ImportResult, RowLine } from "./ui.tsx";
 
 type Props = { file: File; statements: ProductStatements[]; hasNext: boolean; onDone: () => void };
