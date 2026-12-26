@@ -342,8 +342,10 @@ fn rappicuenta(d: &Document) -> Option<Statement> {
             Some((date(v[0], v[1])?, date(v[3], v[4])?))
         })
     })?;
-    let balances =
-        (d.amount("saldo anterior", Decimal::Dot)?, d.amount("saldo final", Decimal::Dot)?);
+    // Since November 2026 it is split into available, pockets and vaults, and "total" adds them up.
+    let last =
+        d.amount("saldo final", Decimal::Dot).or_else(|| d.amount("saldo total", Decimal::Dot));
+    let balances = (d.amount("saldo anterior", Decimal::Dot)?, last?);
     let rows = d
         .lines
         .iter()
@@ -641,7 +643,11 @@ fn nu_card_line(d: &Document, i: usize, from: Date, to: Date) -> Option<CardLine
         .collect();
     let amount = *figures.first()?;
     let text = normalize(&description);
-    let Some((installment, installments)) = installment_of(&words[at..]) else {
+    let monthly_rate = words[at..].iter().find_map(|p| p.strip_suffix('%').and_then(Rate::parse));
+    let printed = installment_of(&words[at..]);
+    // With a rate but no installments, it is a purchase already paid that still owed interest.
+    let paid_off = printed.is_none() && monthly_rate.is_some();
+    let Some((installment, installments)) = printed.or(paid_off.then_some((1, 1))) else {
         let nature = if text.contains("pago") && !text.contains("devolucion") {
             CardNature::Payment
         } else {
@@ -653,12 +659,12 @@ fn nu_card_line(d: &Document, i: usize, from: Date, to: Date) -> Option<CardLine
     let nature = if text.contains("avance") { CardNature::Advance } else { CardNature::Purchase };
     Some(CardLine {
         row: Row { nature: Some(nature), ..row(date, &description, -amount) },
-        is_new: date >= from || installment == 1,
+        is_new: date >= from || (installment == 1 && !paid_off),
         billed: *figures.get(1)?,
         remaining: *figures.last()?,
         installment,
         installments,
-        monthly_rate: words[at..].iter().find_map(|p| p.strip_suffix('%').and_then(Rate::parse)),
+        monthly_rate,
     })
 }
 
@@ -723,6 +729,23 @@ Saldo final $3,990.00
 14 Dic 2026 Impuesto GMF (4X1000) -$10.00");
         assert_eq!((e.from, e.to), (date(2026, 12, 1), date(2026, 12, 30)));
         assert_eq!((e.rows.len(), e.unexplained), (2, 0));
+    }
+
+    #[test]
+    fn reads_a_rappicuenta_statement_with_vaults() {
+        let e = of("01 Nov - 30 Nov (30 días)
+Extracto de tu RappiCuenta
+Extracto de cuenta generado el 01 de Diciembre de 2027
+Saldo anterior $9,000.00
+Saldo al final del período
+Saldo disponible +$10.50
+Saldo en bolsillos +$1,000.00
+Saldo en bóvedas +$8,000.00
+Saldo total +$9,010.50
+30 Nov. 2027 Intereses ganados +$10.50");
+        assert_eq!((e.from, e.to), (date(2027, 11, 1), date(2027, 11, 30)));
+        assert_eq!((e.final_balance, e.unexplained), (9_010_50, 0));
+        assert_eq!(e.rows, [row(date(2027, 11, 30), "Intereses ganados", 10_50)]);
     }
 
     #[test]
@@ -852,6 +875,20 @@ $253.400,00";
         let old = c.lines.iter().find(|l| !l.is_new).unwrap();
         assert_eq!((old.row.date, old.installment), (date(2027, 6, 27), 3));
         assert_eq!((old.billed, old.remaining), (100_000_00, 100_000_00));
+    }
+
+    #[test]
+    fn a_nu_purchase_already_paid_is_not_a_payment() {
+        // Its last interest is charged one statement after its last installment.
+        let paid = "30 JUN Shop $400.000,00 $0,00 1.97% $400,00 $400,00 $0,00\n2027 Corner\n";
+        let before = of(NU_CARD);
+        let e = of(&NU_CARD.replace("27 JUN Store", &format!("{paid}27 JUN Store")));
+        assert_eq!(e.rows, before.rows);
+        assert_eq!(e.opening_balance(), before.opening_balance());
+        let lines = e.card.unwrap().lines;
+        let l = lines.iter().find(|l| l.row.description == "Shop Corner").unwrap();
+        assert_eq!((l.row.nature, l.row.amount), (Some(CardNature::Purchase), -400_000_00));
+        assert_eq!((l.is_new, l.billed, l.remaining), (false, 0, 0));
     }
 
     #[test]
