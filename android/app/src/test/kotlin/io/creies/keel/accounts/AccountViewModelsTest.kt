@@ -94,15 +94,25 @@ class AccountViewModelsTest {
         assertEquals(listOf("no_session"), fake.failures)
     }
 
-    // As it is today, and wrong: it goes on saying that it compares.
     @Test
-    fun `if it cannot be compared again it does not say why`() {
+    fun `a failed comparison replaces the previous verdict until it is tried again`() {
         val model = watched()
-        compare = { throw ApiError("internal", "Keel falló.") }
+        val success = compare
         model.type("100")
         fake.advanceUntilIdle()
-        assertTrue(model.state.value.isComparing)
+        assertTrue(model.state.value.matches)
+        compare = { throw ApiError("internal", "Keel falló.") }
+        model.type("110")
+        fake.advanceUntilIdle()
+        assertFalse(model.state.value.isComparing)
+        assertFalse(model.state.value.matches)
+        assertNull(model.state.value.difference)
+        assertEquals("Keel falló.", model.state.value.error)
+        compare = success
+        model.retry()
+        fake.advanceUntilIdle()
         assertNull(model.state.value.error)
+        assertEquals(10_00L, model.state.value.difference)
     }
 
     // As it is today, and wrong.

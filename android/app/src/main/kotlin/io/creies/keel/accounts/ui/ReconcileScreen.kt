@@ -88,7 +88,9 @@ private fun Compared(a: Account, r: Reconciliation, state: ReconcileState, model
                 DateEntry("A la fecha", state.form.date, model::setDate, "date", last = today())
             }
         }
-        item("verdict") {
+        val error = state.error
+        if (error != null) item("error") { Empty(error, action = "Reintentar", onClick = model::retry) }
+        else item("verdict") {
             Column(Modifier.padding(top = 10.dp)) {
                 Fact("Keel tiene al ${shortDate(state.form.date)}", a.currency, r.keelBalance)
                 state.question.balance?.let { Verdict(a, r, state, it, tasks) }
