@@ -49,7 +49,7 @@ data class ListState(
 /** What was read of a filter, and where it goes on. */
 private class Pages(val filter: Filter, val list: List<Transaction>, val next: String?)
 
-private data class Asked(val filter: Filter, val pages: Pages? = null, val error: String? = null)
+private data class Asked(val filter: Filter, val pages: Pages? = null, val error: String? = null, val nextError: String? = null)
 
 /** What matches a filter, that is asked by pages. */
 class ListViewModel(
@@ -63,9 +63,15 @@ class ListViewModel(
     val state: StateFlow<ListState> = combine(asked, kept.recent, kept.categories, kept.queued, connection, ::stateOf)
         .stateIn(viewModelScope, SharingStarted.Eagerly, stateOf(asked.value, kept.recent.value, kept.categories.value, kept.queued.value, connection.value))
 
-    fun show(filter: Filter) = asked.update { it.copy(filter = filter) }
+    fun show(filter: Filter) = asked.update {
+        if (it.filter == filter) it else it.copy(filter = filter, error = null, nextError = null)
+    }
 
-    fun retry() = tries.update { it + 1 }
+    fun retry() {
+        // Making the cursor available again restarts the request at the end of the list.
+        if (asked.value.nextError != null) asked.update { it.copy(nextError = null) }
+        else tries.update { it + 1 }
+    }
 
     /** While the screen is there: with each change of the filter, of what Keel has or of the connection. */
     suspend fun watch() = combine(asked.map { it.filter }, changes, connection.map { it.online }, tries, ::Moment)
@@ -78,7 +84,7 @@ class ListViewModel(
             // As many as there were, so the list does not jump.
             val limit = (before?.takeIf { it.filter == filter }?.list?.size ?: 0).coerceIn(PAGE, 200)
             val page = ask(filter, null, limit)
-            asked.update { it.copy(pages = Pages(filter, page.transactions, page.next), error = null) }
+            asked.update { it.copy(pages = Pages(filter, page.transactions, page.next), error = null, nextError = null) }
         } catch (e: ApiError) {
             onFailure(e)
             asked.update { it.copy(error = e.message.orEmpty()) }
@@ -87,15 +93,16 @@ class ListViewModel(
 
     /** The page after the last one, when the end is near. */
     suspend fun readOn(next: String) {
-        val filter = asked.value.filter
+        val start = asked.value
+        val pages = start.pages ?: return
+        if (pages.next != next || pages.filter != start.filter || start.nextError != null) return
         try {
-            val page = ask(filter, next, PAGE)
-            asked.update { a ->
-                val now = a.pages
-                if (now?.next == next && now.filter == filter) a.copy(pages = Pages(filter, now.list + page.transactions, page.next)) else a
-            }
+            val page = ask(start.filter, next, PAGE)
+            val more = Pages(start.filter, pages.list + page.transactions, page.next)
+            asked.update { if (it.pages === pages && it.filter == start.filter) it.copy(pages = more) else it }
         } catch (e: ApiError) {
-            asked.update { it.copy(error = e.message.orEmpty()) }
+            onFailure(e)
+            asked.update { if (it.pages === pages && it.filter == start.filter) it.copy(nextError = e.message.orEmpty()) else it }
         }
     }
 }
@@ -109,7 +116,8 @@ private fun stateOf(a: Asked, recent: List<Transaction>?, categories: List<Categ
     return ListState(
         a.filter, shown?.groupBy { it.date }?.toList(),
         waiting = queued.filter { !it.discarded && (it.theirs != null || it.id !in ids) }.asReversed(),
-        next = read?.next?.takeIf { link.online }, link.online, a.error,
+        next = read?.next?.takeIf { link.online && a.nextError == null }, isOnline = link.online,
+        error = a.nextError?.takeIf { link.online } ?: a.error?.takeIf { shown == null },
     )
 }
 

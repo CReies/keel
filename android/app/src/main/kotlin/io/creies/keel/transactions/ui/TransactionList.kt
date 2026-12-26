@@ -112,7 +112,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
         }
         val trouble = state.error
         when {
-            days == null && trouble != null -> item("error") { Empty(trouble, action = "Reintentar", onClick = model::retry) }
+            trouble != null -> item("error") { Empty(trouble, action = "Reintentar", onClick = model::retry) }
             days == null -> item("loading") { Loading() }
             days.isEmpty() && state.waiting.isEmpty() -> item("empty") { Empty(if (filter.isEmpty) "Aún no hay movimientos." else "Ningún movimiento coincide.") }
             next != null -> item("more") { Loading() }

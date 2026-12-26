@@ -90,14 +90,22 @@ class ListViewModelTest {
         assertNull(model.state.value.error)
     }
 
-    // As it is today, and wrong: the list goes on as if the page were on its way, also without a session.
     @Test
-    fun `if the next page fails nobody knows`() {
+    fun `a failed next page reports the closed session and retries with the same cursor`() {
         val model = list().watched()
         answer = { throw ApiError("no_session", "Entra otra vez.") }
         fake.scope.launch { model.readOn("next") }
+        assertNull(model.state.value.next)
+        assertEquals(listOf("no_session"), fake.failures)
+        assertEquals("Entra otra vez.", model.state.value.error)
+        assertEquals(listOf("a", "b"), model.ids())
+        answer = { TransactionPage(recorded("c")) }
+        model.retry()
         assertEquals("next", model.state.value.next)
-        assertEquals(emptyList<String>(), fake.failures)
+        fake.scope.launch { model.readOn("next") }
+        assertEquals(listOf(null, "next", "next"), asked.map { it.second })
+        assertNull(model.state.value.error)
+        assertEquals(listOf("a", "b", "c"), model.ids())
     }
 
     @Test
