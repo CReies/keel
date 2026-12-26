@@ -24,3 +24,10 @@ export const applyBatch = (transactions: Transaction[], change: BatchChange) =>
   });
 
 export const restore = (ids: string[]) => request<BatchResult>("POST", "/transactions/restore", { ids });
+
+export const changeTransaction = (tx: Transaction, d: TransactionInput) =>
+  request<Transaction>("PUT", `/transactions/${tx.id}`, { ...d, version: tx.version });
+
+export const confirmProposal = (d: TransactionInput) => request<Transaction>("POST", `/proposals/${d.id}/confirm`, d);
+
+export const openingOf = (id: string) => request<TransactionPage>("GET", `/transactions?kind=opening&account_id=${id}`);

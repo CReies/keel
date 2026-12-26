@@ -4,7 +4,7 @@ import type { GoalClosingInput } from "../../../api/types/GoalClosingInput";
 import { newId } from "../../../shared/lib/id.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
-import { MovementPicker } from "../../../transactions/MovementPicker.tsx";
+import { MovementPicker } from "../../transactions/containers/MovementPicker.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useCategories } from "../../categories/facades/categories.ts";
 import { useCloseGoal, useReopenGoal } from "../facades/goals.ts";

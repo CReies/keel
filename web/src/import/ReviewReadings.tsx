@@ -12,7 +12,7 @@ import { shortDate } from "../shared/lib/dates.ts";
 import { newId } from "../shared/lib/id.ts";
 import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { describe } from "../transactions/model.ts";
+import { describe } from "../features/transactions/model/transactions.ts";
 import { Comparisons, List, ImportFooter, ImportResult, RowLine } from "./ui.tsx";
 
 const GROUPS: { status: RowStatus; title: string }[] = [

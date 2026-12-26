@@ -1,9 +1,9 @@
-import type { Category } from "../api/types/Category";
-import type { Account } from "../api/types/Account";
-import type { TransactionFilter } from "../api/types/TransactionFilter";
-import type { Currency } from "../api/types/Currency";
-import type { Transaction } from "../api/types/Transaction";
-import type { TransactionKind } from "../api/types/TransactionKind";
+import type { Category } from "../../../api/types/Category";
+import type { Account } from "../../../api/types/Account";
+import type { TransactionFilter } from "../../../api/types/TransactionFilter";
+import type { Currency } from "../../../api/types/Currency";
+import type { Transaction } from "../../../api/types/Transaction";
+import type { TransactionKind } from "../../../api/types/TransactionKind";
 
 export const KIND_NAME: Record<TransactionKind, string> = {
   expense: "Gasto",

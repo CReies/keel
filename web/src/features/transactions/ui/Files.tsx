@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { FileView } from "../api/types/FileView";
-import type { NewFile } from "../infrastructure/storage/db.ts";
-import { newId } from "../shared/lib/id.ts";
-import { asDataUrl, shrink } from "../shared/photos.ts";
+import type { FileView } from "../../../api/types/FileView";
+import type { NewFile } from "../../../shared/lib/pending.ts";
+import { newId } from "../../../shared/lib/id.ts";
+import { asDataUrl, shrink } from "../../../shared/photos.ts";
 
 const MAX_FILES = 10;
 const MAX_MB = 10;

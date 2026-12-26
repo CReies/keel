@@ -7,7 +7,7 @@ import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
-import { transactionsPath } from "../../../transactions/model.ts";
+import { transactionsPath } from "../../transactions/model/transactions.ts";
 import { useCard } from "../facades/cards.ts";
 import { missingText } from "../model/cards.ts";
 import { LimitBar, LimitFoot } from "../ui/Limit.tsx";

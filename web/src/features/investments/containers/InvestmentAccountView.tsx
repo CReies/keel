@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { AccountSheet } from "../../../accounts/Accounts.tsx";
+import { AccountSheet } from "../../accounts/containers/Accounts.tsx";
 import type { InvestmentAccount } from "../../../api/types/InvestmentAccount";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
-import { transactionsPath } from "../../../transactions/model.ts";
+import { transactionsPath } from "../../transactions/model/transactions.ts";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { AddButtons, type Add } from "../ui/AddButtons.tsx";
 import { Gain } from "../ui/Gain.tsx";

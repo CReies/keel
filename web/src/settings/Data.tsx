@@ -8,7 +8,7 @@ import { dayOf, shortDate, timeOf } from "../shared/lib/dates.ts";
 import { Link } from "../shared/ui/elements/Link.tsx";
 import { notify, notifyError } from "../shared/lib/toasts.ts";
 import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
-import { exportPath } from "../transactions/model.ts";
+import { exportPath } from "../features/transactions/model/transactions.ts";
 
 export function Data() {
   return (
@@ -146,4 +146,3 @@ function Backups() {
     </section>
   );
 }
-

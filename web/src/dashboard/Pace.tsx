@@ -6,7 +6,7 @@ import { format } from "../shared/lib/money.ts";
 import { Link } from "../shared/ui/elements/Link.tsx";
 import { useAmountVisibility } from "../shared/lib/amounts.ts";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { transactionsPath } from "../transactions/model.ts";
+import { transactionsPath } from "../features/transactions/model/transactions.ts";
 import { Cross, Dot, Key, Line, Plot } from "./Plot.tsx";
 import { accumulate, scaleOf } from "./series.ts";
 

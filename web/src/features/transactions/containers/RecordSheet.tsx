@@ -1,34 +1,31 @@
-import type { NewFile } from "../infrastructure/storage/db.ts";
-import { asView, changeFiles, holdFiles, useQueuedFiles } from "../infrastructure/offline/files.ts";
-import { Attachments } from "./Files.tsx";
+import { useDeleteTransaction, useRestore, useSaveTransaction } from "../facades/changes.ts";
+import { useAttachments, changeFiles, discard, takeBack } from "../facades/pending.ts";
+import type { NewFile } from "../../../shared/lib/pending.ts";
+import { Attachments } from "../ui/Files.tsx";
 import { createContext, useContext, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../infrastructure/http/client.ts";
-import { applyBatch, restore } from "../features/transactions/services/transactions.ts";
-import { useAccounts } from "../features/accounts/facades/accounts.ts";
-import { useRates } from "../features/investments/facades/rates.ts";
-import { useSuggestions } from "../features/transactions/facades/transactions.ts";
-import { useCategories } from "../features/categories/facades/categories.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { TransactionInput } from "../api/types/TransactionInput";
-import type { Transaction } from "../api/types/Transaction";
-import type { Split } from "../api/types/Split";
-import type { TransactionKind } from "../api/types/TransactionKind";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { CURRENCY_NAME, format, parseAmount, toInput } from "../shared/lib/money.ts";
-import { shortDate, today } from "../shared/lib/dates.ts";
-import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
-import { newId } from "../shared/lib/id.ts";
-import { Field } from "../shared/ui/blocks/Field.tsx";
-import { AmountInput } from "../shared/ui/blocks/AmountInput.tsx";
-import { CategoryOptions } from "../shared/ui/blocks/CategoryOptions.tsx";
-import { softOf } from "../features/categories/model/categories.ts";
-import { Link } from "../shared/ui/elements/Link.tsx";
+import { messageOf } from "../../../shared/lib/errors.ts";
+import { useAccounts } from "../../accounts/facades/accounts.ts";
+import { useRates } from "../../investments/facades/rates.ts";
+import { useSuggestions } from "../facades/transactions.ts";
+import { useCategories } from "../../categories/facades/categories.ts";
+import type { TransactionInput } from "../../../api/types/TransactionInput";
+import type { Transaction } from "../../../api/types/Transaction";
+import type { Split } from "../../../api/types/Split";
+import type { TransactionKind } from "../../../api/types/TransactionKind";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { CURRENCY_NAME, format, parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { shortDate, today } from "../../../shared/lib/dates.ts";
+import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
+import { newId } from "../../../shared/lib/id.ts";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
+import { CategoryOptions } from "../../../shared/ui/blocks/CategoryOptions.tsx";
+import { softOf } from "../../categories/model/categories.ts";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { CardExtras, Installments } from "./CardFields.tsx";
-import { cardErrors, detailFor, draftOf, type CardUse } from "./card.ts";
-import { fromPesos, toPesos } from "../shared/lib/decimal.ts";
-import { discard, record, rewrite, takeBack } from "../infrastructure/offline/outbox.ts";
-import { KIND_NAME } from "./model.ts";
+import { cardErrors, detailFor, draftOf, type CardUse } from "../model/card.ts";
+import { fromPesos, toPesos } from "../../../shared/lib/decimal.ts";
+import { KIND_NAME } from "../model/transactions.ts";
 
 /** Data a new transaction starts with. */
 export interface Draft {
@@ -134,29 +131,16 @@ function EditForm({
   const [chosenGmf, setGmf] = useState(tx ? tx.entries.some((p) => p.role === "gmf") : undefined);
   const [card, setCard] = useState(() => draftOf(tx?.card));
   const [submitted, setSubmitted] = useState(false);
-  const toSend = useQueuedFiles(tx?.id);
   const [added, setAdded] = useState<NewFile[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
   const [reading, setReading] = useState(false);
-  // One that arrives while the form is open is in both places for a moment.
-  const files = [
-    ...(tx?.files ?? []),
-    ...[...toSend, ...added].map((f) => ({ ...asView(f), blob: f.blob })),
-  ].filter((f, i, all) => !removed.includes(f.id) && all.findIndex((o) => o.id === f.id) === i);
+  const files = useAttachments(tx, added, removed);
 
   // Version zero: it is still waiting on this device.
   const waiting = tx?.version === 0 && !proposal;
-  const save = useWrite(async (d: TransactionInput): Promise<Transaction | "queued"> => {
-    if (tx && !proposal && !waiting) return request<Transaction>("PUT", `/transactions/${tx.id}`, { ...d, version: tx.version });
-    // At the same time: neither waits for the other if the page closes on the way.
-    const [saved] = await Promise.all([
-      proposal ? request<Transaction>("POST", `/proposals/${d.id}/confirm`, d) : waiting ? rewrite(d) : record(d),
-      holdFiles(d.id, added),
-    ]);
-    return saved;
-  });
-  const deletion = useWrite((m: Transaction) => applyBatch([m], { action: "delete" }));
-  const undo = useWrite(restore);
+  const save = useSaveTransaction(tx, proposal, added);
+  const deletion = useDeleteTransaction();
+  const undo = useRestore();
 
   const accounts = allAccounts.filter((c) => (!c.archived && (kind === "transfer" || c.kind !== "loan")) || mainEntries.some((p) => p.account_id === c.id));
   const account =

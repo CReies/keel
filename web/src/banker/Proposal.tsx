@@ -4,13 +4,13 @@ import { useCategories } from "../features/categories/facades/categories.ts";
 import { useWrite } from "../infrastructure/query/write.ts";
 import type { ProposalView } from "../api/types/ProposalView";
 import type { Transaction } from "../api/types/Transaction";
-import { asTransaction } from "../offline/entries.ts";
+import { asTransaction } from "../features/transactions/model/entries.ts";
 import { dayName, shortDate, today } from "../shared/lib/dates.ts";
 import { notifyError } from "../shared/lib/toasts.ts";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { KIND_NAME } from "../transactions/model.ts";
-import { FileList } from "../transactions/Files.tsx";
-import { useRecord } from "../transactions/RecordSheet.tsx";
+import { KIND_NAME } from "../features/transactions/model/transactions.ts";
+import { FileList } from "../features/transactions/ui/Files.tsx";
+import { useRecord } from "../features/transactions/containers/RecordSheet.tsx";
 import { STATUS_NAME } from "./model.ts";
 
 /** What the assistant understood. Nothing is saved until the user confirms it. */

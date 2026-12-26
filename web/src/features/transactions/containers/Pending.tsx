@@ -1,22 +1,19 @@
+import { discard, isSendable, useConnection, useOutbox, update, useInstalled, useResolveConflict } from "../facades/pending.ts";
 import { useState } from "react";
-import { messageOf, errorText } from "../shared/lib/errors.ts";
-import { useAccounts } from "../features/accounts/facades/accounts.ts";
-import { useCategories } from "../features/categories/facades/categories.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { Transaction } from "../api/types/Transaction";
-import { dayOf, shortDate, timeOf } from "../shared/lib/dates.ts";
-import { pluralize } from "../shared/lib/money.ts";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { usePath } from "../shared/lib/route.ts";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { describe } from "../transactions/model.ts";
-import { useRecord } from "../transactions/RecordSheet.tsx";
-import { useConnection } from "../infrastructure/offline/connection.ts";
-import type { Queued } from "../infrastructure/storage/db.ts";
-import { asTransaction } from "./entries.ts";
-import { discard, isSendable, keepMine, keepTheirs, useOutbox } from "../infrastructure/offline/outbox.ts";
-import { update, useInstalled } from "../infrastructure/worker.ts";
+import { messageOf, errorText } from "../../../shared/lib/errors.ts";
+import { useAccounts } from "../../accounts/facades/accounts.ts";
+import { useCategories } from "../../categories/facades/categories.ts";
+import type { Transaction } from "../../../api/types/Transaction";
+import { dayOf, shortDate, timeOf } from "../../../shared/lib/dates.ts";
+import { pluralize } from "../../../shared/lib/money.ts";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { usePath } from "../../../shared/lib/route.ts";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { describe } from "../model/transactions.ts";
+import { useRecord } from "./RecordSheet.tsx";
+import type { Queued } from "../../../shared/lib/pending.ts";
+import { asTransaction } from "../model/entries.ts";
 
 const useVisible = () => useOutbox().filter((q) => !q.discarded);
 
@@ -109,7 +106,7 @@ function Row({ queued: q }: { queued: Queued }) {
 
 function Conflict({ queued: q, theirs }: { queued: Queued; theirs: Transaction }) {
   const describeIt = useDescribe();
-  const choose = useWrite((mine: boolean) => (mine ? keepMine(q) : keepTheirs(q)));
+  const choose = useResolveConflict(q);
   const [error, setError] = useState<unknown>();
   const pick = (mine: boolean) =>
     choose.mutate(mine, { onSuccess: () => notify(mine ? "Quedó el de este dispositivo" : "Quedó el de Keel"), onError: setError });

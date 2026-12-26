@@ -1,25 +1,23 @@
-import { pluralize } from "../shared/lib/money.ts";
+import { useBatch, useRestore } from "../facades/changes.ts";
+import { useConnection, RECENT } from "../facades/pending.ts";
+import { pluralize } from "../../../shared/lib/money.ts";
 import { useDeferredValue, useEffect, useId, useState } from "react";
-import { applyBatch, restore } from "../features/transactions/services/transactions.ts";
-import { useAccounts } from "../features/accounts/facades/accounts.ts";
-import { useTransactions, useSuggestions } from "../features/transactions/facades/transactions.ts";
-import { useCategories } from "../features/categories/facades/categories.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { BatchChange } from "../api/types/BatchChange";
-import type { Transaction } from "../api/types/Transaction";
-import { useWide } from "../shared/lib/media.ts";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { shortDate, today, dayName } from "../shared/lib/dates.ts";
-import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
-import { Field } from "../shared/ui/blocks/Field.tsx";
-import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { CategoryOptions } from "../shared/ui/blocks/CategoryOptions.tsx";
-import { navigate, useSearch } from "../shared/lib/route.ts";
-import { useConnection } from "../infrastructure/offline/connection.ts";
-import { RECENT } from "../infrastructure/storage/saved.ts";
-import { Waiting } from "../offline/ui.tsx";
-import { KIND_NAME, describe, exportPath, readFilter, transactionsPath, type FilterChange, type View } from "./model.ts";
+import { useAccounts } from "../../accounts/facades/accounts.ts";
+import { useTransactions, useSuggestions } from "../facades/transactions.ts";
+import { useCategories } from "../../categories/facades/categories.ts";
+import type { BatchChange } from "../../../api/types/BatchChange";
+import type { Transaction } from "../../../api/types/Transaction";
+import { useWide } from "../../../shared/lib/media.ts";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { shortDate, today, dayName } from "../../../shared/lib/dates.ts";
+import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { CategoryOptions } from "../../../shared/ui/blocks/CategoryOptions.tsx";
+import { navigate, useSearch } from "../../../shared/lib/route.ts";
+import { Waiting } from "./Pending.tsx";
+import { KIND_NAME, describe, exportPath, readFilter, transactionsPath, type FilterChange, type View } from "../model/transactions.ts";
 import { useRecord } from "./RecordSheet.tsx";
 
 interface Row {
@@ -250,8 +248,8 @@ function BatchBar({ selectedTxs, onDone }: { selectedTxs: Transaction[]; onDone:
   const [category, setCategory] = useState("");
   const [tag, setTag] = useState("");
   const [date, setDate] = useState(today());
-  const batch = useWrite((change: BatchChange) => applyBatch(selectedTxs, change));
-  const undo = useWrite(restore);
+  const batch = useBatch(selectedTxs);
+  const undo = useRestore();
   const n = useDeferredValue(selectedTxs.length);
 
   function apply(change: BatchChange) {

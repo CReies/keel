@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { Breakdown } from "../../../api/types/Breakdown";
 import type { CardSummary } from "../../../api/types/CardSummary";
 import { parseRate } from "../../../shared/lib/decimal.ts";
-import { cardErrors, detailFor, draftOf } from "../../../transactions/card.ts";
+import { cardErrors, detailFor, draftOf } from "../../transactions/model/card.ts";
 import { breakdownLines, missingText, percentLeft, totalsOf } from "./cards.ts";
 
 const card = (name: string, limit: number, available: number, minimum = 0, due: string | null = null, currency: "COP" | "USD" = "COP"): CardSummary => ({

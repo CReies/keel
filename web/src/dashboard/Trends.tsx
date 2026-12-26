@@ -9,7 +9,7 @@ import { Link } from "../shared/ui/elements/Link.tsx";
 import { useAmountVisibility } from "../shared/lib/amounts.ts";
 import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
-import { transactionsPath } from "../transactions/model.ts";
+import { transactionsPath } from "../features/transactions/model/transactions.ts";
 import { Cross, Dot, Key, Line, Plot } from "./Plot.tsx";
 import { heightOf, scaleOf } from "./series.ts";
 

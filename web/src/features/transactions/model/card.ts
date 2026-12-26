@@ -1,6 +1,6 @@
-import type { CardDetail } from "../api/types/CardDetail";
-import type { CardNature } from "../api/types/CardNature";
-import { parseRate } from "../shared/lib/decimal.ts";
+import type { CardDetail } from "../../../api/types/CardDetail";
+import type { CardNature } from "../../../api/types/CardNature";
+import { parseRate } from "../../../shared/lib/decimal.ts";
 
 /** What is typed about a transaction that touches a card. */
 export interface CardDraft {

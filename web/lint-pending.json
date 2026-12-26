@@ -10,26 +10,25 @@
     "e2e/offline.spec.ts": 1,
     "e2e/people.spec.ts": 1,
     "scripts/themes.ts": 1,
-    "src/accounts/AccountDetail.tsx": 1,
-    "src/accounts/Accounts.tsx": 1,
     "src/banker/Banker.tsx": 1,
     "src/banker/BankerSettings.tsx": 1,
     "src/dashboard/Categories.tsx": 1,
     "src/dashboard/Dashboard.tsx": 1,
-    "src/transactions/RecordSheet.tsx": 1,
-    "src/transactions/Transactions.tsx": 1
+    "src/features/accounts/containers/AccountDetail.tsx": 1,
+    "src/features/accounts/containers/Accounts.tsx": 1,
+    "src/features/transactions/containers/RecordSheet.tsx": 1,
+    "src/features/transactions/containers/Transactions.tsx": 1
   },
   "eslint(max-lines-per-function)": {
     "src/banker/BankerSettings.tsx": 1,
-    "src/import/ReviewCsv.tsx": 1,
-    "src/transactions/RecordSheet.tsx": 1
+    "src/features/transactions/containers/RecordSheet.tsx": 1,
+    "src/import/ReviewCsv.tsx": 1
   },
   "eslint(no-nested-ternary)": {
     "e2e/prices.ts": 2,
     "scripts/drawings.ts": 1,
     "scripts/themes.ts": 3,
     "src/App.tsx": 1,
-    "src/accounts/AccountDetail.tsx": 6,
     "src/banker/Banker.tsx": 3,
     "src/banker/BankerSettings.tsx": 1,
     "src/banker/Discord.tsx": 2,
@@ -38,14 +37,20 @@
     "src/dashboard/Categories.tsx": 3,
     "src/dashboard/Dashboard.tsx": 4,
     "src/dashboard/Trends.tsx": 1,
+    "src/features/accounts/containers/AccountDetail.tsx": 6,
+    "src/features/transactions/containers/MovementPicker.tsx": 1,
+    "src/features/transactions/containers/Pending.tsx": 1,
+    "src/features/transactions/containers/RecordSheet.tsx": 11,
+    "src/features/transactions/containers/Transactions.tsx": 2,
+    "src/features/transactions/model/card.ts": 2,
+    "src/features/transactions/model/entries.ts": 1,
+    "src/features/transactions/model/transactions.ts": 1,
     "src/import/Import.tsx": 2,
     "src/import/ReviewActual.tsx": 1,
     "src/import/ReviewCategories.tsx": 1,
     "src/import/ReviewCsv.tsx": 1,
     "src/import/ReviewStatements.tsx": 1,
     "src/import/ui.tsx": 1,
-    "src/offline/entries.ts": 1,
-    "src/offline/ui.tsx": 1,
     "src/settings/Account.tsx": 1,
     "src/settings/Appearance.tsx": 1,
     "src/settings/Data.tsx": 1,
@@ -54,16 +59,11 @@
     "src/settings/Users.tsx": 2,
     "src/shared/calendar.ts": 2,
     "src/shared/look.ts": 1,
-    "src/shared/store.ts": 2,
-    "src/transactions/MovementPicker.tsx": 1,
-    "src/transactions/RecordSheet.tsx": 12,
-    "src/transactions/Transactions.tsx": 2,
-    "src/transactions/card.ts": 2,
-    "src/transactions/model.ts": 1
+    "src/shared/store.ts": 2
   },
   "jsx-a11y(control-has-associated-label)": {
     "src/banker/BankerSettings.tsx": 2,
-    "src/transactions/RecordSheet.tsx": 1
+    "src/features/transactions/containers/RecordSheet.tsx": 1
   },
   "jsx-a11y(no-autofocus)": {
     "src/import/Import.tsx": 1,
@@ -75,31 +75,31 @@
     "src/import/ReviewCsv.tsx": 1
   },
   "jsx-a11y(prefer-tag-over-role)": {
-    "src/accounts/AccountDetail.tsx": 1,
     "src/banker/Discord.tsx": 1,
     "src/banker/Proposal.tsx": 1,
     "src/dashboard/Categories.tsx": 1,
     "src/dashboard/Trends.tsx": 2,
+    "src/features/accounts/containers/AccountDetail.tsx": 1,
+    "src/features/transactions/containers/Pending.tsx": 2,
+    "src/features/transactions/containers/RecordSheet.tsx": 2,
+    "src/features/transactions/containers/Transactions.tsx": 2,
     "src/import/Import.tsx": 1,
     "src/import/ReviewCsv.tsx": 1,
     "src/import/ui.tsx": 1,
-    "src/offline/ui.tsx": 2,
     "src/settings/ColorChoice.tsx": 1,
-    "src/settings/Users.tsx": 1,
-    "src/transactions/RecordSheet.tsx": 2,
-    "src/transactions/Transactions.tsx": 2
+    "src/settings/Users.tsx": 1
   },
   "react(immutability)": {
     "src/dashboard/Pace.tsx": 1
   },
   "react(set-state-in-effect)": {
-    "src/transactions/Transactions.tsx": 2
+    "src/features/transactions/containers/Transactions.tsx": 2
   },
   "react-hooks(exhaustive-deps)": {
     "src/banker/Banker.tsx": 1,
-    "src/transactions/Transactions.tsx": 1
+    "src/features/transactions/containers/Transactions.tsx": 1
   },
   "react-hooks(rules-of-hooks)": {
-    "src/transactions/RecordSheet.tsx": 1
+    "src/features/transactions/containers/RecordSheet.tsx": 1
   }
 }

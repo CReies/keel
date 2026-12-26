@@ -6,7 +6,7 @@ import { isOnline } from "../../../infrastructure/offline/connection.ts";
 import { queryClient } from "../../../infrastructure/query/client.ts";
 import { saved } from "../../../infrastructure/query/saved.ts";
 import { readRecent } from "../../../infrastructure/storage/saved.ts";
-import { filterRecent } from "../../../offline/filter.ts";
+import { filterRecent } from "../model/filter.ts";
 import { ApiError } from "../../../shared/lib/errors.ts";
 import { listTransactions, readSuggestions } from "../services/transactions.ts";
 

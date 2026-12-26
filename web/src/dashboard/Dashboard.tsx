@@ -5,7 +5,7 @@ import type { Account } from "../api/types/Account";
 import type { Currency } from "../api/types/Currency";
 import type { CurrencySummary } from "../api/types/CurrencySummary";
 import type { Summary } from "../api/types/Summary";
-import { isWaiting } from "../offline/entries.ts";
+import { isWaiting } from "../features/transactions/model/entries.ts";
 import { useOutbox } from "../infrastructure/offline/outbox.ts";
 import { today, monthOffset, shortDate } from "../shared/lib/dates.ts";
 import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
@@ -24,7 +24,7 @@ import { Pace } from "./Pace.tsx";
 import { readInside, withInside } from "./breakdown.ts";
 import { monthOf, pairName, periodPath, rangeOf, readPeriod, step, titleOf, yearOf, type Period } from "./period.ts";
 import { Trends } from "./Trends.tsx";
-import { transactionsPath } from "../transactions/model.ts";
+import { transactionsPath } from "../features/transactions/model/transactions.ts";
 
 export function Dashboard() {
   const q = useAccounts();

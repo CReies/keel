@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { useAccounts } from "../features/accounts/facades/accounts.ts";
-import { useTransactions } from "../features/transactions/facades/transactions.ts";
-import { useCategories } from "../features/categories/facades/categories.ts";
-import type { Currency } from "../api/types/Currency";
-import type { Transaction } from "../api/types/Transaction";
-import { shortDate } from "../shared/lib/dates.ts";
-import { useDebounced } from "../shared/lib/debounce.ts";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
-import { Field } from "../shared/ui/blocks/Field.tsx";
-import { describe } from "./model.ts";
+import { useAccounts } from "../../accounts/facades/accounts.ts";
+import { useTransactions } from "../facades/transactions.ts";
+import { useCategories } from "../../categories/facades/categories.ts";
+import type { Currency } from "../../../api/types/Currency";
+import type { Transaction } from "../../../api/types/Transaction";
+import { shortDate } from "../../../shared/lib/dates.ts";
+import { useDebounced } from "../../../shared/lib/debounce.ts";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { describe } from "../model/transactions.ts";
 
 /** Chooses an expense or income that is already recorded. */
 export function MovementPicker(p: {

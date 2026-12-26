@@ -1,6 +1,6 @@
 import type { Currency } from "../../../api/types/Currency";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
-import { MovementPicker } from "../../../transactions/MovementPicker.tsx";
+import { MovementPicker } from "../../transactions/containers/MovementPicker.tsx";
 import { EXISTING, NONE, useMoney, type MoneyDraft } from "../facades/money.ts";
 
 /** Which account the money moved from or to, or which movement it already is. */

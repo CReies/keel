@@ -1,4 +1,4 @@
-import { FileList } from "../transactions/Files.tsx";
+import { FileList } from "../features/transactions/ui/Files.tsx";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, messageOf, errorText } from "../shared/lib/errors.ts";
 import { request } from "../infrastructure/http/client.ts";

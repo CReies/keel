@@ -5,7 +5,7 @@ import type { CardSummary } from "../../../api/types/CardSummary";
 import { today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
-import { useRecord } from "../../../transactions/RecordSheet.tsx";
+import { useRecord } from "../../transactions/containers/RecordSheet.tsx";
 import { NextCutoffs } from "../ui/NextCutoffs.tsx";
 import { Purchases } from "../ui/Purchases.tsx";
 import { CutoffDetail } from "./CutoffDetail.tsx";

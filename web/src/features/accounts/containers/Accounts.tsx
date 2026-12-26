@@ -1,24 +1,22 @@
+import { readOpening } from "../../transactions/facades/changes.ts";
 import { useRef, useState, type FormEvent } from "react";
-import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../infrastructure/http/client.ts";
-import { useAccounts } from "../features/accounts/facades/accounts.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { Account } from "../api/types/Account";
-import type { Currency } from "../api/types/Currency";
-import type { TransactionPage } from "../api/types/TransactionPage";
-import type { AccountKind } from "../api/types/AccountKind";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { CURRENCY_NAME, parseAmount } from "../shared/lib/money.ts";
-import { shortDate, today } from "../shared/lib/dates.ts";
-import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
-import { newId } from "../shared/lib/id.ts";
-import { Field } from "../shared/ui/blocks/Field.tsx";
-import { AmountInput } from "../shared/ui/blocks/AmountInput.tsx";
-import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { useRecord } from "../transactions/RecordSheet.tsx";
-import { ACCOUNT_KINDS, accountPath, groupAccounts, type AccountGroup, type AccountSection } from "../features/accounts/model/accounts.ts";
+import { messageOf } from "../../../shared/lib/errors.ts";
+import { useAccounts, useSaveAccount } from "../facades/accounts.ts";
+import type { Account } from "../../../api/types/Account";
+import type { Currency } from "../../../api/types/Currency";
+import type { AccountKind } from "../../../api/types/AccountKind";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { CURRENCY_NAME, parseAmount } from "../../../shared/lib/money.ts";
+import { shortDate, today } from "../../../shared/lib/dates.ts";
+import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
+import { newId } from "../../../shared/lib/id.ts";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
+import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { useRecord } from "../../transactions/containers/RecordSheet.tsx";
+import { ACCOUNT_KINDS, accountPath, groupAccounts, type AccountGroup, type AccountSection } from "../model/accounts.ts";
 
 export function Accounts() {
   const q = useAccounts();
@@ -152,19 +150,15 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
   const nameRef = useRef<HTMLInputElement>(null);
   const record = useRecord();
 
-  const save = useWrite((archived: boolean) =>
-    account
-      ? request<Account>("PUT", `/accounts/${account.id}`, { version: account.version, name, kind, charges_gmf: chargesGmf, archived })
-      : request<Account>("POST", "/accounts", {
-          id: draftId,
-          name,
-          kind,
-          currency,
-          charges_gmf: chargesGmf,
-          opening_balance: parseAmount(balance) ?? 0,
-          opening_date: date,
-        }),
-  );
+  const save = useSaveAccount(account, {
+    id: draftId,
+    name,
+    kind,
+    currency,
+    charges_gmf: chargesGmf,
+    opening_balance: parseAmount(balance) ?? 0,
+    opening_date: date,
+  });
   const nameError = name.trim() ? undefined : "Escribe el nombre de la cuenta.";
   const balanceError = balance && parseAmount(balance) === null ? "Ese monto no se puede leer." : undefined;
 
@@ -183,9 +177,9 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
 
   async function fixOpeningBalance() {
     try {
-      const p = await request<TransactionPage>("GET", `/transactions?kind=opening&account_id=${account!.id}`);
+      const opening = await readOpening(account!.id);
       onDone();
-      record(p.transactions[0]);
+      record(opening);
     } catch (e) {
       notifyError(e);
     }

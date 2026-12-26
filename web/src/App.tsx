@@ -1,8 +1,8 @@
 import { Celebration } from "./features/plans/containers/Celebration.tsx";
 import { InstallmentsPage } from "./features/installments/containers/InstallmentsPage.tsx";
 import { useEffect } from "react";
-import { AccountDetail } from "./accounts/AccountDetail.tsx";
-import { Accounts } from "./accounts/Accounts.tsx";
+import { AccountDetail } from "./features/accounts/containers/AccountDetail.tsx";
+import { Accounts } from "./features/accounts/containers/Accounts.tsx";
 import { Around, Behind, Corner } from "./adornments/around.tsx";
 import { Banker } from "./banker/Banker.tsx";
 import { Dashboard } from "./dashboard/Dashboard.tsx";
@@ -22,7 +22,7 @@ import { Schedules } from "./features/schedules/containers/Schedules.tsx";
 import { useSession } from "./features/session/facades/session.ts";
 import { Import } from "./import/Import.tsx";
 import { Login } from "./login/Login.tsx";
-import { ConnectionNotice } from "./offline/ui.tsx";
+import { ConnectionNotice } from "./features/transactions/containers/Pending.tsx";
 import { Settings } from "./settings/Settings.tsx";
 import { setAmountVisibility, useAmountVisibility } from "./shared/lib/amounts.ts";
 import { useWide } from "./shared/lib/media.ts";
@@ -30,8 +30,8 @@ import { navigate, usePath } from "./shared/lib/route.ts";
 import { Failure, Loading } from "./shared/ui/blocks/states.tsx";
 import { Beside } from "./shared/ui/elements/BigFigure.tsx";
 import { Link } from "./shared/ui/elements/Link.tsx";
-import { RecordProvider, useRecord } from "./transactions/RecordSheet.tsx";
-import { Transactions } from "./transactions/Transactions.tsx";
+import { RecordProvider, useRecord } from "./features/transactions/containers/RecordSheet.tsx";
+import { Transactions } from "./features/transactions/containers/Transactions.tsx";
 
 const VIEWS = [
   { path: "/", name: "Panel", View: Dashboard },

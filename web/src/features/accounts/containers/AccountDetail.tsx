@@ -1,31 +1,28 @@
+import { useAdjustment, useDeleteTransaction, useRestore, useVerify } from "../../transactions/facades/changes.ts";
 import { useState } from "react";
-import { request } from "../infrastructure/http/client.ts";
-import { applyBatch, restore } from "../features/transactions/services/transactions.ts";
-import { useReconciliation } from "../features/accounts/facades/reconciliation.ts";
-import { useAccounts } from "../features/accounts/facades/accounts.ts";
-import { useTransactions } from "../features/transactions/facades/transactions.ts";
-import { useCategories } from "../features/categories/facades/categories.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { Closing } from "../api/types/Closing";
-import type { Account } from "../api/types/Account";
-import type { TransactionInput } from "../api/types/TransactionInput";
-import type { Explanation } from "../api/types/Explanation";
-import type { Transaction } from "../api/types/Transaction";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { pluralize, parseAmount, toInput } from "../shared/lib/money.ts";
-import { shortDate, today } from "../shared/lib/dates.ts";
-import { useDebounced } from "../shared/lib/debounce.ts";
-import { newId } from "../shared/lib/id.ts";
-import { Field } from "../shared/ui/blocks/Field.tsx";
-import { AmountInput } from "../shared/ui/blocks/AmountInput.tsx";
-import { Loading, Failure } from "../shared/ui/blocks/states.tsx";
-import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
-import { Amount } from "../shared/ui/elements/Amount.tsx";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { useSearch } from "../shared/lib/route.ts";
-import { accountPath } from "../features/accounts/model/accounts.ts";
-import { describe, transactionsPath } from "../transactions/model.ts";
-import { useRecord } from "../transactions/RecordSheet.tsx";
+import { useReconciliation } from "../facades/reconciliation.ts";
+import { useAccounts, useClosing, useReopen } from "../facades/accounts.ts";
+import { useTransactions } from "../../transactions/facades/transactions.ts";
+import { useCategories } from "../../categories/facades/categories.ts";
+import type { Closing } from "../../../api/types/Closing";
+import type { Account } from "../../../api/types/Account";
+import type { Explanation } from "../../../api/types/Explanation";
+import type { Transaction } from "../../../api/types/Transaction";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { pluralize, parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { shortDate, today } from "../../../shared/lib/dates.ts";
+import { useDebounced } from "../../../shared/lib/debounce.ts";
+import { newId } from "../../../shared/lib/id.ts";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
+import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
+import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { useSearch } from "../../../shared/lib/route.ts";
+import { accountPath } from "../model/accounts.ts";
+import { describe, transactionsPath } from "../../transactions/model/transactions.ts";
+import { useRecord } from "../../transactions/containers/RecordSheet.tsx";
 import { AccountSheet } from "./Accounts.tsx";
 
 export function AccountDetail() {
@@ -87,9 +84,9 @@ function Reconcile({ account }: { account: Account }) {
   const queried = useDebounced(balance, 300);
   const q = useReconciliation(account.id, date, queried);
   const record = useRecord();
-  const close = useWrite((c: { date: string; balance: number }) => request<Account>("POST", `/accounts/${account.id}/closings`, c));
-  const adjust = useWrite((m: TransactionInput) => request<Transaction>("POST", "/transactions", m));
-  const remove = useWrite((m: Transaction) => applyBatch([m], { action: "delete" }));
+  const close = useClosing(account.id);
+  const adjust = useAdjustment();
+  const remove = useDeleteTransaction();
 
   if (q.isPending) return <Loading />;
   if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
@@ -232,8 +229,8 @@ function Hint({ explanation: e, transactions, account, date }: { explanation: Ex
   const { data: accounts = [] } = useAccounts();
   const { data: categories = [] } = useCategories();
   const record = useRecord();
-  const remove = useWrite((m: Transaction) => applyBatch([m], { action: "delete" }));
-  const undo = useWrite(restore);
+  const remove = useDeleteTransaction();
+  const undo = useRestore();
   const own = e.ids.flatMap((id) => transactions.find((m) => m.id === id) ?? []);
   const last = own.at(-1);
   if (!last) return null;
@@ -308,8 +305,8 @@ function Hint({ explanation: e, transactions, account, date }: { explanation: Ex
 }
 
 function Closings({ closings, account }: { closings: Closing[]; account: Account }) {
-  const reopen = useWrite((c: Closing) => request<Account>("DELETE", `/accounts/${account.id}/closings/${c.date}`));
-  const close = useWrite((c: Closing) => request<Account>("POST", `/accounts/${account.id}/closings`, { date: c.date, balance: c.balance }));
+  const reopen = useReopen(account.id);
+  const close = useClosing(account.id);
   return (
     <details className="closings">
       <summary>Fechas cuadradas</summary>
@@ -347,9 +344,7 @@ function Unverified({ account }: { account: Account }) {
   const { data: accounts = [] } = useAccounts();
   const { data: categories = [] } = useCategories();
   const q = useTransactions({ account_id: account.id, verified: false });
-  const mark = useWrite((d: { list: Transaction[]; verified: boolean }) =>
-    applyBatch(d.list, { action: "verify", account_id: account.id, verified: d.verified }),
-  );
+  const mark = useVerify(account.id);
   const list = (q.data?.pages ?? []).flatMap((p) => p.transactions).filter((m) => m.kind !== "opening");
   const verify = (txs: Transaction[]) =>
     mark.mutate(

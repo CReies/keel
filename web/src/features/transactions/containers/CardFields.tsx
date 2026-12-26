@@ -1,8 +1,8 @@
-import { useCard } from "../features/cards/facades/cards.ts";
-import type { CardNature } from "../api/types/CardNature";
-import { shortDate } from "../shared/lib/dates.ts";
-import { Field } from "../shared/ui/blocks/Field.tsx";
-import { CHARGES, CHARGE_NAME, count, isDeferrable, natureOf, type CardDraft, type CardUse, type cardErrors } from "./card.ts";
+import { useCard } from "../../cards/facades/cards.ts";
+import type { CardNature } from "../../../api/types/CardNature";
+import { shortDate } from "../../../shared/lib/dates.ts";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { CHARGES, CHARGE_NAME, count, isDeferrable, natureOf, type CardDraft, type CardUse, type cardErrors } from "../model/card.ts";
 
 type Props = { use: CardUse; draft: CardDraft; onChange: (d: CardDraft) => void; errors: ReturnType<typeof cardErrors> };
 

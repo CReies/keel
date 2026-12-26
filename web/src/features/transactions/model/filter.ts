@@ -1,6 +1,6 @@
-import type { Category } from "../api/types/Category";
-import type { Transaction } from "../api/types/Transaction";
-import type { TransactionFilter } from "../api/types/TransactionFilter";
+import type { Category } from "../../../api/types/Category";
+import type { Transaction } from "../../../api/types/Transaction";
+import type { TransactionFilter } from "../../../api/types/TransactionFilter";
 
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u0302\u0308]/g, "").toLowerCase();
 
