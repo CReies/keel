@@ -136,12 +136,18 @@ class ListViewModelTest {
         assertEquals(listOf("x"), fake.ends)
     }
 
-    // As it is today, and wrong.
     @Test
-    fun `it says that one was discarded before it is`() {
+    fun `discard is announced only after it finishes, never on failure`() {
         val door = CompletableDeferred<Unit>()
         val model = QueuedViewModel(fake.tools, QueuedWriter({ door.await() }, {}, {}, {}) { _, _, _ -> })
-        model.discard(queued(input("x")))
+        val entry = queued(input("x"))
+        model.discard(entry)
+        model.discard(entry)
+        assertTrue(fake.said.isEmpty())
+        door.complete(Unit)
         assertEquals(listOf("Movimiento descartado"), fake.said)
+        val failing = QueuedViewModel(fake.tools, QueuedWriter({ throw ApiError("internal", "Keel falló.") }, {}, {}, {}) { _, _, _ -> })
+        failing.discard(entry)
+        assertEquals(listOf("Movimiento descartado", "Keel falló."), fake.said)
     }
 }

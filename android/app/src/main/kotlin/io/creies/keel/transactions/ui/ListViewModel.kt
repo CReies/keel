@@ -133,8 +133,8 @@ class QueuedViewModel(tools: Tools, private val send: QueuedWriter) : PageModel(
     /** Which one stays, by its identifier. */
     val choices = Tasks(writer)
 
-    fun discard(q: Queued) {
-        writer.act { send.discard(q.id) }
+    fun discard(q: Queued) = choices.run(q.id) {
+        send.discard(q.id)
         notices.say("Movimiento descartado")
     }
 
