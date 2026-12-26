@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { GoalList } from "../src/api/types/GoalList";
-import { balance, createAccount, createExpense, createGoal, unique } from "./data.ts";
+import { balance, createAccount, createExpense, createGoal, put, unique } from "./data.ts";
 
 const money = (text: string) => new RegExp(`\\$\\s${text.replaceAll(".", "\\.")}(?![.,]?\\d)`);
 /** The open form. The notices are dialogs too. */
@@ -106,4 +106,60 @@ test("ends with an expense that was already recorded and is deleted", async ({ p
   await expect(page.getByRole("heading", { name: "Objetivos" })).toBeVisible();
   await expect(page.getByText(`Kitchen ${m} eliminado`)).toBeVisible();
   expect(await balance(page, `Bank ${m}`)).toBe(600_000);
+});
+
+test("an emergency fund goes by stages and says how long it lasts", async ({ page }) => {
+  const m = unique();
+  const bank = await createAccount(page.request, `Bank ${m}`, 1_000_000);
+  await page.goto("/objetivos");
+  await page.getByRole("button", { name: "Agregar objetivo" }).click();
+  await dialog(page).getByText("Emergencias").click();
+  await dialog(page).getByLabel("Meses de gastos que cubre").selectOption("6");
+  await expect(dialog(page).getByLabel("6 meses", { exact: true })).toHaveCount(0);
+  await dialog(page).getByLabel("3 meses", { exact: true }).check();
+  await dialog(page).getByLabel("Nombre").fill(`Fund ${m}`);
+  await dialog(page).getByLabel("Necesito").fill("1200000");
+  await dialog(page).getByRole("button", { name: "Guardar objetivo" }).click();
+  await expect(page.getByRole("heading", { name: `Fund ${m}` })).toBeVisible();
+  await expect(page.getByText(/^Próxima etapa, 3 meses/)).toContainText(money("600.000"));
+
+  const id = new URL(page.url()).searchParams.get("id")!;
+  await put(page.request, `/goals/${id}/shares`, { version: 1, shares: [{ account_id: bank, share: { by: "amount", amount: 700_000_00 } }] });
+  await page.reload();
+  const stages = page.getByRole("region", { name: "Etapas" }).getByRole("listitem");
+  await expect(stages).toHaveCount(2);
+  await expect(stages.first()).toContainText("Lista");
+  await expect(stages.last()).toContainText(money("500.000"));
+  await expect(page.getByText(/^Próxima etapa/)).toBeHidden();
+
+  // How long it lasts comes from the expenses of the complete months.
+  await page.route("**/api/goals", async (r) => {
+    const response = await r.fetch();
+    const list: GoalList = await response.json();
+    for (const g of list.goals) if (g.id === id) g.covers = 35;
+    await r.fulfill({ response, json: list });
+  });
+  await page.reload();
+  await expect(page.getByText("Te alcanza para 3,5 meses de gastos.")).toBeVisible();
+  await page.request.delete(`/api/goals/${id}?version=2`);
+});
+
+test("a goal has stages in money", async ({ page }) => {
+  const m = unique();
+  const id = await createGoal(page.request, `Trip ${m}`, 1_000_000);
+  await page.goto(`/objetivo?id=${id}`);
+  await page.getByRole("button", { name: "Editar" }).click();
+  await dialog(page).getByRole("button", { name: "Agregar etapa" }).click();
+  await dialog(page).getByLabel("Etapa 1", { exact: true }).fill("1000000");
+  await dialog(page).getByRole("button", { name: "Guardar objetivo" }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText("menor que la meta");
+  await dialog(page).getByLabel("Etapa 1", { exact: true }).fill("400000");
+  await dialog(page).getByRole("button", { name: "Guardar objetivo" }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByText(/^Próxima etapa/)).toContainText(money("400.000"));
+  await page.getByRole("button", { name: "Editar" }).click();
+  await dialog(page).getByRole("button", { name: "Quitar la etapa 1" }).click();
+  await dialog(page).getByRole("button", { name: "Guardar objetivo" }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByRole("region", { name: "Etapas" })).toHaveCount(0);
 });

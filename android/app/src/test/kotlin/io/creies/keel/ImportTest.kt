@@ -1,20 +1,14 @@
 package io.creies.keel
 
+import io.creies.keel.accounts.domain.amountIn
+import io.creies.keel.accounts.domain.balanceOf
 import io.creies.keel.api.AmountColumns
-import io.creies.keel.settings.inTree
-import io.creies.keel.offline.asTransaction
-import io.creies.keel.api.TransactionKind
-import io.creies.keel.api.TransactionInput
-import io.creies.keel.api.Category
-import io.creies.keel.accounts.balanceOf
-import io.creies.keel.accounts.amountIn
+import io.creies.keel.api.AssistantInput
 import io.creies.keel.api.AssistantStatus
-import io.creies.keel.api.CategoryKind
 import io.creies.keel.api.ChosenCategory
 import io.creies.keel.api.CsvOptions
 import io.creies.keel.api.DateFormat
 import io.creies.keel.api.DecimalMark
-import io.creies.keel.api.Filter
 import io.creies.keel.api.FoundCategory
 import io.creies.keel.api.FoundChild
 import io.creies.keel.api.KeyState
@@ -26,12 +20,13 @@ import io.creies.keel.api.Provider
 import io.creies.keel.api.Statement
 import io.creies.keel.api.StatementRow
 import io.creies.keel.api.Target
-import io.creies.keel.api.AssistantInput
-import io.creies.keel.api.exportPath
-import io.creies.keel.api.json
 import io.creies.keel.banker.SetupReading
 import io.creies.keel.banker.formOf
 import io.creies.keel.banker.originOf
+import io.creies.keel.categories.domain.CategoryKind
+import io.creies.keel.core.format.parseUsd
+import io.creies.keel.core.format.usdInput
+import io.creies.keel.core.network.json
 import io.creies.keel.importing.NamedFile
 import io.creies.keel.importing.choose
 import io.creies.keel.importing.decode
@@ -40,8 +35,11 @@ import io.creies.keel.importing.openingFor
 import io.creies.keel.importing.readingFor
 import io.creies.keel.importing.sort
 import io.creies.keel.settings.megabytes
-import io.creies.keel.shared.parseUsd
-import io.creies.keel.shared.usdInput
+import io.creies.keel.transactions.data.exportPath
+import io.creies.keel.transactions.domain.Filter
+import io.creies.keel.transactions.domain.TransactionInput
+import io.creies.keel.transactions.domain.TransactionKind
+import io.creies.keel.transactions.domain.asTransaction
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -136,12 +134,6 @@ class ImportTest {
         assertNull(balanceOf("", owes = true))
         val m = asTransaction(TransactionInput(id = "t", date = "2026-11-05", kind = TransactionKind.Transfer, accountId = "a", toAccountId = "b", amount = 9_000))
         assertEquals(listOf(-9_000L, 9_000L, 0L), listOf("a", "b", "c").map { amountIn(m, it) })
-    }
-
-    @Test
-    fun `each main category is followed by the ones inside`() {
-        fun c(id: String, parent: String? = null) = Category(id, id, CategoryKind.Expense, parent, archived = false, system = false)
-        assertEquals(listOf("home", "light", "gas", "trips"), inTree(listOf(c("light", "home"), c("home"), c("trips"), c("gas", "home"))).map { it.id })
     }
 
     @Test

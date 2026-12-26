@@ -30,49 +30,56 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.CurrencySummary
 import io.creies.keel.api.CurrencyTrend
-import io.creies.keel.api.Filter
 import io.creies.keel.api.Summary
-import io.creies.keel.api.TransactionKind
-import io.creies.keel.plans.PlansLines
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.BigFigure
-import io.creies.keel.shared.Block
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.IconAction
-import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Page
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Rule
-import io.creies.keel.shared.Segment
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.addDays
-import io.creies.keel.shared.blockColor
-import io.creies.keel.shared.card
-import io.creies.keel.shared.cardColor
-import io.creies.keel.shared.chartLight
-import io.creies.keel.shared.daysBetween
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.gleam
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.rememberDrawing
-import io.creies.keel.shared.rolling
-import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.today
-import io.creies.keel.shared.turningOn
+import io.creies.keel.core.design.charts.Area
+import io.creies.keel.core.design.charts.Key
+import io.creies.keel.core.design.charts.Plot
+import io.creies.keel.core.design.charts.cross
+import io.creies.keel.core.design.charts.dot
+import io.creies.keel.core.design.charts.line
+import io.creies.keel.core.design.charts.scaleOf
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.Block
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.IconAction
+import io.creies.keel.core.design.components.LineRow
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.design.components.Segment
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.components.blockColor
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.effects.chartLight
+import io.creies.keel.core.design.effects.gleam
+import io.creies.keel.core.design.effects.rememberDrawing
+import io.creies.keel.core.design.effects.rolling
+import io.creies.keel.core.design.effects.turningOn
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.card
+import io.creies.keel.core.design.theme.cardColor
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.addDays
+import io.creies.keel.core.format.daysBetween
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.today
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.goals.ui.PlansLines
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalSession
+import io.creies.keel.transactions.domain.Filter
+import io.creies.keel.transactions.domain.TransactionKind
 import kotlin.math.abs
 
 /** The figures of a period. While another one arrives, the last one that was seen. */
@@ -82,20 +89,20 @@ private class Asked(val shown: Shown?, val error: ApiError?, val retry: () -> Un
 
 @Composable
 private fun rememberFigures(period: Period): Asked {
-    val keel = LocalKeel.current
-    val month by keel.board.month.collectAsState()
-    val others by keel.board.others.collectAsState()
-    val changes by keel.changes.collectAsState()
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val month by session.board.month.collectAsState()
+    val others by session.board.others.collectAsState()
+    val changes by session.sync.changes.collectAsState()
+    val connection by session.connection.state.collectAsState()
     var error by remember(period) { mutableStateOf<ApiError?>(null) }
     var tries by remember { mutableStateOf(0) }
     LaunchedEffect(period, changes, connection.online, tries) {
         if (!connection.online) return@LaunchedEffect
         try {
-            keel.board.refresh(period)
+            session.board.refresh(period)
             error = null
         } catch (e: ApiError) {
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
             error = e
         }
     }
@@ -109,21 +116,21 @@ private fun rememberFigures(period: Period): Asked {
 
 @Composable
 fun PanelScreen(period: Period) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val figures = rememberFigures(period)
-    val changes by keel.changes.collectAsState()
-    val connection by keel.connection.collectAsState()
-    val trends by keel.board.trends.collectAsState()
-    val categories by keel.categories.collectAsState()
-    val queued by keel.outbox.list.collectAsState()
+    val changes by session.sync.changes.collectAsState()
+    val connection by session.connection.state.collectAsState()
+    val trends by session.board.trends.collectAsState()
+    val categories by session.categories.all.collectAsState()
+    val queued by session.outbox.list.collectAsState()
     LaunchedEffect(changes, connection.online) {
         if (!connection.online) return@LaunchedEffect
         try {
-            keel.board.refreshTrends()
+            session.board.refreshTrends()
         } catch (e: ApiError) {
             // The figures above already say it.
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
         }
     }
     Header("Panel") {
@@ -296,11 +303,11 @@ private fun Pace(m: CurrencySummary, shown: Shown) {
 /** What was spent inside a main category. It can be followed from month to month. */
 @Composable
 fun CategoryScreen(place: Place.CategoryPage) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val figures = rememberFigures(place.period)
-    val connection by keel.connection.collectAsState()
-    val categories by keel.categories.collectAsState()
+    val connection by session.connection.state.collectAsState()
+    val categories by session.categories.all.collectAsState()
     val list = categories.orEmpty()
     Header(list.find { it.id == place.id }?.name ?: "Categoría", onBack = navigator::back)
     val shown = figures.shown
@@ -334,10 +341,10 @@ fun CategoryScreen(place: Place.CategoryPage) {
 /** On the first screen: how the month is going, in one look. */
 @Composable
 fun MonthCard(modifier: Modifier = Modifier) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val p = palette
-    val kept by keel.board.month.collectAsState()
+    val kept by session.board.month.collectAsState()
     val period = Period.monthOf()
     val s = kept?.takeIf { it.period.from == period.from } ?: return
     val m = s.currencies.firstOrNull() ?: return

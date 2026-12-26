@@ -1,11 +1,11 @@
 package io.creies.keel.panel
 
 import io.creies.keel.api.DateRange
-import io.creies.keel.shared.addDays
-import io.creies.keel.shared.monthName
-import io.creies.keel.shared.monthOffset
-import io.creies.keel.shared.monthOnly
-import io.creies.keel.shared.today
+import io.creies.keel.core.format.addDays
+import io.creies.keel.core.format.monthName
+import io.creies.keel.core.format.monthOffset
+import io.creies.keel.core.format.monthOnly
+import io.creies.keel.core.format.today
 import kotlinx.serialization.Serializable
 
 /** A whole month or a whole year, from its first day. */

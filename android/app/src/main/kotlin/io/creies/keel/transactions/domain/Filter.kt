@@ -1,0 +1,40 @@
+package io.creies.keel.transactions.domain
+
+import kotlinx.serialization.Serializable
+
+/** What the list of transactions shows. Empty is everything. */
+@Serializable
+data class Filter(
+    val text: String = "",
+    val account: String? = null,
+    /** Includes its subcategories. [NO_CATEGORY] finds those without one. */
+    val category: String? = null,
+    /** Only what is in the category itself, without its subcategories. */
+    val direct: Boolean = false,
+    val kind: TransactionKind? = null,
+    val from: String? = null,
+    val to: String? = null,
+    val tag: String? = null,
+    /** Whether it was already seen in the bank. */
+    val verified: Boolean? = null,
+) {
+    /** Those chosen in the filters, without the text. */
+    val active get() = listOfNotNull(account, category, kind, from, to, tag).size
+    val isEmpty get() = active == 0 && text.isBlank()
+
+    fun query(): List<Pair<String, String>> = listOf(
+        "text" to text.trim().ifEmpty { null },
+        "account_id" to account,
+        "category_id" to category,
+        "direct" to "true".takeIf { direct && category != null },
+        "kind" to kind?.code,
+        "from" to from,
+        "to" to to,
+        "tag" to tag,
+        "verified" to verified?.toString(),
+    ).mapNotNull { (k, v) -> v?.let { k to it } }
+
+    companion object {
+        const val NO_CATEGORY = "none"
+    }
+}

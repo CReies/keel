@@ -15,6 +15,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/008_corrections.sql"),
     include_str!("../../migrations/009_devices.sql"),
     include_str!("../../migrations/010_concepts.sql"),
+    include_str!("../../migrations/011_files.sql"),
+    include_str!("../../migrations/012_milestones.sql"),
 ];
 
 /// Of the database with the users, which holds no finances.
@@ -145,6 +147,15 @@ fn prepare(c: &Connection) -> rusqlite::Result<()> {
     // The container has no temporary folder.
     c.pragma_update(None, "temp_store", "MEMORY")?;
     c.pragma_update(None, "cache_size", -8000)
+}
+
+/// Someone's database as a new installation has it, only in memory.
+pub fn blank() -> rusqlite::Result<Connection> {
+    let c = Connection::open_in_memory()?;
+    for sql in MIGRATIONS {
+        c.execute_batch(sql)?;
+    }
+    Ok(c)
 }
 
 /// Whether it is the database with the users, and not the finances of someone.

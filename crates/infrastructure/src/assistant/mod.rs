@@ -17,6 +17,7 @@ pub use tools::{Book, refit};
 pub use turn::{answer, receive};
 
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::files::{self, FileView};
 use crate::{AppState, Hub};
 use axum::{
     Json,
@@ -105,8 +106,11 @@ pub struct ChatMessage {
     pub id: String,
     pub role: ChatRole,
     pub text: String,
-    /// What it came with. The file itself is not kept.
+    /// What it came with. A recording may bring photos too: then this is the recording, which is not
+    /// kept.
     pub attachment: Option<Attachment>,
+    /// Its photos. Those of older messages were not kept.
+    pub files: Vec<FileView>,
     pub status: MessageStatus,
     /// Why it failed.
     #[ts(as = "Option<ErrorCode>")]
@@ -129,7 +133,7 @@ pub fn read(c: &Connection, id: &str, now: i64) -> ApiResult<Conversation> {
     for (message, p) in proposals::of_conversation(c, id, now)? {
         proposals.entry(message).or_default().push(p);
     }
-    let messages = c
+    let mut messages: Vec<ChatMessage> = c
         .prepare_cached(
             "SELECT id, role, text, attachment, status, error, created_at
              FROM messages WHERE conversation_id = ?1 ORDER BY seq",
@@ -155,11 +159,15 @@ pub fn read(c: &Connection, id: &str, now: i64) -> ApiResult<Conversation> {
                 },
                 error: f.get::<_, Option<String>>(5)?.and_then(|t| serde_json::from_str(&t).ok()),
                 created_at: f.get(6)?,
+                files: vec![],
                 proposals: proposals.remove(&id).unwrap_or_default(),
                 id,
             })
         })?
         .collect::<Result<_, _>>()?;
+    for m in messages.iter_mut().filter(|m| m.attachment.is_some()) {
+        m.files = files::of(c, files::Owner::Message, &m.id)?;
+    }
     Ok(Conversation { id: id.to_owned(), title, messages })
 }
 

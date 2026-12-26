@@ -3,8 +3,13 @@ import type { Currency } from "./Currency";
 import type { GoalClosing } from "./GoalClosing";
 import type { GoalKind } from "./GoalKind";
 import type { GoalPlace } from "./GoalPlace";
+import type { Milestone } from "./Milestone";
 
-export type Goal = { id: string, version: number, name: string, kind: GoalKind, currency: Currency, target: number, months: number | null, deadline: string | null, places: Array<GoalPlace>, 
+export type Goal = { id: string, version: number, name: string, kind: GoalKind, currency: Currency, target: number, months: number | null, deadline: string | null, 
+/**
+ * From the smallest. The target is not one of them.
+ */
+milestones: Array<Milestone>, places: Array<GoalPlace>, 
 /**
  * What its accounts really have for it.
  */

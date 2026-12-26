@@ -61,7 +61,7 @@ fn write(c: &Connection, f: &TransactionFilter) -> ApiResult<Vec<u8>> {
          LEFT JOIN categories k ON k.id = p.category_id
          LEFT JOIN categories parent ON parent.id = k.parent_id
          WHERE {MATCHES}
-         ORDER BY m.date DESC, m.id DESC, p.id"
+         ORDER BY m.date DESC, m.created_at DESC, m.id DESC, p.id"
     ))?;
     let mut rows = s.query(Bound::new(f).params().as_slice())?;
     while let Some(r) = rows.next()? {

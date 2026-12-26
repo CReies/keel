@@ -39,13 +39,8 @@ pub struct Media {
 impl Media {
     /// By its first bytes: what the browser or Discord say it is does not count.
     pub fn image(bytes: Vec<u8>) -> Option<Self> {
-        let mime = match bytes.as_slice() {
-            [0xFF, 0xD8, 0xFF, ..] => "image/jpeg",
-            [0x89, b'P', b'N', b'G', ..] => "image/png",
-            [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => "image/webp",
-            _ => return None,
-        };
-        Some(Self { mime, bytes })
+        let mime = crate::files::mime_of(&bytes);
+        mime.starts_with("image/").then_some(Self { mime, bytes })
     }
 
     pub fn audio(bytes: Vec<u8>) -> Option<Self> {
@@ -60,8 +55,11 @@ impl Media {
         Some(Self { mime, bytes })
     }
 
-    fn extension(&self) -> &'static str {
+    pub fn extension(&self) -> &'static str {
         match self.mime {
+            "image/jpeg" => "jpg",
+            "image/png" => "png",
+            "image/webp" => "webp",
             "audio/ogg" => "ogg",
             "audio/webm" => "webm",
             "audio/mp4" => "m4a",

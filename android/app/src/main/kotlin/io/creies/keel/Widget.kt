@@ -13,7 +13,7 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
-import io.creies.keel.api.TransactionKind
+import io.creies.keel.transactions.domain.TransactionKind
 
 /** The colors of the row of buttons. The first one stands out. */
 class Tray(@param:DrawableRes val back: Int, @param:DrawableRes val strong: Int, @param:DrawableRes val plain: Int, @param:ColorRes val onStrong: Int, @param:ColorRes val onPlain: Int)

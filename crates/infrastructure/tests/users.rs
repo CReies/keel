@@ -28,6 +28,9 @@ fn id() -> String {
 async fn send(p: &TestApp, cookie: &str, r: &Step) -> (StatusCode, String) {
     let request = if r.route.contains("/imports/actual") || r.route.ends_with("/messages") {
         form(&r.path, cookie, b"not a zip", &json!({}))
+    } else if r.route == "/transactions/{id}/files" && r.method == "POST" {
+        let (id, name) = (text(&r.body["id"]), text(&r.body["name"]));
+        attachment(&r.path, cookie, &id, &name, name.as_bytes())
     } else {
         http_request(&r.method, &r.path, cookie, &r.body)
     };
@@ -181,6 +184,12 @@ async fn no_route_reaches_what_belongs_to_another() {
     let edited = with(lunch.clone(), json!({ "version": 1, "amount": 26_000_00, "note": SECRET }));
     w.ok("PUT", "/transactions/{id}", &[&lunch_id], edited).await;
     w.get("/transactions/{id}", &[&lunch_id]).await;
+    let receipt = id();
+    let body = json!({ "id": receipt, "name": format!("{SECRET}.txt") });
+    w.ok("POST", "/transactions/{id}/files", &[&lunch_id], body.clone()).await;
+    w.get("/files/{id}", &[&receipt]).await;
+    w.delete("/transactions/{id}/files/{file}", &[&lunch_id, &receipt]).await;
+    w.ok("POST", "/transactions/{id}/files", &[&lunch_id], body).await;
     let batch = json!({ "transactions": [{ "id": lunch_id, "version": 2 }],
         "change": { "action": "tag", "tag": SECRET } });
     w.ok("POST", "/transactions/batch", &[], batch).await;
@@ -456,6 +465,8 @@ async fn no_route_reaches_what_belongs_to_another() {
     w.ok("PUT", "/me/password", &[], passwords).await;
     w.get("/session", &[]).await;
     w.get("/health", &[]).await;
+    // At the end: it leaves the others with nothing to read.
+    w.ok("POST", "/start-over", &[], none.clone()).await;
     w.step("POST", "/setup", &[], json!({ "code": "made-up", "password": PASSWORD }), 422).await;
 
     assert!(w.unexpected.is_empty(), "{:#?}", w.unexpected);

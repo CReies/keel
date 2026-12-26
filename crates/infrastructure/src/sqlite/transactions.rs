@@ -2,6 +2,7 @@ pub mod filter;
 mod suggestions;
 
 use super::Sqlite;
+use crate::files;
 use filter::{Bound, MATCHES};
 use jiff::civil::Date;
 use keel_application::error::{AppError, AppResult};
@@ -43,6 +44,7 @@ impl TransactionReads for Sqlite<'_> {
             kind: TransactionKind::from_code(&kind)
                 .ok_or_else(|| AppError::Internal(format!("unknown kind: {kind}")))?,
             card: self.card_detail(id)?,
+            files: files::of(self.0, files::Owner::Transaction, id)?,
         }))
     }
 
@@ -54,8 +56,9 @@ impl TransactionReads for Sqlite<'_> {
     ) -> AppResult<Vec<(String, String)>> {
         let sql = format!(
             "SELECT m.date, m.id FROM transactions m
-         WHERE {MATCHES} AND (:date_limit IS NULL OR (m.date, m.id) < (:date_limit, :id_limit))
-         ORDER BY m.date DESC, m.id DESC LIMIT :limit"
+         WHERE {MATCHES} AND (:date_limit IS NULL OR (m.date, m.created_at, m.id) <
+             (:date_limit, (SELECT created_at FROM transactions WHERE id = :id_limit), :id_limit))
+         ORDER BY m.date DESC, m.created_at DESC, m.id DESC LIMIT :limit"
         );
         let (date, id) = after.unzip();
         let limit = i64::try_from(limit).unwrap_or(i64::MAX);

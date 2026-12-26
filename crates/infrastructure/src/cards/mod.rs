@@ -19,7 +19,6 @@ use keel_domain::cards::{
 };
 use keel_domain::money::rate::{DatedRate, Rate};
 use keel_domain::money::{Currency, MAX_AMOUNT};
-use keel_domain::transactions::TransactionKind;
 use ledger::{Closed, Ledger};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -132,14 +131,23 @@ pub struct LaterCutoff {
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
 pub struct PendingPurchase {
+    /// Or the line of the statement, if no transaction records it.
     pub transaction_id: String,
     pub description: String,
     #[ts(type = "string")]
     pub date: Date,
     pub amount: i64,
     pub installments: u32,
+    /// Those no cutoff has charged yet.
     pub installments_left: u32,
     pub installment: i64,
+    /// What it adds to the next cutoff in interest.
+    pub interest: i64,
+    /// Already charged and not paid yet.
+    pub billed: i64,
+    /// When the last installment has to be paid.
+    #[ts(type = "string | null")]
+    pub ends: Option<Date>,
     /// Everything left to pay, billed or not.
     pub pending: i64,
     pub with_interest: bool,
@@ -304,8 +312,17 @@ fn view(c: &Connection, id: &str, today: Date) -> ApiResult<CardView> {
     let run = book.run(today);
     let mut state = run.state.clone();
     let next = next_bill(&mut state, &s.terms, &s.rates, today, &run.future);
-    let later = project(state, &s.terms, &s.rates, HORIZON)
-        .into_iter()
+    let projected = project(state, &s.terms, &s.rates, HORIZON);
+    // The last cutoff that charges a purchase, or the one that already did.
+    let due = run.closed.last().map(Closed::due);
+    let ends = |id: &str| {
+        let charges = |b: &&Bill| b.plans.iter().any(|p| p.id == id && p.capital > 0);
+        projected.iter().rev().chain([&next]).find(charges).map(|b| b.due).or(due)
+    };
+    let interest =
+        |id: &str| next.plans.iter().filter(|p| p.id == id).map(|p| p.interest).sum::<i64>();
+    let later = projected
+        .iter()
         .map(|b| LaterCutoff {
             cutoff: b.cutoff,
             minimum: b.minimum,
@@ -327,6 +344,9 @@ fn view(c: &Connection, id: &str, today: Date) -> ApiResult<CardView> {
                 installments: p.installments,
                 installments_left: if p.unbilled == 0 { 0 } else { p.installments - p.billed },
                 installment: p.quota.min(p.pending()),
+                interest: interest(&p.id),
+                billed: p.pending() - p.unbilled,
+                ends: ends(&p.id),
                 pending: p.pending(),
                 with_interest: p.with_interest,
                 annual_rate: p.rate.filter(|_| p.with_interest),
@@ -338,6 +358,21 @@ fn view(c: &Connection, id: &str, today: Date) -> ApiResult<CardView> {
     let closed = run.closed.into_iter().rev().map(Closed::into_view).collect();
     let detail = Some(CardProgress { closed, next, later, purchases });
     Ok(CardView { summary, settings: Some(s), detail })
+}
+
+/// What is owed of each purchase in the cards whose terms are known.
+pub fn purchases(
+    c: &Connection,
+    today: Date,
+) -> ApiResult<Vec<(CardSummary, Vec<PendingPurchase>)>> {
+    let mut list = vec![];
+    for a in accounts::all(c, today)? {
+        if a.kind == AccountKind::Card && !a.archived {
+            let v = view(c, &a.id, today)?;
+            list.extend(v.detail.map(|d| (v.summary, d.purchases)));
+        }
+    }
+    Ok(list)
 }
 
 /// A payment to a card with its date.

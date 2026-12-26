@@ -18,33 +18,33 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
-import io.creies.keel.accounts.Section
-import io.creies.keel.accounts.sectionOf
+import io.creies.keel.accounts.domain.Section
+import io.creies.keel.accounts.domain.sectionOf
 import io.creies.keel.api.CalendarFlow
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarStatus
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.Block
-import io.creies.keel.shared.ChartKind
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.addDays
-import io.creies.keel.shared.dotColumn
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.groove
-import io.creies.keel.shared.mark
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.rememberDrawing
-import io.creies.keel.shared.rolling
-import io.creies.keel.shared.said
-import io.creies.keel.shared.today
-import io.creies.keel.transactions.Buttons
+import io.creies.keel.core.design.charts.dotColumn
+import io.creies.keel.core.design.charts.mark
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.Block
+import io.creies.keel.core.design.components.Buttons
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.effects.rememberDrawing
+import io.creies.keel.core.design.effects.rolling
+import io.creies.keel.core.design.theme.ChartKind
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.groove
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.addDays
+import io.creies.keel.core.format.today
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalSession
 import kotlin.math.abs
 
 /** The rest is a tap away: the first screen is to look at in a moment. */
@@ -53,11 +53,11 @@ private const val SHOWN = 4
 /** What has to be paid soon, with the cards, and what would really be left. */
 @Composable
 fun SoonBlock(modifier: Modifier = Modifier) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val calendar by keel.agenda.soon.collectAsState()
-    val list by keel.agenda.schedules.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
+    val calendar by session.agenda.soon.collectAsState()
+    val list by session.agenda.schedules.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
     val c = calendar ?: return
     val schedules = list?.schedules.orEmpty()
     val items = remember(c) { soonItems(c) }

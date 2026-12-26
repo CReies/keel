@@ -194,6 +194,23 @@ pub fn with(mut v: Value, fields: Value) -> Value {
     v
 }
 
+/// A file for a transaction, as the form of the app sends it.
+pub fn attachment(path: &str, cookie: &str, id: &str, name: &str, bytes: &[u8]) -> Request<Body> {
+    let mut body = format!(
+        "--line\r\nContent-Disposition: form-data; name=\"id\"\r\n\r\n{id}\r\n--line\r\n\
+         Content-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n\
+         Content-Type: text/html\r\n\r\n"
+    )
+    .into_bytes();
+    body.extend_from_slice(bytes);
+    body.extend_from_slice(b"\r\n--line--\r\n");
+    let mut s = http_request("POST", path, cookie, &Value::Null);
+    s.headers_mut()
+        .insert(header::CONTENT_TYPE, "multipart/form-data; boundary=line".parse().unwrap());
+    *s.body_mut() = Body::from(body);
+    s
+}
+
 /// A form with a file, as the browser sends it.
 pub fn form(path: &str, cookie: &str, file: &[u8], options: &Value) -> Request<Body> {
     let mut body = b"--boundary-line\r\nContent-Disposition: form-data; name=\"file\"; filename=\"export.zip\"\r\n\r\n".to_vec();

@@ -3,6 +3,10 @@ package io.creies.keel.shared
 import androidx.compose.runtime.Immutable
 import io.creies.keel.api.LookPiece
 import io.creies.keel.api.LookPieceChange
+import io.creies.keel.core.design.theme.Colors
+import io.creies.keel.core.design.theme.THEMES
+import io.creies.keel.core.design.theme.Theme
+import io.creies.keel.core.design.theme.on
 import java.text.Collator
 import java.util.Locale
 import kotlinx.serialization.Serializable

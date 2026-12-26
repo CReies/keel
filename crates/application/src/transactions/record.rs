@@ -1,4 +1,4 @@
-use super::{Recording, Transaction, TransactionInput, TransactionReads, TransactionWrites, find};
+use super::{Recording, Transaction, TransactionInput, TransactionWrites, find};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::fingerprint::fingerprint;
 use crate::input::{check_date, check_id};

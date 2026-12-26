@@ -2,14 +2,20 @@
 import type { Attachment } from "./Attachment";
 import type { ChatRole } from "./ChatRole";
 import type { ErrorCode } from "./ErrorCode";
+import type { FileView } from "./FileView";
 import type { MessageStatus } from "./MessageStatus";
 import type { ProposalView } from "./ProposalView";
 
 export type ChatMessage = { id: string, role: ChatRole, text: string, 
 /**
- * What it came with. The file itself is not kept.
+ * What it came with. A recording may bring photos too: then this is the recording, which is not
+ * kept.
  */
-attachment: Attachment | null, status: MessageStatus, 
+attachment: Attachment | null, 
+/**
+ * Its photos. Those of older messages were not kept.
+ */
+files: Array<FileView>, status: MessageStatus, 
 /**
  * Why it failed.
  */

@@ -15,35 +15,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.Place
-import io.creies.keel.accounts.pageOf
-import io.creies.keel.api.AccountKind
-import io.creies.keel.api.Currency
-import io.creies.keel.api.NewAccount
+import io.creies.keel.accounts.domain.AccountKind
+import io.creies.keel.accounts.domain.NewAccount
+import io.creies.keel.accounts.ui.pageOf
 import io.creies.keel.api.ReadRow
 import io.creies.keel.api.Reading
 import io.creies.keel.api.ReadingResult
 import io.creies.keel.api.Readings
 import io.creies.keel.api.RowStatus
-import io.creies.keel.api.Transaction
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.pluralize
-import io.creies.keel.shared.rememberSaving
-import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.transactions.Line
-import io.creies.keel.transactions.rememberDescribe
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.rememberSaving
+import io.creies.keel.transactions.domain.Line
+import io.creies.keel.transactions.domain.Transaction
+import io.creies.keel.transactions.ui.rememberDescribe
 import kotlin.math.abs
 
 private const val FEW = 20
@@ -53,8 +53,8 @@ private const val FEW = 20
 fun ReviewReadings(
     file: String, readings: List<Reading>, hasNext: Boolean, onDone: () -> Unit, blockedBy: String? = null, onImport: suspend () -> Unit = {}, header: LazyListScope.() -> Unit,
 ) {
-    val keel = LocalKeel.current
-    val accounts by keel.accounts.collectAsState(null)
+    val session = LocalSession.current
+    val accounts by session.accounts.collectAsState(null)
     val describe = rememberDescribe()
     val saving = rememberSaving()
     val open = rememberOpen()
@@ -64,7 +64,7 @@ fun ReviewReadings(
     val body = remember(file, readings, skip, separate) {
         Readings(file, readings.map { it.copy(skip = skip[it.accountId].orEmpty().sorted(), separate = separate[it.accountId].orEmpty().sorted()) })
     }
-    val preview = rememberPreview(body) { if (body.readings.isEmpty()) emptyList() else keel.client.previewReading(body) }
+    val preview = rememberPreview(body) { if (body.readings.isEmpty()) emptyList() else session.client.imports.previewReading(body) }
     var done by remember { mutableStateOf<List<ReadingResult>?>(null) }
     // A few new ones are seen without asking; many would hide the rest.
     var opened by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -87,7 +87,7 @@ fun ReviewReadings(
                 var answer = emptyList<ReadingResult>()
                 saving.save(preview.error == null, { done = answer }) {
                     onImport()
-                    answer = keel.client.confirmReading(body)
+                    answer = session.client.imports.confirmReading(body)
                 }
             }
         }),
@@ -134,8 +134,8 @@ private fun matchText(f: ReadRow, describe: (Transaction) -> Line): String {
 
 @Composable
 fun ReviewStatements(part: ImportPart.Statements, left: LazyListScope.() -> Unit, hasNext: Boolean, onDone: () -> Unit) {
-    val keel = LocalKeel.current
-    val accounts by keel.accounts.collectAsState(null)
+    val session = LocalSession.current
+    val accounts by session.accounts.collectAsState(null)
     val doing = rememberDoing()
     var targets by remember { mutableStateOf(part.products.associate { it.product to it.accountId }) }
     val chosen = targets.values.filterNotNull()
@@ -158,9 +158,9 @@ fun ReviewStatements(part: ImportPart.Statements, left: LazyListScope.() -> Unit
                 if (account == null) Action("Crear la cuenta ${p.product.label}", Modifier.testTag("create-${p.product.name}"), enabled = !doing.busy) {
                     val (balance, date) = openingFor(p.statements.first())
                     doing.run {
-                        val a = keel.client.addAccount(NewAccount(newId(), p.product.label, p.product.kind, Currency.COP, chargesGmf = false, balance, date))
+                        val a = session.client.accounts.addAccount(NewAccount(newId(), p.product.label, p.product.kind, Currency.COP, chargesGmf = false, balance, date))
                         targets = targets + (p.product to a.id)
-                        keel.notify("Cuenta ${a.name} creada")
+                        session.notices.say("Cuenta ${a.name} creada")
                     }
                 }
                 p.gaps.forEach { (a, b) -> Problem("Falta un extracto entre el ${shortDate(a)} y el ${shortDate(b)}.") }

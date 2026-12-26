@@ -6,40 +6,40 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import io.creies.keel.api.LookPiece
 import io.creies.keel.api.LookPieceChange
 import io.creies.keel.api.LookPieces
-import io.creies.keel.api.json
+import io.creies.keel.core.design.charts.litOf
+import io.creies.keel.core.design.charts.toneOf
+import io.creies.keel.core.design.effects.countOf
+import io.creies.keel.core.design.effects.feltAs
+import io.creies.keel.core.design.effects.flakeAt
+import io.creies.keel.core.design.effects.seedsOf
+import io.creies.keel.core.design.theme.Colors
+import io.creies.keel.core.design.theme.Feel
+import io.creies.keel.core.design.theme.Palette
+import io.creies.keel.core.design.theme.Scene
+import io.creies.keel.core.design.theme.Season
+import io.creies.keel.core.design.theme.THEMES
+import io.creies.keel.core.design.theme.behind
+import io.creies.keel.core.design.theme.colorOf
+import io.creies.keel.core.design.theme.drawingOf
+import io.creies.keel.core.design.theme.looksLikeAlert
+import io.creies.keel.core.design.theme.on
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.design.theme.sceneOf
+import io.creies.keel.core.design.theme.seasonOf
+import io.creies.keel.core.design.theme.wasAdjusted
+import io.creies.keel.core.network.json
 import io.creies.keel.offline.Wardrobe
 import io.creies.keel.shared.ACTIVE
 import io.creies.keel.shared.ADORNMENTS
-import io.creies.keel.shared.Colors
-import io.creies.keel.shared.Feel
 import io.creies.keel.shared.LookState
-import io.creies.keel.shared.Palette
-import io.creies.keel.shared.Scene
-import io.creies.keel.shared.Season
-import io.creies.keel.shared.THEMES
 import io.creies.keel.shared.WITH_ADORNMENTS
 import io.creies.keel.shared.anonymous
-import io.creies.keel.shared.behind
 import io.creies.keel.shared.change
-import io.creies.keel.shared.colorOf
-import io.creies.keel.shared.countOf
-import io.creies.keel.shared.drawingOf
-import io.creies.keel.shared.feltAs
-import io.creies.keel.shared.flakeAt
 import io.creies.keel.shared.isAdorned
-import io.creies.keel.shared.litOf
-import io.creies.keel.shared.looksLikeAlert
-import io.creies.keel.shared.on
 import io.creies.keel.shared.outfits
-import io.creies.keel.shared.palette
 import io.creies.keel.shared.pending
 import io.creies.keel.shared.receive
-import io.creies.keel.shared.sceneOf
-import io.creies.keel.shared.seasonOf
-import io.creies.keel.shared.seedsOf
 import io.creies.keel.shared.toSend
-import io.creies.keel.shared.toneOf
-import io.creies.keel.shared.wasAdjusted
 import io.creies.keel.shared.worn
 import io.creies.keel.shared.wornOn
 import java.io.File
@@ -106,10 +106,10 @@ class LookTest {
     @Test
     fun theAdornmentsAreOffUntilTheyAreAskedForOverAnyTheme() {
         assertFalse(LookState().isAdorned)
-        assertNull(sceneOf(keel, false, "2026-12-24"))
+        assertNull(sceneOf(session, false, "2026-12-24"))
         val on = LookState().change(mapOf(ADORNMENTS to WITH_ADORNMENTS), 1)
         assertTrue(on.isAdorned)
-        assertEquals(Scene.Christmas, sceneOf(keel, true, "2026-12-24"))
+        assertEquals(Scene.Christmas, sceneOf(session, true, "2026-12-24"))
         // They are not a theme, and the first screen has them too without saying whose they are.
         assertEquals(THEMES.size, on.outfits.size)
         assertEquals("keel", on.worn.id)
@@ -141,23 +141,23 @@ class LookTest {
         assertEquals(seedsOf(20).map { it.toList() }, seedsOf(110).take(20).map { it.toList() })
     }
 
-    private val keel = THEMES.first()
+    private val session = THEMES.first()
 
     @Test
     fun withoutChoosingItIsTheFirstThemeAsItIs() {
-        assertSame(keel.light, keel.palette(Colors(), dark = false))
+        assertSame(session.light, session.palette(Colors(), dark = false))
         // One that this version does not know.
-        assertSame(keel.dark, keel.palette(Colors(accent = "not-yet"), dark = true))
-        assertEquals(keel.light.accent, keel.light.chart())
+        assertSame(session.dark, session.palette(Colors(accent = "not-yet"), dark = true))
+        assertEquals(session.light.accent, session.light.chart())
     }
 
     @Test
     fun saysWhenAColorHadToChange() {
-        assertFalse(wasAdjusted("#7a1fa2", keel.palette(Colors("#7a1fa2"), dark = false).accent))
-        assertTrue(wasAdjusted("#7a1fa2", keel.palette(Colors("#7a1fa2"), dark = true).accent))
+        assertFalse(wasAdjusted("#7a1fa2", session.palette(Colors("#7a1fa2"), dark = false).accent))
+        assertTrue(wasAdjusted("#7a1fa2", session.palette(Colors("#7a1fa2"), dark = true).accent))
         assertFalse(wasAdjusted("blue", Color.Red))
-        assertTrue(keel.palette(Colors("#d01c1c"), dark = false).looksLikeAlert())
-        assertFalse(keel.palette(Colors("plum"), dark = true).looksLikeAlert())
+        assertTrue(session.palette(Colors("#d01c1c"), dark = false).looksLikeAlert())
+        assertFalse(session.palette(Colors("plum"), dark = true).looksLikeAlert())
     }
 
     @Test
@@ -179,15 +179,15 @@ class LookTest {
         assertTrue((0 until 8).map { p.toneOf(it) }.map { it.color to it.dot }.toSet().size >= 7)
     }
 
-    private val mine = LookPiece(keel.id, "Mío", accent = "#39ff14")
+    private val mine = LookPiece(session.id, "Mío", accent = "#39ff14")
 
     @Test
     fun aThemeRemembersItsColorsWhileAnotherOneIsInUse() {
-        var s = LookState().change(mapOf(keel.id to LookPiece(keel.id, accent = "blue")), 1)
+        var s = LookState().change(mapOf(session.id to LookPiece(session.id, accent = "blue")), 1)
         s = s.change(mapOf("one" to mine, ACTIVE to LookPiece("one")), 2)
         assertEquals("Mío", s.worn.name)
         assertEquals(Colors("#39ff14"), s.worn.colors)
-        s = s.change(mapOf("one" to null, ACTIVE to LookPiece(keel.id)), 3)
+        s = s.change(mapOf("one" to null, ACTIVE to LookPiece(session.id)), 3)
         assertEquals(Colors("blue"), s.worn.colors)
         assertEquals(THEMES.size, s.outfits.size)
     }

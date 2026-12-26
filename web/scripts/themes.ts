@@ -121,7 +121,7 @@ function kotlin() {
     return `    Theme(\n        id = "${t.id}", name = "${t.name}",\n        light = ${kotlinPalette(t.light, "        ")},\n        dark = ${kotlinPalette(t.dark, "        ")},\n        style = Style(\n${style.map((s) => `            ${s},\n`).join("")}        ),\n        adornments = Both(${kotlinAdornments(t.adornments.light)}, ${kotlinAdornments(t.adornments.dark)}),${t.season ? "\n        season = Season.Winter," : ""}\n    ),\n`;
   });
   return `// ${NOTE}
-package io.creies.keel.shared
+package io.creies.keel.core.design.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -145,7 +145,7 @@ const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
 /** Apart: only whoever uses them pays for them. */
 const kotlinSeasons = () => `// ${NOTE}
-package io.creies.keel.shared
+package io.creies.keel.core.design.theme
 
 import androidx.compose.ui.graphics.Color
 
@@ -201,7 +201,7 @@ function kotlinDrawings() {
     return `    Scene.${capital(id)} -> Drawing(\n${lines.filter(Boolean).map((l) => `        ${l},\n`).join("")}    )\n`;
   });
   return `// ${NOTE}
-package io.creies.keel.shared
+package io.creies.keel.core.design.theme
 
 enum class Shape { ${FALLING.map(capital).join(", ")} }
 
@@ -321,10 +321,10 @@ export const SHAPES: Record<string, Piece[]> = ${JSON.stringify(drawnShapes(), n
 
 export const DRAWINGS: Record<SceneId, Drawing> = ${JSON.stringify(Object.fromEntries(drawnScenes()), null, 2)};
 `,
-  "android/app/src/main/kotlin/io/creies/keel/shared/Seasons.kt": kotlinSeasons(),
-  "android/app/src/main/kotlin/io/creies/keel/shared/Drawings.kt": kotlinDrawings(),
+  "android/app/src/main/kotlin/io/creies/keel/core/design/theme/Seasons.kt": kotlinSeasons(),
+  "android/app/src/main/kotlin/io/creies/keel/core/design/theme/Drawings.kt": kotlinDrawings(),
   "themes/calendar.json": `[\n${DAYS.map((day) => `  ${JSON.stringify({ day, ...seasonOf(day) })}`).join(",\n")}\n]\n`,
-  "android/app/src/main/kotlin/io/creies/keel/shared/Themes.kt": kotlin(),
+  "android/app/src/main/kotlin/io/creies/keel/core/design/theme/Themes.kt": kotlin(),
   [`${RES}/values/colors.xml`]: xml(FIRST.light, true),
   [`${RES}/values-night/colors.xml`]: xml(FIRST.dark, false),
   "themes/vectors.json": `[\n${vectors().map((v) => `  ${JSON.stringify(v)}`).join(",\n")}\n]\n`,

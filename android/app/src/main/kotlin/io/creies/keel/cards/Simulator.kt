@@ -19,42 +19,42 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.CardProgress
-import io.creies.keel.api.Currency
 import io.creies.keel.api.Simulation
-import io.creies.keel.shared.AmountEntry
-import io.creies.keel.shared.Cards
-import io.creies.keel.shared.Chip
-import io.creies.keel.shared.DateEntry
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Gauge
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.OnCard
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.card
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.parseAmount
-import io.creies.keel.shared.pluralize
-import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.toInput
-import io.creies.keel.shared.today
-import io.creies.keel.transactions.Buttons
+import io.creies.keel.core.design.charts.Gauge
+import io.creies.keel.core.design.components.AmountEntry
+import io.creies.keel.core.design.components.Buttons
+import io.creies.keel.core.design.components.Chip
+import io.creies.keel.core.design.components.DateEntry
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.theme.Cards
+import io.creies.keel.core.design.theme.OnCard
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.card
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.toInput
+import io.creies.keel.core.format.today
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.session.LocalSession
 import kotlinx.coroutines.delay
 
 /** What paying an amount would do. Nothing is saved. */
 @Composable
 fun Simulator(id: String, currency: Currency, detail: CardProgress, minimum: Long, debt: Long, modifier: Modifier = Modifier) {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
-    val changes by keel.changes.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
+    val changes by session.sync.changes.collectAsState()
     var text by rememberSaveable { mutableStateOf("") }
     var date by rememberSaveable { mutableStateOf(today()) }
     var target by rememberSaveable { mutableStateOf<String?>(null) }
@@ -66,10 +66,10 @@ fun Simulator(id: String, currency: Currency, detail: CardProgress, minimum: Lon
         // While it is typed.
         delay(300)
         try {
-            result = keel.client.simulate(id, amount, date, target)
+            result = session.client.cards.simulate(id, amount, date, target)
             error = null
         } catch (e: ApiError) {
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
             error = e.message
         }
     }

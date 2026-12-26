@@ -21,40 +21,40 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.Device
 import io.creies.keel.api.Person
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.Check
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.FormPage
+import io.creies.keel.core.design.components.Icons
+import io.creies.keel.core.design.components.LineRow
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.dayName
+import io.creies.keel.core.format.dayOf
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.network.ApiError
 import io.creies.keel.login.MIN_PASSWORD
 import io.creies.keel.login.PasswordEntry
-import io.creies.keel.now
-import io.creies.keel.schedules.rememberDoing
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Badge
-import io.creies.keel.shared.Check
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.FormPage
-import io.creies.keel.shared.Icons
-import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.dayName
-import io.creies.keel.shared.dayOf
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
-import io.creies.keel.shared.rememberAsked
-import io.creies.keel.shared.rememberSaving
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.rememberSaving
 
 /** Who is in: the name, the password and where else the account is open. */
 @Composable
 fun AccountSettings() {
     val navigator = LocalNavigator.current
-    val person by LocalKeel.current.person.collectAsState()
+    val person by LocalSession.current.person.collectAsState()
     person?.let { p -> key(p.name) { Name(p) } }
     Part("Contraseña") { Action("Cambiar la contraseña", Modifier.testTag("change-password")) { navigator.open(Place.ChangePassword(now())) } }
     Sessions()
@@ -63,8 +63,8 @@ fun AccountSettings() {
 
 @Composable
 private fun Name(person: Person) {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     var name by rememberSaveable { mutableStateOf(person.name) }
     Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(10.dp)) {
@@ -76,9 +76,9 @@ private fun Name(person: Person) {
         AnimatedVisibility(name.trim() != person.name) {
             Action(if (doing.busy) "Guardando…" else "Guardar", Modifier.testTag("save-name"), Look.Strong, !doing.busy && connection.online && name.isNotBlank()) {
                 doing.run {
-                    val now = keel.client.rename(name.trim())
-                    keel.know(now)
-                    keel.notify("Ahora entras como «${now.name}»")
+                    val now = session.client.people.rename(name.trim())
+                    session.know(now)
+                    session.notices.say("Ahora entras como «${now.name}»")
                 }
             }
         }
@@ -87,9 +87,9 @@ private fun Name(person: Person) {
 
 @Composable
 fun ChangePasswordScreen(place: Place.ChangePassword) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     // Never kept: closing the screen forgets them.
     var current by remember { mutableStateOf("") }
@@ -101,11 +101,11 @@ fun ChangePasswordScreen(place: Place.ChangePassword) {
         {
             saving.save(isReady, { navigator.leave(place) }) {
                 try {
-                    keel.client.changePassword(current, password)
+                    session.client.people.changePassword(current, password)
                 } catch (e: ApiError) {
                     throw if (e.code == "wrong_password") ApiError(e.code, "Esa no es tu contraseña actual.") else e
                 }
-                keel.notify("Contraseña cambiada")
+                session.notices.say("Contraseña cambiada")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
@@ -120,11 +120,11 @@ fun ChangePasswordScreen(place: Place.ChangePassword) {
 /** The phones and the browsers, this one first: the way out if a phone is lost. */
 @Composable
 private fun Sessions() {
-    val keel = LocalKeel.current
-    val connection by keel.connection.collectAsState()
+    val session = LocalSession.current
+    val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     var list by remember { mutableStateOf<List<Device>?>(null) }
-    val asked = rememberAsked { list = keel.client.sessions() }
+    val asked = rememberAsked { list = session.client.people.sessions() }
     Column {
         Part("Dónde está abierta tu cuenta") {}
         val all = list ?: return@Column Unseen(asked)
@@ -136,8 +136,8 @@ private fun Sessions() {
                 end = {
                     if (!d.current) Action("Cerrar", Modifier.semantics { contentDescription = "Cerrar la sesión de $name" }, Look.Quiet, !doing.busy && connection.online) {
                         doing.run {
-                            list = keel.client.closeSession(d.id)
-                            keel.notify("Sesión cerrada")
+                            list = session.client.people.closeSession(d.id)
+                            session.notices.say("Sesión cerrada")
                         }
                     }
                 },
@@ -152,8 +152,8 @@ private fun Sessions() {
 
 @Composable
 private fun Leave() {
-    val keel = LocalKeel.current
-    val queued by keel.outbox.list.collectAsState()
+    val session = LocalSession.current
+    val queued by session.outbox.list.collectAsState()
     val doing = rememberDoing()
     // Those discarded also wait: they are still to be deleted there.
     val waiting = queued.size
@@ -162,6 +162,6 @@ private fun Leave() {
             val (stays, leaves) = if (waiting == 1) "se queda" to "se envía" else "se quedan" to "se envían"
             Text("Tienes ${pluralize(waiting, "movimiento")} por enviar. Si cierras sesión, $stays en este celular y solo $leaves cuando vuelvas a entrar tú.")
         }
-        Action(if (doing.busy) "Cerrando…" else "Cerrar sesión", Modifier.testTag("log-out"), enabled = !doing.busy) { doing.run { keel.logOut() } }
+        Action(if (doing.busy) "Cerrando…" else "Cerrar sesión", Modifier.testTag("log-out"), enabled = !doing.busy) { doing.run { session.logOut() } }
     }
 }

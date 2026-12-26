@@ -60,15 +60,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.creies.keel.LocalKeel
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.pluralize
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.session.LocalSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -129,9 +129,9 @@ fun PhoneLock(onOpen: () -> Unit) {
 /** Asks for the PIN and, for whoever wants it, also for the fingerprint. */
 @Composable
 fun PinLock(onOpen: () -> Unit) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val context = LocalContext.current
-    val wanted by keel.device.fingerprint.collectAsState()
+    val wanted by session.device.fingerprint.collectAsState()
     val fingerprint = remember(wanted) { wanted && hasFingerprint(context) }
     var forgot by remember { mutableStateOf(false) }
     ReportDrawnWhen { true }
@@ -145,7 +145,7 @@ fun PinLock(onOpen: () -> Unit) {
             onDismissRequest = { forgot = false },
             title = { Text("Entrar con tu contraseña") },
             text = { Text("Se cierra la sesión en este celular. Entras con tu usuario y tu contraseña de Keel, y creas otro PIN. Lo que está por enviar te espera aquí.") },
-            confirmButton = { Action("Cerrar sesión", look = Look.Danger) { keel.scope.launch { keel.leave() } } },
+            confirmButton = { Action("Cerrar sesión", look = Look.Danger) { session.scope.launch { session.leave() } } },
             dismissButton = { Action("Volver", look = Look.Quiet) { forgot = false } },
         )
     }
@@ -154,14 +154,14 @@ fun PinLock(onOpen: () -> Unit) {
 /** Checks the PIN there is. With too many mistakes, only the password lets in. */
 @Composable
 private fun CurrentPin(title: String, onFingerprint: (() -> Unit)?, onOk: () -> Unit, footer: @Composable () -> Unit) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val scope = rememberCoroutineScope()
     var tries by remember { mutableIntStateOf(0) }
     var problem by remember { mutableStateOf<String?>(null) }
     PinPad(title, null, problem, tries, onFingerprint, footer) { pin ->
         scope.launch {
-            val left = withContext(Dispatchers.IO) { keel.device.checkPin(pin) } ?: return@launch onOk()
-            if (left == 0) keel.scope.launch { keel.leave() }
+            val left = withContext(Dispatchers.IO) { session.device.checkPin(pin) } ?: return@launch onOk()
+            if (left == 0) session.scope.launch { session.leave() }
             problem = if (left > WARNS) "Ese no es." else "Ese no es. ${if (left == 1) "Te queda" else "Te quedan"} ${pluralize(left, "intento")} antes de cerrar la sesión."
             tries++
         }
@@ -171,7 +171,7 @@ private fun CurrentPin(title: String, onFingerprint: (() -> Unit)?, onOk: () -> 
 /** Twice, so a slip does not leave anyone out. */
 @Composable
 private fun ChosenPin(title: String, onDone: () -> Unit, footer: @Composable () -> Unit) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val scope = rememberCoroutineScope()
     var first by remember { mutableStateOf<String?>(null) }
     var tries by remember { mutableIntStateOf(0) }
@@ -187,7 +187,7 @@ private fun ChosenPin(title: String, onDone: () -> Unit, footer: @Composable () 
                 problem = null
             }
             pin -> scope.launch {
-                withContext(Dispatchers.IO) { keel.device.setPin(pin) }
+                withContext(Dispatchers.IO) { session.device.setPin(pin) }
                 onDone()
             }
             else -> {
@@ -209,15 +209,15 @@ fun NewPin(onSkip: () -> Unit) {
 /** From the settings, always with the current one first. */
 @Composable
 fun ChangePin(remove: Boolean, onClose: () -> Unit, onDone: () -> Unit) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     var proved by remember { mutableStateOf(false) }
     BackHandler(onBack = onClose)
     val cancel = @Composable { Action("Cancelar", look = Look.Quiet, onClick = onClose) }
     if (proved) return ChosenPin("Escribe el PIN nuevo", onDone, cancel)
     CurrentPin("Escribe tu PIN actual", null, {
         if (remove) {
-            keel.device.setAsksToOpen(false)
-            keel.device.clearPin()
+            session.device.setAsksToOpen(false)
+            session.device.clearPin()
             onDone()
         } else proved = true
     }, cancel)

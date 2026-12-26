@@ -26,39 +26,41 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
-import io.creies.keel.accounts.Section
-import io.creies.keel.accounts.sectionOf
+import io.creies.keel.accounts.domain.Section
+import io.creies.keel.accounts.domain.sectionOf
 import io.creies.keel.api.CardSummary
-import io.creies.keel.api.Currency
-import io.creies.keel.shared.Amount
-import io.creies.keel.shared.Badge
-import io.creies.keel.shared.BigFigure
-import io.creies.keel.shared.ChartKind
-import io.creies.keel.shared.EaseOut
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.LocalHidden
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Page
-import io.creies.keel.shared.Pictures
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Sheet
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.dots
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.groove
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.relativeDay
-import io.creies.keel.shared.rememberDrawing
-import io.creies.keel.shared.rolling
-import io.creies.keel.shared.said
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.turnOf
+import io.creies.keel.core.design.charts.dots
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
+import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.LocalHidden
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Sheet
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.effects.EaseOut
+import io.creies.keel.core.design.effects.rememberDrawing
+import io.creies.keel.core.design.effects.rolling
+import io.creies.keel.core.design.theme.ChartKind
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.groove
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.design.theme.turnOf
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.relativeDay
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalSession
 
 /** One segment per card, as wide as its limit. The colored part is what is left. */
 @Composable
@@ -96,12 +98,14 @@ fun LimitFoot(limit: Long, available: Long, currency: Currency) {
 
 @Composable
 fun CardsScreen() {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val cards by keel.agenda.cards.collectAsState()
-    val failure by keel.failure.collectAsState()
-    Header("Tarjetas", onBack = navigator::back)
-    val list = cards ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { keel.sync() } } ?: Loading()
+    val cards by session.agenda.cards.collectAsState()
+    val failure by session.sync.failure.collectAsState()
+    Header("Tarjetas", onBack = navigator::back) {
+        Action("Ver cuotas", Modifier.testTag("installments"), Look.Quiet) { navigator.open(Place.Installments) }
+    }
+    val list = cards ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()
     if (list.isEmpty()) return Empty("Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos desde Ajustes.")
     Page(Modifier.fillMaxSize().testTag("cards"), 24.dp) {
         val totals = totalsOf(list)
@@ -128,7 +132,7 @@ private fun Total(t: Totals, first: Boolean, modifier: Modifier) {
 @Composable
 private fun ToPay(t: Totals) {
     if (t.minimum == 0L) return Text("No tienes pagos mínimos pendientes.")
-    val accounts by LocalKeel.current.accounts.collectAsState(null)
+    val accounts by LocalSession.current.accounts.collectAsState(null)
     if (t.overdue) Problem("Hay un pago vencido.")
     val until = t.due?.let { if (t.ready.count { c -> c.status?.due != null } > 1) "; el primer pago vence el ${shortDate(it)}" else " hasta el ${shortDate(it)}" }.orEmpty()
     Text("De lo usado, debes pagar ${said(t.minimum, t.currency)}$until.")

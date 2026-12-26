@@ -2,6 +2,7 @@
 
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::files::{self, FileView, Owner};
 use crate::sqlite::Sqlite;
 use axum::{Json, extract::Path};
 use jiff::ToSpan;
@@ -42,6 +43,8 @@ pub struct ProposalView {
     pub changes_saved: bool,
     /// Only while it is open.
     pub similar: Vec<Similar>,
+    /// The photos that go with the transaction when it is confirmed.
+    pub files: Vec<FileView>,
 }
 
 /// Something that may be the same thing.
@@ -110,6 +113,7 @@ fn read_row(f: &Row, now: i64) -> rusqlite::Result<Stored> {
             data: serde_json::from_str(&data).map_err(|_| rusqlite::Error::InvalidQuery)?,
             changes_saved: change.is_some(),
             similar: vec![],
+            files: vec![],
         },
         change,
     })
@@ -121,7 +125,11 @@ pub(super) fn all(c: &Connection, conversation: &str, now: i64) -> ApiResult<Vec
          WHERE m.conversation_id = ?1 ORDER BY p.number"
     ))?;
     let rows = s.query_map([conversation], |f| read_row(f, now))?;
-    Ok(rows.collect::<Result<_, _>>()?)
+    let mut list: Vec<Stored> = rows.collect::<Result<_, _>>()?;
+    for p in &mut list {
+        p.view.files = files::of(c, Owner::Proposal, &p.view.id)?;
+    }
+    Ok(list)
 }
 
 pub fn of_conversation(
@@ -141,10 +149,13 @@ pub fn of_conversation(
 }
 
 fn find(c: &Connection, id: &str, now: i64) -> ApiResult<Stored> {
-    c.prepare_cached(&format!("SELECT {COLUMNS} FROM proposals p WHERE p.id = ?1"))?
+    let mut p = c
+        .prepare_cached(&format!("SELECT {COLUMNS} FROM proposals p WHERE p.id = ?1"))?
         .query_row([id], |f| read_row(f, now))
         .optional()?
-        .ok_or(ApiError::NotFound(ErrorCode::ProposalNotFound))
+        .ok_or(ApiError::NotFound(ErrorCode::ProposalNotFound))?;
+    p.view.files = files::of(c, Owner::Proposal, id)?;
+    Ok(p)
 }
 
 /// One proposal, as it is now.
@@ -210,6 +221,7 @@ pub(super) fn save(
     number: i64,
     d: &TransactionInput,
     change: Option<&Change>,
+    files: &[String],
     now: i64,
 ) -> ApiResult<()> {
     c.prepare_cached(
@@ -227,7 +239,7 @@ pub(super) fn save(
         change.map(|k| &k.corrects),
         change.map(|k| k.version),
     ])?;
-    Ok(())
+    files.iter().try_for_each(|file| files::link(c, Owner::Proposal, &d.id, file))
 }
 
 /// `true` if it was still open.
@@ -263,6 +275,13 @@ fn rewrite(c: &Connection, k: &Change, d: &TransactionInput, now: i64) -> ApiRes
     Ok(transactions::change(&Sqlite(c), &d, k.version, now)?)
 }
 
+/// The photos of the proposal stay with the transaction.
+fn hand_over(c: &Connection, proposal: &str, transaction: &str) -> ApiResult<()> {
+    files::of(c, Owner::Proposal, proposal)?
+        .iter()
+        .try_for_each(|f| files::link(c, Owner::Transaction, transaction, &f.id))
+}
+
 /// Saves the transaction. Confirming twice, from one or from two places, saves it once.
 pub fn confirm_one(
     c: &Connection,
@@ -289,8 +308,15 @@ pub fn confirm_one(
     if !allowed {
         return Err(ApiError::Invalid(ErrorCode::InvalidData));
     }
-    if let Some(k) = p.change {
-        let before = to_json(&apply(c, &k, &d, now)?)?;
+    if let Some(k) = &p.change {
+        let before = to_json(&apply(c, k, &d, now)?)?;
+        // One that it already had does not leave if this change is undone.
+        c.execute(
+            "DELETE FROM proposal_files WHERE proposal_id = ?1 AND file_id IN
+               (SELECT file_id FROM transaction_files WHERE transaction_id = ?2)",
+            [id, &k.transaction_id],
+        )?;
+        hand_over(c, id, &k.transaction_id)?;
         let saved = transactions::find(&Sqlite(c), &k.transaction_id)?;
         c.execute(
             "UPDATE proposals SET status = 'confirmed', data = ?2, before = ?3, version = ?4
@@ -302,6 +328,7 @@ pub fn confirm_one(
         return Ok(saved);
     }
     transactions::record(&Sqlite(c), &d, now)?;
+    hand_over(c, id, id)?;
     c.execute("UPDATE transactions SET assistant = 1 WHERE id = ?1", [id])?;
     c.execute(
         "UPDATE proposals SET status = 'confirmed', data = ?2 WHERE id = ?1",
@@ -352,6 +379,12 @@ fn go_back(c: &Connection, e: &AppState, p: &Stored, now: i64) -> ApiResult<()> 
     let before: TransactionInput =
         serde_json::from_str(before).map_err(|x| ApiError::Internal(x.to_string()))?;
     rewrite(c, k, &before, now)?;
+    for f in &p.view.files {
+        c.execute(
+            "DELETE FROM transaction_files WHERE transaction_id = ?1 AND file_id = ?2",
+            [&k.transaction_id, &f.id],
+        )?;
+    }
     let version = transactions::find(&Sqlite(c), &k.transaction_id)?.version;
     c.execute("UPDATE proposals SET status = 'cancelled' WHERE id = ?1", [&p.view.id])?;
     // The one before counts again, and it may be a correction too.

@@ -89,6 +89,18 @@ pub struct Transaction {
     pub assistant: bool,
     pub entries: Vec<EntryView>,
     pub card: Option<CardDetail>,
+    /// The receipt or any other document. They do not change its version.
+    pub files: Vec<FileView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
+pub struct FileView {
+    pub id: String,
+    pub name: String,
+    /// By its content. Only images and PDF have their own.
+    pub mime: String,
+    pub size: i64,
 }
 
 #[derive(Debug, Serialize, TS)]

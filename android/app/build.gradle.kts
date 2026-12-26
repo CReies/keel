@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose)
     alias(libs.plugins.serialization)
+    alias(libs.plugins.detekt)
 }
 
 /** The server and the app share their version: it is only written in Cargo.toml. */
@@ -80,6 +81,15 @@ android {
     }
 }
 
+detekt {
+    source.from(rootProject.file("e2e/src/main/kotlin"))
+    config.setFrom(rootProject.file("detekt.yml"))
+    // What was already there when the rules came. It only gets shorter.
+    baseline = file("detekt-baseline.xml")
+}
+// Together with the unit tests: whoever runs them also learns this.
+tasks.matching { it.name == "testPreviewUnitTest" }.configureEach { finalizedBy("detekt") }
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.activity)
@@ -87,11 +97,13 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.core)
     implementation(libs.coroutines)
+    implementation(libs.lifecycle.viewmodel)
     implementation(libs.okhttp)
     implementation(libs.profileinstaller)
     implementation(libs.serialization)
     implementation(libs.work)
 
+    testImplementation(libs.coroutines.test)
     testImplementation(libs.junit)
     testImplementation(libs.mockwebserver)
 }

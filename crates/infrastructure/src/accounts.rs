@@ -10,7 +10,7 @@ use keel_application::transactions::{self, TransactionInput};
 use keel_domain::{
     loans::LoanDirection,
     money::{Currency, sum},
-    transactions::{self as entries, TransactionKind},
+    transactions::TransactionKind,
 };
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
@@ -226,7 +226,7 @@ pub fn insert(c: &Connection, d: &NewAccount, now: i64) -> ApiResult<()> {
             d.opening_balance,
         )
     };
-    transactions::record(&Sqlite(c), &opening, now)
+    Ok(transactions::record(&Sqlite(c), &opening, now)?)
 }
 
 pub async fn edit(

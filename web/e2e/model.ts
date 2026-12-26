@@ -30,7 +30,8 @@ export async function startModel() {
     if (req.url === "/gateway/bot") return answer({}, 500);
     const messages: Message[] = JSON.parse(Buffer.from(body, "latin1").toString("utf8")).messages;
     const last = messages.at(-1)!;
-    const text = typeof last.content === "string" ? last.content : (last.content.find((p) => p.type === "text")?.text ?? "");
+    const whole = typeof last.content === "string" ? last.content : (last.content.find((p) => p.type === "text")?.text ?? "");
+    const text = whole.replace(/^\(photos? [\d, ]+\) ?/, "");
     const say = (content: string, call?: object) =>
       setTimeout(() => answer({
         choices: [{ message: { role: "assistant", content, ...(call && { tool_calls: [{ id: "c1", type: "function", function: { name: "propose_transaction", arguments: JSON.stringify(call) } }] }) } }],

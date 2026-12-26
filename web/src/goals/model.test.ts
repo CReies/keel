@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { draftOfShare, monthsText, readShare, readShares } from "./model.ts";
+import { draftOfShare, lastsText, monthsText, readShare, readShares, readStages } from "./model.ts";
 
 test("a share is read as an amount or as a percentage", () => {
   expect(readShare({ by: "amount", text: "1.250.000,5" })).toEqual({ by: "amount", amount: 125_000_050 });
@@ -21,4 +21,14 @@ test("a saved share comes back to the form as it was", () => {
 
 test("months in words", () => {
   expect([0, 5, 10, 25, 120].map(monthsText)).toEqual(["0 meses", "0,5 meses", "1 mes", "2,5 meses", "12 meses"]);
+});
+
+test("how long a fund lasts, in days when it is under a month", () => {
+  expect([0, 1, 5, 9, 10, 25].map(lastsText)).toEqual([null, "unos 3 días", "unos 15 días", "unos 27 días", "1 mes", "2,5 meses"]);
+});
+
+test("the stages are amounts before the target", () => {
+  expect(readStages(["1.000", "", "2.500,5"], 500_000)).toEqual([100_000, 250_050]);
+  expect(readStages([], null)).toEqual([]);
+  for (const wrong of ["0", "5.000", "x"]) expect(readStages([wrong], 500_000), wrong).toBeNull();
 });

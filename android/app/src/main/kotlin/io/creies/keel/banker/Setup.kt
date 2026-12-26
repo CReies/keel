@@ -16,9 +16,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
 import io.creies.keel.api.AssistantInput
 import io.creies.keel.api.AssistantSettings
 import io.creies.keel.api.AssistantStatus
@@ -27,26 +24,29 @@ import io.creies.keel.api.KnownModel
 import io.creies.keel.api.ModelPrice
 import io.creies.keel.api.Provider
 import io.creies.keel.api.VoiceInput
-import io.creies.keel.jsonSaver
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Check
-import io.creies.keel.shared.Chip
-import io.creies.keel.shared.FormPage
-import io.creies.keel.shared.Gauge
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Option
-import io.creies.keel.shared.Pick
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.TextEntry
-import io.creies.keel.shared.Unseen
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.parseUsd
-import io.creies.keel.shared.rememberAsked
-import io.creies.keel.shared.rememberSaving
-import io.creies.keel.shared.said
-import io.creies.keel.shared.usdInput
+import io.creies.keel.core.design.charts.Gauge
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Check
+import io.creies.keel.core.design.components.Chip
+import io.creies.keel.core.design.components.FormPage
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Option
+import io.creies.keel.core.design.components.Pick
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.parseUsd
+import io.creies.keel.core.format.usdInput
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.jsonSaver
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.Unseen
+import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.rememberSaving
 import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -142,10 +142,10 @@ class SetupReading(val form: SetupForm, private val key: String, private val voi
 
 @Composable
 fun SetUpBankerScreen(place: Place.SetUpBanker) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     var status by remember { mutableStateOf<AssistantStatus?>(null) }
-    val asked = rememberAsked { if (status == null) status = keel.client.assistant() }
+    val asked = rememberAsked { if (status == null) status = session.client.assistant.assistant() }
     val s = status
     if (s == null) return Column {
         Header("Banker", onBack = navigator::back, close = true)
@@ -172,9 +172,9 @@ private fun savedText(state: KeyState) = when (state) {
 
 @Composable
 private fun SetupFields(place: Place.SetUpBanker, s: AssistantStatus) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     val saving = rememberSaving()
     val was = s.settings
     var form by rememberSaveable(stateSaver = jsonSaver(SetupForm.serializer())) { mutableStateOf(formOf(s)) }
@@ -186,8 +186,8 @@ private fun SetupFields(place: Place.SetUpBanker, s: AssistantStatus) {
         "Banker", "Guardar", navigator::back,
         {
             saving.save(read.isReady, { navigator.leave(place) }) {
-                keel.client.setUpAssistant(read.input())
-                keel.notify("Banker configurado")
+                session.client.assistant.setUpAssistant(read.input())
+                session.notices.say("Banker configurado")
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !connection.online,
@@ -238,7 +238,7 @@ private fun SetupFields(place: Place.SetUpBanker, s: AssistantStatus) {
             form.accepted, Modifier.testTag("accepted"),
         ) { form = form.copy(accepted = it) }
         saving.said(read.acceptedError)?.let { Problem(it) }
-        Muted("Keel borra las fotos y los audios apenas los lee, y oculta los números de tarjeta que escribas. En una foto no puede ocultarlos.")
+        Muted("Keel guarda las fotos en la conversación y en el movimiento que confirmes, y borra los audios apenas los lee. Oculta los números de tarjeta que escribas, pero en una foto no puede ocultarlos.")
     }
 }
 

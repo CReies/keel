@@ -38,46 +38,48 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import io.creies.keel.Keel
-import io.creies.keel.LocalKeel
-import io.creies.keel.LocalNavigator
-import io.creies.keel.Place
-import io.creies.keel.api.ApiError
 import io.creies.keel.api.AssistantStatus
-import io.creies.keel.api.Attached
 import io.creies.keel.api.Attachment
 import io.creies.keel.api.ChatMessage
 import io.creies.keel.api.ChatRole
 import io.creies.keel.api.Conversation
 import io.creies.keel.api.ConversationSummary
 import io.creies.keel.api.MessageStatus
-import io.creies.keel.api.errorText
 import io.creies.keel.bank.Memory
 import io.creies.keel.bank.ToExplain
 import io.creies.keel.bank.about
 import io.creies.keel.bank.accountOf
-import io.creies.keel.now
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Edge
-import io.creies.keel.shared.Empty
-import io.creies.keel.shared.Header
-import io.creies.keel.shared.LineRow
-import io.creies.keel.shared.Loading
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.Problem
-import io.creies.keel.shared.Rule
-import io.creies.keel.shared.Strong
-import io.creies.keel.shared.Title
-import io.creies.keel.shared.below
-import io.creies.keel.shared.breathing
-import io.creies.keel.shared.dayOf
-import io.creies.keel.shared.finish
-import io.creies.keel.shared.newId
-import io.creies.keel.shared.palette
-import io.creies.keel.shared.shortDate
-import io.creies.keel.shared.timeOf
-import io.creies.keel.shared.today
+import io.creies.keel.banker.data.Attached
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Edge
+import io.creies.keel.core.design.components.Empty
+import io.creies.keel.core.design.components.Header
+import io.creies.keel.core.design.components.LineRow
+import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Problem
+import io.creies.keel.core.design.components.Rule
+import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.effects.below
+import io.creies.keel.core.design.effects.breathing
+import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.files.clearOldFiles
+import io.creies.keel.core.format.dayOf
+import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.timeOf
+import io.creies.keel.core.format.today
+import io.creies.keel.core.network.ApiError
+import io.creies.keel.core.network.errorText
+import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.navigation.Place
+import io.creies.keel.navigation.now
+import io.creies.keel.session.LocalSession
+import io.creies.keel.session.Session
+import io.creies.keel.transactions.ui.FileList
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -97,9 +99,9 @@ fun usd(micros: Long) =
 
 @Composable
 fun BankerScreen(conversation: String?, notice: String? = null) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val context = LocalContext.current
-    val connection by keel.connection.collectAsState()
+    val connection by session.connection.state.collectAsState()
     // Another one as soon as this one is used.
     val fresh = rememberSaveable(conversation == null) { newId() }
     var status by remember { mutableStateOf<AssistantStatus?>(null) }
@@ -108,10 +110,10 @@ fun BankerScreen(conversation: String?, notice: String? = null) {
     LaunchedEffect(tries, connection.online) {
         if (!connection.online) return@LaunchedEffect
         try {
-            status = keel.client.assistant()
+            status = session.client.assistant.assistant()
             error = null
         } catch (e: ApiError) {
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
             error = e
         }
     }
@@ -121,7 +123,7 @@ fun BankerScreen(conversation: String?, notice: String? = null) {
         Header("Banker")
         val why = error
         // Without the Banker it can still be recorded by hand.
-        val desk by keel.inbox.desk.collectAsState()
+        val desk by session.inbox.desk.collectAsState()
         if (!connection.online || why != null) desk?.notices?.find { it.id == notice && !it.done }?.let { Column(Modifier.padding(horizontal = Edge)) { ToExplain(it) } }
         when {
             !connection.online -> Empty("El Banker necesita conexión. Mientras tanto puedes usar Registrar.")
@@ -136,7 +138,7 @@ fun BankerScreen(conversation: String?, notice: String? = null) {
 
 @Composable
 private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantStatus, online: Boolean, onStatus: () -> Unit) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -151,13 +153,13 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
             while (true) {
                 try {
                     val before = chat
-                    val now = keel.client.conversation(id)
+                    val now = session.client.assistant.conversation(id)
                     chat = now
                     error = null
                     // What it cost may have reached the limit.
                     if (before?.isAnswering == true && !now.isAnswering) onStatus()
                 } catch (e: ApiError) {
-                    keel.forgetIfClosed(e)
+                    session.forgetIfClosed(e)
                     error = e
                 }
                 delay(if (chat?.isAnswering == true) SOON else LATER)
@@ -165,11 +167,11 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
         }
     }
 
-    val desk by keel.inbox.desk.collectAsState()
-    val accounts by keel.accounts.collectAsState(null)
+    val desk by session.inbox.desk.collectAsState()
+    val accounts by session.accounts.collectAsState(null)
     val notice = desk?.notices?.find { it.id == asked } ?: desk?.notices?.find { it.conversation == id }
     LaunchedEffect(chat, notice) {
-        if (notice?.conversation == id) keel.follow(notice.id, chat?.messages.orEmpty().flatMap { it.proposals })
+        if (notice?.conversation == id) session.bank.follow(notice.id, chat?.messages.orEmpty().flatMap { it.proposals })
     }
 
     suspend fun say(message: String, text: String, files: Attached) {
@@ -178,11 +180,11 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
         val about = notice?.takeIf { !it.done && it.conversation != id }
         val account = about?.movement?.let { accountOf(it.source, accounts.orEmpty(), desk?.memory ?: Memory()) }
         // Linked before sending it: if the user leaves halfway, what comes out of it is not lost.
-        if (about != null) withContext(Dispatchers.IO) { keel.inbox.link(about.id, id) }
+        if (about != null) withContext(Dispatchers.IO) { session.inbox.link(about.id, id) }
         try {
-            chat = keel.client.say(id, message, if (about == null) text else about(about, account, text), files)
+            chat = session.client.assistant.say(id, message, if (about == null) text else about(about, account, text), files)
         } catch (e: ApiError) {
-            if (about != null) withContext(Dispatchers.IO) { keel.inbox.link(about.id, about.conversation) }
+            if (about != null) withContext(Dispatchers.IO) { session.inbox.link(about.id, about.conversation) }
             throw e
         }
         // Asks right away, without waiting for its turn.
@@ -194,7 +196,7 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
             try {
                 say(m.id, "", sentFiles[m.id] ?: Attached())
             } catch (e: ApiError) {
-                keel.notify(e.message.orEmpty())
+                session.notices.say(e.message.orEmpty())
             }
         }
     }
@@ -231,24 +233,24 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
             }
         }
     }
-    if (removing) Remove(keel, id, onClose = { removing = false }) { navigator.replace(Place.Banker()) }
+    if (removing) Remove(session, id, onClose = { removing = false }) { navigator.replace(Place.Banker()) }
 }
 
 @Composable
 private fun Welcome(online: Boolean) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val navigator = LocalNavigator.current
     var list by remember { mutableStateOf<List<ConversationSummary>>(emptyList()) }
     LaunchedEffect(online) {
         if (!online) return@LaunchedEffect
         try {
-            list = keel.client.conversations()
+            list = session.client.assistant.conversations()
         } catch (e: ApiError) {
-            keel.forgetIfClosed(e)
+            session.forgetIfClosed(e)
         }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item { Muted("Cuéntale qué compraste, mándale la foto del recibo o pregúntale por tus finanzas. Nada se guarda hasta que lo confirmes.", Modifier.padding(horizontal = Edge)) }
+        item { Muted("Cuéntale qué compraste, mándale la foto del recibo, si quieres con una nota de voz que la explique, o pregúntale por tus finanzas. Nada se guarda hasta que lo confirmes.", Modifier.padding(horizontal = Edge)) }
         if (list.isNotEmpty()) item { Title("Conversaciones", Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 8.dp)) }
         items(list, { it.id }) { c ->
             Column(Modifier.padding(horizontal = Edge)) { Rule() }
@@ -276,13 +278,14 @@ private fun Messages(chat: Conversation, onChanged: () -> Unit, onRetry: (ChatMe
 @Composable
 private fun Message(m: ChatMessage, onChanged: () -> Unit, onRetry: () -> Unit) {
     val mine = m.role == ChatRole.User
-    // The photo is not kept: without it here, there is nothing to send again.
-    val canRetry = m.attachment == null || m.id in sentFiles || (m.attachment == Attachment.Voice && m.text.isNotEmpty())
+    // A recording is not kept, nor were the photos before: without them here, there is nothing to send again.
+    val canRetry = m.attachment == null || m.id in sentFiles || (if (m.attachment == Attachment.Voice) m.text.isNotEmpty() else m.files.isNotEmpty())
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), if (mine) Alignment.End else Alignment.Start) {
         if (m.text.isNotEmpty() || m.attachment != null) {
             val bubble = Modifier.widthIn(max = 300.dp).background(palette.track, finish.bubble).padding(horizontal = 14.dp, vertical = 10.dp)
             Column((if (mine) bubble else Modifier).semantics { contentDescription = if (mine) "Tú" else "Banker" }) {
-                m.attachment?.let { Muted(it.label) }
+                FileList(m.files)
+                m.attachment?.takeIf { it == Attachment.Voice || m.files.isEmpty() }?.let { Muted(it.label) }
                 if (m.text.isNotEmpty()) SelectionContainer { Text(m.text) }
             }
         }
@@ -305,16 +308,16 @@ private fun Setup(why: String) {
 
 @Composable
 private fun Limit(spent: Long, limit: Long, onStatus: () -> Unit) {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Llegaste al tope del mes", fontWeight = Strong)
         Muted("Llevas ${usd(spent)} de ${usd(limit)}. El resto de Keel sigue igual. El tope se cambia en los ajustes del Banker.")
-        Action("Seguir usándolo este mes", look = Look.Strong) { keel.act(done = { onStatus() }) { keel.client.unlockAssistant() } }
+        Action("Seguir usándolo este mes", look = Look.Strong) { session.writer.act(done = { onStatus() }) { session.client.assistant.unlockAssistant() } }
     }
 }
 
 @Composable
-private fun Remove(keel: Keel, id: String, onClose: () -> Unit, onRemoved: () -> Unit) {
+private fun Remove(session: Session, id: String, onClose: () -> Unit, onRemoved: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("Eliminar conversación") },
@@ -322,9 +325,9 @@ private fun Remove(keel: Keel, id: String, onClose: () -> Unit, onRemoved: () ->
         confirmButton = {
             Action("Eliminar conversación", look = Look.Danger) {
                 onClose()
-                keel.act(done = { if (it == null) onRemoved() }) {
-                    keel.client.deleteConversation(id)
-                    keel.notify("Conversación eliminada")
+                session.writer.act(done = { if (it == null) onRemoved() }) {
+                    session.client.assistant.deleteConversation(id)
+                    session.notices.say("Conversación eliminada")
                 }
             }
         },

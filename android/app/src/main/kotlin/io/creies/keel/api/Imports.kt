@@ -2,6 +2,11 @@
 
 package io.creies.keel.api
 
+import io.creies.keel.accounts.domain.AccountKind
+import io.creies.keel.categories.domain.CategoryKind
+import io.creies.keel.transactions.domain.CardNature
+import io.creies.keel.transactions.domain.Split
+import io.creies.keel.transactions.domain.Transaction
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName

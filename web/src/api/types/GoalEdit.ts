@@ -5,4 +5,9 @@ export type GoalEdit = { version: number, name: string, kind: GoalKind, target: 
 /**
  * Of expenses that the target covers. Only for an emergency fund.
  */
-months: number | null, deadline: string | null, };
+months: number | null, deadline: string | null, 
+/**
+ * The stops before the target: months in an emergency fund, an amount in any other. Without
+ * them, they stay as they were.
+ */
+milestones: Array<number> | null, };

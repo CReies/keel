@@ -28,20 +28,20 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.creies.keel.KeelApp
-import io.creies.keel.LocalGate
-import io.creies.keel.LocalKeel
 import io.creies.keel.MainActivity
-import io.creies.keel.Place
 import io.creies.keel.R
 import io.creies.keel.api.CalendarItem
 import io.creies.keel.api.CalendarSource
+import io.creies.keel.app.LocalGate
 import io.creies.keel.bank.OWNER
-import io.creies.keel.shared.Action
-import io.creies.keel.shared.Check
-import io.creies.keel.shared.Look
-import io.creies.keel.shared.Muted
-import io.creies.keel.shared.format
-import io.creies.keel.shared.untilHour
+import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Check
+import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.format.format
+import io.creies.keel.core.format.untilHour
+import io.creies.keel.navigation.Place
+import io.creies.keel.session.LocalSession
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
 
@@ -75,10 +75,10 @@ fun stopReminding(context: Context) {
 
 class RemindWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        val keel = (applicationContext as KeelApp).keel
-        if (!keel.isIn || !keel.device.reminds.value) return Result.success()
+        val session = (applicationContext as KeelApp).session
+        if (!session.isIn || !session.device.reminds.value) return Result.success()
         remindLater(applicationContext)
-        keel.remind()
+        session.reminders.remind()
         return Result.success()
     }
 }
@@ -140,7 +140,7 @@ fun placeOf(source: CalendarSource, id: String): Place = when (source) {
 /** Whether Android lets Keel notify, and how to ask for it. */
 @Composable
 private fun rememberPermission(onAnswer: (Boolean) -> Unit = {}): Pair<Boolean, () -> Unit> {
-    val keel = LocalKeel.current
+    val session = LocalSession.current
     val gate = LocalGate.current
     val context = LocalContext.current
     fun tells() = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -148,7 +148,7 @@ private fun rememberPermission(onAnswer: (Boolean) -> Unit = {}): Pair<Boolean, 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { told = tells() }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
         told = yes
-        if (yes) keel.scope.launch { keel.remindLater() } else keel.notify("Android no lo permitió. Actívalo en los ajustes de la app.")
+        if (yes) session.scope.launch { session.reminders.later() } else session.notices.say("Android no lo permitió. Actívalo en los ajustes de la app.")
         onAnswer(yes)
     }
     return told to {
@@ -160,21 +160,21 @@ private fun rememberPermission(onAnswer: (Boolean) -> Unit = {}): Pair<Boolean, 
 /** Next to what has to be paid, until the user answers. */
 @Composable
 fun OfferReminders(modifier: Modifier = Modifier) {
-    val keel = LocalKeel.current
-    val reminds by keel.device.reminds.collectAsState()
-    val (told, ask) = rememberPermission { yes -> if (!yes) keel.device.setReminds(false) }
+    val session = LocalSession.current
+    val reminds by session.device.reminds.collectAsState()
+    val (told, ask) = rememberPermission { yes -> if (!yes) session.device.setReminds(false) }
     if (!reminds || told) return
     Action("Avisarme el día antes", modifier.testTag("offer-reminders"), onClick = ask)
 }
 
 @Composable
 fun ReminderSettings() {
-    val keel = LocalKeel.current
-    val reminds by keel.device.reminds.collectAsState()
+    val session = LocalSession.current
+    val reminds by session.device.reminds.collectAsState()
     val (told, ask) = rememberPermission()
     Check("Avisarme antes de que venza un pago", reminds, Modifier.testTag("reminds")) { on ->
-        keel.device.setReminds(on)
-        keel.scope.launch { keel.remindLater() }
+        session.device.setReminds(on)
+        session.scope.launch { session.reminders.later() }
         if (on && !told) ask()
     }
     Muted("En la mañana, el día antes y el mismo día. De las tarjetas, también si se pasó la fecha. No te avisa de lo que se registra solo ni de lo que se carga a una tarjeta.")
