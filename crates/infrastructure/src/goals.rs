@@ -1,8 +1,5 @@
-//! What the money is for. A goal takes part of what its accounts are worth, without moving it, and
-//! no account hands out more than it has.
-
 use crate::AppState;
-use crate::accounts::{self, Account, AccountKind};
+use crate::accounts;
 use crate::error::{ApiError, ApiResult, ErrorCode, is_duplicate};
 use crate::prices::stored_date;
 use crate::sqlite::Sqlite;
@@ -13,411 +10,25 @@ use axum::{
 };
 use jiff::civil::Date;
 use keel_application::input::{check_date, check_id, check_name};
-use keel_application::summary;
+
 use keel_application::transactions::{self, TransactionInput};
-use keel_domain::goals::{Share, hand_out, monthly_saving, months_covered};
-use keel_domain::money::rate::Rate;
-use keel_domain::money::{Currency, MAX_AMOUNT, divide_rounding, sum};
+use keel_domain::goals::Share;
+
+use keel_application::goals::{
+    self, Goal, GoalClosingInput, GoalData, GoalEdit, GoalKind, GoalReads, GoalShare,
+    GoalSharesInput, NewGoal, Purchase, Stored, fits, holds_money,
+};
+use keel_domain::money::MAX_AMOUNT;
 use keel_domain::transactions::TransactionKind;
 use rusqlite::{Connection, OptionalExtension, params};
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "lowercase")]
-#[ts(export)]
-pub enum GoalKind {
-    Saving,
-    /// Some months of expenses.
-    Emergency,
-}
-
-#[derive(Debug, Clone, Deserialize, TS)]
-#[ts(export)]
-pub struct GoalData {
-    pub name: String,
-    pub kind: GoalKind,
-    pub target: i64,
-    /// Of expenses that the target covers. Only for an emergency fund.
-    pub months: Option<i64>,
-    #[ts(type = "string | null")]
-    pub deadline: Option<Date>,
-    /// The stops before the target: months in an emergency fund, an amount in any other. Without
-    /// them, they stay as they were.
-    #[serde(default)]
-    pub milestones: Option<Vec<i64>>,
-}
-
-#[derive(Debug, Deserialize, TS)]
-#[ts(export)]
-pub struct NewGoal {
-    /// Created by the device. Repeating the request does not duplicate it.
-    pub id: String,
-    pub currency: Currency,
-    #[serde(flatten)]
-    #[ts(flatten)]
-    pub data: GoalData,
-}
-
-#[derive(Debug, Deserialize, TS)]
-#[ts(export)]
-pub struct GoalEdit {
-    pub version: i64,
-    #[serde(flatten)]
-    #[ts(flatten)]
-    pub data: GoalData,
-}
-
-#[derive(Debug, Clone, Deserialize, TS)]
-#[ts(export)]
-pub struct GoalShare {
-    pub account_id: String,
-    pub share: Share,
-}
-
-/// Where the money of a goal is. It replaces what there was.
-#[derive(Debug, Deserialize, TS)]
-#[ts(export)]
-pub struct GoalSharesInput {
-    pub version: i64,
-    pub shares: Vec<GoalShare>,
-}
-
-#[derive(Debug, Deserialize, TS)]
-#[ts(export)]
-pub struct GoalClosingInput {
-    /// If nothing was bought. A purchase has its own.
-    #[ts(type = "string")]
-    pub date: Date,
-    pub purchase: Option<Purchase>,
-}
-
-#[derive(Debug, Deserialize, TS)]
-#[serde(tag = "source", rename_all = "lowercase")]
-#[ts(export)]
-pub enum Purchase {
-    New {
-        transaction: Box<TransactionInput>,
-    },
-    /// An expense that is already recorded.
-    Existing {
-        transaction_id: String,
-    },
-}
-
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct GoalPlace {
-    pub account_id: String,
-    pub share: Share,
-    /// What it asks for, and what the account has for it.
-    pub wanted: i64,
-    pub covered: i64,
-}
-
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct GoalClosing {
-    #[ts(type = "string")]
-    pub date: Date,
-    /// What it had.
-    pub amount: i64,
-    pub transaction_id: Option<String>,
-    /// What the purchase cost.
-    pub spent: Option<i64>,
-}
-
-/// A stop before the target.
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct Milestone {
-    /// Of expenses. Only in an emergency fund.
-    pub months: Option<i64>,
-    pub amount: i64,
-    pub reached: bool,
-}
-
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct Goal {
-    pub id: String,
-    pub version: i64,
-    pub name: String,
-    pub kind: GoalKind,
-    pub currency: Currency,
-    pub target: i64,
-    pub months: Option<i64>,
-    #[ts(type = "string | null")]
-    pub deadline: Option<Date>,
-    /// From the smallest. The target is not one of them.
-    pub milestones: Vec<Milestone>,
-    pub places: Vec<GoalPlace>,
-    /// What its accounts really have for it.
-    pub saved: i64,
-    pub missing: i64,
-    /// What it asks its accounts for and they do not have.
-    pub short: i64,
-    /// To arrive on time. Only with a date.
-    pub monthly: Option<i64>,
-    /// How long an emergency fund lasts with the expenses of late, in tenths of a month.
-    pub covers: Option<i64>,
-    pub closing: Option<GoalClosing>,
-}
-
-/// An account that can hold the money of goals.
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct GoalAccount {
-    pub account_id: String,
-    pub name: String,
-    pub currency: Currency,
-    /// Zero if it is negative.
-    pub value: i64,
-    pub assigned: i64,
-    /// Without a goal.
-    pub free: i64,
-}
-
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct GoalTotal {
-    pub currency: Currency,
-    pub assigned: i64,
-    pub free: i64,
-    /// Average of the last complete months. Empty if there are none.
-    pub monthly_expenses: Option<i64>,
-}
-
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct GoalList {
-    /// In the order in which they take from their accounts.
-    pub goals: Vec<Goal>,
-    pub closed: Vec<Goal>,
-    pub accounts: Vec<GoalAccount>,
-    pub totals: Vec<GoalTotal>,
-}
-
-struct Stored {
-    id: String,
-    version: i64,
-    name: String,
-    kind: GoalKind,
-    currency: Currency,
-    target: i64,
-    months: Option<i64>,
-    deadline: Option<Date>,
-    closed_on: Option<Date>,
-    closed_amount: Option<i64>,
-    transaction_id: Option<String>,
-    recorded: bool,
-    shares: Vec<GoalShare>,
-    milestones: Vec<i64>,
-}
+use serde::Deserialize;
 
 fn invalid(code: ErrorCode) -> ApiError {
     ApiError::Invalid(code)
 }
 
-fn internal(e: impl ToString) -> ApiError {
-    ApiError::Internal(e.to_string())
-}
-
-/// The emergency fund takes first, then what has the nearest date, then the oldest.
-const ORDER: &str = "kind <> 'emergency', deadline IS NULL, deadline, created_at, id";
-
-fn load(c: &Connection) -> ApiResult<Vec<Stored>> {
-    let mut shares = c.prepare_cached(
-        "SELECT account_id, amount, percent FROM goal_shares WHERE goal_id = ?1 ORDER BY account_id",
-    )?;
-    let mut milestones =
-        c.prepare_cached("SELECT value FROM goal_milestones WHERE goal_id = ?1 ORDER BY value")?;
-    let mut s = c.prepare_cached(&format!(
-        "SELECT id, version, name, kind, currency, target, months, deadline, closed_on,
-                closed_amount, transaction_id, recorded FROM goals ORDER BY {ORDER}"
-    ))?;
-    let mut rows = s.query([])?;
-    let mut list = vec![];
-    while let Some(f) = rows.next()? {
-        let id: String = f.get(0)?;
-        let date = |i: usize| -> ApiResult<Option<Date>> {
-            f.get::<_, Option<String>>(i)?.as_deref().map(stored_date).transpose()
-        };
-        let currency: String = f.get(4)?;
-        let mut own = vec![];
-        let mut found = shares.query([&id])?;
-        while let Some(x) = found.next()? {
-            let share = match (x.get::<_, Option<i64>>(1)?, x.get::<_, Option<String>>(2)?) {
-                (Some(amount), _) => Share::Amount { amount },
-                (None, percent) => Share::Percent {
-                    percent: percent
-                        .as_deref()
-                        .and_then(Rate::parse)
-                        .ok_or_else(|| internal("stored percentage"))?,
-                },
-            };
-            own.push(GoalShare { account_id: x.get(0)?, share });
-        }
-        list.push(Stored {
-            version: f.get(1)?,
-            name: f.get(2)?,
-            kind: if f.get_ref(3)?.as_str().map_err(internal)? == "emergency" {
-                GoalKind::Emergency
-            } else {
-                GoalKind::Saving
-            },
-            currency: Currency::from_code(&currency).ok_or_else(|| internal(&currency))?,
-            target: f.get(5)?,
-            months: f.get(6)?,
-            deadline: date(7)?,
-            closed_on: date(8)?,
-            closed_amount: f.get(9)?,
-            transaction_id: f.get(10)?,
-            recorded: f.get(11)?,
-            shares: own,
-            milestones: milestones.query_map([&id], |x| x.get(0))?.collect::<Result<_, _>>()?,
-            id,
-        });
-    }
-    Ok(list)
-}
-
-/// Debts have no money to set aside, and what others owe is not there yet.
-fn holds_money(a: &Account) -> bool {
-    !a.archived && !matches!(a.kind, AccountKind::Card | AccountKind::Loan)
-}
-
-pub fn build(c: &Connection, today: Date) -> ApiResult<GoalList> {
-    let (open, closed): (Vec<_>, Vec<_>) =
-        load(c)?.into_iter().partition(|g| g.closed_on.is_none());
-    let all = accounts::all(c, today)?;
-    let mut places: Vec<Vec<GoalPlace>> = open.iter().map(|_| vec![]).collect();
-    let mut holders = vec![];
-    for a in all.iter().filter(|a| holds_money(a)) {
-        let value = a.value.max(0);
-        let asking = || {
-            open.iter().enumerate().flat_map(|(i, g)| {
-                g.shares.iter().filter(|s| s.account_id == a.id).map(move |s| (i, s.share))
-            })
-        };
-        let covered = hand_out(value, asking().map(|(_, share)| share));
-        let assigned = sum(covered.iter().copied())?;
-        for ((i, share), covered) in asking().zip(covered) {
-            let account_id = a.id.clone();
-            places[i].push(GoalPlace { account_id, share, wanted: share.wanted(value), covered });
-        }
-        holders.push(GoalAccount {
-            account_id: a.id.clone(),
-            name: a.name.clone(),
-            currency: a.currency,
-            value,
-            assigned,
-            free: value - assigned,
-        });
-    }
-    let expenses = summary::averages(&Sqlite(c), today)?;
-    let mut totals: Vec<GoalTotal> = vec![];
-    for a in &holders {
-        match totals.iter_mut().find(|t| t.currency == a.currency) {
-            Some(t) => {
-                t.assigned = sum([t.assigned, a.assigned])?;
-                t.free = sum([t.free, a.free])?;
-            }
-            None => totals.push(GoalTotal {
-                currency: a.currency,
-                assigned: a.assigned,
-                free: a.free,
-                monthly_expenses: summary::total_average(&expenses, a.currency),
-            }),
-        }
-    }
-    totals.sort_by_key(|t| t.currency != Currency::Cop);
-    let goals = open
-        .into_iter()
-        .zip(places)
-        .map(|(g, places)| {
-            let average = summary::total_average(&expenses, g.currency);
-            view(c, g, places, average, today)
-        })
-        .collect::<ApiResult<_>>()?;
-    let mut closed = closed
-        .into_iter()
-        .map(|g| view(c, g, vec![], None, today))
-        .collect::<ApiResult<Vec<_>>>()?;
-    closed.sort_by_key(|g| std::cmp::Reverse(g.closing.as_ref().map(|x| x.date)));
-    Ok(GoalList { goals, closed, accounts: holders, totals })
-}
-
-fn view(
-    c: &Connection,
-    g: Stored,
-    places: Vec<GoalPlace>,
-    monthly_expenses: Option<i64>,
-    today: Date,
-) -> ApiResult<Goal> {
-    let saved = sum(places.iter().map(|p| p.covered))?;
-    let wanted = sum(places.iter().map(|p| p.wanted))?;
-    let missing = (g.target - saved).max(0);
-    let closing = match (g.closed_on, g.closed_amount) {
-        (Some(date), Some(amount)) => {
-            let purchase = g.transaction_id.map(|id| cost(c, &id).map(|cost| (id, cost)));
-            let (transaction_id, spent) = match purchase.transpose()? {
-                Some((id, Some(cost))) => (Some(id), Some(cost)),
-                // It was deleted afterwards.
-                _ => (None, None),
-            };
-            Some(GoalClosing { date, amount, transaction_id, spent })
-        }
-        _ => None,
-    };
-    let milestones = g.milestones.iter().map(|value| {
-        // The part of the target that those months are, also if it was written by hand.
-        let amount = g.months.map_or(*value, |months| {
-            let whole = i128::from(g.target) * i128::from(*value);
-            i64::try_from(divide_rounding(whole, i128::from(months))).unwrap_or(g.target)
-        });
-        let had = g.closed_amount.unwrap_or(saved);
-        Milestone { months: g.months.map(|_| *value), amount, reached: had >= amount }
-    });
-    Ok(Goal {
-        milestones: milestones.collect(),
-        saved,
-        missing,
-        short: wanted - saved,
-        monthly: g.deadline.map(|d| monthly_saving(missing, today, d)),
-        covers: (g.kind == GoalKind::Emergency)
-            .then(|| months_covered(saved, monthly_expenses?))
-            .flatten(),
-        id: g.id,
-        version: g.version,
-        name: g.name,
-        kind: g.kind,
-        currency: g.currency,
-        target: g.target,
-        months: g.months,
-        deadline: g.deadline,
-        places,
-        closing,
-    })
-}
-
-/// What an expense cost, if it is still there.
-fn cost(c: &Connection, id: &str) -> ApiResult<Option<i64>> {
-    Ok(c.prepare_cached(
-        "SELECT -sum(p.amount) FROM transactions m JOIN entries p ON p.transaction_id = m.id
-         WHERE m.id = ?1 AND m.deleted_at IS NULL AND m.kind = 'expense' AND p.role = 'main'",
-    )?
-    .query_row([id], |f| f.get(0))?)
-}
-
-fn one(c: &Connection, id: &str, today: Date) -> ApiResult<Goal> {
-    let GoalList { goals, closed, .. } = build(c, today)?;
-    let mut all = goals.into_iter().chain(closed);
-    all.find(|g| g.id == id).ok_or(ApiError::NotFound(ErrorCode::GoalNotFound))
-}
-
 fn stored(c: &Connection, id: &str) -> ApiResult<Stored> {
-    let mut all = load(c)?.into_iter();
+    let mut all = Sqlite(c).goals()?.into_iter();
     all.find(|g| g.id == id).ok_or(ApiError::NotFound(ErrorCode::GoalNotFound))
 }
 
@@ -428,11 +39,6 @@ fn unchanged(c: &Connection, id: &str, version: i64) -> ApiResult<Stored> {
         return Err(ApiError::Conflict(ErrorCode::GoalClosed));
     }
     if g.version == version { Ok(g) } else { Err(ApiError::Conflict(ErrorCode::GoalChanged)) }
-}
-
-pub async fn list(e: AppState) -> ApiResult<Json<GoalList>> {
-    let today = e.clock.today();
-    e.db.read(move |c| Ok(Json(build(c, today)?))).await
 }
 
 fn check(d: &GoalData) -> ApiResult<String> {
@@ -511,7 +117,7 @@ pub async fn create(e: AppState, JsonBody(d): JsonBody<NewGoal>) -> ApiResult<Js
             ))?;
             save_milestones(c, &id, &d.data, &[])?;
         }
-        Ok(Json(one(c, &id, today)?))
+        Ok(Json(goals::one(&Sqlite(c), &id, today)?))
     })
     .await
 }
@@ -540,27 +146,9 @@ pub async fn edit(
         // Months and amounts are not the same thing.
         let kept = if before.kind == d.kind { before.milestones.as_slice() } else { &[] };
         save_milestones(c, &id, &d, kept)?;
-        Ok(Json(one(c, &id, today)?))
+        Ok(Json(goals::one(&Sqlite(c), &id, today)?))
     })
     .await
-}
-
-/// Whether an account has enough for a share, next to what the other goals ask for.
-fn fits(all: &[Stored], id: &str, account: &Account, share: Share) -> ApiResult<bool> {
-    let value = account.value.max(0);
-    let others = all.iter().filter(|g| g.id != id && g.closed_on.is_none());
-    let mut asking: Vec<Share> = others
-        .flat_map(|g| &g.shares)
-        .filter(|s| s.account_id == account.id)
-        .map(|s| s.share)
-        .collect();
-    asking.push(share);
-    let percents = asking.iter().filter_map(|s| match s {
-        Share::Percent { percent } => Some(*percent),
-        Share::Amount { .. } => None,
-    });
-    let whole = Rate::exceed_whole(percents);
-    Ok(!whole && sum(asking.iter().map(|s| s.wanted(value)))? <= value)
 }
 
 /// Says where the money of a goal is. An account that does not have enough without a goal rejects
@@ -573,7 +161,7 @@ pub async fn share_out(
     let today = e.clock.today();
     e.db.write(move |c| {
         let goal = unchanged(c, &id, d.version)?;
-        let all = load(c)?;
+        let all = Sqlite(c).goals()?;
         for (i, s) in d.shares.iter().enumerate() {
             if !s.share.is_valid() || d.shares[..i].iter().any(|x| x.account_id == s.account_id) {
                 return Err(invalid(ErrorCode::InvalidGoal));
@@ -598,7 +186,7 @@ pub async fn share_out(
             insert_share(c, &id, s)?;
         }
         c.execute("UPDATE goals SET version = version + 1 WHERE id = ?1", [&id])?;
-        Ok(Json(one(c, &id, today)?))
+        Ok(Json(goals::one(&Sqlite(c), &id, today)?))
     })
     .await
 }
@@ -644,12 +232,12 @@ pub async fn close(
         if goal.closed_on.is_some() {
             // Closing it twice, or from two devices, is the same as once.
             return if goal.transaction_id == purchase_id {
-                Ok(Json(one(c, &id, today)?))
+                Ok(Json(goals::one(&Sqlite(c), &id, today)?))
             } else {
                 Err(ApiError::Conflict(ErrorCode::GoalClosed))
             };
         }
-        let saved = one(c, &id, today)?.saved;
+        let saved = goals::one(&Sqlite(c), &id, today)?.saved;
         let recorded = matches!(d.purchase, Some(Purchase::New { .. }));
         let mut date = d.date;
         if let Some(Purchase::New { transaction }) = d.purchase {
@@ -685,7 +273,7 @@ pub async fn close(
                recorded = ?5, version = version + 1 WHERE id = ?1",
             params![id, date.to_string(), saved, purchase_id, recorded],
         )?;
-        Ok(Json(one(c, &id, today)?))
+        Ok(Json(goals::one(&Sqlite(c), &id, today)?))
     })
     .await
 }
@@ -697,7 +285,7 @@ pub async fn reopen(e: AppState, Path(id): Path<String>) -> ApiResult<Json<Goal>
     e.db.write(move |c| {
         let goal = stored(c, &id)?;
         if goal.closed_on.is_none() {
-            return Ok(Json(one(c, &id, today)?));
+            return Ok(Json(goals::one(&Sqlite(c), &id, today)?));
         }
         if let (true, Some(tx)) = (goal.recorded, &goal.transaction_id) {
             c.execute(
@@ -711,7 +299,7 @@ pub async fn reopen(e: AppState, Path(id): Path<String>) -> ApiResult<Json<Goal>
                recorded = 0, version = version + 1 WHERE id = ?1",
             [&id],
         ))?;
-        let all = load(c)?;
+        let all = Sqlite(c).goals()?;
         for s in &goal.shares {
             let account = accounts::find(c, &s.account_id, today)?;
             if !fits(&all, &id, &account, s.share)? {
@@ -721,7 +309,7 @@ pub async fn reopen(e: AppState, Path(id): Path<String>) -> ApiResult<Json<Goal>
                 )?;
             }
         }
-        Ok(Json(one(c, &id, today)?))
+        Ok(Json(goals::one(&Sqlite(c), &id, today)?))
     })
     .await
 }

@@ -7,6 +7,7 @@ mod categories;
 mod concepts;
 pub mod db;
 mod export;
+mod goals;
 mod look;
 mod reconciliation;
 mod summary;

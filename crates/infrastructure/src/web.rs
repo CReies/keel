@@ -115,7 +115,7 @@ pub fn create_app(state: Hub) -> Router {
         .route("/assets/{id}/prices/{date}", delete(investments::assets::delete_price))
         .route("/files/{id}", get(files::download))
         .route("/funds", get(prices::search_funds))
-        .route("/goals", get(goals::list).post(goals::create))
+        .route("/goals", get(http::goals::list).post(goals::create))
         .route("/goals/{id}", put(goals::edit).delete(goals::delete))
         .route("/goals/{id}/shares", put(goals::share_out))
         .route("/goals/{id}/closing", put(goals::close).delete(goals::reopen))

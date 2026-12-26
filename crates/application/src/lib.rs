@@ -10,6 +10,7 @@ pub mod concepts;
 pub mod error;
 pub mod export;
 pub mod fingerprint;
+pub mod goals;
 pub mod input;
 pub mod look;
 pub mod reconciliation;

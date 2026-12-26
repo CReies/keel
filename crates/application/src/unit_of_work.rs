@@ -6,6 +6,7 @@ use crate::concepts::ConceptReads;
 use crate::concepts::ConceptWrites;
 use crate::error::AppResult;
 use crate::export::ExportReads;
+use crate::goals::GoalReads;
 use crate::look::LookReads;
 use crate::look::LookWrites;
 use crate::reconciliation::ReconciliationReads;
@@ -43,6 +44,7 @@ pub trait Reading:
     CategoryReads
     + BudgetReads
     + SummaryReads
+    + GoalReads
     + ExportReads
     + TrendReads
     + ReconciliationReads
@@ -58,6 +60,7 @@ impl<
     S: CategoryReads
         + BudgetReads
         + SummaryReads
+        + GoalReads
         + ExportReads
         + TrendReads
         + ReconciliationReads
