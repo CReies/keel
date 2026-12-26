@@ -113,6 +113,7 @@ import io.creies.keel.loans.LoanInterestScreen
 import io.creies.keel.loans.LoanScreen
 import io.creies.keel.loans.LoansScreen
 import io.creies.keel.loans.PayLoanScreen
+import io.creies.keel.plans.Celebration
 import io.creies.keel.login.LoginScreen
 import io.creies.keel.login.NewPin
 import io.creies.keel.login.PhoneLock
@@ -321,6 +322,7 @@ private fun Shell() {
                     screens.SaveableStateProvider("${places.size} ${here::class.simpleName} ${here.opening}") { Screen(here) }
                 }
                 SnackbarHost(bar, Modifier.align(Alignment.BottomCenter).padding(bottom = below))
+                Celebration(keel.plans)
             }
             }
             if (hasBar) BottomBar(navigator, behind, Modifier.onSizeChanged { covered = with(density) { it.height.toDp() } })

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Around, Behind } from "./adornments/around.tsx";
 import { useSession } from "./api/queries.ts";
+import { Celebration } from "./plans/Celebration.tsx";
 import { Login } from "./login/Login.tsx";
 import { CalendarPage } from "./schedules/Calendar.tsx";
 import { SchedulePage } from "./schedules/SchedulePage.tsx";
@@ -181,6 +182,7 @@ function Shell() {
         <view.View />
       </main>
       <Around />
+      <Celebration />
     </div>
   );
 }
