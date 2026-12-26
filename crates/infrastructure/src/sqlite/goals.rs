@@ -1,3 +1,4 @@
+mod writes;
 use super::Sqlite;
 use crate::error::{ApiError, ApiResult};
 use crate::prices::stored_date;
@@ -13,10 +14,28 @@ impl GoalReads for Sqlite<'_> {
         Ok(load(self.0)?)
     }
 
+    fn has_goal(&self, id: &str) -> AppResult<bool> {
+        self.exists("SELECT 1 FROM goals WHERE id = ?1", [id])
+    }
+
+    fn purchase(&self, id: &str) -> AppResult<Option<(Date, String)>> {
+        let row: Option<(String, String)> = self.one(
+            "SELECT m.date, a.currency FROM transactions m
+                     JOIN entries p ON p.transaction_id = m.id AND p.role = 'main'
+                     JOIN accounts a ON a.id = p.account_id
+                     WHERE m.id = ?1 AND m.deleted_at IS NULL AND m.kind = 'expense' LIMIT 1",
+            [id],
+            |f| Ok((f.get(0)?, f.get(1)?)),
+        )?;
+        row.map(|(day, currency)| Ok((stored_date(&day)?, currency))).transpose()
+    }
+
     fn cost(&self, id: &str) -> AppResult<Option<i64>> {
-        Ok(self.one("SELECT -sum(p.amount) FROM transactions m JOIN entries p ON p.transaction_id = m.id
+        Ok(self.one(
+            "SELECT -sum(p.amount) FROM transactions m JOIN entries p ON p.transaction_id = m.id
          WHERE m.id = ?1 AND m.deleted_at IS NULL AND m.kind = 'expense' AND p.role = 'main'",
- [id], |f|f.get::<_,Option<i64>>(0))?.flatten())
+            [id], |f| f.get::<_, Option<i64>>(0),
+        )?.flatten())
     }
 }
 
@@ -81,4 +100,15 @@ fn load(c: &Connection) -> ApiResult<Vec<Stored>> {
         });
     }
     Ok(list)
+}
+
+/// The account no longer holds money for any goal.
+pub(super) fn release(c: &Sqlite<'_>, account: &str) -> AppResult<()> {
+    c.run(
+        "UPDATE goals SET version = version + 1
+         WHERE id IN (SELECT goal_id FROM goal_shares WHERE account_id = ?1)",
+        [account],
+    )?;
+    c.run("DELETE FROM goal_shares WHERE account_id = ?1", [account])?;
+    Ok(())
 }

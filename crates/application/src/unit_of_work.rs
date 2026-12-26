@@ -7,6 +7,7 @@ use crate::concepts::ConceptWrites;
 use crate::error::AppResult;
 use crate::export::ExportReads;
 use crate::goals::GoalReads;
+use crate::goals::GoalWrites;
 use crate::look::LookReads;
 use crate::look::LookWrites;
 use crate::reconciliation::ReconciliationReads;
@@ -79,6 +80,7 @@ pub trait Writing:
     Reading
     + CategoryWrites
     + BudgetWrites
+    + GoalWrites
     + ReconciliationWrites
     + LookWrites
     + ConceptWrites
@@ -91,6 +93,7 @@ impl<
     S: Reading
         + CategoryWrites
         + BudgetWrites
+        + GoalWrites
         + ReconciliationWrites
         + LookWrites
         + ConceptWrites

@@ -1,7 +1,7 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::{
-    Hub, assistant, backups, calendar, cards, discord, files, goals, http, import, investments,
-    loans, prices, schedules, session, start_over, users,
+    Hub, assistant, backups, calendar, cards, discord, files, http, import, investments, loans,
+    prices, schedules, session, start_over, users,
 };
 use axum::{
     Json, Router,
@@ -115,10 +115,10 @@ pub fn create_app(state: Hub) -> Router {
         .route("/assets/{id}/prices/{date}", delete(investments::assets::delete_price))
         .route("/files/{id}", get(files::download))
         .route("/funds", get(prices::search_funds))
-        .route("/goals", get(http::goals::list).post(goals::create))
-        .route("/goals/{id}", put(goals::edit).delete(goals::delete))
-        .route("/goals/{id}/shares", put(goals::share_out))
-        .route("/goals/{id}/closing", put(goals::close).delete(goals::reopen))
+        .route("/goals", get(http::goals::list).post(http::goals::create))
+        .route("/goals/{id}", put(http::goals::edit).delete(http::goals::delete))
+        .route("/goals/{id}/shares", put(http::goals::share_out))
+        .route("/goals/{id}/closing", put(http::goals::close).delete(http::goals::reopen))
         .route("/investments", get(investments::list))
         .route("/loans", get(loans::list).post(loans::create))
         .route("/loans/{id}", put(loans::edit).delete(loans::delete))

@@ -10,7 +10,6 @@ pub mod config;
 pub mod discord;
 pub mod error;
 pub mod files;
-pub mod goals;
 pub mod http;
 pub mod hub;
 pub mod import;

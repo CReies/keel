@@ -1,8 +1,12 @@
 //! What the money is for. A goal takes part of what its accounts are worth, without moving it, and
 //! no account hands out more than it has.
 
+mod changes;
+mod closing;
 mod dto;
 mod ports;
+pub use changes::{create, delete, edit, share_out};
+pub use closing::{close, reopen};
 pub use dto::*;
 pub use ports::*;
 
@@ -14,7 +18,7 @@ use keel_domain::goals::{Share, hand_out, monthly_saving, months_covered};
 use keel_domain::money::{Currency, divide_rounding, rate::Rate, sum};
 
 /// Debts have no money to set aside, and what others owe is not there yet.
-pub fn holds_money(a: &Account) -> bool {
+fn holds_money(a: &Account) -> bool {
     !a.archived && !matches!(a.kind, AccountKind::Card | AccountKind::Loan)
 }
 
@@ -146,7 +150,7 @@ pub fn one(
 }
 
 /// Whether an account has enough for a share, next to what the other goals ask for.
-pub fn fits(all: &[Stored], id: &str, account: &Account, share: Share) -> AppResult<bool> {
+fn fits(all: &[Stored], id: &str, account: &Account, share: Share) -> AppResult<bool> {
     let value = account.value.max(0);
     let others = all.iter().filter(|g| g.id != id && g.closed_on.is_none());
     let mut asking: Vec<Share> = others
