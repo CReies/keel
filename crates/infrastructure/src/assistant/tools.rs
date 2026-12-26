@@ -6,7 +6,7 @@ use crate::cards::{self, CardDetail};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
 use crate::transactions::{self, MATCHES, TransactionFilter, TransactionInput};
-use crate::{budgets, calendar, summary};
+use crate::{budgets, calendar, goals, loans, summary};
 use jiff::{ToSpan, civil::Date};
 use keel_application::categories::{Category, CategoryKind, CategoryReads};
 use keel_domain::cards::CardNature;
@@ -29,6 +29,8 @@ pub struct Book {
 pub struct Proposed {
     pub input: TransactionInput,
     pub corrects: Option<i64>,
+    /// The numbers of the photos that go with it, if the model said so.
+    pub photos: Option<Vec<i64>>,
     /// What the model did not say and was filled in.
     pub no_date: bool,
     pub no_installments: bool,
@@ -108,7 +110,9 @@ pub fn all() -> Vec<Tool> {
                     "refund": { "type": "boolean", "description": "Money given back from an earlier expense" },
                     "installments": { "type": "integer", "description": "Only for a card purchase. 1 if not said" },
                     "with_interest": { "type": "boolean", "description": "Only with 2 or more installments. True if not said" },
-                    "corrects": { "type": "integer", "description": "Number of the proposal this one corrects, open or already saved" }
+                    "corrects": { "type": "integer", "description": "Number of the proposal this one corrects, open or already saved" },
+                    "photos": { "type": "array", "items": { "type": "integer" },
+                        "description": "Numbers of the photos kept with this transaction. Leave it out to keep those of this message; say them only if there are several and not all belong to it, or if it is one of an earlier message" }
                 }),
                 json!(["kind", "amount", "account"]),
             ),
@@ -145,6 +149,19 @@ pub fn all() -> Vec<Tool> {
         Tool {
             name: "get_budgets",
             description: "Limit and expenses of this month in each category with a budget.",
+            parameters: object(json!({}), json!([])),
+        },
+        Tool {
+            name: "get_installments",
+            description: "Everything being paid in installments (cuotas): each purchase on a credit card and each \
+                          loan, with the value of the installment, how many are left, what is still owed and \
+                          when it ends. Use it for any question about cuotas, purchases still being paid or loans.",
+            parameters: object(json!({}), json!([])),
+        },
+        Tool {
+            name: "get_goals",
+            description: "Savings goals and the emergency fund: what is saved, what is missing, their milestones \
+                          and, for the fund, how many months of expenses it lasts.",
             parameters: object(json!({}), json!([])),
         },
     ]
@@ -256,6 +273,8 @@ pub fn run(c: &Connection, book: &Book, call: &Call) -> ApiResult<Told<Outcome>>
             Err(e) => Err(e),
         },
         "get_budgets" => Ok(budgets(c, book)?),
+        "get_installments" => Ok(installments(c, book)?),
+        "get_goals" => Ok(savings(c, book)?),
         _ => Err("There is no such tool.".into()),
     };
     Ok(told.map(Outcome::Answer))
@@ -361,6 +380,7 @@ fn propose(book: &Book, a: &Value) -> Told<Proposed> {
     Ok(Proposed {
         input: d,
         corrects: a["corrects"].as_i64(),
+        photos: a["photos"].as_array().map(|l| l.iter().filter_map(Value::as_i64).collect()),
         no_date: a["date"].is_null(),
         no_installments: a["installments"].is_null(),
     })
@@ -548,8 +568,10 @@ fn search(c: &Connection, book: &Book, f: &TransactionFilter) -> ApiResult<Value
             let first = t.entries.first();
             let account = first.and_then(|p| book.accounts.iter().find(|a| a.id == p.account_id));
             let currency = account.map_or(Currency::Cop, |a| a.currency);
+            let installments = t.card.as_ref().map(|k| k.installments).filter(|n| *n > 1);
             json!({
                 "date": t.date, "kind": t.kind, "description": t.description, "note": t.note,
+                "bought_in_installments": installments,
                 "account": account.map(|a| &a.name),
                 "category": book.category_path(first.and_then(|p| p.category_id.as_deref())),
                 "effect_on_account": money(first.map_or(0, |p| p.amount), currency)
@@ -594,6 +616,74 @@ fn budgets(c: &Connection, book: &Book) -> ApiResult<Value> {
         })
         .collect();
     Ok(json!({ "days_left": v.days_left, "currencies": currencies }))
+}
+
+fn installments(c: &Connection, book: &Book) -> ApiResult<Value> {
+    let mut purchases = vec![];
+    for (card, list) in cards::purchases(c, book.today)? {
+        let amount = |n| money(n, card.currency);
+        for p in list.iter().filter(|p| p.installments > 1) {
+            purchases.push(json!({
+                "card": card.name, "purchase": p.description, "date": p.date, "price": amount(p.amount),
+                "installments": p.installments, "installments_not_charged_yet": p.installments_left,
+                "installment_without_interest": amount(p.installment),
+                "interest_in_next_statement": amount(p.interest),
+                "charged_and_not_paid_yet": amount(p.billed),
+                "still_owed": amount(p.pending), "last_payment_due": p.ends
+            }));
+        }
+    }
+    let unknown = book.accounts.iter().filter(|a| a.kind == AccountKind::Card);
+    let mut without_terms = vec![];
+    for a in unknown {
+        if cards::settings(c, &a.id)?.is_none() {
+            without_terms.push(&a.name);
+        }
+    }
+    let loans: Vec<_> = loans::all(c, book.today)?
+        .into_iter()
+        .filter(|l| !l.archived && l.owed > 0)
+        .map(|l| {
+            json!({
+                "name": l.name, "direction": l.direction, "still_owed": money(l.owed, l.currency),
+                "installment_with_interest": l.installment.map(|n| money(n, l.currency)),
+                "installment_guessed_from_the_payments": l.installment_guessed,
+                "installments_left": l.installments_left, "ends": l.due
+            })
+        })
+        .collect();
+    Ok(json!({ "card_purchases": purchases, "loans": loans,
+        "cards_without_terms_to_calculate_them": without_terms }))
+}
+
+fn savings(c: &Connection, book: &Book) -> ApiResult<Value> {
+    let list = goals::build(c, book.today)?;
+    let open: Vec<_> = list
+        .goals
+        .iter()
+        .map(|g| {
+            let amount = |n| money(n, g.currency);
+            let milestones: Vec<_> = g
+                .milestones
+                .iter()
+                .map(|m| json!({ "months": m.months, "amount": amount(m.amount), "reached": m.reached,
+                    "missing": amount((m.amount - g.saved).max(0)) }))
+                .collect();
+            json!({
+                "name": g.name, "kind": g.kind, "saved": amount(g.saved), "target": amount(g.target),
+                "missing": amount(g.missing), "target_in_months_of_expenses": g.months,
+                "deadline": g.deadline, "to_save_each_month": g.monthly.map(amount),
+                "lasts_months_of_expenses": g.covers.map(|t| format!("{}.{}", t / 10, t % 10)),
+                "milestones": milestones
+            })
+        })
+        .collect();
+    let totals: Vec<_> = list
+        .totals
+        .iter()
+        .map(|t| json!({ "saved_for_goals": money(t.assigned, t.currency), "without_a_goal": money(t.free, t.currency) }))
+        .collect();
+    Ok(json!({ "goals": open, "totals": totals }))
 }
 
 #[cfg(test)]

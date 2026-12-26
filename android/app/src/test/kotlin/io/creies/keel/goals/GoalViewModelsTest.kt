@@ -58,6 +58,8 @@ class GoalViewModelsTest {
         edited.save()
         assertEquals(listOf(null to "Fondo de emergencia", 5L to "Beach"), sent.map { it.first to it.third.name })
         assertEquals(listOf("new", "g"), sent.map { it.second })
+        assertEquals(emptyList<Long>(), sent.first().third.milestones)
+        assertNull(sent.last().third.milestones)
         assertEquals(listOf("Refused", "Saved"), fake.ends)
         assertEquals(listOf("Objetivo guardado", "Objetivo guardado"), fake.said)
     }

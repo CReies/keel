@@ -18,6 +18,18 @@ repaid: number, interest: number,
  */
 suggested_interest: number | null, 
 /**
+ * What is paid each month: the one the user wrote or, without it, the usual payment.
+ */
+installment: number | null, 
+/**
+ * Nobody wrote it: it comes from the payments.
+ */
+installment_guessed: boolean, 
+/**
+ * Empty without an installment, or if it does not cover the interest.
+ */
+installments_left: number | null, 
+/**
  * From the most recent to the oldest.
  */
 movements: Array<LoanMovement>, 

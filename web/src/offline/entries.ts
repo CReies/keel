@@ -1,5 +1,6 @@
 import type { Account } from "../api/types/Account";
 import type { EntryView } from "../api/types/EntryView";
+import type { FileView } from "../api/types/FileView";
 import type { Transaction } from "../api/types/Transaction";
 import type { TransactionInput } from "../api/types/TransactionInput";
 import type { Queued } from "../infrastructure/storage/db.ts";
@@ -24,8 +25,8 @@ export function entriesOf(d: TransactionInput): EntryView[] {
 }
 
 /** As a transaction of Keel, to list and edit it. Version zero says it is only here. */
-export const asTransaction = (d: TransactionInput): Transaction => ({
-  id: d.id, date: d.date, kind: d.kind, description: d.description, note: d.note, tags: d.tags, version: 0, assistant: false, entries: entriesOf(d), card: d.card ?? null,
+export const asTransaction = (d: TransactionInput, files: FileView[] = []): Transaction => ({
+  id: d.id, date: d.date, kind: d.kind, description: d.description, note: d.note, tags: d.tags, version: 0, assistant: false, entries: entriesOf(d), card: d.card ?? null, files,
 });
 
 /** Those Keel does not have yet. */

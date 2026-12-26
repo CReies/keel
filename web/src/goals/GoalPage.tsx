@@ -16,6 +16,7 @@ import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
 import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { GoalStatus } from "./Goals.tsx";
+import { stageName } from "./model.ts";
 import { CloseSheet, GoalSheet, SharesSheet } from "./GoalSheets.tsx";
 
 export function GoalPage() {
@@ -35,6 +36,37 @@ export function GoalPage() {
     );
   }
   return <Page key={goal.id} goal={goal} accounts={q.data.accounts.filter((a) => a.currency === goal.currency)} />;
+}
+
+/** Each stop up to the target, and which ones are already there. */
+function Stages({ goal: g }: { goal: Goal }) {
+  const last = { months: g.months, amount: g.target, reached: g.missing === 0 };
+  function label(m: Goal["milestones"][number]) {
+    if (m.months) return stageName(m, g.currency);
+    return m === last ? "Meta" : <Amount value={m.amount} currency={g.currency} />;
+  }
+  return (
+    <section className="holding" aria-labelledby="t-stages">
+      <h2 id="t-stages">Etapas</h2>
+      <ol className="breakdown">
+        {[...g.milestones, last].map((m) => (
+          <li key={m.amount}>
+            <span>
+              {label(m)}
+              {m.reached ? (
+                <span className="status matches">Lista</span>
+              ) : (
+                <span className="status muted">
+                  Faltan <Amount value={m.amount - g.saved} currency={g.currency} />
+                </span>
+              )}
+            </span>
+            {(m.months || m === last) && <Amount value={m.amount} currency={g.currency} />}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }
 
 function Page({ goal: g, accounts }: { goal: Goal; accounts: GoalAccount[] }) {
@@ -70,8 +102,9 @@ function Page({ goal: g, accounts }: { goal: Goal; accounts: GoalAccount[] }) {
         </p>
       ) : (
         <>
-          <Progress value={g.saved} of={g.target} />
+          <Progress value={g.saved} of={g.target} marks={g.milestones.map((m) => m.amount)} />
           <GoalStatus goal={g} />
+          {g.milestones.length > 0 && <Stages goal={g} />}
         </>
       )}
       {!closing && (

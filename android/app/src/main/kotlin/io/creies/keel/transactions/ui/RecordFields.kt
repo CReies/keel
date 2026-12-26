@@ -59,7 +59,7 @@ import io.creies.keel.transactions.domain.natureOf
 import kotlin.math.abs
 
 @Composable
-internal fun ColumnScope.Fields(form: Form, onChange: (Form) -> Unit, read: Reading, suggestions: Suggestions?, rates: List<ExchangeRate>, submitted: Boolean, amount: FocusRequester) {
+internal fun ColumnScope.Fields(form: Form, onChange: (Form) -> Unit, read: Reading, suggestions: Suggestions?, rates: List<ExchangeRate>, submitted: Boolean, amount: FocusRequester, attachments: @Composable () -> Unit) {
     val kind = form.kind
     fun said(error: String?) = error.takeIf { submitted }
     if (!kind.isSigned) {
@@ -91,6 +91,7 @@ internal fun ColumnScope.Fields(form: Form, onChange: (Form) -> Unit, read: Read
     DateEntry("Fecha", form.date, { onChange(form.copy(date = it)) }, "date", help = closed)
     if (read.paysGmf) Check("Sumar el 4x1000", read.gmf) { onChange(form.copy(gmf = it)) }
     Description(form, onChange, suggestions)
+    attachments()
     More(form, onChange, read, submitted)
 }
 

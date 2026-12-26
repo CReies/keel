@@ -22,6 +22,8 @@ data class LoanForm(
     val money: MoneyForm = MoneyForm(),
     /** Keel found one alike: it is asked whether it is the same. */
     val isRepeated: Boolean = false,
+    /** Null until edited: an older cached loan may not know its installment. */
+    val installment: String? = null,
 )
 
 fun formOf(l: Loan?) = if (l == null) LoanForm() else LoanForm(l.direction, l.name, l.currency, annual = l.annual?.let(::formatDecimal).orEmpty(), due = l.due)
@@ -34,17 +36,19 @@ class LoanReading(private val form: LoanForm, val loan: Loan?, isNew: Boolean, a
     val isBefore = form.money.source == Source.None
     val nameError = (if (!isNew) "Escribe un nombre." else if (isBorrowed) "Escribe a quién le debes." else "Escribe quién te debe.").takeIf { form.name.isBlank() }
     val rateError = "Escribe la tasa, como 9,5.".takeIf { form.annual.isNotBlank() && parseRate(form.annual) == null }
+    private val installment = readInstallment(form.installment, editing = !isNew)
+    val installmentError = "Ese monto no se puede leer.".takeIf { !form.installment.isNullOrEmpty() && installment == null }
     val amountError = "Escribe cuánto.".takeIf { isNew && !money.isExisting && value == null }
 
     /** Without an account in that currency, the money has to come from somewhere else. */
     val moneyError = if (!isNew || isBefore) null else money.error ?: "Elige de dónde salió el dinero.".takeIf { money.money == null }
-    val isReady = listOfNotNull(nameError, rateError, amountError, moneyError).isEmpty()
+    val isReady = listOfNotNull(nameError, rateError, installmentError, amountError, moneyError).isEmpty()
 
-    fun edit(l: Loan) = LoanEdit(l.version, form.name.trim(), parseRate(form.annual), form.due, l.archived)
+    fun edit(l: Loan) = LoanEdit(l.version, form.name.trim(), parseRate(form.annual), form.due, l.archived, installment)
 
     fun new(id: String) = NewLoan(
         id, form.name.trim(), form.direction, form.currency, if (money.isExisting) 0 else value!!, form.date, parseRate(form.annual), form.due,
-        money.money.takeIf { !isBefore },
+        money.money.takeIf { !isBefore }, installment,
     )
 }
 

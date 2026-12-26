@@ -9,6 +9,7 @@ import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
 import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { NewLoanSheet } from "./LoanSheets.tsx";
+import { LoanTerm } from "./LoanTerm.tsx";
 import { DIRECTION_NAME, loanPath, loanTotal } from "./model.ts";
 
 export function Loans() {
@@ -79,6 +80,7 @@ function LoanRow({ loan: l }: { loan: Loan }) {
       </div>
       <Amount value={l.owed} currency={l.currency} />
       <Progress value={l.repaid} of={loanTotal(l)} />
+      {l.installment !== null && <LoanTerm loan={l} />}
       <p className={late ? "error wide" : "muted wide"}>
         {l.owed <= 0 ? (
           "Pagado."

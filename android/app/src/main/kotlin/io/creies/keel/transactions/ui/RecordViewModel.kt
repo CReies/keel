@@ -8,6 +8,7 @@ import io.creies.keel.investments.domain.ExchangeRate
 import io.creies.keel.session.FormModel
 import io.creies.keel.session.Tasks
 import io.creies.keel.session.Tools
+import io.creies.keel.transactions.data.NewFile
 import io.creies.keel.transactions.domain.Form
 import io.creies.keel.transactions.domain.Reading
 import io.creies.keel.transactions.domain.Suggestions
@@ -25,7 +26,12 @@ import kotlinx.coroutines.launch
 const val REMOVE = "remove"
 
 /** The ways out of the form. */
-class RecordWriter(val send: suspend (Form, TransactionInput) -> Unit, val remove: suspend (Transaction, isWaiting: Boolean) -> Unit, /** A new expense was typed. */ val onTyped: () -> Unit)
+class RecordWriter(
+    val send: suspend (Form, TransactionInput, List<NewFile>, List<String>) -> Unit,
+    val remove: suspend (Transaction, isWaiting: Boolean) -> Unit,
+    /** A new expense was typed. */
+    val onTyped: () -> Unit,
+)
 
 /** Records a transaction, edits one or confirms a proposal. What it means is `null` while the accounts are not known. */
 class RecordViewModel(
@@ -59,12 +65,12 @@ class RecordViewModel(
         }
     }
 
-    fun save() {
+    fun save(added: List<NewFile> = emptyList(), removed: List<String> = emptyList()) {
         val read = state.value.read ?: return
         if (removing.busy.value.isNotEmpty()) return
         val form = read.form
         if (read.isReady && !submit.state.value.busy && form.isNew && form.notice == null && form.kind == TransactionKind.Expense) writer.onTyped()
-        submit.save(read.isReady) { writer.send(form, read.input()) }
+        submit.save(read.isReady) { writer.send(form, read.input(), added, removed) }
     }
 
     fun remove() {

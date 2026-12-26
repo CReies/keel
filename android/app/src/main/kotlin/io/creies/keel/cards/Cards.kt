@@ -30,6 +30,7 @@ import io.creies.keel.accounts.domain.Section
 import io.creies.keel.accounts.domain.sectionOf
 import io.creies.keel.api.CardSummary
 import io.creies.keel.core.design.charts.dots
+import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
 import io.creies.keel.core.design.components.BigFigure
@@ -38,6 +39,7 @@ import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Header
 import io.creies.keel.core.design.components.Loading
 import io.creies.keel.core.design.components.LocalHidden
+import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Page
 import io.creies.keel.core.design.components.Pictures
@@ -100,7 +102,9 @@ fun CardsScreen() {
     val navigator = LocalNavigator.current
     val cards by session.agenda.cards.collectAsState()
     val failure by session.sync.failure.collectAsState()
-    Header("Tarjetas", onBack = navigator::back)
+    Header("Tarjetas", onBack = navigator::back) {
+        Action("Ver cuotas", Modifier.testTag("installments"), Look.Quiet) { navigator.open(Place.Installments) }
+    }
     val list = cards ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()
     if (list.isEmpty()) return Empty("Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos desde Ajustes.")
     Page(Modifier.fillMaxSize().testTag("cards"), 24.dp) {

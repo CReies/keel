@@ -51,10 +51,12 @@ class Http(private val credentials: Credentials, private val onAnswer: (reached:
 
     class Reply(val body: String, val token: String?)
 
-    suspend fun send(method: String, path: String, body: RequestBody? = null, address: String? = this.address, isSlow: Boolean = false): Reply {
+    suspend fun send(method: String, path: String, body: RequestBody? = null, address: String? = this.address, isSlow: Boolean = false, retry: Boolean = true): Reply {
         val base = address ?: throw ApiError(ErrorDetail("no_session"))
         val request = Request.Builder().url("$base/api$path").method(method, body ?: EMPTY.takeIf { method != "GET" && method != "DELETE" })
-        val call = (if (isSlow) patient else http).newCall(request.signed().build())
+        val client = if (isSlow) patient else http
+        val delivery = if (retry) client else client.newBuilder().retryOnConnectionFailure(false).build()
+        val call = delivery.newCall(request.signed().build())
         return suspendCancellableCoroutine { waiting ->
             waiting.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {

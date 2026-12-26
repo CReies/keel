@@ -4,6 +4,9 @@ import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.cashAccounts
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.parseAmount
+import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.format.toInput
 import io.creies.keel.transactions.domain.EntryRole
 import io.creies.keel.transactions.domain.Transaction
 import kotlin.math.abs
@@ -15,6 +18,22 @@ val LoanDirection.label get() = if (this == LoanDirection.Borrowed) "Debo" else 
 
 /** How much of everything that was owed is already paid, from 0 to 1. */
 fun Loan.progress(): Float = if (total > 0) (repaid.toDouble() / total).toFloat().coerceIn(0f, 1f) else 0f
+
+/** A guess stays a suggestion, so future payments can change it. */
+fun Loan.writtenInstallment(): String = installment?.takeUnless { installmentGuessed }?.let(::toInput).orEmpty()
+
+/** On an edit, zero clears the written installment and null keeps it. */
+fun readInstallment(text: String?, editing: Boolean): Long? = when {
+    text == null -> null
+    editing && text.isEmpty() -> 0L
+    else -> parseAmount(text)?.takeIf { it >= 0 }
+}
+
+fun termText(left: Int?, amount: String): String = when (left) {
+    null -> "Cuota de $amount"
+    1 -> "Queda 1 cuota de $amount"
+    else -> "Quedan ${pluralize(left, "cuota")} de $amount"
+}
 
 data class LoanGroup(val title: String, val currency: Currency, val loans: List<Loan>)
 

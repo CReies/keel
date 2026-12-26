@@ -147,6 +147,10 @@ sealed interface Place {
     data object Cards : Place
 
     @Serializable
+    @SerialName("$NAMED.Installments")
+    data object Installments : Place
+
+    @Serializable
     @SerialName("$NAMED.CardPage")
     data class CardPage(val id: String) : Place
 

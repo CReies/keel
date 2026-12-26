@@ -9,14 +9,16 @@ Finanzas personales en tu propio servidor. Keel es un servicio autoalojable: un 
 - **Movimientos.** Gastos, ingresos, transferencias, compras divididas en varias categorías y varias monedas.
 - **Tarjetas de crédito.** Cupo disponible, cortes, cuotas, intereses y simulaciones.
 - **Programados.** Suscripciones, pagos, ingresos y transferencias que se repiten, con calendario.
+- **Adjuntos.** Fotos y documentos en cada movimiento, también sin conexión.
 - **Inversiones.** CDT, fondos y acciones, con su valor y su ganancia.
-- **Planes.** Objetivos de ahorro, presupuestos mensuales y préstamos.
+- **Planes.** Objetivos de ahorro con etapas, presupuestos mensuales y préstamos.
+- **Cuotas.** Cuántas faltan y de cuánto es cada una, en compras con tarjeta y préstamos.
 - **Panel.** Cuánto tienes, qué debes pagar pronto y cómo vas frente al periodo anterior.
 - **Importación y cuadre.** Extractos en PDF, CSV, Actual Budget y categorías de Cashew.
 - **Sin conexión.** Registras sin red y se envía solo, una vez.
 - **Varios usuarios.** Cada persona con sus propias finanzas, en una base de datos aparte.
 - **Apariencia.** Modo claro u oscuro y seis temas: Keel, Pastel, Puntos, Neón, Cristal y Estaciones, que cambia con la fecha, cada uno con sus formas, gráficos, cifras y vibraciones. Los adornos de temporada se pueden poner sobre cualquiera. Sobre cualquiera guardas los tuyos, con tu acento, tu fondo y el color de tus gráficos, iguales en todos tus dispositivos si quieres.
-- **Asistente opcional.** El Banker arma movimientos a partir de texto, fotos o notas de voz, en Keel o en Discord.
+- **Asistente opcional.** El Banker arma movimientos a partir de texto, fotos o notas de voz, en Keel o en Discord. La foto queda adjunta al movimiento que confirmes.
 - **Tus datos.** Exportación a CSV y copias de seguridad automáticas.
 
 La interfaz está en español y la moneda principal es el peso colombiano.
@@ -165,12 +167,12 @@ La tasa oficial del dólar (TRM) y el valor de los fondos se actualizan desde da
 
 ### Asistente
 
-El Banker es opcional. Arma movimientos a partir de texto, fotos o voz y nada se guarda sin tu confirmación.
+El Banker es opcional. Arma movimientos a partir de texto, fotos o voz, o de una foto explicada con voz, y nada se guarda sin tu confirmación.
 
 1. Crea una clave con un proveedor: OpenAI, Anthropic u otro compatible con OpenAI. El uso lo cobra el proveedor.
 2. En Ajustes → Banker, elige proveedor y modelo, pega la clave y pon un tope mensual.
 
-Lo que escribes, las fotos, los audios y las cifras que consulta se envían a ese proveedor. Keel borra las fotos y los audios después de leerlos. Para usar un proveedor que no está en la lista, por ejemplo un modelo propio, agrégalo a `KEEL_PROVIDERS`.
+Lo que escribes, las fotos, los audios y las cifras que consulta se envían a ese proveedor. Keel borra los audios después de leerlos. Guarda las fotos en la conversación y en el movimiento que confirmes. Para usar un proveedor que no está en la lista, por ejemplo un modelo propio, agrégalo a `KEEL_PROVIDERS`.
 
 Para usarlo desde Discord:
 

@@ -5,6 +5,8 @@ import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.session.FakeTools
+import io.creies.keel.transactions.data.NewFile
+import io.creies.keel.transactions.domain.FileView
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.Form
 import io.creies.keel.transactions.domain.TransactionInput
@@ -32,6 +34,7 @@ class RecordViewModelTest {
     val fake = FakeTools()
     private val accounts = MutableStateFlow<List<Account>?>(listOf(account("a"), account("usd", currency = Currency.USD), account("card", kind = AccountKind.Card)))
 
+    private val attachments = mutableListOf<Pair<List<NewFile>, List<String>>>()
     private val sent = mutableListOf<TransactionInput>()
     private val removed = mutableListOf<Pair<String, Boolean>>()
     private val dates = mutableListOf<String>()
@@ -40,7 +43,11 @@ class RecordViewModelTest {
 
     private fun record(form: Form, draft: String? = null): RecordViewModel {
         val writer = RecordWriter(
-            send = { _, input -> if (fails) throw ApiError("internal", "Keel falló.") else sent += input },
+            send = { _, input, added, removed ->
+                if (fails) throw ApiError("internal", "Keel falló.")
+                sent += input
+                attachments += added to removed
+            },
             remove = { m, isWaiting -> if (fails) throw ApiError("internal", "Keel falló.") else removed += m.id to isWaiting },
             onTyped = { typed++ },
         )
@@ -64,6 +71,14 @@ class RecordViewModelTest {
         assertEquals("Bread", sent.single().description)
         assertEquals(listOf("Refused", "Saved"), fake.ends)
         assertEquals(1, typed)
+    }
+
+    @Test
+    fun `saving includes both new and removed attachments`() {
+        val file = NewFile(FileView("new", "receipt.pdf", "application/pdf", 42), "draft")
+        val model = record(formOf(asTransaction(input("t")).copy(version = 1)))
+        model.save(listOf(file), listOf("old"))
+        assertEquals(listOf(listOf(file) to listOf("old")), attachments)
     }
 
     @Test

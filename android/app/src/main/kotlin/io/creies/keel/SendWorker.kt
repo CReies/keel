@@ -27,6 +27,7 @@ class SendWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
         // Without a session it waits until its owner gets in again.
         if (!session.isIn) return Result.success()
         session.outbox.flush()
-        return if (session.outbox.list.value.any { it.isSendable }) Result.retry() else Result.success()
+        session.files.flush()
+        return if (session.hasToSend) Result.retry() else Result.success()
     }
 }

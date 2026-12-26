@@ -14,6 +14,10 @@ id: string, name: string, direction: LoanDirection, currency: Currency,
  */
 amount: number, date: string, annual: Rate | null, due: string | null, 
 /**
+ * What is paid each month, with its interest.
+ */
+installment: number | null, 
+/**
  * Empty if the money moved before what Keel knows.
  */
 money: LoanMoney | null, };

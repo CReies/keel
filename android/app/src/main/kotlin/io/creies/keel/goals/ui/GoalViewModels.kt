@@ -67,7 +67,7 @@ class EditGoalViewModel(
     fun save() {
         val (goal, read) = state.value.read.let { it.goal to it.read }
         submit.save(read.isReady) {
-            send(goal, place.id, read.form.currency, read.data())
+            send(goal, place.id, read.form.currency, read.data(editing = goal != null))
             notices.say("Objetivo guardado")
         }
     }

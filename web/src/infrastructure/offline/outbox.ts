@@ -39,7 +39,7 @@ export const useOutbox = () =>
     queued,
   );
 
-const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : undefined);
+export const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : undefined);
 
 /** It was changed in Keel after arriving: which one stays is decided by the user. */
 class Conflict extends Error {
@@ -70,7 +70,7 @@ async function send(d: TransactionInput): Promise<Transaction | null> {
 }
 
 /** Nothing is wrong with it: it has to wait for Keel, or for its owner to come back. */
-const isWorthWaiting = (e: unknown) => ["offline", "no_session", "other_user"].includes(codeOf(e) ?? "");
+export const isWorthWaiting = (e: unknown) => ["offline", "no_session", "other_user"].includes(codeOf(e) ?? "");
 
 /** Records in Keel or, out of reach, on this device. */
 export async function record(input: TransactionInput): Promise<Transaction | "queued"> {
@@ -106,6 +106,7 @@ export async function discard(id: string) {
     if (row?.attempted) await db().outbox.put({ id, input: row.input, revision: newId(), attempted: true, discarded: true });
     else await db().outbox.delete(id);
   });
+  await db().files.where({ transaction_id: id }).delete();
   void drain();
 }
 
@@ -142,6 +143,7 @@ const fail = (q: Queued, change: Partial<Queued>) =>
 /** What to do with what is waiting. The synchronization also refreshes the screen. */
 let drain: () => Promise<unknown> = () => flush();
 export const onDrain = (f: typeof drain) => void (drain = f);
+export const resend = () => void drain();
 
 let running: Promise<number> | undefined;
 /** Sends what is waiting, in order. Answers how many arrived. */

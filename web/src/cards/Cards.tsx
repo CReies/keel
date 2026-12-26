@@ -34,6 +34,11 @@ export function Cards() {
       {totalsOf(q.data).map((t, i) => (
         <Group key={t.currency} totals={t} main={i === 0} />
       ))}
+      <div className="actions">
+        <Link className="button" href="/cuotas">
+          Ver compras a cuotas
+        </Link>
+      </div>
     </>
   );
 }

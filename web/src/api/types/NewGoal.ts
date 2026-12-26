@@ -10,4 +10,9 @@ id: string, currency: Currency, name: string, kind: GoalKind, target: number,
 /**
  * Of expenses that the target covers. Only for an emergency fund.
  */
-months: number | null, deadline: string | null, };
+months: number | null, deadline: string | null, 
+/**
+ * The stops before the target: months in an emergency fund, an amount in any other. Without
+ * them, they stay as they were.
+ */
+milestones: Array<number> | null, };

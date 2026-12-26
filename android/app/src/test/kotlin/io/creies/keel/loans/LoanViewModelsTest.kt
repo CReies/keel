@@ -57,6 +57,14 @@ class LoanViewModelsTest {
         model.edit { copy(annual = "9,5") }
         model.save()
         assertEquals(listOf(LoanEdit(3, "Ana", "9.5", null, archived = false)), sent)
+        model.edit { copy(installment = "x") }
+        model.save()
+        assertEquals(1, sent.size)
+        model.edit { copy(installment = "35") }
+        model.save()
+        model.edit { copy(installment = "") }
+        model.save()
+        assertEquals(listOf(null, 35_00L, 0L), sent.map { it.installment })
     }
 
     @Test

@@ -66,6 +66,7 @@ fun rememberDescribe(): (Transaction) -> Line {
 @Composable
 fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
     val navigator = LocalNavigator.current
+    val files by LocalSession.current.files.list.collectAsState()
     val describe = rememberDescribe()
     val model = screenModel {
         ListViewModel(
@@ -107,7 +108,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
         val days = state.days
         days.orEmpty().forEach { (date, list) ->
             stickyHeader("day $date") { Day(date) }
-            items(list, { it.id }) { TransactionRow(describe(it), Modifier.animateItem(), it.assistant) { open(it) } }
+            items(list, { it.id }) { TransactionRow(describe(it), Modifier.animateItem(), it.assistant, files = countFiles(it, files)) { open(it) } }
         }
         val trouble = state.error
         when {

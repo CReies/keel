@@ -14,11 +14,13 @@ import io.creies.keel.core.design.components.Option
 import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.Segment
 import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.design.components.said
 import io.creies.keel.core.format.today
 import io.creies.keel.loans.domain.LoanDirection
 import io.creies.keel.loans.domain.LoanForm
 import io.creies.keel.loans.domain.LoanReading
 import io.creies.keel.loans.domain.label
+import io.creies.keel.loans.domain.writtenInstallment
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.FormState
@@ -45,6 +47,12 @@ fun EditLoanScreen(place: Place.EditLoan) {
             error = state.said(read.nameError), limit = 60, keyboard = KeyboardOptions(KeyboardCapitalization.Words),
         )
         if (place.isNew) NewLoanFields(state, model)
+        val l = read.loan
+        AmountEntry(
+            "Cuota de cada mes (opcional)", form.installment ?: l?.writtenInstallment().orEmpty(), { v -> model.edit { copy(installment = v) } }, "installment", error = state.said(read.installmentError),
+            help = if (l != null && l.installmentGuessed && l.installment != null) "Según tus abonos es de ${said(l.installment, l.currency)}."
+            else "Con ella Keel dice cuántas cuotas faltan.",
+        )
         TextEntry(
             "Tasa E.A. %", form.annual, { v -> model.edit { copy(annual = v) } }, "rate", help = "Vacía si no cobra intereses.", error = state.said(read.rateError),
             placeholder = "9,5", limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal),

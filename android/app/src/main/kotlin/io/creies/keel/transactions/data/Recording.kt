@@ -17,12 +17,15 @@ private val SAVED = mapOf(
 const val HERE = "Guardado en este celular. Se envía cuando haya conexión"
 
 /** Saves what the form says, where it belongs. */
-suspend fun send(session: Session, form: Form, input: TransactionInput) {
+suspend fun send(session: Session, form: Form, input: TransactionInput, added: List<NewFile>, removed: List<String>) {
     val said = SAVED.getValue(input.kind)
     val original = form.original
+    var id = input.id
+    if (original == null || form.proposal || form.isWaiting) session.files.hold(id, added)
     when {
         form.proposal -> {
-            session.client.assistant.confirm(input.id, input)
+            // A correction of the Banker is saved in the transaction it corrects.
+            id = session.client.assistant.confirm(input.id, input).id
             session.notices.say(said)
         }
         form.isWaiting -> {
@@ -35,6 +38,7 @@ suspend fun send(session: Session, form: Form, input: TransactionInput) {
         }
         else -> record(session, input, form.notice)
     }
+    session.changeFiles(id, added, removed)
 }
 
 /** A new one, that can be undone. If it comes from a notification of the bank, undoing it leaves it to be reviewed again. */

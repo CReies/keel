@@ -1,3 +1,4 @@
+import { pluralize } from "../shared/lib/money.ts";
 import { useDeferredValue, useEffect, useId, useState } from "react";
 import { applyBatch, restore, useAccounts, useTransactions, useSuggestions } from "../api/queries.ts";
 import { useCategories } from "../features/categories/facades/categories.ts";
@@ -337,6 +338,7 @@ function Table({ rows, selected, toggle, toggleAll, onOpen }: ListProps & { togg
                 {v.title}
               </button>
               {m.assistant && <span className="tag">Banker</span>}
+              {m.files.length > 0 && <span className="tag">{pluralize(m.files.length, "adjunto")}</span>}
               {m.tags.map((t) => (
                 <span key={t} className="tag">
                   {t}
@@ -374,6 +376,7 @@ function ByDay({ rows, selected, selecting, toggle, onOpen }: ListProps & { sele
                 <span className="row-title">{v.title}</span>
                 <span className="muted">{v.title === v.category ? v.account : `${v.category}, ${v.account}`}
                   {m.assistant && ", por el Banker"}
+                  {m.files.length > 0 && `, ${pluralize(m.files.length, "adjunto")}`}
                 </span>
               </span>
               <span className={v.signed && v.amount > 0 ? "inflow" : ""}>

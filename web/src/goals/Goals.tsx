@@ -9,7 +9,7 @@ import { Amount } from "../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../shared/ui/elements/BigFigure.tsx";
 import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { GoalSheet } from "./GoalSheets.tsx";
-import { goalPath, isDone, monthsText } from "./model.ts";
+import { goalPath, isDone, lastsText, nextStage, stageName } from "./model.ts";
 
 export function Goals() {
   const q = useGoals();
@@ -98,7 +98,7 @@ function GoalRow({ goal: g }: { goal: Goal }) {
         <Link href={goalPath(g.id)}>{g.name}</Link>
       </div>
       <Amount value={g.saved} currency={g.currency} />
-      <Progress value={g.saved} of={g.target} />
+      <Progress value={g.saved} of={g.target} marks={g.milestones.map((m) => m.amount)} />
       <div className="wide">
         <GoalStatus goal={g} />
       </div>
@@ -106,10 +106,18 @@ function GoalRow({ goal: g }: { goal: Goal }) {
   );
 }
 
-/** What is left, by when and what does not add up. */
+/** How long it lasts, what is left, by when and what does not add up. */
 export function GoalStatus({ goal: g }: { goal: Goal }) {
+  const lasts = g.covers === null ? null : lastsText(g.covers);
+  const next = nextStage(g);
   return (
     <>
+      {lasts && <p className="lasts">Te alcanza para {lasts} de gastos.</p>}
+      {next && (
+        <p>
+          Próxima etapa, {stageName(next, g.currency)}: faltan <Amount value={next.amount - g.saved} currency={g.currency} />.
+        </p>
+      )}
       <p className="muted">
         {isDone(g) ? (
           <>
@@ -126,7 +134,6 @@ export function GoalStatus({ goal: g }: { goal: Goal }) {
             Ahorra <Amount value={g.monthly} currency={g.currency} /> al mes para llegar en {monthName(g.deadline)}.
           </>
         )}
-        {g.covers !== null && ` Alcanza para ${monthsText(g.covers)} de gastos.`}
       </p>
       {g.short > 0 && (
         <p className="error">

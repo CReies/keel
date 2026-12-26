@@ -1,3 +1,4 @@
+import { areFilesWaiting, sendFiles } from "./files.ts";
 import { request, PATIENCE } from "../http/client.ts";
 import { queryClient } from "../query/client.ts";
 import type { SessionStatus } from "../../api/types/SessionStatus";
@@ -34,6 +35,7 @@ async function rounds() {
   while (again) {
     again = false;
     const sent = await flush();
+    if (isOnline()) await sendFiles();
     if (sent) notify(sent === 1 ? "1 movimiento enviado" : `${pluralize(sent, "movimiento")} enviados`);
     if (isOnline()) await queryClient.invalidateQueries();
   }
@@ -46,7 +48,7 @@ function check() {
   if (document.visibilityState === "hidden") return;
   if (!isOnline()) return void ping();
   if (parts.look.isWaiting()) void parts.look.sync();
-  if (queued().some(isSendable)) void catchUp();
+  if (queued().some(isSendable) || areFilesWaiting()) void catchUp();
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -82,7 +84,7 @@ export function startSync(p: Parts) {
     const now = (e.query.state.data as SessionStatus | undefined)?.active;
     if (now && !active) {
       void parts.look.sync();
-      if (queued().some(isSendable)) void catchUp();
+      if (queued().some(isSendable) || areFilesWaiting()) void catchUp();
       keepSoon();
     }
     active = now;

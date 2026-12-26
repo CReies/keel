@@ -50,6 +50,9 @@ data class GoalClosing(
 )
 
 @Serializable
+data class Milestone(val months: Int? = null, val amount: Long, val reached: Boolean)
+
+@Serializable
 data class Goal(
     val id: String,
     val version: Long,
@@ -70,6 +73,7 @@ data class Goal(
     /** How long an emergency fund lasts with the expenses of late, in tenths of a month. */
     val covers: Long? = null,
     val closing: GoalClosing? = null,
+    val milestones: List<Milestone> = emptyList(),
 ) {
     val isDone get() = missing == 0L
 }
@@ -97,7 +101,11 @@ data class GoalTotal(
 data class GoalList(val goals: List<Goal>, val closed: List<Goal>, val accounts: List<GoalAccount>, val totals: List<GoalTotal>)
 
 @Serializable
-data class GoalData(val name: String, val kind: GoalKind, val target: Long, val months: Int?, val deadline: String?)
+data class GoalData(
+    val name: String, val kind: GoalKind, val target: Long, val months: Int?, val deadline: String?,
+    /** Months for an emergency fund, cents otherwise. Null keeps the existing stages. */
+    val milestones: List<Long>? = null,
+)
 
 /** What was bought with the money of a goal. */
 @Serializable

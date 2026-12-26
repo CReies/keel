@@ -10,12 +10,12 @@ import io.creies.keel.bank.Inbox
 import io.creies.keel.bank.Listener
 import io.creies.keel.bank.data.BankNotices
 import io.creies.keel.bank.untellAll
-import io.creies.keel.banker.forgetAttached
 import io.creies.keel.budgets.data.Budgets
 import io.creies.keel.categories.data.Categories
 import io.creies.keel.categories.data.CategoriesApi
 import io.creies.keel.core.database.Kept
 import io.creies.keel.core.database.Store
+import io.creies.keel.core.files.forgetAttached
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.Credentials
@@ -34,11 +34,16 @@ import io.creies.keel.schedules.Agenda
 import io.creies.keel.schedules.data.DueReminders
 import io.creies.keel.schedules.stopReminding
 import io.creies.keel.sendLater
+import io.creies.keel.settings.StartOver
+import io.creies.keel.settings.startOverIfReady
+import io.creies.keel.transactions.data.FileQueue
+import io.creies.keel.transactions.data.NewFile
 import io.creies.keel.transactions.data.Outbox
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.RECENT
 import io.creies.keel.transactions.domain.Suggestions
 import io.creies.keel.transactions.domain.Transaction
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -51,6 +56,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
 
 /** Nobody is in yet: only where Keel is may be known. */
@@ -69,8 +76,8 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     val hasSession = pass != null
     val isIn get() = hasSession && scope.isActive
 
-    /** Tells apart who is in for as long as this lasts, also if the phone closes the app meanwhile. */
-    val key = if (pass == null) "nobody" else pass.user ?: "first"
+    /** Restore screens for the same session, but never restore a form from before starting over. */
+    val key = if (pass == null) "nobody" else "${pass.user ?: "first"} ${device.readsSince}"
     val person: StateFlow<Person?> = pass?.person ?: MutableStateFlow(null)
     val user get() = pass?.user
     val address get() = pass?.address ?: device.address
@@ -86,7 +93,18 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     private val http = Http(pass ?: Nobody, onAnswer = connection::answered)
     val client = Client(http)
     private val store = Store(app.file, pass?.person?.value)
-    val outbox: Outbox = Outbox(client.transactions, client.schedules, store, isOnline = { connection.state.value.online }, onQueued = ::send, onSent = { agenda.arrived(it) })
+    // No new entry or attachment can slip in between the final check and starting over.
+    private val queueDoor = Mutex()
+    private val loadedQueues = MutableStateFlow(false)
+    val queuesReady: StateFlow<Boolean> = loadedQueues
+    val outbox: Outbox = Outbox(client.transactions, client.schedules, store, isOnline = { connection.state.value.online }, onQueued = ::send, onSent = { agenda.arrived(it) }, door = queueDoor)
+
+    /** The photos and documents of the transactions, on their way to Keel. */
+    val files = FileQueue(
+        client.transactions, store, File(app.filesDir, "files"), isWaiting = { id -> outbox.list.value.any { it.id == id } }, door = queueDoor,
+        onRejected = { name, why -> notices.say("No se pudo adjuntar $name. ${why.message}") },
+    )
+    val hasToSend get() = outbox.list.value.any { it.isSendable } || files.isSendable
 
     /** Read at once, and not with the rest: the first screen already looks like this. */
     val wardrobe = Wardrobe(device.look(pass), keep = { if (pass != null) device.keepLook(pass, it) }, ask = client.look::look)
@@ -125,6 +143,8 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
             launch { pass.token }
             connection.seen(keptAccounts.restore())
             outbox.load()
+            files.load()
+            loadedQueues.value = true
             board.restore()
             agenda.restore()
             goals.restore()
@@ -169,7 +189,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
 
     private fun check() {
         if (!connection.state.value.online) scope.launch { reach() }
-        else if (outbox.list.value.any { it.isSendable }) sync.start()
+        else if (hasToSend) sync.start()
         else if (wardrobe.isWaiting) dresser.dressSoon()
     }
 
@@ -184,6 +204,33 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     private fun send() {
         sync.start()
         sendLater(app)
+    }
+
+    /** What was attached to a transaction that is already saved, or taken away from it. */
+    fun changeFiles(transaction: String, added: List<NewFile>, removed: List<String>) {
+        if (added.isEmpty() && removed.isEmpty()) return
+        scope.launch {
+            try {
+                files.change(transaction, added, removed)
+            } catch (e: ApiError) {
+                forgetIfClosed(e)
+                notices.say("El movimiento se guardó, pero no el cambio de sus adjuntos. ${e.message}")
+            }
+            if (files.isSendable) send() else sync.start()
+        }
+    }
+
+    val startOver = StartOver { removeData() }
+
+    private fun removeData() {
+        writer.act(done = { startOver.failed() }) {
+            queueDoor.withLock {
+                if (pass == null || !isIn || !loadedQueues.value) return@withLock
+                startOverIfReady(connection.state.value.online, store.all(), store.files(), client.backups::startOver) {
+                    app.startedOver(this, pass)
+                }
+            }
+        }
     }
 
     fun enter(e: Access, greeting: String?) = app.enter(e, greeting)

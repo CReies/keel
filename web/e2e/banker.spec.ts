@@ -140,7 +140,7 @@ test("a photo and a recording end in a proposal", async ({ page }) => {
   await review(page, "banker-photo");
   await page.getByRole("button", { name: "Enviar" }).click();
   await expect(cards(page)).toContainText("14.500");
-  await expect(page.getByText("Foto", { exact: true })).toBeVisible();
+  await expect(page.locator(".message.user .file")).toContainText(/Foto .*\.jpg/);
   await cards(page).getByRole("button", { name: "Cancelar" }).click();
   await expect(cards(page)).toContainText("Cancelado");
 
@@ -158,6 +158,35 @@ test("a photo and a recording end in a proposal", async ({ page }) => {
   await page.getByRole("button", { name: "Grabar una nota de voz" }).click();
   await page.getByRole("button", { name: "Descartar" }).click();
   await expect(cards(page)).toHaveCount(2);
+});
+
+test("a photo explained with a recording stays with the transaction", async ({ page }) => {
+  const m = unique();
+  await setUp(page);
+  await createAccount(page.request, `Wallet ${m}`, 100_000);
+  await page.request.post(`${MODEL()}/heard`, { data: { text: `Corner shop ${m} 14500 from Wallet ${m}` } });
+  await page.goto("/banker");
+  await page.getByLabel("Fotos").setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: Buffer.from(await receipt(page), "base64") });
+  await expect(page.getByRole("img", { name: "Foto 1" })).toBeVisible();
+  // Both are there: the photo can go alone or with a recording.
+  await expect(page.getByRole("button", { name: "Enviar" })).toBeEnabled();
+  await page.getByRole("button", { name: "Grabar una nota de voz" }).click();
+  await expect(page.getByText(/Grabando 0:0[1-9], con 1 foto/)).toBeVisible();
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(cards(page)).toContainText(/14\.500.*Adjuntos.*Foto/s);
+  await expect(page.locator(".message.user")).toContainText(/Foto .*\.jpg.*Nota de voz.*Corner shop/s);
+  await expect(page.getByRole("img", { name: "Foto 1" })).toHaveCount(0);
+  await review(page, "banker-photo-and-voice");
+
+  // It can be taken away before confirming, or another one added.
+  await cards(page).getByRole("button", { name: "Editar" }).click();
+  const sheet = page.getByRole("dialog", { name: "Revisar propuesta" });
+  await sheet.getByLabel("Archivos").setInputFiles({ name: "warranty.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 made up") });
+  await expect(sheet.locator(".file")).toHaveCount(2);
+  await sheet.getByRole("button", { name: "Confirmar gasto" }).click();
+  await expect(cards(page)).toContainText("Guardado");
+  await page.goto(`/movimientos?text=${m}`);
+  await expect(page.locator("main")).toContainText("2 adjuntos");
 });
 
 test("several conversations, seen from any device", async ({ page }) => {

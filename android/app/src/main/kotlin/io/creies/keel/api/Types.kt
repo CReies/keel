@@ -3,6 +3,7 @@ package io.creies.keel.api
 import io.creies.keel.banker.Voice
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.ErrorDetail
+import io.creies.keel.transactions.domain.FileView
 import io.creies.keel.transactions.domain.TransactionInput
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -103,6 +104,8 @@ data class Proposal(
     /** It changes a transaction that was already saved, instead of adding one. */
     @SerialName("changes_saved") val changesSaved: Boolean,
     val similar: List<Similar> = emptyList(),
+    /** What will be attached when confirming it. */
+    val files: List<FileView> = emptyList(),
 )
 
 @Serializable
@@ -111,6 +114,7 @@ data class ChatMessage(
     val role: ChatRole,
     val text: String,
     val attachment: Attachment? = null,
+    val files: List<FileView> = emptyList(),
     val status: MessageStatus,
     val error: ErrorDetail? = null,
     val proposals: List<Proposal> = emptyList(),

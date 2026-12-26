@@ -8,6 +8,7 @@ import io.creies.keel.transactions.domain.Suggestions
 import io.creies.keel.transactions.domain.Transaction
 import io.creies.keel.transactions.domain.TransactionInput
 import io.creies.keel.transactions.domain.TransactionPage
+import java.io.File
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
@@ -16,8 +17,20 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
 
-class TransactionsClient(private val http: Http) : TransactionsApi {
+class TransactionsClient(private val http: Http) : TransactionsApi, FilesApi {
+    override suspend fun attach(transaction: String, id: String, name: String, content: File): Transaction {
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("id", id)
+            .addFormDataPart("file", name, content.asRequestBody("application/octet-stream".toMediaType()))
+        return http.decode(Transaction.serializer(), http.send("POST", "/transactions/$transaction/files", form.build(), isSlow = true).body)
+    }
+
+    override suspend fun detach(transaction: String, id: String) = http.write(Transaction.serializer(), "DELETE", "/transactions/$transaction/files/$id")
+
     override suspend fun create(d: TransactionInput) =
         http.write(Transaction.serializer(), "POST", "/transactions", json.encodeToJsonElement(TransactionInput.serializer(), d))
 

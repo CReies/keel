@@ -1,2 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<paths><cache-path name="attached" path="attached/" /></paths>
+<paths>
+    <cache-path name="attached" path="attached/" />
+    <!-- What is attached to a transaction that has not been sent. -->
+    <files-path name="files" path="files/" />
+</paths>
