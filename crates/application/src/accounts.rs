@@ -16,3 +16,8 @@ pub fn for_rules(s: &(impl AccountReads + ?Sized), id: &str) -> AppResult<entrie
         Some((account, false)) => Ok(account),
     }
 }
+
+mod manage;
+pub use manage::*;
+#[cfg(test)]
+mod tests;
