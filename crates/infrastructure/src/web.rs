@@ -1,8 +1,8 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::{
-    Hub, accounts, assistant, backups, budgets, calendar, cards, concepts, discord, export, files,
-    goals, http, import, investments, loans, look, prices, reconciliation, schedules, session,
-    start_over, summary, transactions, trends, users,
+    Hub, assistant, backups, calendar, cards, concepts, discord, export, files, goals, http,
+    import, investments, loans, look, prices, reconciliation, schedules, session, start_over,
+    trends, users,
 };
 use axum::{
     Json, Router,
@@ -72,14 +72,14 @@ pub fn create_app(state: Hub) -> Router {
         .route("/proposals/{id}/confirm", post(assistant::confirm))
         .route("/proposals/{id}/cancel", post(assistant::cancel))
         .route("/proposals/{id}/undo", post(assistant::undo))
-        .route("/accounts", get(accounts::list).post(accounts::create))
-        .route("/accounts/{id}", put(accounts::edit))
+        .route("/accounts", get(http::accounts::list).post(http::accounts::create))
+        .route("/accounts/{id}", put(http::accounts::edit))
         .route("/accounts/{id}/reconciliation", get(reconciliation::show))
         .route("/accounts/{id}/closings", post(reconciliation::close))
         .route("/accounts/{id}/closings/{date}", delete(reconciliation::reopen))
         .route("/backups", get(backups::list).post(backups::back_up_now))
         .route("/backups/{name}", get(backups::download))
-        .route("/budgets", get(budgets::show).put(budgets::set))
+        .route("/budgets", get(http::budgets::show).put(http::budgets::set))
         .route("/calendar", get(calendar::show))
         .route("/cards", get(cards::list))
         .route("/cards/{id}", get(cards::show).put(cards::edit))
@@ -140,18 +140,20 @@ pub fn create_app(state: Hub) -> Router {
             "/schedules/{id}/occurrences/{date}",
             put(schedules::occurrences::resolve).delete(schedules::occurrences::reopen),
         )
-        .route("/transactions", get(transactions::list).post(transactions::create))
+        .route("/transactions", get(http::transactions::list).post(http::transactions::create))
         .route("/transactions/export", get(export::transactions))
-        .route("/transactions/batch", post(transactions::batch))
+        .route("/transactions/batch", post(http::transactions::batch))
         .route("/start-over", post(start_over::start_over))
-        .route("/transactions/restore", post(transactions::restore))
+        .route("/transactions/restore", post(http::transactions::restore))
         .route(
             "/transactions/{id}",
-            get(transactions::show_one).put(transactions::edit).delete(transactions::delete),
+            get(http::transactions::show)
+                .put(http::transactions::edit)
+                .delete(http::transactions::delete),
         )
         .route("/transactions/{id}/files/{file}", delete(files::detach))
-        .route("/suggestions", get(transactions::suggestions))
-        .route("/summary", get(summary::show))
+        .route("/suggestions", get(http::transactions::suggestions))
+        .route("/summary", get(http::summary::show))
         .route("/trends", get(trends::show))
         .merge(imports)
         .merge(messages)

@@ -7,7 +7,8 @@
 mod common;
 
 use common::*;
-use keel_infrastructure::{error::ErrorCode, transactions::TransactionInput};
+use keel_application::transactions::TransactionInput;
+use keel_infrastructure::error::ErrorCode;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 

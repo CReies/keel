@@ -2,9 +2,9 @@
 
 use crate::assistant::{Book, ProposalStatus, ProposalView, refit};
 use crate::error::{ApiError, ErrorCode};
-use crate::transactions::TransactionInput;
 use jiff::civil::Date;
 use keel_application::categories::CategoryKind;
+use keel_application::transactions::TransactionInput;
 use keel_domain::cards::CardNature;
 use keel_domain::money::{Currency, MAX_AMOUNT};
 use keel_domain::transactions::TransactionKind;

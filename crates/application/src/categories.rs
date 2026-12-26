@@ -2,6 +2,7 @@
 
 use crate::budgets::{self, BudgetReads};
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::input::check_name;
 use jiff::civil::Date;
 use keel_domain::transactions::TransactionKind;
 use serde::{Deserialize, Serialize};
@@ -175,12 +176,4 @@ fn check_parent(
         return Err(AppError::Invalid(ErrorCode::InvalidParentCategory));
     }
     Ok(())
-}
-
-fn check_name(name: &str) -> AppResult<String> {
-    let name = name.trim();
-    if name.is_empty() || name.chars().count() > 60 {
-        return Err(AppError::Invalid(ErrorCode::NameLength));
-    }
-    Ok(name.to_owned())
 }

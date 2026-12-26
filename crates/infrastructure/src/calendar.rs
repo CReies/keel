@@ -2,6 +2,7 @@
 
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::schedules::{self, OccurrenceStatus, occurrences};
+use crate::sqlite::Sqlite;
 use crate::{AppState, accounts, cards, investments::cdts, loans};
 use axum::{Json, extract::Query};
 use jiff::{ToSpan, civil::Date};
@@ -156,7 +157,7 @@ pub(crate) fn build(c: &Connection, from: Date, to: Date, today: Date) -> ApiRes
         estimated: d.estimated,
     }));
     for d in cdts::views(c, None, today)?.into_iter().filter(|d| d.closing.is_none()) {
-        let currency = accounts::for_rules(c, &d.account_id).map(|a| a.currency)?;
+        let currency = accounts::for_rules(&Sqlite(c), &d.account_id).map(|a| a.currency)?;
         let item = |date: Date, amount: i64| CalendarItem {
             date,
             source: CalendarSource::Cdt,

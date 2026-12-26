@@ -1,9 +1,10 @@
 use super::Sqlite;
 use crate::prices::stored_date;
 use jiff::civil::Date;
-use keel_application::budgets::BudgetReads;
+use keel_application::budgets::{BudgetReads, BudgetWrites};
 use keel_application::error::AppResult;
 use keel_domain::money::Currency;
+use rusqlite::params;
 use std::collections::HashMap;
 
 impl BudgetReads for Sqlite<'_> {
@@ -21,5 +22,20 @@ impl BudgetReads for Sqlite<'_> {
         let months: Vec<String> =
             self.many(sql, [currency.code(), &after.to_string()], |f| f.get(0))?;
         months.iter().map(|m| Ok(stored_date(m)?)).collect()
+    }
+}
+
+impl BudgetWrites for Sqlite<'_> {
+    fn set_limit(
+        &self,
+        category: &str,
+        currency: Currency,
+        month: Date,
+        amount: Option<i64>,
+    ) -> AppResult<()> {
+        let sql = "INSERT INTO budgets VALUES (?1, ?2, ?3, ?4)
+                   ON CONFLICT DO UPDATE SET amount = excluded.amount";
+        self.run(sql, params![category, currency.code(), month.to_string(), amount])?;
+        Ok(())
     }
 }

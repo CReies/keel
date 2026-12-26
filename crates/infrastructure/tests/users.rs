@@ -24,30 +24,6 @@ fn id() -> String {
     Uuid::now_v7().to_string()
 }
 
-/// Every row of every table.
-fn dump(c: &Connection) -> String {
-    let mut s = c
-        .prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
-        .unwrap();
-    let tables: Vec<String> =
-        s.query_map([], |f| f.get(0)).unwrap().collect::<Result<_, _>>().unwrap();
-    let mut all = String::new();
-    for t in tables {
-        let mut s = c.prepare(&format!("SELECT * FROM {t} ORDER BY 1, 2")).unwrap();
-        let n = s.column_count();
-        let mut rows = s.query([]).unwrap();
-        while let Some(f) = rows.next().unwrap() {
-            let cells: Vec<_> = (0..n).map(|i| f.get_ref(i).unwrap()).collect();
-            all.push_str(&format!("{t} {cells:?}\n"));
-        }
-    }
-    all
-}
-
-async fn state_of(db: &Db) -> String {
-    db.read(|c| Ok(dump(c))).await.unwrap()
-}
-
 /// Sends it as someone, and answers the text of the body, also of a file.
 async fn send(p: &TestApp, cookie: &str, r: &Step) -> (StatusCode, String) {
     let request = if r.route.contains("/imports/actual") || r.route.ends_with("/messages") {

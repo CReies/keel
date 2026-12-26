@@ -29,9 +29,9 @@ csv = "=1.4.0"
 zip = { version = "=9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 uuid.workspace = true
 argon2 = "=0.6.0"
-sha2 = "=0.11.3"
+sha2.workspace = true
 getrandom = "=0.4.4"
-hex = "=0.4.3"
+hex.workspace = true
 base64 = "=0.23.1"
 ring = "=0.17.14"
 futures-util = { version = "=0.3.34", default-features = false, features = ["sink", "std"] }

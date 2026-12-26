@@ -2,16 +2,17 @@
 
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::transactions::{self, Transaction, check_id};
+use crate::sqlite::Sqlite;
 use axum::{
     Json,
     extract::{Multipart, Path},
     http::header,
     response::IntoResponse,
 };
+use keel_application::input::check_id;
+pub use keel_application::transactions::FileView;
+use keel_application::transactions::{self, Transaction};
 use rusqlite::{Connection, OptionalExtension, params};
-use serde::Serialize;
-use ts_rs::TS;
 
 /// Of each file.
 pub const MAX_FILE: usize = 10 * 1024 * 1024;
@@ -24,16 +25,6 @@ const CSP: &str = "default-src 'none'; img-src 'self'; media-src 'self'; object-
                    style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'";
 /// What is not shown is only downloaded.
 const OTHER: &str = "application/octet-stream";
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
-pub struct FileView {
-    pub id: String,
-    pub name: String,
-    /// By its content. Only images and PDF have their own.
-    pub mime: String,
-    pub size: i64,
-}
 
 /// What a file goes with.
 #[derive(Debug, Clone, Copy)]
@@ -157,7 +148,7 @@ pub async fn attach(
     }
     let now = e.clock.seconds();
     e.db.write(move |c| {
-        let saved = transactions::find(c, &id)?;
+        let saved = transactions::find(&Sqlite(c), &id)?;
         if saved.files.iter().any(|f| f.id == file) {
             return Ok(Json(saved));
         }
@@ -169,7 +160,7 @@ pub async fn attach(
         }
         keep(c, &file, &name, &bytes, now)?;
         link(c, Owner::Transaction, &id, &file)?;
-        Ok(Json(transactions::find(c, &id)?))
+        Ok(Json(transactions::find(&Sqlite(c), &id)?))
     })
     .await
 }
@@ -181,12 +172,12 @@ pub async fn detach(
 ) -> ApiResult<Json<Transaction>> {
     let (id, file) = (check_id(&id)?, check_id(&file)?);
     e.db.write(move |c| {
-        transactions::find(c, &id)?;
+        transactions::find(&Sqlite(c), &id)?;
         c.execute(
             "DELETE FROM transaction_files WHERE transaction_id = ?1 AND file_id = ?2",
             [&id, &file],
         )?;
-        Ok(Json(transactions::find(c, &id)?))
+        Ok(Json(transactions::find(&Sqlite(c), &id)?))
     })
     .await
 }

@@ -2,11 +2,12 @@
 
 use super::{Comparison, Effect, Record, entity};
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::transactions::{self, Transaction, TransactionInput};
+use crate::sqlite::Sqlite;
 use crate::web::JsonBody;
 use crate::{AppState, accounts, backups, cards};
 use axum::Json;
 use jiff::{ToSpan, civil::Date};
+use keel_application::transactions::{self, Transaction, TransactionInput, TransactionWrites};
 use keel_domain::cards::CardNature;
 use keel_domain::statements::{self, CardStatement, Product, Row, Statement};
 use keel_domain::text::normalize;
@@ -180,7 +181,7 @@ fn import(c: &Connection, d: &Readings, now: i64) -> ApiResult<Vec<ReadingResult
     d.readings
         .iter()
         .map(|l| {
-            accounts::for_rules(c, &l.account_id)?;
+            accounts::for_rules(&Sqlite(c), &l.account_id)?;
             if let Some(p) = l.product {
                 remember_product(&log, p, &l.account_id)?;
             }
@@ -197,8 +198,10 @@ fn import(c: &Connection, d: &Readings, now: i64) -> ApiResult<Vec<ReadingResult
                 };
                 let transaction = match (status, id) {
                     // It may have been deleted after being imported: it still does not come back in.
-                    (RowStatus::AlreadyImported, Some(id)) => transactions::find(c, &id).ok(),
-                    (_, Some(id)) => Some(transactions::find(c, &id)?),
+                    (RowStatus::AlreadyImported, Some(id)) => {
+                        transactions::find(&Sqlite(c), &id).ok()
+                    }
+                    (_, Some(id)) => Some(transactions::find(&Sqlite(c), &id)?),
                     (_, None) => None,
                 };
                 rows.push(ReadRow { row: row.clone(), status, transaction });
@@ -262,7 +265,7 @@ pub fn register(
     } else {
         (RowStatus::New, create(r, account_id, row)?, Effect::Created, None)
     };
-    transactions::verify(r.c, &id, account_id, true)?;
+    Sqlite(r.c).verify(&id, account_id, true)?;
     r.record("reading", "transaction", key, &id, effect, detail.as_deref())?;
     Ok((status, id))
 }
@@ -382,6 +385,6 @@ fn create(r: &Record, account_id: &str, f: &Row) -> ApiResult<String> {
         description,
         ..TransactionInput::new(id.clone(), f.date, kind, account_id.into(), amount)
     };
-    transactions::insert(r.c, &d, r.now)?;
+    transactions::record(&Sqlite(r.c), &d, r.now)?;
     Ok(id)
 }

@@ -4,7 +4,6 @@ pub mod occurrences;
 
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
-use crate::transactions::{check_date, check_id};
 use crate::web::JsonBody;
 use crate::{AppState, accounts};
 use axum::{
@@ -13,6 +12,7 @@ use axum::{
 };
 use jiff::{ToSpan, civil::Date};
 use keel_application::categories;
+use keel_application::input::{check_date, check_id};
 use keel_domain::money::{Currency, MAX_AMOUNT, divide_rounding};
 use keel_domain::schedules::{Agenda, Price, PriceIncrease, Recurrence, increase, price_on};
 use keel_domain::transactions::TransactionKind;
@@ -448,13 +448,13 @@ fn validate(c: &Connection, d: &ScheduleData) -> ApiResult<Currency> {
         return Err(invalid(ErrorCode::InvalidRecurrence));
     }
     check_date(d.recurrence.start)?;
-    let source = accounts::for_rules(c, &d.account_id)?;
+    let source = accounts::for_rules(&Sqlite(c), &d.account_id)?;
     match (d.kind, &d.to_account_id) {
         (TransactionKind::Transfer, Some(target)) => {
             if *target == d.account_id {
                 return Err(invalid(ErrorCode::SameAccount));
             }
-            if accounts::for_rules(c, target)?.currency != source.currency {
+            if accounts::for_rules(&Sqlite(c), target)?.currency != source.currency {
                 return Err(invalid(ErrorCode::ScheduleCurrency));
             }
             // What a card charges is already known, and changes every month.

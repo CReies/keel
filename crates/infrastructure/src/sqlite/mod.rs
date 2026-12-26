@@ -1,15 +1,20 @@
 //! The ports of the application over SQLite.
 
+mod accounts;
 mod budgets;
+pub mod cards;
 mod categories;
 pub mod db;
+mod summary;
 #[cfg(test)]
 mod tests;
+pub mod transactions;
 
 use crate::error::is_duplicate;
 use db::Db;
 use keel_application::error::{AppError, AppResult, ErrorCode};
 use keel_application::{Database, Reading, Writing};
+use keel_domain::money::Currency;
 use rusqlite::{Connection, OptionalExtension, Params, Row};
 
 /// An open transaction, seen through the ports.
@@ -42,6 +47,11 @@ impl Sqlite<'_> {
         self.0.prepare_cached(sql).and_then(|mut s| s.exists(params)).map_err(internal)
     }
 
+    /// How many rows it changed.
+    fn run(&self, sql: &str, params: impl Params) -> AppResult<usize> {
+        self.0.prepare_cached(sql).and_then(|mut s| s.execute(params)).map_err(internal)
+    }
+
     /// Fails with `taken` if a UNIQUE constraint does not allow it.
     fn run_unique(&self, sql: &str, params: impl Params, taken: ErrorCode) -> AppResult<()> {
         match self.0.prepare_cached(sql).and_then(|mut s| s.execute(params)) {
@@ -50,6 +60,10 @@ impl Sqlite<'_> {
             Err(e) => Err(internal(e)),
         }
     }
+}
+
+fn known_currency(code: &str) -> AppResult<Currency> {
+    Currency::from_code(code).ok_or_else(|| AppError::Internal(format!("unknown currency: {code}")))
 }
 
 fn internal(e: rusqlite::Error) -> AppError {

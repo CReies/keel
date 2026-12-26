@@ -3,7 +3,6 @@
 pub mod accounts;
 pub mod assistant;
 pub mod backups;
-pub mod budgets;
 pub mod calendar;
 pub mod cards;
 pub mod clock;
@@ -28,8 +27,6 @@ pub mod secrets;
 pub mod session;
 pub mod sqlite;
 pub mod start_over;
-pub mod summary;
-pub mod transactions;
 pub mod trends;
 pub mod users;
 pub mod web;

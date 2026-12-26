@@ -2,11 +2,12 @@
 
 use super::{OccurrenceStatus, PastOccurrence, Stored, find, load, set_price, stored_date};
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::transactions::{self, TransactionInput};
+use crate::sqlite::Sqlite;
 use crate::web::JsonBody;
 use crate::{AppState, Hub, schedules::ScheduleDetail};
 use axum::{Json, extract::Path};
 use jiff::{ToSpan, civil::Date};
+use keel_application::transactions::{self, TransactionInput};
 use keel_domain::text::normalize;
 use keel_domain::transactions::TransactionKind;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -255,7 +256,7 @@ fn record(
         charges_gmf: s.charges_gmf,
         ..TransactionInput::new(id.clone(), date, s.kind, s.account_id.clone(), amount)
     };
-    transactions::insert(c, &d, now)?;
+    transactions::record(&Sqlite(c), &d, now)?;
     resolve_as(c, &s.id, due, "recorded", Some(&id), now)
 }
 

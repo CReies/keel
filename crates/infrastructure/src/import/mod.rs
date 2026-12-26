@@ -7,9 +7,11 @@ pub mod columns;
 pub mod reading;
 
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::sqlite::Sqlite;
 use crate::{AppState, backups, cards, reconciliation};
 use axum::{Json, extract::Path};
 use jiff::civil::Date;
+use keel_application::transactions::TransactionWrites;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 use ts_rs::TS;
@@ -210,7 +212,7 @@ fn revert(c: &Connection, id: &str, now: i64) -> ApiResult<Undone> {
             "converted" => separate(c, a, now)?,
             "verified" => {
                 let account = a.key.split('|').next().unwrap_or_default();
-                crate::transactions::verify(c, &a.entity, account, false)?;
+                Sqlite(c).verify(&a.entity, account, false)?;
             }
             _ => {}
         }
@@ -283,7 +285,7 @@ fn separate(c: &Connection, a: &LogEntry, now: i64) -> ApiResult<()> {
             [&a.entity, account],
         )?;
         c.execute("UPDATE entries SET date = NULL WHERE transaction_id = ?1", [&a.entity])?;
-        crate::transactions::verify(c, &a.entity, account, false)?;
+        Sqlite(c).verify(&a.entity, account, false)?;
     }
     Ok(())
 }
