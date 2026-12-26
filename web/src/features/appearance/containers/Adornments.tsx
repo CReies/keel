@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react";
-import { useLook } from "../offline/look.ts";
-import { adornmentColors, paletteOf, worn } from "../shared/look.ts";
-import { useShownMode } from "../shared/store.ts";
-import type { SceneId } from "../shared/themes.ts";
-import { DRAWINGS, SHAPES, type Art, type Falls, type Piece, type Wave } from "./drawings.ts";
-import { countOf, flakeAt, seedsOf } from "./falls.ts";
+import { useLook } from "../facades/look.ts";
+import { adornmentColors, paletteOf, worn } from "../model/look.ts";
+import { useShownMode } from "../facades/preferences.ts";
+import type { SceneId } from "../../../shared/themes.ts";
+import { DRAWINGS, SHAPES, type Art, type Falls, type Piece, type Wave } from "../model/drawings.ts";
+import { countOf, flakeAt, seedsOf } from "../model/falls.ts";
 
 /** How far each shape gets from its center. */
 const REACH: Record<string, number> = { dot: 1.2, bat: 20 };

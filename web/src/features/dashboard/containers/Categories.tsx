@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { useCategories } from "../../categories/facades/categories.ts";
 import type { CurrencySummary } from "../../../api/types/CurrencySummary";
 import type { DateRange } from "../../../api/types/DateRange";
-import { useStyle } from "../../../offline/look.ts";
+import { useStyle } from "../../appearance/facades/look.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useSearch } from "../../../shared/lib/route.ts";
 import { createPreference } from "../../../shared/lib/preference.ts";

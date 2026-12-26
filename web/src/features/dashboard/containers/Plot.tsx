@@ -1,5 +1,5 @@
 import { useId, type PointerEvent, type ReactNode } from "react";
-import { useStyle } from "../../../offline/look.ts";
+import { useStyle } from "../../appearance/facades/look.ts";
 import { useAmountVisibility } from "../../../shared/lib/amounts.ts";
 import { compact } from "../../../shared/lib/money.ts";
 import { heightOf, type Scale } from "../model/series.ts";

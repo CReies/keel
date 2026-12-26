@@ -4,8 +4,8 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { seasonOf } from "../src/shared/calendar.ts";
-import { behind, tint } from "../src/shared/tint.ts";
+import { seasonOf } from "../src/features/appearance/model/calendar.ts";
+import { behind, tint } from "../src/features/appearance/model/tint.ts";
 import type { AdornmentColors, Both, Colors, Mode, Palette, SceneId, SeasonId, Suggestion, Theme } from "../src/shared/themes.ts";
 import { draw, type Piece, type Shapes } from "./drawings.ts";
 
@@ -298,8 +298,8 @@ export const SCENE_HAS: Record<SceneId, string> = ${JSON.stringify(Object.fromEn
 
 export const SCENE_COLORS: Record<SceneId, Both<AdornmentColors>> = ${JSON.stringify(SCENES, null, 2)};
 `,
-  "web/src/adornments/drawings.ts": `// ${NOTE}
-import type { SceneId } from "../shared/themes.ts";
+  "web/src/features/appearance/model/drawings.ts": `// ${NOTE}
+import type { SceneId } from "../../../shared/themes.ts";
 
 export type Paint = "own" | "flake0" | "flake1" | "strong0" | "strong1" | "strong2" | "strong3" | "wood" | "flame" | "paper" | "sheet";
 export type Move = { kind: "spin" | "twinkle" | "flicker" | "sway" | "beat" | "burst"; x: number; y: number; phase: number };

@@ -1,12 +1,11 @@
+import { exchangeLook } from "../services/look.ts";
 import { useSyncExternalStore } from "react";
-import { request, PATIENCE } from "../infrastructure/http/client.ts";
-import type { Look } from "../api/types/Look";
-import type { LookPiece } from "../api/types/LookPiece";
-import { today } from "../shared/lib/dates.ts";
-import { adornmentVariables, ADORNMENTS, change, isAdorned, marksOf, NO_LOOK, pending, receive, sceneOf, themeOf, toSend, variablesOf, WITH_ADORNMENTS, worn, type LookState } from "../shared/look.ts";
-import { paintPaper } from "../shared/store.ts";
-import { SCENE_HAS, THEMES, type Colors, type SceneId } from "../shared/themes.ts";
-import { ownerId } from "../infrastructure/storage/owner.ts";
+import type { LookPiece } from "../../../api/types/LookPiece";
+import { today } from "../../../shared/lib/dates.ts";
+import { adornmentVariables, ADORNMENTS, change, isAdorned, marksOf, NO_LOOK, pending, receive, sceneOf, themeOf, toSend, variablesOf, WITH_ADORNMENTS, worn, type LookState } from "../model/look.ts";
+import { paintPaper } from "./preferences.ts";
+import { SCENE_HAS, THEMES, type Colors, type SceneId } from "../../../shared/themes.ts";
+import { ownerId } from "../../../infrastructure/storage/owner.ts";
 
 /**
  * Each person who uses this browser keeps their own look here, to see it at once and without a connection.
@@ -135,7 +134,7 @@ async function rounds() {
     const sent = state;
     const changes = toSend(sent, Date.now());
     try {
-      const look = await (changes.length ? request<Look>("PUT", "/look", { changes }, PATIENCE) : request<Look>("GET", "/look", undefined, PATIENCE));
+      const look = await exchangeLook(changes);
       settle(receive(state, sent, look.pieces), true);
     } catch {
       return;

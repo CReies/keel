@@ -1,4 +1,4 @@
-import type { Colors, Mode, Palette, Suggestion } from "./themes.ts";
+import type { Colors, Mode, Palette, Suggestion } from "../../../shared/themes.ts";
 
 /**
  * The colors a person chooses for a theme, made to be readable in each mode. The app does the same in `Tint.kt`:

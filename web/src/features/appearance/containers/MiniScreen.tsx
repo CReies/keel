@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
-import { Mini } from "../adornments/Adornments.tsx";
-import { adornmentVariables, marksOf, variablesOf } from "../shared/look.ts";
-import type { Colors, Mode, SceneId, Theme } from "../shared/themes.ts";
+import { Mini } from "./Adornments.tsx";
+import { adornmentVariables, marksOf, variablesOf } from "../model/look.ts";
+import type { Colors, Mode, SceneId, Theme } from "../../../shared/themes.ts";
 
 const BARS = [38, 64, 46, 82, 58, 100];
 

@@ -1,4 +1,4 @@
-import type { SceneId, SeasonId } from "./themes.ts";
+import type { SceneId, SeasonId } from "../../../shared/themes.ts";
 
 /** Of the northern hemisphere. The app does the same in `Calendar.kt`: both are checked against `themes/calendar.json`. */
 const SEASON_OF_MONTH: SeasonId[] = ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"];

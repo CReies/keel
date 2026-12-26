@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { changeLook, useLook } from "../offline/look.ts";
-import { done, tick } from "../shared/lib/haptics.ts";
-import { newId } from "../shared/lib/id.ts";
-import { ACTIVE, isAdorned, isSame, MAX_MINE, outfits, paletteOf, sceneOf, worn, type Outfit } from "../shared/look.ts";
-import { useShownMode } from "../shared/store.ts";
-import { SCENE_NAME, type Colors, type Mode } from "../shared/themes.ts";
-import { looksLikeAlert, wasAdjusted } from "../shared/tint.ts";
-import { notify } from "../shared/lib/toasts.ts";
-import { Field } from "../shared/ui/blocks/Field.tsx";
+import { changeLook, useLook } from "../facades/look.ts";
+import { done, tick } from "../../../shared/lib/haptics.ts";
+import { newId } from "../../../shared/lib/id.ts";
+import { ACTIVE, isAdorned, isSame, MAX_MINE, outfits, paletteOf, sceneOf, worn, type Outfit } from "../model/look.ts";
+import { useShownMode } from "../facades/preferences.ts";
+import { SCENE_NAME, type Colors, type Mode } from "../../../shared/themes.ts";
+import { looksLikeAlert, wasAdjusted } from "../model/tint.ts";
+import { notify } from "../../../shared/lib/toasts.ts";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { ColorChoice } from "./ColorChoice.tsx";
 import { MiniScreen } from "./MiniScreen.tsx";
 

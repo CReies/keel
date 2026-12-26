@@ -4,7 +4,7 @@ import type { CurrencyTrend } from "../../../api/types/CurrencyTrend";
 import type { MonthTrend } from "../../../api/types/MonthTrend";
 import { monthName } from "../../../shared/lib/dates.ts";
 import { CURRENCY_NAME, format } from "../../../shared/lib/money.ts";
-import { useStyle } from "../../../offline/look.ts";
+import { useStyle } from "../../appearance/facades/look.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useAmountVisibility } from "../../../shared/lib/amounts.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";

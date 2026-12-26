@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { FileView } from "../../../api/types/FileView";
-import { asDataUrl } from "../../photos.ts";
+import { asDataUrl } from "../../lib/photos.ts";
 
 /** One of Keel, or one that is only here, with its content. */
 export type Shown = FileView & { blob?: Blob };

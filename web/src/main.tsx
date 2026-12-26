@@ -4,11 +4,11 @@ import { createRoot } from "react-dom/client";
 import { queryClient } from "./infrastructure/query/client.ts";
 import { App } from "./App.tsx";
 import { keep } from "./app/keep.ts";
-import { isLookWaiting, openLook, syncLook } from "./offline/look.ts";
+import { isLookWaiting, openLook, syncLook } from "./features/appearance/facades/look.ts";
 import { onOpen, resume } from "./infrastructure/storage/session.ts";
 import { startSync } from "./infrastructure/offline/sync.ts";
 import { startWorker } from "./infrastructure/worker.ts";
-import { readEffects } from "./shared/store.ts";
+import { readEffects } from "./features/appearance/facades/preferences.ts";
 import { Toasts } from "./shared/ui/blocks/Toasts.tsx";
 import "./styles.css";
 

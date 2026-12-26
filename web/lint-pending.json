@@ -2,7 +2,7 @@
   "eslint(max-depth)": {
     "scripts/drawings.ts": 2,
     "src/features/import/services/files.ts": 4,
-    "src/shared/themes.test.ts": 1
+    "src/features/appearance/model/themes.test.ts": 1
   },
   "eslint(max-lines)": {
     "e2e/banker.spec.ts": 1,
@@ -52,14 +52,14 @@
     "src/features/import/containers/ReviewStatements.tsx": 1,
     "src/features/import/ui/Review.tsx": 1,
     "src/features/session/containers/Account.tsx": 1,
-    "src/settings/Appearance.tsx": 1,
+    "src/features/appearance/containers/Appearance.tsx": 1,
     "src/features/settings/containers/Data.tsx": 1,
-    "src/settings/LookSheet.tsx": 1,
+    "src/features/appearance/containers/LookSheet.tsx": 1,
     "src/features/settings/containers/Settings.tsx": 1,
     "src/features/session/containers/Users.tsx": 2,
-    "src/shared/calendar.ts": 2,
-    "src/shared/look.ts": 1,
-    "src/shared/store.ts": 2
+    "src/features/appearance/model/calendar.ts": 2,
+    "src/features/appearance/model/look.ts": 1,
+    "src/features/appearance/facades/preferences.ts": 2
   },
   "jsx-a11y(control-has-associated-label)": {
     "src/features/banker/containers/BankerSettings.tsx": 2,
@@ -67,7 +67,7 @@
   },
   "jsx-a11y(no-autofocus)": {
     "src/features/import/containers/Import.tsx": 1,
-    "src/settings/LookSheet.tsx": 1
+    "src/features/appearance/containers/LookSheet.tsx": 1
   },
   "jsx-a11y(no-noninteractive-tabindex)": {
     "src/features/dashboard/containers/Categories.tsx": 1,
@@ -86,7 +86,7 @@
     "src/features/import/containers/Import.tsx": 1,
     "src/features/import/containers/ReviewCsv.tsx": 1,
     "src/features/import/ui/Review.tsx": 1,
-    "src/settings/ColorChoice.tsx": 1,
+    "src/features/appearance/containers/ColorChoice.tsx": 1,
     "src/features/session/containers/Users.tsx": 1
   },
   "react(immutability)": {

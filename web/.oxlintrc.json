@@ -95,7 +95,7 @@
     },
     {
       // Written by `pnpm themes`.
-      "files": ["src/shared/themes.ts", "src/adornments/drawings.ts"],
+      "files": ["src/shared/themes.ts", "src/features/appearance/model/drawings.ts"],
       "rules": { "max-lines": "off" }
     }
   ]

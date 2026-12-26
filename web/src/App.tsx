@@ -3,7 +3,7 @@ import { InstallmentsPage } from "./features/installments/containers/Installment
 import { useEffect } from "react";
 import { AccountDetail } from "./features/accounts/containers/AccountDetail.tsx";
 import { Accounts } from "./features/accounts/containers/Accounts.tsx";
-import { Around, Behind, Corner } from "./adornments/around.tsx";
+import { Around, Behind, Corner } from "./features/appearance/containers/around.tsx";
 import { Banker } from "./features/banker/containers/Banker.tsx";
 import { Dashboard } from "./features/dashboard/containers/Dashboard.tsx";
 import { Budgets } from "./features/budgets/containers/Budgets.tsx";
