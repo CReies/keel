@@ -2,10 +2,11 @@
 
 use crate::AppState;
 use crate::error::{ApiError, ApiResult};
-use crate::transactions::{MATCHES, TransactionFilter};
+use crate::sqlite::transactions::filter::{Bound, MATCHES};
 use axum::{extract::Query, http::header, response::IntoResponse};
+use keel_application::transactions::TransactionFilter;
 use keel_domain::transactions::TransactionKind;
-use rusqlite::{Connection, named_params};
+use rusqlite::Connection;
 
 const HEADERS: [&str; 12] = [
     "Fecha",
@@ -62,17 +63,7 @@ fn write(c: &Connection, f: &TransactionFilter) -> ApiResult<Vec<u8>> {
          WHERE {MATCHES}
          ORDER BY m.date DESC, m.id DESC, p.id"
     ))?;
-    let mut rows = s.query(named_params! {
-        ":from": f.from.map(|d| d.to_string()),
-        ":to": f.to.map(|d| d.to_string()),
-        ":kind": f.kind.map(TransactionKind::code),
-        ":pattern": f.pattern(),
-        ":account": f.account_id,
-        ":category": f.category_id,
-        ":direct": f.direct,
-        ":tag": f.tag,
-        ":verified": f.verified,
-    })?;
+    let mut rows = s.query(Bound::new(f).params().as_slice())?;
     while let Some(r) = rows.next()? {
         let text = |i: usize| -> rusqlite::Result<String> { Ok(plain(r.get(i)?)) };
         let kind: String = r.get(1)?;

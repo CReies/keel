@@ -2,11 +2,13 @@
 
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::transactions::{
-    self, Batch, BatchChange, Transaction, TransactionInput, TransactionRef, check_id,
-};
+use crate::sqlite::Sqlite;
 use axum::{Json, extract::Path};
 use jiff::ToSpan;
+use keel_application::input::check_id;
+use keel_application::transactions::{
+    self, Batch, BatchChange, Transaction, TransactionInput, TransactionRef,
+};
 use keel_domain::transactions::TransactionKind;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::Serialize;
@@ -249,7 +251,7 @@ pub(super) fn apply(
     d: &TransactionInput,
     now: i64,
 ) -> ApiResult<TransactionInput> {
-    let (before, _) = transactions::as_input(c, &k.transaction_id)?
+    let (before, _) = transactions::as_input(&Sqlite(c), &k.transaction_id)?
         .ok_or(ApiError::Conflict(ErrorCode::TransactionChanged))?;
     rewrite(c, k, d, now)?;
     Ok(before)
@@ -258,7 +260,7 @@ pub(super) fn apply(
 /// The transaction keeps its identifier, which is not that of the proposal.
 fn rewrite(c: &Connection, k: &Change, d: &TransactionInput, now: i64) -> ApiResult<()> {
     let d = TransactionInput { id: k.transaction_id.clone(), ..d.clone() };
-    transactions::change(c, &d, k.version, now)
+    Ok(transactions::change(&Sqlite(c), &d, k.version, now)?)
 }
 
 /// Saves the transaction. Confirming twice, from one or from two places, saves it once.
@@ -272,7 +274,9 @@ pub fn confirm_one(
     let p = find(c, id, now)?;
     match p.view.status {
         ProposalStatus::Open => {}
-        ProposalStatus::Confirmed => return transactions::find(c, p.transaction_id()),
+        ProposalStatus::Confirmed => {
+            return Ok(transactions::find(&Sqlite(c), p.transaction_id())?);
+        }
         ProposalStatus::Expired => return Err(ApiError::Conflict(ErrorCode::ProposalExpired)),
         _ => return Err(ApiError::Conflict(ErrorCode::ProposalClosed)),
     }
@@ -287,7 +291,7 @@ pub fn confirm_one(
     }
     if let Some(k) = p.change {
         let before = to_json(&apply(c, &k, &d, now)?)?;
-        let saved = transactions::find(c, &k.transaction_id)?;
+        let saved = transactions::find(&Sqlite(c), &k.transaction_id)?;
         c.execute(
             "UPDATE proposals SET status = 'confirmed', data = ?2, before = ?3, version = ?4
              WHERE id = ?1",
@@ -297,14 +301,14 @@ pub fn confirm_one(
         note(c, e, "correct")?;
         return Ok(saved);
     }
-    transactions::insert(c, &d, now)?;
+    transactions::record(&Sqlite(c), &d, now)?;
     c.execute("UPDATE transactions SET assistant = 1 WHERE id = ?1", [id])?;
     c.execute(
         "UPDATE proposals SET status = 'confirmed', data = ?2 WHERE id = ?1",
         [id, &to_json(&d)?],
     )?;
     note(c, e, "confirm")?;
-    transactions::find(c, id)
+    Ok(transactions::find(&Sqlite(c), id)?)
 }
 
 pub fn resolve_cancel(c: &Connection, e: &AppState, id: &str) -> ApiResult<()> {
@@ -329,12 +333,12 @@ pub fn undo_one(c: &Connection, e: &AppState, id: &str) -> ApiResult<()> {
         ProposalStatus::Undone => Ok(()),
         ProposalStatus::Confirmed if p.change.is_some() => go_back(c, e, &p, now),
         ProposalStatus::Confirmed => {
-            let version = transactions::find(c, id)?.version;
+            let version = transactions::find(&Sqlite(c), id)?.version;
             let batch = Batch {
                 transactions: vec![TransactionRef { id: id.to_owned(), version }],
                 change: BatchChange::Delete,
             };
-            transactions::apply_batch(c, &batch, now)?;
+            transactions::apply_batch(&Sqlite(c), &batch, now)?;
             note(c, e, "undo")
         }
         _ => Err(ApiError::Conflict(ErrorCode::ProposalClosed)),
@@ -348,7 +352,7 @@ fn go_back(c: &Connection, e: &AppState, p: &Stored, now: i64) -> ApiResult<()> 
     let before: TransactionInput =
         serde_json::from_str(before).map_err(|x| ApiError::Internal(x.to_string()))?;
     rewrite(c, k, &before, now)?;
-    let version = transactions::find(c, &k.transaction_id)?.version;
+    let version = transactions::find(&Sqlite(c), &k.transaction_id)?.version;
     c.execute("UPDATE proposals SET status = 'cancelled' WHERE id = ?1", [&p.view.id])?;
     // The one before counts again, and it may be a correction too.
     let data = to_json(&TransactionInput { id: k.corrects.clone(), ..before })?;

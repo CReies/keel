@@ -6,14 +6,15 @@ use crate::accounts::{self, Account, AccountKind};
 use crate::error::{ApiError, ApiResult, ErrorCode, is_duplicate};
 use crate::prices::stored_date;
 use crate::sqlite::Sqlite;
-use crate::transactions::{self, TransactionInput, check_date, check_id};
 use crate::web::JsonBody;
 use axum::{
     Json,
     extract::{Path, Query},
 };
 use jiff::civil::Date;
+use keel_application::input::{check_date, check_id, check_name};
 use keel_application::summary;
+use keel_application::transactions::{self, TransactionInput};
 use keel_domain::goals::{Share, hand_out, monthly_saving, months_covered};
 use keel_domain::money::rate::Rate;
 use keel_domain::money::{Currency, MAX_AMOUNT, sum};
@@ -405,7 +406,7 @@ pub async fn list(e: AppState) -> ApiResult<Json<GoalList>> {
 }
 
 fn check(d: &GoalData) -> ApiResult<String> {
-    let name = accounts::check_name(&d.name)?;
+    let name = check_name(&d.name)?;
     if let Some(date) = d.deadline {
         check_date(date)?;
     }
@@ -600,7 +601,7 @@ pub async fn close(
             if input.kind != TransactionKind::Expense || input.amount <= 0 {
                 return Err(invalid(ErrorCode::TransactionDoesNotMatch));
             }
-            transactions::insert(c, &input, now)?;
+            transactions::record(&Sqlite(c), &input, now)?;
         }
         if let Some(tx) = &purchase_id {
             let row: Option<(String, String)> = c

@@ -8,10 +8,12 @@ use crate::AppState;
 use crate::accounts;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::prices::stored_date;
-use crate::transactions::{self, TransactionInput, check_id};
+use crate::sqlite::Sqlite;
 use crate::web::JsonBody;
 use axum::{Json, extract::Path};
 use jiff::civil::Date;
+use keel_application::input::check_id;
+use keel_application::transactions::{self, TransactionInput};
 use keel_domain::loans::LoanDirection;
 use keel_domain::money::{Currency, MAX_AMOUNT};
 use keel_domain::transactions::TransactionKind;
@@ -108,7 +110,7 @@ pub(super) fn move_money(
     match money {
         LoanMoney::New { transaction_id, account_id, charges_gmf, repeated } => {
             let id = check_id(transaction_id)?;
-            if accounts::for_rules(c, account_id)?.currency != m.currency {
+            if accounts::for_rules(&Sqlite(c), account_id)?.currency != m.currency {
                 return Err(invalid(ErrorCode::LoanCurrency));
             }
             let seen = if m.comes_in { m.amount } else { -m.amount };
@@ -132,7 +134,7 @@ pub(super) fn move_money(
                     m.amount,
                 )
             };
-            transactions::insert(c, &input, now)?;
+            transactions::record(&Sqlite(c), &input, now)?;
             link(&id, None)?;
             Ok(id)
         }
@@ -237,7 +239,7 @@ fn charge(
         description: format!("Intereses: {}", loan.name),
         ..TransactionInput::new(id.clone(), date, kind, loan.id.clone(), d.interest)
     };
-    transactions::insert(c, &input, now)?;
+    transactions::record(&Sqlite(c), &input, now)?;
     c.execute(
         "INSERT INTO loan_movements (transaction_id, loan_id, interest_id) VALUES (?1, ?2, ?3)
          ON CONFLICT (transaction_id) DO UPDATE SET interest_id = excluded.interest_id",

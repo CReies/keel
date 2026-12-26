@@ -3,19 +3,22 @@
 use super::provider::{Call, Tool};
 use crate::accounts::{self, Account, AccountKind};
 use crate::calendar;
-use crate::cards::{self, CardDetail};
+use crate::cards;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
-use crate::transactions::{self, MATCHES, TransactionFilter, TransactionInput};
+use crate::sqlite::transactions::filter::{Bound, MATCHES};
 use jiff::{ToSpan, civil::Date};
 use keel_application::budgets;
+use keel_application::cards::CardDetail;
 use keel_application::categories::{Category, CategoryKind, CategoryReads};
+use keel_application::input::check_date;
 use keel_application::summary::{self, SummaryReads};
+use keel_application::transactions::{self, TransactionFilter, TransactionInput};
 use keel_domain::cards::CardNature;
 use keel_domain::money::{Currency, MAX_AMOUNT};
 use keel_domain::text::normalize;
 use keel_domain::transactions::TransactionKind;
-use rusqlite::{Connection, named_params};
+use rusqlite::Connection;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use uuid::Uuid;
@@ -270,7 +273,7 @@ fn text<'a>(a: &'a Value, name: &str) -> Option<&'a str> {
 fn date(a: &Value, name: &str) -> Told<Option<Date>> {
     let Some(t) = text(a, name) else { return Ok(None) };
     let date: Date = t.parse().map_err(|_| format!("{name} must be a date like 2026-12-24."))?;
-    transactions::check_date(date).map_err(|_| format!("{name} is out of range."))?;
+    check_date(date).map_err(|_| format!("{name} is out of range."))?;
     Ok(Some(date))
 }
 
@@ -523,27 +526,16 @@ fn search(c: &Connection, book: &Book, f: &TransactionFilter) -> ApiResult<Value
          WHERE {MATCHES} AND (m.kind IN ('income','expense') OR (m.kind = 'transfer' AND p.amount < 0))
          GROUP BY 1, 2 ORDER BY 1, 2"
     ))?;
-    let rows = s.query_map(
-        named_params! {
-            ":from": f.from.map(|d| d.to_string()),
-            ":to": f.to.map(|d| d.to_string()),
-            ":kind": f.kind.map(TransactionKind::code),
-            ":pattern": f.pattern(),
-            ":account": f.account_id,
-            ":category": f.category_id,
-            ":direct": f.direct,
-            ":tag": f.tag,
-            ":verified": f.verified,
-        },
-        |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?, r.get(3)?)),
-    )?;
+    let rows = s.query_map(Bound::new(f).params().as_slice(), |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?, r.get(3)?))
+    })?;
     let mut totals = vec![];
     for r in rows {
         let (kind, currency, count, total) = r?;
         let currency = Currency::from_code(&currency).unwrap_or(Currency::Cop);
         totals.push(json!({ "kind": kind, "count": count, "total": money(total, currency) }));
     }
-    let recent: Vec<_> = transactions::show(c, f)?
+    let recent: Vec<_> = transactions::list(&Sqlite(c), f)?
         .transactions
         .into_iter()
         .map(|t| {

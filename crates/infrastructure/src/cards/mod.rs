@@ -3,15 +3,16 @@
 pub mod ledger;
 pub mod statements;
 
+use crate::AppState;
 use crate::accounts::{self, AccountKind};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::web::JsonBody;
-use crate::{AppState, transactions};
 use axum::{
     Json,
     extract::{Path, Query},
 };
 use jiff::civil::Date;
+use keel_application::input::check_date;
 use keel_domain::cards::{
     Bill, CardNature, CardRates, CardTerms, Event, MissingRate, Simulation, next_bill, project,
     simulate,
@@ -23,19 +24,6 @@ use ledger::{Closed, Ledger};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
-
-/// What a transaction means for its card.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct CardDetail {
-    pub nature: CardNature,
-    pub installments: u32,
-    pub with_interest: bool,
-    /// Effective annual. Without it, that of the card on the day of the purchase.
-    pub annual_rate: Option<Rate>,
-    /// The purchase a payment or refund goes to.
-    pub target_id: Option<String>,
-}
 
 #[derive(Debug, Clone, Deserialize, TS)]
 #[ts(export)]
@@ -233,7 +221,7 @@ fn save(c: &Connection, id: &str, d: &CardInput, import_id: Option<&str>) -> Api
         [("purchase", &d.rates.purchase), ("advance", &d.rates.advance), ("late", &d.rates.late)]
     {
         for r in list {
-            transactions::check_date(r.from)?;
+            check_date(r.from)?;
             s.execute(params![id, kind, r.from.to_string(), r.annual.to_string()])?;
         }
     }
@@ -411,7 +399,7 @@ pub async fn simulation(
     if q.amount > MAX_AMOUNT {
         return Err(invalid(ErrorCode::AmountTooLarge));
     }
-    transactions::check_date(q.date)?;
+    check_date(q.date)?;
     e.db.read(move |c| {
         card_account(c, &id, today)?;
         let s = settings(c, &id)?.ok_or(invalid(ErrorCode::CardNotConfigured))?;
@@ -427,86 +415,4 @@ pub async fn simulation(
         Ok(Json(simulate(&run.state, &s.terms, &s.rates, &payment)))
     })
     .await
-}
-
-pub fn detail_of(c: &Connection, transaction_id: &str) -> ApiResult<Option<CardDetail>> {
-    let row = c
-        .prepare_cached(
-            "SELECT nature, installments, with_interest, annual_rate, target_id
-             FROM card_details WHERE transaction_id = ?1",
-        )?
-        .query_row([transaction_id], |f| read_detail(f, 0))
-        .optional()?;
-    Ok(row)
-}
-
-fn read_detail(f: &rusqlite::Row, i: usize) -> rusqlite::Result<CardDetail> {
-    let wrong = || rusqlite::Error::InvalidQuery;
-    let rate: Option<String> = f.get(i + 3)?;
-    Ok(CardDetail {
-        nature: CardNature::from_code(f.get_ref(i)?.as_str()?).ok_or_else(wrong)?,
-        installments: f.get(i + 1)?,
-        with_interest: f.get(i + 2)?,
-        annual_rate: rate.map(|r| Rate::parse(&r).ok_or_else(wrong)).transpose()?,
-        target_id: f.get(i + 4)?,
-    })
-}
-
-/// Saves what a transaction typed by the user means for its card.
-pub fn save_detail(c: &Connection, d: &transactions::TransactionInput) -> ApiResult<()> {
-    let Some(detail) = &d.card else { return Ok(()) };
-    let is_card = |id: &str| -> ApiResult<bool> {
-        Ok(c.prepare_cached("SELECT 1 FROM accounts WHERE id = ?1 AND role = 'card'")?
-            .exists([id])?)
-    };
-    let to_card = d.to_account_id.as_deref().map_or(Ok(false), is_card)?;
-    if !is_card(&d.account_id)? && !to_card {
-        return Err(invalid(ErrorCode::NotACard));
-    }
-    let fits = match (d.kind, detail.nature) {
-        (TransactionKind::Transfer, CardNature::Payment) => to_card,
-        (TransactionKind::Transfer, CardNature::Advance) => !to_card,
-        (TransactionKind::Transfer, _) => false,
-        (TransactionKind::Expense, CardNature::Refund) => d.amount < 0,
-        (TransactionKind::Expense, n) => d.amount > 0 && !n.is_credit(),
-        (_, n) => n.is_credit() == (d.amount > 0),
-    };
-    if !fits {
-        return Err(invalid(ErrorCode::InvalidData));
-    }
-    if !(1..=120).contains(&detail.installments) {
-        return Err(invalid(ErrorCode::InvalidInstallments));
-    }
-    if let Some(target) = &detail.target_id {
-        let exists = c
-            .prepare_cached("SELECT 1 FROM transactions WHERE id = ?1 AND id <> ?2")?
-            .exists([target, &d.id])?;
-        if !exists {
-            return Err(invalid(ErrorCode::PurchaseNotFound));
-        }
-    }
-    write_detail(c, &d.id, detail, None)
-}
-
-fn write_detail(
-    c: &Connection,
-    transaction_id: &str,
-    d: &CardDetail,
-    import_id: Option<&str>,
-) -> ApiResult<()> {
-    c.prepare_cached(
-        "INSERT OR REPLACE INTO card_details
-           (transaction_id, nature, installments, with_interest, annual_rate, target_id, import_id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-    )?
-    .execute(params![
-        transaction_id,
-        d.nature.code(),
-        d.installments,
-        d.with_interest,
-        d.annual_rate.map(|r| r.to_string()),
-        d.target_id,
-        import_id
-    ])?;
-    Ok(())
 }

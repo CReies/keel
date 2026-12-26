@@ -1,17 +1,19 @@
 //! Real statements: imported with their rows or typed by hand.
 
 use super::ledger::Ledger;
-use super::{CardDetail, CardInput, CardView, card_account, invalid, save, settings, view};
+use super::{CardInput, CardView, card_account, invalid, save, settings, view};
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::import::Record;
 use crate::import::reading::RowKeys;
 use crate::sqlite::Sqlite;
-use crate::transactions::{self, TransactionInput};
 use crate::web::JsonBody;
 use axum::{Json, extract::Path};
 use jiff::{ToSpan, civil::Date};
+use keel_application::cards::CardDetail;
 use keel_application::categories;
+use keel_application::input::check_date;
+use keel_application::transactions::{self, TransactionInput};
 use keel_domain::cards::{
     CardNature, CardRates, CardTerms, ExcessPolicy, InterestMethod, PaymentRule,
 };
@@ -47,8 +49,8 @@ pub async fn put(
     if cutoff > today {
         return Err(invalid(ErrorCode::FutureStatement));
     }
-    transactions::check_date(cutoff)?;
-    transactions::check_date(d.due)?;
+    check_date(cutoff)?;
+    check_date(d.due)?;
     let in_range = |v: i64| (0..=MAX_AMOUNT).contains(&v);
     let adds_up = d.total >= d.minimum || d.minimum == 0;
     if !in_range(d.minimum) || !in_range(d.interest) || !in_range(d.late_interest) {
@@ -152,7 +154,7 @@ pub async fn record_costs(
                     amount,
                 )
             };
-            transactions::insert(c, &input, now)?;
+            transactions::record(&Sqlite(c), &input, now)?;
         }
         Ok(Json(view(c, &id, today)?))
     })
@@ -301,7 +303,7 @@ fn remember_detail(r: &Record, id: &str, l: &CardLine) -> ApiResult<()> {
         annual_rate: rate.filter(|_| is_debt && with_interest),
         ..plain(nature)
     };
-    super::write_detail(r.c, id, &detail, Some(&r.id))
+    Ok(Sqlite(r.c).write_detail(id, &detail, Some(&r.id))?)
 }
 
 /// How each known bank calculates, checked against its statements.

@@ -3,11 +3,11 @@
 
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::outgoing;
-use crate::transactions::check_date;
 use crate::web::JsonBody;
 use crate::{AppState, Hub, db::Db};
 use axum::{Json, extract::Query};
 use jiff::{ToSpan, civil::Date};
+use keel_application::input::check_date;
 use keel_domain::money::Currency;
 use keel_domain::money::decimal::Decimal;
 use keel_domain::text::normalize;

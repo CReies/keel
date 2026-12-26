@@ -1,7 +1,8 @@
 //! From the transactions of a card to its cutoffs.
 
-use super::{CardCutoff, CardSettings, RealStatement, read_detail, stored_date};
+use super::{CardCutoff, CardSettings, RealStatement, stored_date};
 use crate::error::{ApiError, ApiResult};
+use crate::sqlite::cards::read_detail;
 use jiff::{ToSpan, civil::Date};
 use keel_domain::cards::{
     Bill, CardNature, CardRates, CardTerms, Event, MissingRate, Plan, RealBill, State,

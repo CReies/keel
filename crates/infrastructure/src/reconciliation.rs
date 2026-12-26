@@ -1,5 +1,5 @@
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::transactions::{self, Transaction};
+use crate::sqlite::Sqlite;
 use crate::web::JsonBody;
 use crate::{AppState, accounts};
 use axum::{
@@ -7,6 +7,8 @@ use axum::{
     extract::{Path, Query},
 };
 use jiff::{ToSpan, civil::Date};
+use keel_application::error::AppResult;
+use keel_application::transactions::{self, Transaction};
 use keel_domain::reconciliation::{Explanation, Record, explain};
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -117,7 +119,7 @@ pub async fn show(
         }
         let ids: BTreeSet<&String> = explanations.iter().flat_map(|e| &e.ids).collect();
         let transactions =
-            ids.into_iter().map(|i| transactions::find(c, i)).collect::<ApiResult<_>>()?;
+            ids.into_iter().map(|i| transactions::find(&Sqlite(c), i)).collect::<AppResult<_>>()?;
         let closings = closings(c, &id)?;
         Ok(Json(Reconciliation { keel_balance, difference, explanations, transactions, closings }))
     })

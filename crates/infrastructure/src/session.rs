@@ -13,9 +13,9 @@ use axum::{
     middleware::Next,
     response::{IntoResponse, Response},
 };
+use keel_application::fingerprint::fingerprint;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
 use ts_rs::TS;
@@ -611,10 +611,6 @@ pub(crate) fn random<const N: usize>() -> ApiResult<String> {
     let mut b = [0_u8; N];
     getrandom::fill(&mut b).map_err(|x| ApiError::Internal(x.to_string()))?;
     Ok(hex::encode(b))
-}
-
-pub(crate) fn fingerprint(text: &str) -> String {
-    hex::encode(Sha256::digest(text.as_bytes()))
 }
 
 #[cfg(test)]

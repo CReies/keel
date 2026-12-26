@@ -1,9 +1,12 @@
 use crate::error::{ApiError, ApiResult, ErrorCode, is_duplicate};
-use crate::transactions::{self, check_id};
+use crate::sqlite::Sqlite;
 use crate::web::JsonBody;
 use crate::{AppState, goals, investments};
 use axum::{Json, extract::Path};
 use jiff::civil::Date;
+pub use keel_application::accounts::for_rules;
+use keel_application::input::{check_id, check_name};
+use keel_application::transactions::{self, TransactionInput};
 use keel_domain::{
     loans::LoanDirection,
     money::{Currency, sum},
@@ -156,27 +159,6 @@ fn revalue(c: &Connection, list: &mut [Account], id: Option<&str>, today: Date) 
     Ok(())
 }
 
-/// What the transaction rules need. Rejects archived accounts.
-pub fn for_rules(c: &Connection, id: &str) -> ApiResult<entries::Account> {
-    let (currency, archived) = c
-        .prepare_cached("SELECT currency, archived FROM accounts WHERE id = ?1")?
-        .query_row([id], |f| Ok((currency(f, 0)?, f.get::<_, bool>(1)?)))
-        .optional()?
-        .ok_or(ApiError::NotFound(ErrorCode::AccountNotFound))?;
-    if archived {
-        return Err(ApiError::Invalid(ErrorCode::AccountArchived));
-    }
-    Ok(entries::Account { id: id.to_owned(), currency })
-}
-
-pub fn check_name(name: &str) -> ApiResult<String> {
-    let name = name.trim();
-    if name.is_empty() || name.chars().count() > 60 {
-        return Err(ApiError::Invalid(ErrorCode::NameLength));
-    }
-    Ok(name.to_owned())
-}
-
 pub fn save_unique(r: rusqlite::Result<usize>) -> ApiResult<usize> {
     r.map_err(|e| {
         if is_duplicate(&e) { ApiError::Conflict(ErrorCode::AccountNameTaken) } else { e.into() }
@@ -234,9 +216,9 @@ pub fn insert(c: &Connection, d: &NewAccount, now: i64) -> ApiResult<()> {
         ],
     ))?;
     // The opening shares its identifier with its account: there is only one, even if it is zero.
-    let opening = transactions::TransactionInput {
+    let opening = TransactionInput {
         description: "Saldo inicial".into(),
-        ..transactions::TransactionInput::new(
+        ..TransactionInput::new(
             d.id.clone(),
             d.opening_date,
             TransactionKind::Opening,
@@ -244,7 +226,7 @@ pub fn insert(c: &Connection, d: &NewAccount, now: i64) -> ApiResult<()> {
             d.opening_balance,
         )
     };
-    transactions::insert(c, &opening, now)
+    transactions::record(&Sqlite(c), &opening, now)
 }
 
 pub async fn edit(

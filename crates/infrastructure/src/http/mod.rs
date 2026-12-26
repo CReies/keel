@@ -3,3 +3,4 @@
 pub mod budgets;
 pub mod categories;
 pub mod summary;
+pub mod transactions;

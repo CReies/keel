@@ -8,8 +8,11 @@ publish.workspace = true
 
 [dependencies]
 keel-domain = { path = "../domain" }
+hex.workspace = true
 jiff.workspace = true
 serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
 thiserror.workspace = true
 ts-rs.workspace = true
 uuid.workspace = true

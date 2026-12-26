@@ -8,7 +8,6 @@ use super::{Comparison, Effect, MAX_SIZE, Record, reading::account_for};
 use crate::accounts::{self, AccountKind, NewAccount};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
-use crate::transactions::{self, TransactionInput};
 use crate::{AppState, backups, cards, reconciliation};
 use axum::{
     Json,
@@ -16,6 +15,7 @@ use axum::{
 };
 use jiff::civil::Date;
 use keel_application::categories::{self, CategoryKind, CategoryReads};
+use keel_application::transactions::{self, TransactionInput, TransactionWrites};
 use keel_domain::money::Currency;
 use keel_domain::reconciliation::days;
 use keel_domain::statements::{self, Product, Row, Statement};
@@ -528,7 +528,7 @@ fn open_account(
     let (name, kind) = match &target.target {
         Target::Skip => return Ok(None),
         Target::Use { account_id } => {
-            accounts::for_rules(r.c, account_id)?;
+            accounts::for_rules(&Sqlite(r.c), account_id)?;
             r.record("actual", "account", &a.id, account_id, Effect::Linked, None)?;
             return Ok(Some(account_id.clone()));
         }
@@ -703,7 +703,7 @@ impl<'a> Job<'a> {
                     (id, false)
                 }
                 None => {
-                    transactions::insert(self.r.c, &p.input, self.r.now)?;
+                    transactions::record(&Sqlite(self.r.c), &p.input, self.r.now)?;
                     self.record_sides(&p, &p.input.id, Effect::Created)?;
                     (p.input.id.clone(), true)
                 }
@@ -715,9 +715,9 @@ impl<'a> Job<'a> {
             if let Some(f) = prepared.crosscheck.pairs.get(l.id.as_str()) {
                 let key = keys.of(account_id, f);
                 self.r.record("reading", "transaction", &key, &id, Effect::Linked, None)?;
-                transactions::verify(self.r.c, &id, account_id, true)?;
+                Sqlite(self.r.c).verify(&id, account_id, true)?;
             } else if created && l.cleared && prepared.statements.is_empty() {
-                transactions::verify(self.r.c, &id, account_id, true)?;
+                Sqlite(self.r.c).verify(&id, account_id, true)?;
             }
         }
         Ok(created)

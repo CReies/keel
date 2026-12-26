@@ -809,9 +809,12 @@ dependencies = [
 name = "keel-application"
 version = "0.17.0"
 dependencies = [
+ "hex",
  "jiff",
  "keel-domain",
  "serde",
+ "serde_json",
+ "sha2",
  "thiserror",
  "ts-rs",
  "uuid",

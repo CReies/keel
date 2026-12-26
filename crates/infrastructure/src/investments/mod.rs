@@ -8,11 +8,13 @@ use crate::AppState;
 use crate::accounts::{self, Account, AccountKind, NewAccount};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::prices::{self, ExchangeRate};
-use crate::transactions::{self, TransactionInput, check_id};
+use crate::sqlite::Sqlite;
 use assets::AssetView;
 use axum::Json;
 use cdts::CdtView;
 use jiff::{ToSpan, civil::Date};
+use keel_application::input::{check_date, check_id};
+use keel_application::transactions::{self, TransactionInput};
 use keel_domain::money::{Currency, sum};
 use keel_domain::transactions::TransactionKind;
 use rusqlite::{Connection, params};
@@ -218,7 +220,7 @@ fn transfer(c: &Connection, m: Move, bank: &str, now: i64) -> ApiResult<String> 
             m.amount,
         )
     };
-    transactions::insert(c, &input, now)?;
+    transactions::record(&Sqlite(c), &input, now)?;
     Ok(id)
 }
 
@@ -242,7 +244,7 @@ fn check_name(name: &str) -> ApiResult<String> {
 
 /// Investments are recorded once they happened.
 fn check_past(date: Date, today: Date) -> ApiResult<()> {
-    transactions::check_date(date)?;
+    check_date(date)?;
     if date > today {
         return Err(ApiError::Invalid(ErrorCode::FutureInvestment));
     }

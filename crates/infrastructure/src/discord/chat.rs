@@ -6,8 +6,10 @@ use crate::assistant::{
     self, Book, ChatRole, Incoming, Media, MessageStatus, confirm_one, resolve_cancel, undo_one,
 };
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::transactions;
+use crate::sqlite::Sqlite;
 use crate::{AppState, Hub};
+use keel_application::input::check_id;
+use keel_application::transactions;
 use rusqlite::{OptionalExtension, params};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -302,7 +304,7 @@ async fn interact(h: &Hub, d: &Value) -> ApiResult<Value> {
         return Ok(private("Listo, sigue este mes. Vuelve a enviarme el mensaje."));
     }
     let (action, id) = action.split_once(':').unwrap_or_default();
-    let (action, id) = (action.to_owned(), transactions::check_id(id)?);
+    let (action, id) = (action.to_owned(), check_id(id)?);
     if action == "m" {
         revise(e, &id, &d["data"]).await?;
     }
@@ -335,7 +337,7 @@ async fn revise(e: &AppState, id: &str, form: &Value) -> ApiResult<()> {
             let book = Book::read(c, state.clock.today())?;
             let d = view::apply(&book, &assistant::view(c, &id, now)?.data, &form)?;
             assistant::revise(c, &id, &d, now)?;
-            transactions::insert(c, &d, now)?;
+            transactions::record(&Sqlite(c), &d, now)?;
             Ok(d)
         })
         .await?;

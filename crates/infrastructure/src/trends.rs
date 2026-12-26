@@ -1,10 +1,11 @@
 //! Month by month: what came in, what was spent and what everything was worth at the end.
 
+use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::investments;
-use crate::{AppState, transactions};
 use axum::{Json, extract::Query};
 use jiff::{ToSpan, civil::Date};
+use keel_application::input::check_date;
 use keel_domain::money::{Currency, sum};
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
@@ -44,7 +45,7 @@ pub struct MonthTrend {
 pub async fn show(e: AppState, Query(q): Query<TrendQuery>) -> ApiResult<Json<Vec<CurrencyTrend>>> {
     let today = e.clock.today();
     let month = q.month.unwrap_or(today).min(today);
-    transactions::check_date(month)?;
+    check_date(month)?;
     e.db.read(move |c| Ok(Json(trends(c, month.first_of_month(), today)?))).await
 }
 

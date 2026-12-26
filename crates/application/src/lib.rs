@@ -2,11 +2,15 @@
 //!
 //! This crate knows nothing about HTTP, SQLite or any service: it asks through its ports.
 
+pub mod accounts;
 pub mod budgets;
+pub mod cards;
 pub mod categories;
 pub mod error;
+pub mod fingerprint;
 pub mod input;
 pub mod summary;
+pub mod transactions;
 mod unit_of_work;
 
 pub use unit_of_work::{Database, Reading, Writing};

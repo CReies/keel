@@ -1,8 +1,7 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::{
     Hub, accounts, assistant, backups, calendar, cards, concepts, discord, export, goals, http,
-    import, investments, loans, look, prices, reconciliation, schedules, session, transactions,
-    trends, users,
+    import, investments, loans, look, prices, reconciliation, schedules, session, trends, users,
 };
 use axum::{
     Json, Router,
@@ -136,15 +135,17 @@ pub fn create_app(state: Hub) -> Router {
             "/schedules/{id}/occurrences/{date}",
             put(schedules::occurrences::resolve).delete(schedules::occurrences::reopen),
         )
-        .route("/transactions", get(transactions::list).post(transactions::create))
+        .route("/transactions", get(http::transactions::list).post(http::transactions::create))
         .route("/transactions/export", get(export::transactions))
-        .route("/transactions/batch", post(transactions::batch))
-        .route("/transactions/restore", post(transactions::restore))
+        .route("/transactions/batch", post(http::transactions::batch))
+        .route("/transactions/restore", post(http::transactions::restore))
         .route(
             "/transactions/{id}",
-            get(transactions::show_one).put(transactions::edit).delete(transactions::delete),
+            get(http::transactions::show)
+                .put(http::transactions::edit)
+                .delete(http::transactions::delete),
         )
-        .route("/suggestions", get(transactions::suggestions))
+        .route("/suggestions", get(http::transactions::suggestions))
         .route("/summary", get(http::summary::show))
         .route("/trends", get(trends::show))
         .merge(imports)

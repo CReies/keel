@@ -1,11 +1,14 @@
 //! The ports of the application over SQLite.
 
+mod accounts;
 mod budgets;
+pub mod cards;
 mod categories;
 pub mod db;
 mod summary;
 #[cfg(test)]
 mod tests;
+pub mod transactions;
 
 use crate::error::is_duplicate;
 use db::Db;

@@ -7,8 +7,9 @@ use super::tools::{self, Book, Outcome, Proposed};
 use super::{Attachment, Incoming, MAX_PHOTOS, MAX_TEXT, check_conversation, error_text};
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::transactions::{self, TransactionInput};
+use crate::sqlite::Sqlite;
 use keel_application::categories::CategoryKind;
+use keel_application::transactions::{self, TransactionInput};
 use keel_domain::transactions::TransactionKind;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::json;
@@ -160,7 +161,8 @@ async fn run(e: &AppState, mut m: Incoming) -> ApiResult<()> {
             let mut all = proposals::all(c, &conversation, now)?;
             for p in all.iter_mut().filter(|p| p.view.status == ProposalStatus::Confirmed) {
                 // It may have been edited in Movimientos since then.
-                if let Some((current, _)) = transactions::as_input(c, p.transaction_id())? {
+                if let Some((current, _)) = transactions::as_input(&Sqlite(c), p.transaction_id())?
+                {
                     p.view.data = current;
                 }
             }
@@ -287,7 +289,8 @@ async fn propose(
             if p.view.status == ProposalStatus::Confirmed || (is_open && p.change.is_some()) {
                 let transaction_id = p.transaction_id().to_owned();
                 let id = transaction_id.clone();
-                let current = e.db.read(move |c| transactions::as_input(c, &id)).await;
+                let current =
+                    e.db.read(move |c| Ok(transactions::as_input(&Sqlite(c), &id)?)).await;
                 let (was, version) = match current {
                     Ok(Some(found)) => found,
                     Ok(None) => {
@@ -327,7 +330,7 @@ async fn propose(
             let similar = proposals::similar(c, &tried, own, now)?;
             match &changed {
                 Some(k) => drop(proposals::apply(c, k, &tried, now)?),
-                None => transactions::insert(c, &tried, now)?,
+                None => transactions::record(&Sqlite(c), &tried, now)?,
             }
             Ok(similar)
         })

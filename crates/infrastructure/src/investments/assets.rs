@@ -5,13 +5,13 @@ use super::{Place, check_name, check_past};
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode, is_duplicate};
 use crate::prices::{self, PriceSource, stored_date, stored_decimal};
-use crate::transactions::check_id;
 use crate::web::JsonBody;
 use axum::{
     Json,
     extract::{Path, Query},
 };
 use jiff::civil::Date;
+use keel_application::input::check_id;
 use keel_domain::investments::holding::{
     HoldingError, LocalGain, Operation, OperationKind, position,
 };

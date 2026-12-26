@@ -4,13 +4,13 @@ use super::{Move, Place, check_name, check_past, holder, take_back, transfer};
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::prices::stored_date;
-use crate::transactions::check_id;
 use crate::web::JsonBody;
 use axum::{
     Json,
     extract::{Path, Query},
 };
 use jiff::civil::Date;
+use keel_application::input::check_id;
 use keel_domain::investments::cdt::{CdtTerms, Interest, InterestPayment};
 use keel_domain::money::{MAX_AMOUNT, sum};
 use rusqlite::{Connection, OptionalExtension, params};

@@ -8,13 +8,13 @@ use crate::AppState;
 use crate::accounts::{self, Account, AccountKind, NewAccount};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::prices::stored_date;
-use crate::transactions::{check_date, check_id};
 use crate::web::JsonBody;
 use axum::{
     Json,
     extract::{Path, Query},
 };
 use jiff::{ToSpan, civil::Date};
+use keel_application::input::{check_date, check_id, check_name};
 use keel_domain::loans::{LoanDirection, interest};
 use keel_domain::money::rate::Rate;
 use keel_domain::money::{Currency, MAX_AMOUNT, sum};
@@ -340,7 +340,7 @@ pub async fn edit(
         if let Some(due) = d.due {
             check_date(due)?;
         }
-        let name = accounts::check_name(&d.name)?;
+        let name = check_name(&d.name)?;
         accounts::save_unique(c.execute(
             "UPDATE accounts SET name = ?2, archived = ?3, version = version + 1 WHERE id = ?1",
             params![id, name, d.archived],
