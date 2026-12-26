@@ -677,8 +677,9 @@ pub(crate) fn show(c: &Connection, f: &TransactionFilter) -> ApiResult<Transacti
     };
     let mut s = c.prepare_cached(&format!(
         "SELECT m.id, m.date FROM transactions m
-         WHERE {MATCHES} AND (:date_limit IS NULL OR (m.date, m.id) < (:date_limit, :id_limit))
-         ORDER BY m.date DESC, m.id DESC LIMIT :limit"
+         WHERE {MATCHES} AND (:date_limit IS NULL OR (m.date, m.created_at, m.id) <
+             (:date_limit, (SELECT created_at FROM transactions WHERE id = :id_limit), :id_limit))
+         ORDER BY m.date DESC, m.created_at DESC, m.id DESC LIMIT :limit"
     ))?;
     let mut rows: Vec<(String, String)> = s
         .query_map(

@@ -225,7 +225,7 @@ fn view(c: &Connection, a: Account, today: Date) -> ApiResult<Loan> {
                 EXISTS (SELECT 1 FROM loan_movements y WHERE y.interest_id = m.id)
          FROM transactions m JOIN entries p ON p.transaction_id = m.id AND p.account_id = ?1
          LEFT JOIN loan_movements v ON v.transaction_id = m.id
-         WHERE m.deleted_at IS NULL GROUP BY m.id ORDER BY m.date DESC, m.id DESC",
+         WHERE m.deleted_at IS NULL GROUP BY m.id ORDER BY m.date DESC, m.created_at DESC, m.id DESC",
     )?;
     let mut rows = s.query([&a.id])?;
     let mut movements = vec![];

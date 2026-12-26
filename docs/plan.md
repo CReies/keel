@@ -21,6 +21,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - La **categoría** pertenece a la partida, para admitir compras divididas entre varias. Los impuestos por transacción (4x1000) son una partida aparte.
 - Los saldos se calculan desde las partidas. Nunca se guardan.
 - Cada movimiento nace con un identificador creado en el dispositivo. Repetir un envío no lo duplica.
+- Los movimientos se ordenan por fecha, del día más reciente al más antiguo. Dentro del día aparece primero el último registrado en el servidor. Si coinciden en el mismo segundo, desempata el identificador.
 - Cada registro lleva versión. Editar sobre una versión vieja se rechaza en lugar de pisar la nueva.
 - Eliminar marca el movimiento y se puede deshacer.
 

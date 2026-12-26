@@ -261,6 +261,37 @@ async fn filters_and_paginates_without_losing_or_repeating() {
 }
 
 #[tokio::test]
+async fn pages_by_day_then_registration_time_even_when_ids_run_backwards() {
+    let p = TestApp::logged_in().await;
+    let a = p.account("North Bank", "COP", 0).await;
+    let first = "ffffffff-0000-4000-8000-000000000001";
+    let second = "00000000-0000-4000-8000-000000000002";
+    let tied = "00000000-0000-4000-8000-000000000003";
+    let yesterday = "ffffffff-0000-4000-8000-000000000004";
+    for (id, date, elapsed) in [
+        (first, "2027-03-05", 0),
+        (second, "2027-03-05", 60),
+        (tied, "2027-03-05", 0),
+        (yesterday, "2027-03-04", 60),
+    ] {
+        p.clock.fetch_add(elapsed, Ordering::Relaxed);
+        let m = with(tx("expense", &a, 500, date), json!({ "id": id }));
+        p.ok("POST", "/api/transactions", m).await;
+    }
+
+    let path = "/api/transactions?kind=expense&limit=1";
+    let mut page = p.ok("GET", path, Value::Null).await;
+    for expected in [tied, second, first, yesterday] {
+        assert_eq!(page["transactions"][0]["id"], expected);
+        if expected != yesterday {
+            let cursor = page["next"].as_str().unwrap().replace('|', "%7C");
+            page = p.ok("GET", &format!("{path}&before={cursor}"), Value::Null).await;
+        }
+    }
+    assert!(page["next"].is_null());
+}
+
+#[tokio::test]
 async fn the_summary_ignores_transfers_and_adjustments() {
     let p = TestApp::logged_in().await;
     let a = p.account("North Bank", "COP", 0).await;
