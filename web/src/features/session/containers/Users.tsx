@@ -1,20 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../infrastructure/http/client.ts";
-import { useUsers } from "../features/session/facades/users.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { Invitation } from "../api/types/Invitation";
-import type { User } from "../api/types/User";
-import type { UserInput } from "../api/types/UserInput";
-import type { UserStatus } from "../api/types/UserStatus";
-import { dayOf, shortDate } from "../shared/lib/dates.ts";
-import { done, tick } from "../shared/lib/haptics.ts";
-import { ADD_USER, COPY, Icon, NEXT, SHARE, USER } from "../shared/ui/elements/Icon.tsx";
-import { newId } from "../shared/lib/id.ts";
-import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
-import { Field } from "../shared/ui/blocks/Field.tsx";
+import { messageOf } from "../../../shared/lib/errors.ts";
+import { useUsers, useInviteUser, useRenewCode, useChangeUser } from "../facades/users.ts";
+import type { Invitation } from "../../../api/types/Invitation";
+import type { User } from "../../../api/types/User";
+import { dayOf, shortDate } from "../../../shared/lib/dates.ts";
+import { done, tick } from "../../../shared/lib/haptics.ts";
+import { ADD_USER, COPY, Icon, NEXT, SHARE, USER } from "../../../shared/ui/elements/Icon.tsx";
+import { newId } from "../../../shared/lib/id.ts";
+import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
 
 const stateOf = (u: User) => (u.admin ? "Administra este Keel" : !u.active ? "Desactivado, no puede entrar" : u.invited ? "Falta que use su código" : "Con acceso");
 
@@ -71,7 +67,7 @@ export function Users() {
 
 function Invite({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");
-  const invite = useWrite((d: UserInput) => request<Invitation>("POST", "/users", d));
+  const invite = useInviteUser();
   if (invite.data) return <Code invitation={invite.data} onDone={onDone} />;
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -93,8 +89,8 @@ function Invite({ onDone }: { onDone: () => void }) {
 }
 
 function Person({ user, onDone }: { user: User; onDone: () => void }) {
-  const renew = useWrite(() => request<Invitation>("POST", `/users/${user.id}/code`));
-  const change = useWrite((d: UserStatus) => request<User[]>("PUT", `/users/${user.id}`, d));
+  const renew = useRenewCode(user.id);
+  const change = useChangeUser(user.id);
   if (renew.data) return <Code invitation={renew.data} onDone={onDone} />;
   const busy = renew.isPending || change.isPending;
   return (

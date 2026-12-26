@@ -1,14 +1,10 @@
+import { useSignIn, useSetUp } from "../facades/session.ts";
 import { useState, type FormEvent } from "react";
-import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../infrastructure/http/client.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { LoginInput } from "../api/types/LoginInput";
-import type { SessionStatus } from "../api/types/SessionStatus";
-import type { SetupInput } from "../api/types/SetupInput";
-import { done } from "../shared/lib/haptics.ts";
-import { MIN_PASSWORD, PasswordField } from "../shared/ui/blocks/PasswordField.tsx";
-import { notify } from "../shared/lib/toasts.ts";
-import { Field } from "../shared/ui/blocks/Field.tsx";
+import { messageOf } from "../../../shared/lib/errors.ts";
+import { done } from "../../../shared/lib/haptics.ts";
+import { MIN_PASSWORD, PasswordField } from "../../../shared/ui/blocks/PasswordField.tsx";
+import { notify } from "../../../shared/lib/toasts.ts";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
 
 /** The first time nobody has a password, so there is nothing to choose. */
 export function Login({ configured }: { configured: boolean }) {
@@ -38,7 +34,7 @@ export function Login({ configured }: { configured: boolean }) {
 function WithName() {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const login = useWrite((d: LoginInput) => request<SessionStatus>("POST", "/session", d));
+  const login = useSignIn();
   function submit(e: FormEvent) {
     e.preventDefault();
     // Once inside this form no longer exists, and `mutate` would not say anything. The form shows its own error.
@@ -69,7 +65,7 @@ function WithName() {
 function WithCode({ label, help, invited = false }: { label: string; help: string; invited?: boolean }) {
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
-  const create = useWrite((d: SetupInput) => request<SessionStatus>("POST", "/setup", d));
+  const create = useSetUp();
   const short = password.length > 0 && password.length < MIN_PASSWORD;
   const [submitted, setSubmitted] = useState(false);
   function submit(e: FormEvent) {

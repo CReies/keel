@@ -1,19 +1,19 @@
 import type { ComponentType } from "react";
-import { useSession } from "../features/session/facades/session.ts";
-import { BankerSettings } from "../features/banker/containers/BankerSettings.tsx";
-import { useLook } from "../offline/look.ts";
-import { CHAT, CONTRAST, DISKS, Icon, NEXT, SERVER, TAG, USER } from "../shared/ui/elements/Icon.tsx";
-import { worn } from "../shared/look.ts";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { usePath } from "../shared/lib/route.ts";
-import { useMode } from "../shared/store.ts";
-import { useWide } from "../shared/lib/media.ts";
-import { Account } from "./Account.tsx";
-import { Appearance, MODE_NAME } from "./Appearance.tsx";
-import { Categories } from "../features/categories/containers/Categories.tsx";
+import { useSession } from "../../session/facades/session.ts";
+import { BankerSettings } from "../../banker/containers/BankerSettings.tsx";
+import { useLook } from "../../../offline/look.ts";
+import { CHAT, CONTRAST, DISKS, Icon, NEXT, SERVER, TAG, USER } from "../../../shared/ui/elements/Icon.tsx";
+import { worn } from "../../../shared/look.ts";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { usePath } from "../../../shared/lib/route.ts";
+import { useMode } from "../../../shared/store.ts";
+import { useWide } from "../../../shared/lib/media.ts";
+import { Account } from "../../session/containers/Account.tsx";
+import { Appearance, MODE_NAME } from "../../../settings/Appearance.tsx";
+import { Categories } from "../../categories/containers/Categories.tsx";
 import { Data } from "./Data.tsx";
 import { System } from "./System.tsx";
-import { Users } from "./Users.tsx";
+import { Users } from "../../session/containers/Users.tsx";
 
 type Section = { path: string; name: string; icon: string; View: ComponentType };
 

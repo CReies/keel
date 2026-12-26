@@ -1,24 +1,18 @@
 import { useState, type FormEvent } from "react";
-import { messageOf } from "../shared/lib/errors.ts";
-import { request } from "../infrastructure/http/client.ts";
-import { useSession } from "../features/session/facades/session.ts";
-import { useSessions } from "../features/session/facades/devices.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { Device } from "../api/types/Device";
-import type { PasswordInput } from "../api/types/PasswordInput";
-import type { Person } from "../api/types/Person";
-import type { SessionStatus } from "../api/types/SessionStatus";
-import type { UserInput } from "../api/types/UserInput";
-import { useOutbox } from "../infrastructure/offline/outbox.ts";
-import { dayName, dayOf } from "../shared/lib/dates.ts";
-import { done, tick } from "../shared/lib/haptics.ts";
-import { BROWSER, Icon, PHONE } from "../shared/ui/elements/Icon.tsx";
-import { pluralize } from "../shared/lib/money.ts";
-import { MIN_PASSWORD, PasswordField } from "../shared/ui/blocks/PasswordField.tsx";
-import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
-import { Field } from "../shared/ui/blocks/Field.tsx";
+import { messageOf } from "../../../shared/lib/errors.ts";
+import { useSession, useChangePerson, useChangePassword, useSignOut } from "../facades/session.ts";
+import { useSessions, useCloseDevice } from "../facades/devices.ts";
+import type { Person } from "../../../api/types/Person";
+import { useOutbox } from "../../transactions/facades/pending.ts";
+import { dayName, dayOf } from "../../../shared/lib/dates.ts";
+import { done, tick } from "../../../shared/lib/haptics.ts";
+import { BROWSER, Icon, PHONE } from "../../../shared/ui/elements/Icon.tsx";
+import { pluralize } from "../../../shared/lib/money.ts";
+import { MIN_PASSWORD, PasswordField } from "../../../shared/ui/blocks/PasswordField.tsx";
+import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
 
 export function Account() {
   const user = useSession().data?.user;
@@ -52,7 +46,7 @@ export function Account() {
 
 function Name({ user }: { user: Person }) {
   const [name, setName] = useState(user.name);
-  const save = useWrite((d: UserInput) => request<Person>("PUT", "/me", d));
+  const save = useChangePerson();
   const changed = name.trim() !== user.name;
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -92,7 +86,7 @@ function Password({ user, onDone }: { user: Person; onDone: () => void }) {
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const save = useWrite((d: PasswordInput) => request<Device[]>("PUT", "/me/password", d));
+  const save = useChangePassword();
   const wrong = save.error && "code" in save.error && save.error.code === "wrong_password";
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -144,7 +138,7 @@ function Password({ user, onDone }: { user: Person; onDone: () => void }) {
 
 function Sessions() {
   const q = useSessions();
-  const close = useWrite((d: Device) => request<Device[]>("DELETE", `/sessions/${d.id}`));
+  const close = useCloseDevice();
   if (q.isPending) return <Loading />;
   if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
   // The one in use, first.
@@ -187,7 +181,7 @@ function Sessions() {
 
 function Leave() {
   const waiting = useOutbox().filter((q) => !q.discarded).length;
-  const logout = useWrite(() => request<SessionStatus>("DELETE", "/session"));
+  const logout = useSignOut();
   return (
     <section>
       {waiting > 0 && (

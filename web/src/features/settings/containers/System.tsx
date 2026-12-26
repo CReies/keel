@@ -1,9 +1,9 @@
-import { useSession } from "../features/session/facades/session.ts";
-import { useUsers } from "../features/session/facades/users.ts";
-import { OfflineStatus } from "../features/transactions/containers/Pending.tsx";
-import { Icon, NEXT, USERS } from "../shared/ui/elements/Icon.tsx";
-import { pluralize } from "../shared/lib/money.ts";
-import { Link } from "../shared/ui/elements/Link.tsx";
+import { useSession } from "../../session/facades/session.ts";
+import { useUsers } from "../../session/facades/users.ts";
+import { OfflineStatus } from "../../transactions/containers/Pending.tsx";
+import { Icon, NEXT, USERS } from "../../../shared/ui/elements/Icon.tsx";
+import { pluralize } from "../../../shared/lib/money.ts";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
 
 export function System() {
   const s = useSession().data;

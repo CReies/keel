@@ -51,12 +51,12 @@
     "src/features/import/containers/ReviewCsv.tsx": 1,
     "src/features/import/containers/ReviewStatements.tsx": 1,
     "src/features/import/ui/Review.tsx": 1,
-    "src/settings/Account.tsx": 1,
+    "src/features/session/containers/Account.tsx": 1,
     "src/settings/Appearance.tsx": 1,
-    "src/settings/Data.tsx": 1,
+    "src/features/settings/containers/Data.tsx": 1,
     "src/settings/LookSheet.tsx": 1,
-    "src/settings/Settings.tsx": 1,
-    "src/settings/Users.tsx": 2,
+    "src/features/settings/containers/Settings.tsx": 1,
+    "src/features/session/containers/Users.tsx": 2,
     "src/shared/calendar.ts": 2,
     "src/shared/look.ts": 1,
     "src/shared/store.ts": 2
@@ -87,7 +87,7 @@
     "src/features/import/containers/ReviewCsv.tsx": 1,
     "src/features/import/ui/Review.tsx": 1,
     "src/settings/ColorChoice.tsx": 1,
-    "src/settings/Users.tsx": 1
+    "src/features/session/containers/Users.tsx": 1
   },
   "react(immutability)": {
     "src/features/dashboard/containers/Pace.tsx": 1

@@ -1,14 +1,12 @@
 import { useState } from "react";
-import { Sheet } from "../shared/ui/layouts/Sheet.tsx";
-import { request } from "../infrastructure/http/client.ts";
-import { useBackups } from "../features/settings/facades/backups.ts";
-import { useWrite } from "../infrastructure/query/write.ts";
-import type { BackupFile } from "../api/types/BackupFile";
-import { dayOf, shortDate, timeOf } from "../shared/lib/dates.ts";
-import { Link } from "../shared/ui/elements/Link.tsx";
-import { notify, notifyError } from "../shared/lib/toasts.ts";
-import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
-import { exportPath } from "../features/transactions/model/transactions.ts";
+import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
+import { useBackups, useStartOver, useCreateBackup } from "../facades/backups.ts";
+import type { BackupFile } from "../../../api/types/BackupFile";
+import { dayOf, shortDate, timeOf } from "../../../shared/lib/dates.ts";
+import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { exportPath } from "../../transactions/model/transactions.ts";
 
 export function Data() {
   return (
@@ -38,7 +36,7 @@ export function Data() {
 /** Asks twice: once to explain what goes and what stays, and once more before doing it. */
 function StartOver() {
   const [step, setStep] = useState<"closed" | "explained" | "sure">("closed");
-  const remove = useWrite(() => request("POST", "/start-over"));
+  const remove = useStartOver();
   const close = () => setStep("closed");
   function confirm() {
     remove.mutate(undefined, {
@@ -93,7 +91,7 @@ function backupReason(name: string) {
 
 function Backups() {
   const q = useBackups();
-  const copy = useWrite(() => request<BackupFile[]>("POST", "/backups"));
+  const copy = useCreateBackup();
   const when = (r: BackupFile) => `${shortDate(dayOf(r.created_at))}, ${timeOf(r.created_at)}`;
   return (
     <section>
