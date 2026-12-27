@@ -132,6 +132,14 @@ test("changes several at once and filters", async ({ page, isMobile }) => {
   await page.getByLabel("Categoría", { exact: true }).selectOption({ label: "Salud" });
   if (isMobile) await page.getByRole("button", { name: "Ver movimientos" }).click();
   await expect(page.getByText(new RegExp(`Batch ${m} \\d`))).toHaveCount(2);
+
+  // What is deleted takes its row away, but not the way back.
+  if (isMobile) await page.getByRole("button", { name: "Seleccionar" }).click();
+  for (const n of [1, 2]) await page.getByRole("checkbox", { name: new RegExp(`Batch ${m} ${n}`) }).click();
+  await page.getByRole("button", { name: "Eliminar", exact: true }).click();
+  await expect(page.getByText("2 movimientos eliminados")).toBeVisible();
+  await page.getByRole("button", { name: "Deshacer" }).click();
+  await expect(page.getByText(new RegExp(`Batch ${m} \\d`))).toHaveCount(2);
 });
 
 test("creates an account, fixes its opening balance and archives it at zero", async ({ page }) => {

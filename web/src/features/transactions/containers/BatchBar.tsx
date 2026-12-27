@@ -21,19 +21,17 @@ export function BatchBar({ selectedTxs, onDone }: { selectedTxs: Transaction[]; 
 
   function apply(change: BatchChange) {
     const ids = selectedTxs.map((m) => m.id);
-    batch.mutate(change, {
-      onSuccess(r) {
-        setOpen(false);
-        onDone();
-        const skipped = r.skipped ? `. ${r.skipped} sin cambio porque no corresponde` : "";
-        if (change.action === "delete") {
-          notify(`${countTransactions(r.applied, "eliminado")}${skipped}`, () =>
-            undo.mutateAsync(ids).then((d) => notify(countTransactions(d.applied, "recuperado"))),
-          );
-        } else notify(`${countTransactions(r.applied, "actualizado")}${skipped}`);
-      },
-      onError: notifyError,
-    });
+    // With what was deleted this bar goes away, and `mutate` would not say anything.
+    void batch.mutateAsync(change).then((r) => {
+      setOpen(false);
+      onDone();
+      const skipped = r.skipped ? `. ${r.skipped} sin cambio porque no corresponde` : "";
+      if (change.action === "delete") {
+        notify(`${countTransactions(r.applied, "eliminado")}${skipped}`, () =>
+          undo.mutateAsync(ids).then((d) => notify(countTransactions(d.applied, "recuperado"))),
+        );
+      } else notify(`${countTransactions(r.applied, "actualizado")}${skipped}`);
+    }, notifyError);
   }
 
   return (
