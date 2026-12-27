@@ -1,13 +1,17 @@
 package io.creies.keel.core.design.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -30,12 +37,21 @@ import io.creies.keel.core.design.theme.palette
 /** The margin of every screen. */
 val Edge = 20.dp
 
-/** The title of a screen, with a way back if it hangs from another. */
+/** The title of a screen, with a way back if it hangs from another. That of the first one is the name of the app, with its `mark`. */
 @Composable
-fun Header(title: String, onBack: (() -> Unit)? = null, close: Boolean = false, actions: @Composable RowScope.() -> Unit = {}) {
+fun Header(title: String, onBack: (() -> Unit)? = null, close: Boolean = false, mark: ImageVector? = null, onTitle: () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = if (onBack == null) Edge else 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconAction(if (close) Icons.Close else Icons.Back, if (close) "Cerrar" else "Volver", onClick = onBack)
-        Text(title, Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 2)
+        if (mark == null) Text(title, Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 2)
+        else Box(Modifier.weight(1f)) {
+            Row(
+                Modifier.clickable(onClickLabel = "Ir al inicio", role = Role.Button, onClick = onTitle).heightIn(min = 48.dp).padding(end = 8.dp).semantics { heading() }.testTag("brand"),
+                Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+            ) {
+                Icon(mark, null, Modifier.size(28.dp))
+                Text(title, style = MaterialTheme.typography.headlineSmall)
+            }
+        }
         actions()
     }
 }

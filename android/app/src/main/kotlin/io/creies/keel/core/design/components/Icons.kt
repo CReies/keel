@@ -29,6 +29,8 @@ object Icons {
     val Paper by drawn("M7 3.5h6.5L18.5 8.5v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM13.5 3.5v5h5M9 13h6M9 16.5h4")
     val Back by drawn("M19 12H5M11 6l-6 6 6 6")
     val Close by drawn("M6 6l12 12M18 6L6 18")
+    /** The one of `web/public/icon.svg`. */
+    val Hull by drawn("M4.5 6h15M4.5 6c0 5.25 3 8.25 7.5 9c4.5-.75 7.5-3.75 7.5-9M12 6v12")
     val Eye by drawn("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z")
     val EyeOff by drawn("M4 4l16 16M9.9 5.7A9 9 0 0 1 12 5.5C18 5.5 21.5 12 21.5 12a17 17 0 0 1-3 3.7M6.2 7.7A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4-1M9.9 9.9a3 3 0 0 0 4.2 4.2")
     val Down by drawn("M7 10l5 5 5-5")

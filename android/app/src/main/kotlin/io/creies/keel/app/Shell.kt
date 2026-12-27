@@ -39,8 +39,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.creies.keel.bank.domain.formOf
 import io.creies.keel.core.design.effects.Floor
+import io.creies.keel.core.design.effects.Harbor
 import io.creies.keel.core.design.effects.LocalBelow
+import io.creies.keel.core.design.effects.LocalHarbor
 import io.creies.keel.core.design.effects.Move
+import io.creies.keel.core.design.effects.Voyage
 import io.creies.keel.core.design.effects.below
 import io.creies.keel.core.design.effects.edged
 import io.creies.keel.core.design.effects.rememberBehind
@@ -120,7 +123,8 @@ internal fun Shell() {
     }
     BackHandler(navigator.canGoBack) { navigator.back() }
     val screens = rememberSaveableStateHolder()
-    CompositionLocalProvider(LocalNavigator provides navigator) {
+    val harbor = remember { Harbor() }
+    CompositionLocalProvider(LocalNavigator provides navigator, LocalHarbor provides harbor) {
         val style = finish
         // In the theme of glass the page goes on behind the bar.
         val floats = style.cards == Cards.Glass
@@ -143,6 +147,7 @@ internal fun Shell() {
                 }
                 SnackbarHost(bar, Modifier.align(Alignment.BottomCenter).padding(bottom = below))
                 Celebration(session)
+                Voyage(Modifier.align(Alignment.BottomCenter).padding(bottom = below))
             }
             }
             if (hasBar) BottomBar(navigator, behind, Modifier.onSizeChanged { covered = with(density) { it.height.toDp() } })

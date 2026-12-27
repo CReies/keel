@@ -1,5 +1,6 @@
 package io.creies.keel.accounts.ui
 
+import android.os.SystemClock
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,12 +9,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +50,9 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.effects.Corner
+import io.creies.keel.core.design.effects.LocalHarbor
+import io.creies.keel.core.design.effects.Taps
+import io.creies.keel.core.design.effects.rememberStill
 import io.creies.keel.core.design.effects.rolling
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
@@ -60,6 +66,7 @@ import io.creies.keel.panel.ui.MonthCard
 import io.creies.keel.schedules.ui.SoonBlock
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.mismatch
+import kotlinx.coroutines.launch
 
 /** Each kind opens the page that says more about it. */
 fun pageOf(a: Account): Place = when (a.kind) {
@@ -78,20 +85,31 @@ fun AccountsScreen() {
     val server by session.sync.server.collectAsState()
     val hidden = LocalHidden.current
     ReportDrawnWhen { all != null || failure != null }
-    Header("Cuentas") {
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val harbor = LocalHarbor.current
+    val taps = remember { Taps(5) }
+    val still = rememberStill()
+    val moves by session.device.effects.collectAsState()
+    Header("Keel", mark = Icons.Hull, onTitle = {
+        scope.launch { list.animateScrollToItem(0) }
+        if (taps.tap(SystemClock.elapsedRealtime())) {
+            if (moves && !still) harbor.depart() else session.notices.say("¡Buen viento y buena mar!")
+        }
+    }) {
         IconAction(if (hidden) Icons.EyeOff else Icons.Eye, if (hidden) "Mostrar montos" else "Ocultar montos") { session.device.hide(!hidden) }
         Action("Ajustes", look = Look.Quiet) { navigator.open(Place.Settings) }
     }
-    val list = all
-    if (list == null) {
+    val known = all
+    if (known == null) {
         failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()
         return
     }
-    val groups = remember(list) { groupsOf(list.filter { !it.archived }) }
-    val archived = remember(list) { list.filter { it.archived } }
+    val groups = remember(known) { groupsOf(known.filter { !it.archived }) }
+    val archived = remember(known) { known.filter { it.archived } }
     var showsArchived by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditAccount(newId(), isNew = true, AccountKind.Bank, now()))
-    Page(Modifier.fillMaxSize().testTag("account-list"), 24.dp) {
+    Page(Modifier.fillMaxSize().testTag("account-list"), 24.dp, list) {
         mismatch(BuildConfig.KEEL_VERSION, server)?.let { item("version") { Muted(it, Modifier.padding(horizontal = Edge, vertical = 8.dp)) } }
         item("month") { MonthCard(Modifier.padding(top = 4.dp, bottom = 24.dp)) }
         item("notices") { NoticesLine(Modifier.padding(bottom = 24.dp)) }

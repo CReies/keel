@@ -53,6 +53,26 @@ class SettingsTest : Phone() {
     }
 
     @Test
+    fun a_theNameSetsSailUnlessAskedForLessMotion() {
+        fun insist() = tag("brand").run { repeat(5) { click() } }
+        open()
+        text("Wallet")
+        // The emulator runs without animations.
+        insist()
+        text("¡Buen viento y buena mar!")
+        shell("settings put global animator_duration_scale 1")
+        try {
+            Thread.sleep(5_000)
+            insist()
+            tag("voyage")
+            shot("14-barco")
+            gone(By.res("voyage"))
+        } finally {
+            shell("settings put global animator_duration_scale 0")
+        }
+    }
+
+    @Test
     fun b_startingOverCanBeCancelledAtEitherStep() {
         open()
         text("Wallet")
