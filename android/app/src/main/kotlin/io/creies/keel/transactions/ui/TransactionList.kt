@@ -10,17 +10,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.dp
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
@@ -91,6 +96,10 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
     val next = state.next
     LaunchedEffect(nearEnd, next) { if (nearEnd && next != null) model.readOn(next) }
 
+    // Over glass the date has its own piece, that covers what goes by.
+    val covers = finish.cards == Cards.Glass
+    val hidden = remember(scroll) { derivedStateOf(structuralEqualityPolicy()) { scroll.underTheDate() } }
+
     fun open(m: Transaction) = navigator.open(Place.Record(formOf(m), SystemClock.elapsedRealtime()))
     Page(Modifier.fillMaxSize(), 24.dp, scroll) {
         item("header") { header() }
@@ -107,8 +116,10 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
         if (!state.isOnline) item("old") { Muted("Sin conexión solo están tus $RECENT movimientos más recientes.", Modifier.padding(horizontal = Edge, vertical = 12.dp)) }
         val days = state.days
         days.orEmpty().forEach { (date, list) ->
-            stickyHeader("day $date") { Day(date) }
-            items(list, { it.id }) { TransactionRow(describe(it), Modifier.animateItem(), it.assistant, files = countFiles(it, files)) { open(it) } }
+            stickyHeader("day $date", DATE) { Day(date) }
+            items(list, { it.id }) {
+                TransactionRow(describe(it), Modifier.animateItem().then(if (covers) Modifier else Modifier.hides(it.id, hidden)), it.assistant, files = countFiles(it, files)) { open(it) }
+            }
         }
         val trouble = state.error
         when {
@@ -130,10 +141,27 @@ private fun Unsent(q: Queued, model: QueuedViewModel, describe: (Transaction) ->
     }
 }
 
+/** What the dates are for the list, to tell them from the movements. */
+private const val DATE = "date"
+
+/** How much of each movement is under the date that stays on top, in pixels. */
+private fun LazyListState.underTheDate(): Map<Any, Int> {
+    val seen = layoutInfo.visibleItemsInfo
+    val date = seen.filter { it.contentType == DATE }.minByOrNull { it.index } ?: return emptyMap()
+    val end = date.offset + date.size
+    return seen.filter { it.index > date.index && it.offset < end }.associate { it.key to end - it.offset }
+}
+
+/** That part is not drawn. The date has no background to cover it: behind it there may be snow. */
+@Composable
+private fun Modifier.hides(id: String, hidden: State<Map<Any, Int>>): Modifier {
+    val own by remember(id, hidden) { derivedStateOf(structuralEqualityPolicy()) { hidden.value[id] ?: 0 } }
+    return drawWithContent { if (own == 0) drawContent() else clipRect(top = own.toFloat()) { this@drawWithContent.drawContent() } }
+}
+
 @Composable
 private fun Day(date: String) {
-    // Over glass there is no color of the page to cover what goes by: the date has its own piece.
     if (finish.cards == Cards.Glass) Box(Modifier.padding(start = Edge - 6.dp, top = 10.dp, bottom = 6.dp)) {
         Text(dayName(date), Modifier.background(palette.sheet.copy(alpha = 0.92f), finish.chip).border(1.dp, shine, finish.chip).padding(horizontal = 14.dp, vertical = 5.dp), palette.muted, fontWeight = Strong)
-    } else Text(dayName(date), Modifier.fillMaxWidth().background(palette.paper).padding(start = Edge, end = Edge, top = 18.dp, bottom = 6.dp), palette.muted, fontWeight = Strong)
+    } else Text(dayName(date), Modifier.fillMaxWidth().padding(start = Edge, end = Edge, top = 18.dp, bottom = 6.dp), palette.muted, fontWeight = Strong)
 }
