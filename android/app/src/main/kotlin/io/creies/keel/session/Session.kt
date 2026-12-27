@@ -30,7 +30,7 @@ import io.creies.keel.look.data.Dresser
 import io.creies.keel.offline.Wardrobe
 import io.creies.keel.panel.Board
 import io.creies.keel.people.data.Access
-import io.creies.keel.schedules.Agenda
+import io.creies.keel.schedules.data.Agenda
 import io.creies.keel.schedules.data.DueReminders
 import io.creies.keel.schedules.stopReminding
 import io.creies.keel.sendLater

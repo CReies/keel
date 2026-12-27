@@ -36,8 +36,8 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayName
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.schedules.answer
-import io.creies.keel.schedules.linkTo
+import io.creies.keel.schedules.data.answer
+import io.creies.keel.schedules.data.linkTo
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.WhenEnded
 import io.creies.keel.session.screenModel

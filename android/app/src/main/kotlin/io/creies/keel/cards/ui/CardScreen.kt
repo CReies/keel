@@ -1,4 +1,4 @@
-package io.creies.keel.cards
+package io.creies.keel.cards.ui
 
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
@@ -28,13 +28,17 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.Bill
-import io.creies.keel.api.Breakdown
-import io.creies.keel.api.CardCutoff
-import io.creies.keel.api.CardProgress
-import io.creies.keel.api.CardSummary
-import io.creies.keel.api.PendingPurchase
-import io.creies.keel.api.RealStatement
+import io.creies.keel.cards.domain.Bill
+import io.creies.keel.cards.domain.Breakdown
+import io.creies.keel.cards.domain.CardCutoff
+import io.creies.keel.cards.domain.CardProgress
+import io.creies.keel.cards.domain.CardSummary
+import io.creies.keel.cards.domain.PendingPurchase
+import io.creies.keel.cards.domain.RealStatement
+import io.creies.keel.cards.domain.breakdownLines
+import io.creies.keel.cards.domain.cutsOf
+import io.creies.keel.cards.domain.missingText
+import io.creies.keel.cards.domain.rateText
 import io.creies.keel.core.design.charts.Key
 import io.creies.keel.core.design.charts.Plot
 import io.creies.keel.core.design.charts.bar
@@ -77,7 +81,7 @@ import io.creies.keel.installments.ui.PurchaseRow
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.schedules.changeOf
+import io.creies.keel.schedules.domain.changeOf
 import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.Form

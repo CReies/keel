@@ -1,4 +1,4 @@
-package io.creies.keel.schedules
+package io.creies.keel.schedules.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -20,9 +20,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.Section
 import io.creies.keel.accounts.domain.sectionOf
-import io.creies.keel.api.CalendarFlow
-import io.creies.keel.api.CalendarItem
-import io.creies.keel.api.CalendarStatus
 import io.creies.keel.core.design.charts.dotColumn
 import io.creies.keel.core.design.charts.mark
 import io.creies.keel.core.design.components.Action
@@ -44,6 +41,12 @@ import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
+import io.creies.keel.schedules.OfferReminders
+import io.creies.keel.schedules.data.SOON_DAYS
+import io.creies.keel.schedules.domain.CalendarFlow
+import io.creies.keel.schedules.domain.CalendarItem
+import io.creies.keel.schedules.domain.CalendarStatus
+import io.creies.keel.schedules.domain.soonItems
 import io.creies.keel.session.LocalSession
 import kotlin.math.abs
 

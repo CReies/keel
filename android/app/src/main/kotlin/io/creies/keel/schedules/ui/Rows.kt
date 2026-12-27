@@ -1,4 +1,4 @@
-package io.creies.keel.schedules
+package io.creies.keel.schedules.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
@@ -12,15 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.CalendarFlow
-import io.creies.keel.api.CalendarItem
-import io.creies.keel.api.CalendarSource
-import io.creies.keel.api.CalendarStatus
-import io.creies.keel.api.Mismatch
-import io.creies.keel.api.PendingOccurrence
-import io.creies.keel.api.PriceIncrease
-import io.creies.keel.api.Resolution
-import io.creies.keel.api.Schedule
 import io.creies.keel.categories.ui.MarkBadge
 import io.creies.keel.categories.ui.marksOf
 import io.creies.keel.core.design.components.Action
@@ -43,6 +34,20 @@ import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
+import io.creies.keel.schedules.data.answer
+import io.creies.keel.schedules.data.confirm
+import io.creies.keel.schedules.domain.CalendarFlow
+import io.creies.keel.schedules.domain.CalendarItem
+import io.creies.keel.schedules.domain.CalendarSource
+import io.creies.keel.schedules.domain.CalendarStatus
+import io.creies.keel.schedules.domain.Mismatch
+import io.creies.keel.schedules.domain.PendingOccurrence
+import io.creies.keel.schedules.domain.PriceIncrease
+import io.creies.keel.schedules.domain.Resolution
+import io.creies.keel.schedules.domain.Schedule
+import io.creies.keel.schedules.domain.answeredIn
+import io.creies.keel.schedules.domain.percentUp
+import io.creies.keel.schedules.placeOf
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.transactions.domain.TransactionKind

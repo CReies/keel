@@ -1,9 +1,9 @@
 package io.creies.keel
 
-import io.creies.keel.api.Candidate
 import io.creies.keel.api.LookPiece
 import io.creies.keel.core.network.json
 import io.creies.keel.navigation.Place
+import io.creies.keel.schedules.domain.Candidate
 import io.creies.keel.session.ThemeChoice
 import io.creies.keel.shared.LookEntry
 import io.creies.keel.shared.LookState

@@ -1,4 +1,4 @@
-package io.creies.keel.schedules
+package io.creies.keel.schedules.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,9 +17,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.Candidate
-import io.creies.keel.api.FrequencyUnit
-import io.creies.keel.api.Schedule
 import io.creies.keel.categories.ui.categoryOptions
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.AmountEntry
@@ -45,6 +42,17 @@ import io.creies.keel.core.network.SIMILAR
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
+import io.creies.keel.schedules.data.answer
+import io.creies.keel.schedules.data.confirm
+import io.creies.keel.schedules.data.linkTo
+import io.creies.keel.schedules.domain.Candidate
+import io.creies.keel.schedules.domain.DatesForm
+import io.creies.keel.schedules.domain.FrequencyUnit
+import io.creies.keel.schedules.domain.Schedule
+import io.creies.keel.schedules.domain.ScheduleForm
+import io.creies.keel.schedules.domain.ScheduleReading
+import io.creies.keel.schedules.domain.everyLabel
+import io.creies.keel.schedules.domain.formOf
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.domain.TransactionKind

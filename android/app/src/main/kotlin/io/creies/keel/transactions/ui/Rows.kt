@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.Candidate
 import io.creies.keel.categories.ui.MarkBadge
 import io.creies.keel.categories.ui.marksOf
 import io.creies.keel.core.design.components.Action
@@ -32,6 +31,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.network.errorText
+import io.creies.keel.schedules.domain.Candidate
 import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.domain.Line
 import io.creies.keel.transactions.domain.Occurrence

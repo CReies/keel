@@ -1,4 +1,4 @@
-package io.creies.keel.schedules
+package io.creies.keel.schedules.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -41,11 +41,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.CalendarFlow
-import io.creies.keel.api.CalendarItem
-import io.creies.keel.api.CalendarSource
-import io.creies.keel.api.CalendarStatus
-import io.creies.keel.api.Schedule
 import io.creies.keel.core.design.charts.Dot
 import io.creies.keel.core.design.charts.DotMark
 import io.creies.keel.core.design.charts.Key
@@ -79,6 +74,12 @@ import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.panel.capital
+import io.creies.keel.schedules.domain.CalendarFlow
+import io.creies.keel.schedules.domain.CalendarItem
+import io.creies.keel.schedules.domain.CalendarSource
+import io.creies.keel.schedules.domain.CalendarStatus
+import io.creies.keel.schedules.domain.Schedule
+import io.creies.keel.schedules.domain.weeksOf
 import io.creies.keel.session.LocalSession
 
 private val DAYS = listOf("L", "M", "M", "J", "V", "S", "D")

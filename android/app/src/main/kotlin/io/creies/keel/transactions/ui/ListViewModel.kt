@@ -2,9 +2,9 @@ package io.creies.keel.transactions.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
-import io.creies.keel.api.Candidate
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.network.ApiError
+import io.creies.keel.schedules.domain.Candidate
 import io.creies.keel.session.Link
 import io.creies.keel.session.PageModel
 import io.creies.keel.session.ScreenModel

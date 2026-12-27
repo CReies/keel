@@ -1,4 +1,4 @@
-package io.creies.keel.schedules
+package io.creies.keel.schedules.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
@@ -20,12 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.OccurrenceStatus
-import io.creies.keel.api.PastOccurrence
-import io.creies.keel.api.Resolution
-import io.creies.keel.api.Schedule
-import io.creies.keel.api.ScheduleStatus
-import io.creies.keel.cards.Fact
+import io.creies.keel.cards.ui.Fact
 import io.creies.keel.core.design.charts.Plot
 import io.creies.keel.core.design.charts.bar
 import io.creies.keel.core.design.charts.scaleOf
@@ -53,6 +48,16 @@ import io.creies.keel.core.format.shortMonth
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
+import io.creies.keel.schedules.data.answer
+import io.creies.keel.schedules.data.reopen
+import io.creies.keel.schedules.data.setStatus
+import io.creies.keel.schedules.domain.OccurrenceStatus
+import io.creies.keel.schedules.domain.PastOccurrence
+import io.creies.keel.schedules.domain.Resolution
+import io.creies.keel.schedules.domain.Schedule
+import io.creies.keel.schedules.domain.ScheduleStatus
+import io.creies.keel.schedules.domain.answeredIn
+import io.creies.keel.schedules.domain.frequencyText
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.transactions.domain.TransactionKind

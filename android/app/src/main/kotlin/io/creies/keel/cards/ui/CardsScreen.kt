@@ -1,4 +1,4 @@
-package io.creies.keel.cards
+package io.creies.keel.cards.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -28,7 +28,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.Section
 import io.creies.keel.accounts.domain.sectionOf
-import io.creies.keel.api.CardSummary
+import io.creies.keel.cards.domain.CardSummary
+import io.creies.keel.cards.domain.LOW
+import io.creies.keel.cards.domain.Totals
+import io.creies.keel.cards.domain.percentLeft
+import io.creies.keel.cards.domain.totalsOf
 import io.creies.keel.core.design.charts.dots
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount

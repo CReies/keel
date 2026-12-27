@@ -1,10 +1,7 @@
-package io.creies.keel.schedules
+package io.creies.keel.schedules.domain
 
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.FrequencyUnit
-import io.creies.keel.api.Schedule
-import io.creies.keel.api.ScheduleData
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.categories.domain.inOrder

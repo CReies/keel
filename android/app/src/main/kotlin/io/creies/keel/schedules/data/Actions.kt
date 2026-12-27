@@ -1,9 +1,10 @@
-package io.creies.keel.schedules
+package io.creies.keel.schedules.data
 
-import io.creies.keel.api.Candidate
-import io.creies.keel.api.Resolution
-import io.creies.keel.api.Schedule
-import io.creies.keel.api.ScheduleStatus
+import io.creies.keel.schedules.domain.Candidate
+import io.creies.keel.schedules.domain.Resolution
+import io.creies.keel.schedules.domain.Schedule
+import io.creies.keel.schedules.domain.ScheduleStatus
+import io.creies.keel.schedules.domain.inputOf
 import io.creies.keel.session.Session
 import io.creies.keel.transactions.data.HERE
 import io.creies.keel.transactions.domain.Occurrence

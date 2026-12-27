@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.Reconciliation
 import io.creies.keel.accounts.domain.owes
-import io.creies.keel.cards.Fact
+import io.creies.keel.cards.ui.Fact
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.AmountEntry

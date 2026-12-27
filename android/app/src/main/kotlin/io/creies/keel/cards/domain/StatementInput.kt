@@ -1,4 +1,4 @@
-package io.creies.keel.api
+package io.creies.keel.cards.domain
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

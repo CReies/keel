@@ -1,18 +1,5 @@
-package io.creies.keel.cards
+package io.creies.keel.cards.domain
 
-import io.creies.keel.api.Bill
-import io.creies.keel.api.Breakdown
-import io.creies.keel.api.CardCutoff
-import io.creies.keel.api.CardProgress
-import io.creies.keel.api.CardRates
-import io.creies.keel.api.CardSettings
-import io.creies.keel.api.CardSummary
-import io.creies.keel.api.CardTerms
-import io.creies.keel.api.DatedRate
-import io.creies.keel.api.DueRule
-import io.creies.keel.api.LaterCutoff
-import io.creies.keel.api.MissingRate
-import io.creies.keel.api.PaymentRule
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.parseAmount

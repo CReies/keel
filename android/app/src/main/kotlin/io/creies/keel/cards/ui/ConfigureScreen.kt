@@ -1,4 +1,4 @@
-package io.creies.keel.cards
+package io.creies.keel.cards.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +18,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.DueRule
+import io.creies.keel.cards.domain.DueRule
+import io.creies.keel.cards.domain.RateForm
+import io.creies.keel.cards.domain.SettingsForm
+import io.creies.keel.cards.domain.SettingsReading
+import io.creies.keel.cards.domain.formOf
+import io.creies.keel.cards.domain.rateToAdd
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.AmountEntry
 import io.creies.keel.core.design.components.DateEntry

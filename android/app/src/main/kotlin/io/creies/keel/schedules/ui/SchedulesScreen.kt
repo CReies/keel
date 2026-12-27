@@ -1,4 +1,4 @@
-package io.creies.keel.schedules
+package io.creies.keel.schedules.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
@@ -18,9 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.Schedule
-import io.creies.keel.api.ScheduleGroup
-import io.creies.keel.api.ScheduleTotal
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
@@ -44,6 +41,11 @@ import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
+import io.creies.keel.schedules.domain.Schedule
+import io.creies.keel.schedules.domain.ScheduleGroup
+import io.creies.keel.schedules.domain.ScheduleTotal
+import io.creies.keel.schedules.domain.frequencyText
+import io.creies.keel.schedules.domain.rounded
 import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.domain.TransactionKind
 

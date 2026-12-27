@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.cards.Fact
+import io.creies.keel.cards.ui.Fact
 import io.creies.keel.core.design.charts.Key
 import io.creies.keel.core.design.charts.Portions
 import io.creies.keel.core.design.charts.Tone

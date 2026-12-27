@@ -1,15 +1,6 @@
-package io.creies.keel.schedules
+package io.creies.keel.schedules.domain
 
-import io.creies.keel.api.Calendar
-import io.creies.keel.api.CalendarFlow
-import io.creies.keel.api.CalendarItem
-import io.creies.keel.api.CalendarSource
-import io.creies.keel.api.CalendarStatus
-import io.creies.keel.api.CalendarTotal
-import io.creies.keel.api.CardSummary
-import io.creies.keel.api.FrequencyUnit
-import io.creies.keel.api.Recurrence
-import io.creies.keel.api.Schedule
+import io.creies.keel.cards.domain.CardSummary
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.dayAndMonth

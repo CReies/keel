@@ -1,4 +1,4 @@
-package io.creies.keel.cards
+package io.creies.keel.cards.ui
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
@@ -19,8 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.CardProgress
-import io.creies.keel.api.Simulation
+import io.creies.keel.cards.domain.CardProgress
+import io.creies.keel.cards.domain.Simulation
+import io.creies.keel.cards.domain.missingText
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.AmountEntry
 import io.creies.keel.core.design.components.Buttons
