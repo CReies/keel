@@ -131,3 +131,33 @@ test("a proposal of the Banker is reviewed beside the chat, that does not move",
   await proposal.last().getByRole("button", { name: "Cancelar" }).click();
   await expect(panel(page).getByRole("heading", { name: "Registrar" })).toBeVisible();
 });
+
+test("what fits in the window does not scroll", async ({ page }) => {
+  await put(page.request, "/assistant", {
+    provider: "compatible", url: process.env.KEEL_MODEL, model: "made-up", key: "made-up-key", reads_images: true,
+    price: { input: 100_000, cached: 10_000, output: 500_000 }, voice: null, monthly_limit: 5_000_000, keep_days: null, accepted: true,
+  });
+  const extra = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  const look = (theme: string) => page.request.put("/api/look", { data: { changes: [{ key: "active", value: { theme }, ago: 0 }] } });
+  try {
+    for (const theme of ["seasons", "keel"]) {
+      expect((await look(theme)).ok()).toBe(true);
+      for (const width of [1360, 1720]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/banker");
+        // The look arrives after the page.
+        await expect(page.locator(':root[data-look="seasons"]')).toHaveCount(theme === "seasons" ? 1 : 0);
+        const box = page.locator(".composer-place");
+        await expect(box).toBeVisible();
+        expect.soft(await extra(), `Banker, ${theme}, ${width}`).toBe(0);
+        const { y, height } = (await box.boundingBox())!;
+        expect.soft(y + height).toBeLessThanOrEqual(900);
+        await page.goto("/movimientos?text=nothing-like-this");
+        await expect(page.getByText("Ningún movimiento coincide")).toBeVisible();
+        expect.soft(await extra(), `Movimientos, ${theme}, ${width}`).toBe(0);
+      }
+    }
+  } finally {
+    await look("keel");
+  }
+});

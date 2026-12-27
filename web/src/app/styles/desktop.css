@@ -77,8 +77,24 @@
     background: var(--track);
     font-weight: 600;
   }
+  /* The chat takes what the window leaves, whatever the theme puts around. */
+  .shell main:has(.chat) {
+    display: grid;
+    min-height: 100dvh;
+    padding-bottom: 2.5rem;
+  }
+  .page:has(.chat) {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    min-width: 0;
+  }
+  .banker {
+    display: grid;
+    flex: 1;
+  }
   .chat {
-    min-height: calc(100dvh - 4rem);
+    min-height: 0;
   }
   .composer-place {
     bottom: 0;
@@ -230,6 +246,8 @@
   position: sticky;
   top: 2rem;
   height: calc(100dvh - 4rem);
+  /* It may reach into the space under the page, not to make it longer than the window. */
+  margin-bottom: -2rem;
   border: var(--line-width) solid var(--rule);
   border-radius: var(--radius-sheet);
   background: var(--grid), var(--bar-surface);
