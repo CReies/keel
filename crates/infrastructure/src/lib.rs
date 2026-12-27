@@ -16,7 +16,7 @@ pub mod import;
 
 mod outgoing;
 pub mod prices;
-pub mod schedules;
+pub use http::schedules;
 pub mod secrets;
 pub mod session;
 pub mod sqlite;
