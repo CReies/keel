@@ -192,6 +192,9 @@ El método de interés, el primer cobro, el redondeo de las cuotas y el destino 
 - Solo se envía a una lista de direcciones, para que nadie use Keel para alcanzar otros equipos.
 - El tope mensual es un cálculo de Keel con los precios configurados. El cobro real es el del proveedor.
 - El bot de Discord se conecta hacia afuera, sin abrir puertos ni pedir permisos especiales. Responde solo a la cuenta vinculada con un código de 15 minutos. Tras 6 horas de silencio empieza otra conversación, para no pagar por releer la anterior.
+- Se le puede poner nombre y mascota, cada persona los suyos. Se llega a eso por un huevo de Pascua escondido en la web y la app: está en una pantalla a la vez, siempre en un espacio vacío, y cambia de sitio cada día y cada vez que alguien lo encuentra. A la quinta vez se puede elegir, y después queda en Ajustes → Banker. El nombre no cambia el del bot de Discord.
+- Los huevos y la elección viajan con las piezas del aspecto (`eggs` y `banker`): ya son de cada persona, funcionan sin conexión y no necesitan otra tabla. Guardar la mascota en un dispositivo es solo de ese dispositivo.
+- La mascota es un adorno: no tapa los formularios, se puede guardar con un toque y se queda quieta si el dispositivo pide menos movimiento. Se carga después de la primera pantalla. Los dibujos salen de `web/scripts/companions.ts` para la web y la app, y las dos comparten el mismo comportamiento (`life.ts` y `Life.kt`).
 - Las herramientas del asistente están en su propio módulo (`assistant/tools.rs`). No se usa OpenClaw: sería otro programa siempre encendido con acceso a las finanzas, y no añade nada a este flujo.
 
 ## Apariencia: decisiones
