@@ -72,8 +72,8 @@ Copia `keel.tar` y `compose.yaml` al servidor y ejecuta `docker load -i keel.tar
 ```mermaid
 flowchart LR
     subgraph Clientes
-        Web["Web (PWA)<br/>React · Dexie · Workbox"]
-        Android["App Android<br/>Kotlin · Compose · SQLite"]
+        Web["Web (PWA)<br/>React · TanStack Query · Dexie"]
+        Android["App Android<br/>Compose · ViewModel · SQLite"]
     end
 
     subgraph Servidor["keel: un solo proceso"]
@@ -112,6 +112,14 @@ flowchart LR
 | Web | `web` | React, Vite, TypeScript, TanStack Query | Interfaz y uso sin conexión. Los tipos de la API se generan desde Rust |
 | Android | `android` | Kotlin, Jetpack Compose | App nativa sobre la misma API |
 | Temas | `themes` | JSON | Los valores de cada tema. De ahí salen los estilos de la web y los de la app |
+
+### Cómo seguir una operación
+
+Al registrar un gasto, los dos clientes crean un identificador que conservan si el envío se interrumpe.
+
+- **Web.** En `web/src/features/transactions`, el formulario conecta los campos de `ui` con los hooks de `facades`. Estos usan servicios para llamar a la API. Las reglas del formulario viven en `model`. En `web/src/infrastructure` están la cola de envío, el almacenamiento local y la sincronización. El arranque y las rutas están en `app` y los controles compartidos en `shared/ui`.
+- **Android.** Cada funcionalidad reúne su interfaz, sus datos y sus reglas. La pantalla envía eventos al `ViewModel` y observa su estado. Cada sesión tiene su propio conjunto de modelos de pantalla y acceso a datos. Al cambiar de persona se descarta el anterior.
+- **Servidor.** La sesión selecciona la base de la persona antes de llamar al caso de uso. La aplicación opera a través de puertos que implementa el adaptador de SQLite. El movimiento y sus partidas se guardan en una sola transacción. Una vista previa ejecuta la operación y revierte los cambios incluso si tuvo éxito.
 
 ### Principios
 
