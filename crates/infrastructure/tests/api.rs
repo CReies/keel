@@ -387,3 +387,31 @@ async fn limits_what_the_browser_may_use_and_insists_on_https_only_behind_it() {
     let secure = p.app.clone().oneshot(health()).await.unwrap();
     assert_eq!(secure.headers()[header::STRICT_TRANSPORT_SECURITY], "max-age=31536000");
 }
+
+#[tokio::test]
+async fn accents_come_back_as_they_were_written() {
+    let p = TestApp::logged_in().await;
+    let spanish = "Dinámico áéíóú ÁÉÍÓÚ ñÑ üÜ ¿¡";
+    let account = p.account(spanish, "COP", 10_000).await;
+    let v = p.ok("GET", "/api/accounts", Value::Null).await;
+    assert_eq!(v[0]["name"], spanish);
+    let t = with(
+        tx("expense", &account, 1_000, "2027-03-10"),
+        json!({ "description": spanish, "note": spanish }),
+    );
+    p.ok("POST", "/api/transactions", t).await;
+    let v = p.ok("GET", "/api/transactions?text=dinamico", Value::Null).await;
+    let found = &v["transactions"][0];
+    assert_eq!((&found["description"], &found["note"]), (&json!(spanish), &json!(spanish)));
+
+    // In another encoding it is refused: never kept with its accents broken.
+    let body = json!({ "id": uuid::Uuid::now_v7(), "name": "Din#mico", "kind": "bank",
+        "currency": "COP", "charges_gmf": false, "opening_balance": 0, "opening_date": "2027-01-01" });
+    let mut bytes = body.to_string().into_bytes();
+    let at = bytes.iter().position(|b| *b == b'#').unwrap();
+    bytes[at] = 0xe1;
+    let mut r = http_request("POST", "/api/accounts", &p.cookie, &Value::Null);
+    *r.body_mut() = axum::body::Body::from(bytes);
+    let r = p.app.clone().oneshot(r).await.unwrap();
+    assert_eq!(r.status(), StatusCode::UNPROCESSABLE_ENTITY);
+}

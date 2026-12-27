@@ -104,6 +104,24 @@ fn field<'a>(row: &'a Row, name: &str) -> &'a str {
     row.get(name).map_or("", |v| v.trim())
 }
 
+/// The source keeps the quotes and dashes of the old Windows encoding as control characters.
+fn text(row: &Row, name: &str) -> String {
+    let readable = |c: char| match c {
+        '\u{85}' => '…',
+        '\u{91}' => '‘',
+        '\u{92}' => '’',
+        '\u{93}' => '“',
+        '\u{94}' => '”',
+        '\u{95}' => '•',
+        '\u{96}' => '–',
+        '\u{97}' => '—',
+        c if c.is_control() => ' ',
+        c => c,
+    };
+    let clean: String = field(row, name).chars().map(readable).collect();
+    clean.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 fn day(row: &Row, name: &str) -> Option<Date> {
     field(row, name).get(..10)?.parse().ok()
 }

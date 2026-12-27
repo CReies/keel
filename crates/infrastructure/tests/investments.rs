@@ -456,7 +456,7 @@ async fn source(works: Arc<AtomicBool>) -> String {
         row("900001", "FONDO DE INVERSIÓN METALS", "402", "2100.123456"),
         row("900001", "FONDO DE INVERSIÓN METALS", "401", "2345.678912"),
         row("900001", "FONDO DE INVERSIÓN METALS", "401", "2345.678912"),
-        row("900002", "FONDO STOCKS", "501", "1000")
+        row("900002", "FONDO  \u{96} ACCIÓN \u{93}STOCKS\u{94}", "501", "1000")
     ]);
     let up = works.clone();
     let app = Router::new()
@@ -496,6 +496,10 @@ async fn brings_the_prices_and_keeps_the_last_ones_if_the_source_fails() {
     let list = v.as_array().unwrap();
     assert_eq!(list.len(), 2, "without the repeated row or the other fund");
     assert_eq!((&list[0]["code"], &list[0]["price"]), (&json!(GOLD), &json!("2345.678912")));
+
+    // The source marks its quotes and dashes with bytes of the old Windows encoding.
+    let v = p.ok("GET", "/api/funds?text=accion%20stocks", Value::Null).await;
+    assert_eq!(v[0]["name"], "FONDO – ACCIÓN “STOCKS”");
 
     p.account("Dólares", "USD", 320_00).await;
     let gold = asset(&p, &id(), "Gold", "COP", Some(GOLD)).await;

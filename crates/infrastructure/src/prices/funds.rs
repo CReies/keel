@@ -1,4 +1,4 @@
-use super::{Date, Fund, Quotes, Row, ask, day, field, is_fund_code, price};
+use super::{Date, Fund, Quotes, Row, ask, day, field, is_fund_code, price, text};
 
 const FUNDS: &str = "qhpu-8ixx";
 const KEY: [&str; 5] = [
@@ -53,8 +53,8 @@ pub(super) fn fund_list(base: &str) -> Result<Vec<Fund>, String> {
         .filter_map(|r| {
             Some(Fund {
                 code: KEY.map(|k| field(r, k)).join("-"),
-                name: field(r, "nombre_patrimonio").to_owned(),
-                entity: field(r, "nombre_entidad").to_owned(),
+                name: text(r, "nombre_patrimonio"),
+                entity: text(r, "nombre_entidad"),
                 participation: field(r, "tipo_participacion").to_owned(),
                 price: price(r, "valor_unidad_operaciones")?,
                 date: fullest,
