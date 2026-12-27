@@ -38,27 +38,24 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.design.theme.sceneOf
 import io.creies.keel.core.design.theme.seasonOf
 import io.creies.keel.core.format.today
-import io.creies.keel.look.domain.ADORNMENTS
 import io.creies.keel.look.domain.Outfit
-import io.creies.keel.look.domain.WITH_ADORNMENTS
 import io.creies.keel.look.domain.gallery
 import io.creies.keel.look.domain.isAdorned
 import io.creies.keel.look.domain.worn
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.session.LocalSession
 import io.creies.keel.session.ThemeChoice
 import io.creies.keel.settings.ui.Part
 import io.creies.keel.settings.ui.Way
 
 @Composable
 fun LookSettings() {
-    val session = LocalSession.current
+    val model = lookModel()
     val navigator = LocalNavigator.current
     val haptic = LocalHapticFeedback.current
-    val mode by session.device.theme.collectAsState()
-    val look by session.wardrobe.look.collectAsState()
+    val mode by model.mode.collectAsState()
+    val look by model.state.collectAsState()
     val all = remember(look) { look.gallery }
     val worn = remember(look) { look.worn.id }
     Part("Tema") {
@@ -71,30 +68,30 @@ fun LookSettings() {
         Muted("Toca un tema para cambiar sus colores o guardar uno tuyo.")
         Check("Usar el mismo tema en todos mis dispositivos", look.sync, Modifier.testTag("sync-look")) {
             haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-            session.dresser.follow(it)
+            model.follow(it)
         }
     }
     Part("Adornos y efectos") {
         val now = remember { seasonOf(today()).scene.label }
         Check("Adornos de temporada en cualquier tema", look.isAdorned, Modifier.testTag("adornments")) {
             haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-            session.dresser.change(mapOf(ADORNMENTS to if (it) WITH_ADORNMENTS else null))
+            model.adorn(it)
         }
         Muted("Ahora, $now. El tema Estaciones ya los trae.")
-        val effects by session.device.effects.collectAsState()
-        val spares by session.device.effectsSpare.collectAsState()
+        val effects by model.effects.collectAsState()
+        val spares by model.spares.collectAsState()
         Check("Efectos en movimiento", effects, Modifier.testTag("effects")) {
             haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-            session.device.setEffects(it)
+            model.setEffects(it)
         }
-        if (effects) Check("Apagarlos con el ahorro de batería", spares, Modifier.testTag("effects-saver"), session.device::setEffectsSpare)
+        if (effects) Check("Apagarlos con el ahorro de batería", spares, Modifier.testTag("effects-saver"), model::setSpare)
         Muted(if (rememberStill()) "Tu celular tiene quitadas las animaciones: los efectos están apagados." else "Lo que cae, brilla o se mece. Solo en este celular.")
     }
     Part("Modo") {
-        Segment(ThemeChoice.entries.map { it to it.label }, mode, session.device::setTheme)
+        Segment(ThemeChoice.entries.map { it to it.label }, mode, model::setTheme)
         Muted("El modo es solo de este celular.")
     }
-    Part("Montos") { Check("Ocultar los montos", LocalHidden.current, onChange = session.device::hide) }
+    Part("Montos") { Check("Ocultar los montos", LocalHidden.current, onChange = model::hide) }
     Way("Widget", "Registra desde la pantalla de inicio. Elige su estilo", Pictures.Phone, "widget") { navigator.open(Place.WidgetStyles) }
 }
 

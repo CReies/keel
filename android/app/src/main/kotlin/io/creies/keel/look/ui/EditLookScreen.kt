@@ -48,19 +48,18 @@ import io.creies.keel.look.domain.piece
 import io.creies.keel.look.domain.worn
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.LocalSession
 import kotlinx.coroutines.launch
 
 /** Everything is tried here first: nothing changes in Keel until it is used or saved. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditLookScreen(place: Place.EditLook) {
-    val session = LocalSession.current
+    val model = lookModel()
     val navigator = LocalNavigator.current
     val haptic = LocalHapticFeedback.current
     val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
-    val look by session.wardrobe.look.collectAsState()
+    val look by model.state.collectAsState()
     // As it was when it was opened: another device may change it, or remove it, meanwhile.
     val outfit = remember { look.outfits.let { all -> all.find { it.id == place.id } ?: all.first() } }
     var accent by rememberSaveable { mutableStateOf(outfit.colors.accent) }
@@ -84,9 +83,9 @@ fun EditLookScreen(place: Place.EditLook) {
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         scope.launch {
             activity?.window?.dissolve(time)
-            session.dresser.change(changes)
+            model.change(changes)
             navigator.back()
-            if (said != null) session.notices.say(said, undo?.let { { session.dresser.change(it) } })
+            if (said != null) model.announce(said, undo)
         }
     }
 

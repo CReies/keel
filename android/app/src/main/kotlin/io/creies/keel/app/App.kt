@@ -37,6 +37,7 @@ import io.creies.keel.login.ui.PhoneLock
 import io.creies.keel.login.ui.PinLock
 import io.creies.keel.look.domain.isAdorned
 import io.creies.keel.look.domain.wornOn
+import io.creies.keel.session.LocalScreenStore
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Session
 import io.creies.keel.session.ThemeChoice
@@ -81,7 +82,9 @@ fun App(session: Session, gate: Gate, useBars: (dark: Boolean, paper: Color) -> 
                         when {
                             !session.hasSession -> {
                                 LaunchedEffect(Unit) { gate.forget() }
-                                LoginScreen(onIn = { gate.isOpen = true })
+                                CompositionLocalProvider(LocalScreenStore provides session.screens.of("login")) {
+                                    LoginScreen(onIn = { gate.isOpen = true })
+                                }
                             }
                             asks && !gate.isOpen -> if (hasPin) PinLock(onOpen = { gate.isOpen = true }) else PhoneLock(onOpen = { gate.isOpen = true })
                             asks && !hasPin -> NewPin(onSkip = { session.device.setAsksToOpen(false) })

@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import io.creies.keel.look.domain.WidgetStyle
 import io.creies.keel.canPlaceWidget
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Edge
@@ -41,21 +40,21 @@ import io.creies.keel.core.design.components.ends
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.look.domain.WidgetStyle
 import io.creies.keel.lookOf
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.placeWidget
 import io.creies.keel.restyleWidgets
-import io.creies.keel.session.LocalSession
 
 /** How the widget looks. What is chosen changes at once on the home screen. */
 @Composable
 fun WidgetScreen() {
-    val session = LocalSession.current
+    val model = lookModel()
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val corner = RoundedCornerShape(finish.corners.card + 4.dp)
-    val chosen by session.device.widgetStyle.collectAsState()
+    val chosen by model.widgetStyle.collectAsState()
     Header("Widget", onBack = navigator::back)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).ends(32.dp).padding(horizontal = Edge), Arrangement.spacedBy(14.dp)) {
         Muted("Registra desde la pantalla de inicio, sin buscar la app. No muestra tus saldos.")
@@ -66,7 +65,7 @@ fun WidgetScreen() {
                 Column(
                     Modifier.fillMaxWidth().clip(corner).background(palette.sheet).border(if (on) 2.dp else finish.border, if (on) palette.accent else palette.rule, corner)
                         .selectable(on, role = Role.RadioButton) {
-                            session.device.setWidgetStyle(style)
+                            model.setWidgetStyle(style)
                             restyleWidgets(context, style)
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         }.testTag("style-${style.name}").padding(14.dp),

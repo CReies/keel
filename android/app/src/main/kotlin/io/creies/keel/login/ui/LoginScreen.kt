@@ -18,8 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,9 +48,8 @@ import io.creies.keel.core.network.Address
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.readAddress
 import io.creies.keel.session.LocalSession
-import kotlinx.coroutines.Dispatchers
+import io.creies.keel.session.screenModel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private val PLAIN = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next, autoCorrectEnabled = false)
 
@@ -71,9 +70,9 @@ fun LoginScreen(onIn: () -> Unit) {
     var error by remember(withCode) { mutableStateOf<String?>(null) }
     var isUnknown by remember(withCode) { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
-    var entering by remember { mutableStateOf(false) }
-    var waiting by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { waiting = withContext(Dispatchers.IO) { session.waiting() } }
+    val model = screenModel { LoginViewModel(client.session, this::waiting, this::enter) }
+    val (waiting, entering) = model.state.collectAsState().value
+    LaunchedEffect(model) { model.load() }
     ReportDrawnWhen { true }
 
     fun fail(why: String?) {
@@ -94,24 +93,17 @@ fun LoginScreen(onIn: () -> Unit) {
         if (password.isEmpty()) return fail("Escribe tu contraseña.")
         // The field already says it.
         if (withCode && password.length < MIN_PASSWORD) return fail(null)
-        entering = true
         error = null
         scope.launch {
             try {
                 val phone = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
-                val entry = withContext(Dispatchers.IO) {
-                    if (withCode) session.client.session.setUp(place, code.filterNot { it.isWhitespace() }, password, phone) else session.client.session.login(place, name.trim(), password, phone)
+                model.login(place, name, code.takeIf { withCode }, password, phone) {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onIn()
                 }
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                onIn()
-                val greeting = if (withCode) "Para entrar otra vez, tu usuario es «${entry.person.name}»" else null
-                // From here on there is another screen, and this one no longer exists.
-                withContext(Dispatchers.IO) { session.enter(entry, greeting) }
             } catch (e: ApiError) {
                 isUnknown = e.code == "wrong_password"
                 fail(e.message)
-            } finally {
-                entering = false
             }
         }
     }
