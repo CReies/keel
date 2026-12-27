@@ -13,11 +13,12 @@ pub async fn list(e: AppState) -> ApiResult<Json<Vec<Account>>> {
 
 pub async fn create(e: AppState, JsonBody(d): JsonBody<NewAccount>) -> ApiResult<Json<Account>> {
     let (today, now) = (e.clock.today(), e.clock.seconds());
-    // Its exchange rate is needed from now on.
-    if d.currency != Currency::Cop {
+    let account = e.finances().write(move |s| accounts::create(s, d, today, now)).await?;
+    // The watcher reads through another connection, so wake it only after commit.
+    if account.currency != Currency::Cop {
         e.price_wanted.notify_one();
     }
-    Ok(Json(e.finances().write(move |s| accounts::create(s, d, today, now)).await?))
+    Ok(Json(account))
 }
 
 pub async fn edit(

@@ -12,7 +12,7 @@ use axum::{
 use jiff::civil::Date;
 use keel_application::input::check_id;
 use keel_domain::investments::cdt::{CdtTerms, Interest, InterestPayment};
-use keel_domain::money::{MAX_AMOUNT, sum};
+use keel_domain::money::{Currency, MAX_AMOUNT, sum};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -288,23 +288,29 @@ pub async fn create(e: AppState, JsonBody(d): JsonBody<NewCdt>) -> ApiResult<Jso
     let (id, name) = (check_id(&d.id)?, check_name(&d.name)?);
     let (today, now) = (e.clock.today(), e.clock.seconds());
     let terms = check_terms(&d.terms, today)?;
-    e.db.write(move |c| {
-        if c.prepare_cached("SELECT 1 FROM cdts WHERE id = ?1")?.exists([&id])? {
-            return Ok(Json(find(c, &id, today)?));
-        }
-        let account = d.place.open(c, d.terms.opened, today, now)?;
-        let transaction = match &d.funding {
-            Some(f) => Some(fund(c, f, &name, &d.terms, &account.id, now)?),
-            None => None,
-        };
-        c.execute(
-            "INSERT INTO cdts (id, account_id, name, terms, transaction_id, created_at)
+    let needs_rate = d.place.currency.is_some_and(|currency| currency != Currency::Cop);
+    let result =
+        e.db.write(move |c| {
+            if c.prepare_cached("SELECT 1 FROM cdts WHERE id = ?1")?.exists([&id])? {
+                return Ok(Json(find(c, &id, today)?));
+            }
+            let account = d.place.open(c, d.terms.opened, today, now)?;
+            let transaction = match &d.funding {
+                Some(f) => Some(fund(c, f, &name, &d.terms, &account.id, now)?),
+                None => None,
+            };
+            c.execute(
+                "INSERT INTO cdts (id, account_id, name, terms, transaction_id, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![id, account.id, name, terms, transaction, now],
-        )?;
-        Ok(Json(find(c, &id, today)?))
-    })
-    .await
+                params![id, account.id, name, terms, transaction, now],
+            )?;
+            Ok(Json(find(c, &id, today)?))
+        })
+        .await?;
+    if needs_rate {
+        e.price_wanted.notify_one();
+    }
+    Ok(result)
 }
 
 fn fund(
