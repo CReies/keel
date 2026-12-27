@@ -1,4 +1,4 @@
-package io.creies.keel.importing
+package io.creies.keel.importing.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,7 +29,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.ImportRecord
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Badge
@@ -51,6 +50,9 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.importing.domain.ImportPart
+import io.creies.keel.importing.domain.ImportRecord
+import io.creies.keel.importing.domain.Step
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen

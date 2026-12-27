@@ -1,4 +1,4 @@
-package io.creies.keel.importing
+package io.creies.keel.importing.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,11 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.AccountTarget
-import io.creies.keel.api.ActualAccount
-import io.creies.keel.api.ActualImport
-import io.creies.keel.api.ActualOptions
-import io.creies.keel.api.Target
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.DateEntry
 import io.creies.keel.core.design.components.Edge
@@ -33,6 +28,12 @@ import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.importing.domain.AccountTarget
+import io.creies.keel.importing.domain.ActualAccount
+import io.creies.keel.importing.domain.ActualImport
+import io.creies.keel.importing.domain.ActualOptions
+import io.creies.keel.importing.domain.ImportPart
+import io.creies.keel.importing.domain.Target
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving

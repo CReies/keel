@@ -1,4 +1,4 @@
-package io.creies.keel.importing
+package io.creies.keel.importing.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,8 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.ChosenCategory
-import io.creies.keel.api.FoundCategory
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Check
@@ -29,16 +27,11 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.format.pluralize
+import io.creies.keel.importing.domain.ImportPart
+import io.creies.keel.importing.domain.choose
+import io.creies.keel.importing.domain.key
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
-
-private fun FoundCategory.key(child: String = "") = "$kind\u0000$name\u0000$child"
-
-/** The subcategories begin chosen and the rest do not: Keel already has its own main ones. */
-fun choose(found: List<FoundCategory>, changed: Set<String>): List<ChosenCategory> =
-    found.mapNotNull { c ->
-        c.children.filter { !it.exists && c.key(it.name) !in changed }.map { it.name }.takeIf { it.isNotEmpty() }?.let { ChosenCategory(c.name, c.kind, it) }
-    } + found.filter { !it.exists && it.children.isEmpty() && it.key() in changed }.map { ChosenCategory(it.name, it.kind, emptyList()) }
 
 /** The categories of Cashew that are missing. */
 @Composable

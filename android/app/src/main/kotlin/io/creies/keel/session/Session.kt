@@ -22,7 +22,7 @@ import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.closes
 import io.creies.keel.goals.data.Goals
-import io.creies.keel.importing.Importing
+import io.creies.keel.importing.data.Importing
 import io.creies.keel.investments.data.Investments
 import io.creies.keel.loans.data.Loans
 import io.creies.keel.look.data.Dresser

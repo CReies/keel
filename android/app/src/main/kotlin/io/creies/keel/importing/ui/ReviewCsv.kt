@@ -1,4 +1,4 @@
-package io.creies.keel.importing
+package io.creies.keel.importing.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,13 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.AmountColumns
-import io.creies.keel.api.CsvOptions
-import io.creies.keel.api.Cutoff
-import io.creies.keel.api.DateFormat
-import io.creies.keel.api.DecimalMark
-import io.creies.keel.api.ParsedCsv
-import io.creies.keel.api.Reading
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Loading
@@ -39,6 +32,12 @@ import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.card
 import io.creies.keel.core.format.pluralize
+import io.creies.keel.importing.domain.AmountColumns
+import io.creies.keel.importing.domain.CsvOptions
+import io.creies.keel.importing.domain.DateFormat
+import io.creies.keel.importing.domain.DecimalMark
+import io.creies.keel.importing.domain.ImportPart
+import io.creies.keel.importing.domain.readingFor
 import io.creies.keel.session.LocalSession
 
 private enum class Layout(val label: String) {
@@ -57,9 +56,6 @@ private fun AmountColumns.with(l: Layout): AmountColumns {
 }
 
 /** What the rows of a CSV mean for an account. */
-fun readingFor(d: ParsedCsv, account: String): Reading =
-    Reading(account, null, d.rows, listOfNotNull(d.finalBalance?.let { Cutoff(d.rows.maxOf { r -> r.date }, it) }))
-
 @Composable
 fun ReviewCsv(part: ImportPart.Csv, left: LazyListScope.() -> Unit, hasNext: Boolean, onDone: () -> Unit) {
     val session = LocalSession.current

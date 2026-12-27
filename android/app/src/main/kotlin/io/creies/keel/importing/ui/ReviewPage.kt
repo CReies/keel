@@ -1,4 +1,4 @@
-package io.creies.keel.importing
+package io.creies.keel.importing.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,8 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.Comparison
-import io.creies.keel.api.StatementRow
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
@@ -45,6 +43,9 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.network.ApiError
+import io.creies.keel.importing.domain.Comparison
+import io.creies.keel.importing.domain.StatementRow
+import io.creies.keel.importing.domain.key
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession

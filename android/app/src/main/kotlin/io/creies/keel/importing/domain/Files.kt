@@ -1,4 +1,4 @@
-package io.creies.keel.importing
+package io.creies.keel.importing.domain
 
 import java.io.IOException
 import java.io.InputStream

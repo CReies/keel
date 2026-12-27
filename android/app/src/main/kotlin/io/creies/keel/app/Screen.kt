@@ -26,7 +26,7 @@ import io.creies.keel.goals.ui.EditGoalScreen
 import io.creies.keel.goals.ui.GoalScreen
 import io.creies.keel.goals.ui.GoalsScreen
 import io.creies.keel.goals.ui.ShareGoalScreen
-import io.creies.keel.importing.ImportScreen
+import io.creies.keel.importing.ui.ImportScreen
 import io.creies.keel.installments.ui.InstallmentsScreen
 import io.creies.keel.investments.ui.AssetScreen
 import io.creies.keel.investments.ui.CdtScreen
