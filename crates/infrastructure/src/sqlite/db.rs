@@ -1,7 +1,8 @@
 use crate::error::{ApiError, ApiResult};
 use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, TryLockError};
 use thiserror::Error;
 
 const MIGRATIONS: &[&str] = &[
@@ -37,11 +38,47 @@ pub enum DbError {
     Unreadable,
 }
 
-/// A single writer and a reader. SQLite in WAL mode allows reading while writing.
+/// A screen asks for several things at once. One core is left for the rest of the machine.
+const READERS: usize = 3;
+
+/// A single writer and a few readers. SQLite in WAL mode allows reading while writing.
 #[derive(Clone)]
 pub struct Db {
     writer: Arc<Mutex<Connection>>,
-    reader: Arc<Mutex<Connection>>,
+    readers: Arc<Readers>,
+}
+
+struct Readers {
+    connections: Vec<Mutex<Connection>>,
+    turn: AtomicUsize,
+}
+
+impl Readers {
+    fn open(path: &Path) -> rusqlite::Result<Self> {
+        let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let connections = (0..READERS)
+            .map(|_| {
+                let c = Connection::open_with_flags(path, flags)?;
+                prepare(&c)?;
+                Ok(Mutex::new(c))
+            })
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(Self { connections, turn: AtomicUsize::new(0) })
+    }
+
+    /// The first free one, so that someone alone keeps using the same cache. If all are busy, each
+    /// one that arrives waits for a different one.
+    fn take(&self) -> MutexGuard<'_, Connection> {
+        for connection in &self.connections {
+            match connection.try_lock() {
+                Ok(free) => return free,
+                Err(TryLockError::Poisoned(free)) => return free.into_inner(),
+                Err(TryLockError::WouldBlock) => {}
+            }
+        }
+        let next = self.turn.fetch_add(1, Ordering::Relaxed) % self.connections.len();
+        self.connections[next].lock().unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
 impl Db {
@@ -70,21 +107,17 @@ impl Db {
         writer.pragma_update(None, "synchronous", "FULL")?;
         prepare(&writer)?;
         migrate(&mut writer, backups, stamp, migrations)?;
-        let reader = Connection::open_with_flags(
-            &path,
-            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-        )?;
-        prepare(&reader)?;
-        Ok(Self { writer: Arc::new(Mutex::new(writer)), reader: Arc::new(Mutex::new(reader)) })
+        let readers = Arc::new(Readers::open(&path)?);
+        Ok(Self { writer: Arc::new(Mutex::new(writer)), readers })
     }
 
     pub async fn read<T: Send + 'static>(
         &self,
         f: impl FnOnce(&Connection) -> ApiResult<T> + Send + 'static,
     ) -> ApiResult<T> {
-        let reader = self.reader.clone();
+        let readers = self.readers.clone();
         in_thread(move || {
-            let c = reader.lock().unwrap_or_else(PoisonError::into_inner);
+            let c = readers.take();
             // All its queries see the same moment, even if something is written between them.
             let tx = c.unchecked_transaction()?;
             f(&tx)
@@ -224,6 +257,7 @@ pub fn copy(c: &Connection, folder: &Path, name: &str) -> Result<PathBuf, DbErro
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     #[test]
     fn migrates_once_and_copies_before_updating() {
@@ -260,6 +294,25 @@ mod tests {
             .unwrap();
         assert_eq!(before, after);
         assert_eq!(db.read(move |c| Ok(count(c))).await.unwrap(), before + 1);
+    }
+
+    #[tokio::test]
+    async fn a_slow_read_does_not_hold_up_the_next() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Db::open(dir.path(), dir.path(), 1).unwrap();
+        let (started, running) = tokio::sync::oneshot::channel();
+        let (answered, waiting) = std::sync::mpsc::channel();
+        let slow = db.read(move |_| {
+            let _ = started.send(());
+            Ok(waiting.recv_timeout(Duration::from_secs(5)).is_ok())
+        });
+        // Only once the slow one holds its reader.
+        let quick = async {
+            running.await.unwrap();
+            db.read(move |_| Ok(answered.send(()).is_ok())).await
+        };
+        let (in_time, _) = tokio::join!(slow, quick);
+        assert!(in_time.unwrap());
     }
 
     #[test]
