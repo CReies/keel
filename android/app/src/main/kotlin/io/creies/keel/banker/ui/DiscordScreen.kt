@@ -27,7 +27,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import io.creies.keel.banker.domain.DiscordStatus
 import io.creies.keel.banker.domain.KeyState
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Buttons
@@ -46,6 +45,7 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.screenModel
 import kotlinx.coroutines.delay
 
 /** How often it is looked at: what happens in Discord is seen here by itself. */
@@ -61,18 +61,19 @@ fun DiscordScreen() {
     val person by session.person.collectAsState()
     val isAdmin = person?.admin != false
     val doing = rememberDoing()
-    var status by remember { mutableStateOf<DiscordStatus?>(null) }
+    val model = screenModel { DiscordViewModel(client.discord, notices) }
+    val status by model.state.collectAsState()
     var token by remember { mutableStateOf("") }
     var changing by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
-    val asked = rememberAsked { status = session.client.discord.discord() }
+    val asked = rememberAsked { model.refresh() }
     val waits = status?.let { it.token != KeyState.Missing } == true && !doing.busy
     LaunchedEffect(waits, connection.online) {
         while (waits && connection.online) {
             delay(EVERY)
             // A silent look: if it fails, the next one will tell.
             try {
-                status = session.client.discord.discord()
+                model.refresh()
             } catch (_: ApiError) {
             }
         }
@@ -109,15 +110,14 @@ fun DiscordScreen() {
                 doing.run(then = {
                     token = ""
                     changing = false
-                }) { status = session.client.discord.connectDiscord(token.trim()) }
+                }) { model.connect(token) }
             }
         }
         if (!isNew) Buttons {
-            if (!broken && s.code == null) Action(if (s.linked != null) "Vincular otra cuenta" else "Vincular mi cuenta", Modifier.testTag("link-discord"), enabled = enabled) { doing.run { status = session.client.discord.discordCode() } }
+            if (!broken && s.code == null) Action(if (s.linked != null) "Vincular otra cuenta" else "Vincular mi cuenta", Modifier.testTag("link-discord"), enabled = enabled) { doing.run { model.link() } }
             if (s.linked != null) Action("Desvincular", enabled = enabled) {
                 doing.run {
-                    status = session.client.discord.unlinkDiscord()
-                    session.notices.say("El bot ya no te responde")
+                    model.unlink()
                 }
             }
             if (isAdmin && !broken && !changing) Action("Cambiar el token", enabled = enabled) { changing = true }
@@ -128,8 +128,7 @@ fun DiscordScreen() {
             Buttons {
                 Action("Quitar el bot", look = Look.Danger, enabled = enabled) {
                     doing.run(then = { removing = false }) {
-                        status = session.client.discord.disconnectDiscord()
-                        session.notices.say("Discord desconectado")
+                        model.disconnect()
                     }
                 }
                 Action("No", look = Look.Quiet) { removing = false }

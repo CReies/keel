@@ -45,21 +45,22 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.screenModel
 
 private val KEEP = listOf(null to "Siempre", 365 to "Un año", 90 to "90 días", 30 to "30 días")
 
 @Composable
 fun SetUpBankerScreen(place: Place.SetUpBanker) {
-    val session = LocalSession.current
+    val model = screenModel { SetupViewModel(client.assistant, notices) }
     val navigator = LocalNavigator.current
-    var status by remember { mutableStateOf<AssistantStatus?>(null) }
-    val asked = rememberAsked { if (status == null) status = session.client.assistant.assistant() }
+    val status by model.state.collectAsState()
+    val asked = rememberAsked { model.load() }
     val s = status
     if (s == null) return Column {
         Header("Banker", onBack = navigator::back, close = true)
         Unseen(asked)
     }
-    SetupFields(place, s)
+    SetupFields(place, s, model)
 }
 
 private val URI = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri)
@@ -79,7 +80,7 @@ private fun savedText(state: KeyState) = when (state) {
 }
 
 @Composable
-private fun SetupFields(place: Place.SetUpBanker, s: AssistantStatus) {
+private fun SetupFields(place: Place.SetUpBanker, s: AssistantStatus, model: SetupViewModel) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val connection by session.connection.state.collectAsState()
@@ -94,8 +95,7 @@ private fun SetupFields(place: Place.SetUpBanker, s: AssistantStatus) {
         "Banker", "Guardar", navigator::back,
         {
             saving.save(read.isReady, { navigator.leave(place) }) {
-                session.client.assistant.setUpAssistant(read.input())
-                session.notices.say("Banker configurado")
+                model.save(read)
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !connection.online,

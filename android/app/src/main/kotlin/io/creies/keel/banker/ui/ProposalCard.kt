@@ -51,6 +51,7 @@ import kotlin.math.abs
 @Composable
 fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
     val session = LocalSession.current
+    val model = chatModel()
     val navigator = LocalNavigator.current
     val accounts by session.accounts.collectAsState(null)
     val categories by session.categories.all.collectAsState()
@@ -109,15 +110,15 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
         if (open) {
             if (p.changesSaved) Muted("Al confirmar, cambia el que ya guardaste.")
             Buttons {
-                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), Look.Strong, !busy) { run { session.client.assistant.confirm(p.id) } }
+                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), Look.Strong, !busy) { run { model.confirm(p.id) } }
                 Action("Editar", Modifier.testTag("edit"), enabled = !busy) { navigator.open(Place.Record(formOf(asTransaction(d).copy(files = p.files), proposal = true), SystemClock.elapsedRealtime())) }
-                Action("Cancelar", look = Look.Quiet, enabled = !busy) { run { session.client.assistant.cancel(p.id) } }
+                Action("Cancelar", look = Look.Quiet, enabled = !busy) { run { model.cancel(p.id) } }
             }
         } else {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(p.status.label, Modifier.testTag("status"), fontWeight = Strong)
                 if (p.status == ProposalStatus.Confirmed) {
-                    Action(if (p.changesSaved) "Dejarlo como estaba" else "Deshacer", look = Look.Quiet, enabled = !busy) { run { session.client.assistant.undo(p.id) } }
+                    Action(if (p.changesSaved) "Dejarlo como estaba" else "Deshacer", look = Look.Quiet, enabled = !busy) { run { model.undo(p.id) } }
                 }
             }
         }

@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,7 +75,6 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
 import io.creies.keel.settings.SettingsPart
-import io.creies.keel.transactions.data.record
 import io.creies.keel.transactions.domain.Reading
 import io.creies.keel.transactions.domain.asTransaction
 
@@ -110,9 +108,12 @@ fun NoticesScreen() {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val context = LocalContext.current
-    val desk by session.inbox.desk.collectAsState()
+    val model = noticesModel()
+    val desk by model.desk.collectAsState()
     val accounts by session.accounts.collectAsState(null)
     val reads by session.device.reads.collectAsState()
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(model) { model.tasks.ends.collect { if (it.isDone) haptic.performHapticFeedback(HapticFeedbackType.Confirm) } }
     Header("Por revisar", onBack = navigator::back) {
         if (desk?.memory?.concepts.orEmpty().isNotEmpty()) Action("Lo aprendido", look = Look.Quiet) { navigator.open(Place.Learned) }
     }
@@ -148,12 +149,13 @@ private fun Card(modifier: Modifier, tag: String = "notice", content: @Composabl
 private fun Clear(n: Notice, m: Movement, accounts: List<Account>, memory: Memory, modifier: Modifier) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val haptic = LocalHapticFeedback.current
+    val model = noticesModel()
     val categories by session.categories.all.collectAsState()
     val suggestions by session.suggestions.collectAsState()
     val recent by session.recent.collectAsState()
     val queued by session.outbox.list.collectAsState()
-    var busy by remember { mutableStateOf(false) }
+    val state by model.state.collectAsState()
+    val busy = n.id in state.busy
     val form = remember(n, accounts, memory, suggestions) { formOf(n, accounts, memory, suggestions) }
     val read = remember(form, categories) { Reading(form, accounts, categories.orEmpty(), suggestions) }
     val account = accounts.find { it.id == form.account }
@@ -181,11 +183,7 @@ private fun Clear(n: Notice, m: Movement, accounts: List<Account>, memory: Memor
             if (!known) Action("Explicar al Banker", Modifier.testTag("explain"), Look.Strong, !busy) { navigator.open(Place.Banker(n.conversation, n.id)) }
             if (sure) {
                 Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), if (known) Look.Strong else Look.Plain, !busy) {
-                    busy = true
-                    session.writer.act(done = { why ->
-                        busy = false
-                        if (why == null) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    }) { record(session, read.input(), n.id) }
+                    model.confirm(read.input(), n.id)
                 }
             }
             Action("Revisar", Modifier.testTag("review"), if (sure || !known) Look.Plain else Look.Strong, !busy) { navigator.open(Place.Record(form, SystemClock.elapsedRealtime())) }
@@ -213,13 +211,8 @@ private fun Unclear(n: Notice, accounts: List<Account>, memory: Memory, modifier
 
 @Composable
 private fun Dismiss(n: Notice, enabled: Boolean) {
-    val session = LocalSession.current
-    Action("Descartar", Modifier.testTag("dismiss"), Look.Quiet, enabled) {
-        session.writer.act {
-            session.inbox.dismiss(n.id)
-            session.notices.say("Aviso descartado") { session.inbox.reopen(n.id) }
-        }
-    }
+    val model = noticesModel()
+    Action("Descartar", Modifier.testTag("dismiss"), Look.Quiet, enabled) { model.dismiss(n.id) }
 }
 
 /** Over the box of the Banker: what is being explained. */
@@ -229,7 +222,8 @@ fun ToExplain(n: Notice) {
     val navigator = LocalNavigator.current
     val hidden = LocalHidden.current
     val accounts by session.accounts.collectAsState(null)
-    val desk by session.inbox.desk.collectAsState()
+    val model = noticesModel()
+    val desk by model.desk.collectAsState()
     val m = n.movement
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("to-explain"), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -247,7 +241,8 @@ fun ToExplain(n: Notice) {
 fun LearnedScreen() {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val desk by session.inbox.desk.collectAsState()
+    val model = noticesModel()
+    val desk by model.desk.collectAsState()
     val categories by session.categories.all.collectAsState()
     Header("Lo aprendido", onBack = navigator::back)
     val list = desk?.memory?.concepts.orEmpty().sortedBy { it.place }
@@ -263,12 +258,9 @@ fun LearnedScreen() {
                 Text(tidyPlace(c.place), fontWeight = Strong)
                 Fact("Es", c.description.ifEmpty { "Sin descripción" })
                 Fact("Categoría", categories?.find { it.id == c.category }?.name ?: "Sin categoría")
-                Check("Guardar solo", c.automatic) { on -> session.writer.act { session.inbox.setAutomatic(c, on) } }
+                Check("Guardar solo", c.automatic) { on -> model.setAutomatic(c, on) }
                 Action("Olvidar", look = Look.Quiet) {
-                    session.writer.act {
-                        session.inbox.forget(c)
-                        session.notices.say("Olvidado. La próxima vez te pregunta")
-                    }
+                    model.forget(c)
                 }
             }
         }
