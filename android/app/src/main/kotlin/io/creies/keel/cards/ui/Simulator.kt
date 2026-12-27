@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -46,9 +45,8 @@ import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
-import io.creies.keel.core.network.ApiError
 import io.creies.keel.session.LocalSession
-import kotlinx.coroutines.delay
+import io.creies.keel.session.screenModel
 
 /** What paying an amount would do. Nothing is saved. */
 @Composable
@@ -59,20 +57,14 @@ fun Simulator(id: String, currency: Currency, detail: CardProgress, minimum: Lon
     var text by rememberSaveable { mutableStateOf("") }
     var date by rememberSaveable { mutableStateOf(today()) }
     var target by rememberSaveable { mutableStateOf<String?>(null) }
-    var result by remember { mutableStateOf<Simulation?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val model = screenModel {
+        SimulatorViewModel({ amount, day, purchase -> agenda.simulate(id, amount, day, purchase) }, ::forgetIfClosed)
+    }
+    val state by model.state.collectAsState()
     val amount = parseAmount(text)?.takeIf { it > 0 }
     LaunchedEffect(amount, date, target, changes, connection.online) {
         if (amount == null || !connection.online) return@LaunchedEffect
-        // While it is typed.
-        delay(300)
-        try {
-            result = session.client.cards.simulate(id, amount, date, target)
-            error = null
-        } catch (e: ApiError) {
-            session.forgetIfClosed(e)
-            error = e.message
-        }
+        model.ask(amount, date, target)
     }
     val around = if (finish.cards == Cards.Plain) modifier.padding(horizontal = Edge) else modifier.padding(horizontal = Edge).fillMaxWidth().card(1).padding(16.dp)
     Column(around, Arrangement.spacedBy(12.dp)) {
@@ -94,8 +86,8 @@ fun Simulator(id: String, currency: Currency, detail: CardProgress, minimum: Lon
                 )
             }
             Column(Modifier.fillMaxWidth().animateContentSize().testTag("simulation")) {
-                val s = result
-                if (amount != null) error?.let { Problem(it) } ?: s?.let { Result(it, currency) }
+                val s = state.result
+                if (amount != null) state.error?.let { Problem(it) } ?: s?.let { Result(it, currency) }
             }
         }
     }

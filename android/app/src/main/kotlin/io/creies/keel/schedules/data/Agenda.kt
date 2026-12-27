@@ -1,8 +1,10 @@
 package io.creies.keel.schedules.data
 
 import io.creies.keel.api.Client
+import io.creies.keel.cards.domain.CardSettings
 import io.creies.keel.cards.domain.CardSummary
 import io.creies.keel.cards.domain.CardView
+import io.creies.keel.cards.domain.StatementInput
 import io.creies.keel.core.database.Kept
 import io.creies.keel.core.database.KeptEach
 import io.creies.keel.core.database.Store
@@ -85,6 +87,15 @@ class Agenda(store: Store, private val client: Client, private val queued: State
         val known = keptSchedules.value.value?.schedules.orEmpty().mapTo(HashSet()) { it.id }
         keptDetails.keepOnly { it in known }
     }
+
+    suspend fun configure(id: String, settings: CardSettings) = saw(client.cards.configure(id, settings))
+    suspend fun recordCosts(id: String, cutoff: String) = saw(client.cards.recordCosts(id, cutoff))
+    suspend fun statement(id: String, cutoff: String, input: StatementInput?) {
+        val result = if (input == null) client.cards.forgetStatement(id, cutoff) else client.cards.typeStatement(id, cutoff, input)
+        saw(result)
+    }
+
+    suspend fun simulate(id: String, amount: Long, date: String, target: String?) = client.cards.simulate(id, amount, date, target)
 
     suspend fun refreshDetail(id: String) = keptDetails.refresh(id)
     suspend fun refreshMonth(month: String) = keptMonths.refresh(month)

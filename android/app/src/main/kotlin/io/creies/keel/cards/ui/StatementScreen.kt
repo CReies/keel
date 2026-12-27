@@ -24,7 +24,8 @@ import io.creies.keel.core.format.toInput
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.WhenSaved
+import io.creies.keel.session.screenModel
 
 /** What the bank charged in a cutoff, typed by hand. It rules over what Keel calculates. */
 @Composable
@@ -33,7 +34,9 @@ fun StatementScreen(place: Place.Statement) {
     val navigator = LocalNavigator.current
     val views by session.agenda.views.collectAsState()
     val connection by session.connection.state.collectAsState()
-    val saving = rememberSaving()
+    val model = screenModel { StatementViewModel(tools) { agenda.statement(place.card, place.cutoff, it) } }
+    val saving by model.submit.state.collectAsState()
+    WhenSaved(model.submit) { navigator.leave(place) }
     val card = views[place.card]?.summary
     val c = remember { views[place.card]?.detail?.closed?.find { it.bill.cutoff == place.cutoff } }
     if (card == null || c == null) {
@@ -53,10 +56,7 @@ fun StatementScreen(place: Place.Statement) {
     FormPage(
         "Extracto del ${shortDate(place.cutoff)}", "Guardar valores", navigator::back,
         {
-            saving.save(isReady, { navigator.leave(place) }) {
-                session.agenda.saw(session.client.cards.typeStatement(place.card, place.cutoff, StatementInput(due, parseAmount(minimum)!!, parseAmount(total)!!, costs[0]!!, costs[1]!!)))
-                session.notices.say("Valores del extracto guardados")
-            }
+            model.save(if (isReady) StatementInput(due, parseAmount(minimum)!!, parseAmount(total)!!, costs[0]!!, costs[1]!!) else null)
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
     ) {
@@ -66,10 +66,7 @@ fun StatementScreen(place: Place.Statement) {
         AmountEntry("Intereses corrientes", interest, { interest = it }, "interest", error = wrong(interest).takeIf { interest.isNotEmpty() })
         AmountEntry("Intereses de mora", late, { late = it }, "late", error = wrong(late).takeIf { late.isNotEmpty() })
         if (real != null && !real.imported) Action("Quitar estos valores", Modifier.testTag("remove-statement"), Look.Danger, !saving.busy && connection.online) {
-            saving.save(isReady = true, { navigator.leave(place) }) {
-                session.agenda.saw(session.client.cards.forgetStatement(place.card, place.cutoff))
-                session.notices.say("Valores del extracto quitados")
-            }
+            model.remove()
         }
     }
 }
