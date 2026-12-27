@@ -100,7 +100,7 @@ class CardsTest : Phone() {
         gone(By.res("pending"))
         back()
         downTo(By.res("cards-link")).click()
-        tag("installments").click()
+        tap(By.res("installments"))
         down("installments-page", By.textContains("Laptop"))
         back()
         tag("card").click()
