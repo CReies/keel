@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -91,6 +93,8 @@ internal fun FirstTime(onAnswer: (name: String, pet: Pet?) -> Unit) {
     var pet by rememberSaveable { mutableStateOf(NOBODY) }
     AlertDialog(
         onDismissRequest = { onAnswer("", null) },
+        // It is another window: what the app says of its tags does not reach it.
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text("¿Quién te acompaña?") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(16.dp)) { CompanyFields(name, { name = it }, pet, { pet = it }, withNobody = false) }
