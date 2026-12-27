@@ -4,8 +4,10 @@ import android.graphics.Bitmap
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.Until
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.regex.Pattern
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -134,5 +136,44 @@ class SeasonsTest : Looks() {
         toTheTop()
         downTo(By.res("adornments")).click()
         assertTrue("Nothing is left", stops())
+    }
+
+    /** Beside the date of the day on top, where there is nothing written. */
+    private fun besideTheDate(): Bitmap {
+        val day = Pattern.compile("Hoy|Ayer|.* de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre).*")
+        val at = device.wait(Until.findObjects(By.text(day)), PATIENCE).map { it.visibleBounds }.filter { it.height() > 30 }.minBy { it.top }
+        val screen = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        return Bitmap.createBitmap(screen, at.centerX(), at.top, at.width() / 2, at.height())
+    }
+
+    private fun Bitmap.isPlain(): Boolean {
+        val all = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
+        return all.all { it == all[0] }
+    }
+
+    @Test
+    fun d_theSnowGoesBehindTheDates() {
+        setDay("2026-12-24")
+        animations(true)
+        open()
+        text("Wallet")
+        use("look-seasons")
+        tab("Movimientos")
+        text("Taxi")
+        shot("d1-movimientos")
+        val before = besideTheDate()
+        assertTrue("The date covers the snow", (1..12).any { Thread.sleep(700); !besideTheDate().sameAs(before) })
+        // Still, whatever is there can only be what goes by under the date.
+        animations(false)
+        assertTrue("They stop", stops())
+        repeat(8) {
+            find(By.scrollable(true)).scroll(Direction.DOWN, 0.06f)
+            Thread.sleep(500)
+            if (it == 3) shot("d2-fecha-fija")
+            assertTrue("The movements are read under the date, after $it", besideTheDate().isPlain())
+        }
+        toTheTop()
+        tab("Cuentas")
+        use("look-keel")
     }
 }

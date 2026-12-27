@@ -152,4 +152,26 @@ class MovementsTest : Phone() {
         tag("offline")
         assertNull("It did not leave with the app closed", device.wait(Until.findObject(By.textContains("por enviar")), 5_000))
     }
+
+    /** What is newer than the first one there was has to be seen without going up for it. */
+    @Test
+    fun f_theListStartsWithTheNewest() {
+        open()
+        text("Wallet")
+        tab("Movimientos")
+        text("Electricity")
+        shot("18-arriba")
+        // Held down while it is looked at: there is nothing above, so it only stretches.
+        val x = device.displayWidth / 2
+        shell("input motionevent DOWN $x 900")
+        for (y in 950..1_500 step 50) shell("input motionevent MOVE $x $y")
+        shell("screencap -p $SHOTS/19-arriba-estirada.png")
+        shell("input motionevent UP $x 1500")
+        tag("search").text = "cafe"
+        gone(By.text("Electricity"))
+        text("Café")
+        tag("search").text = ""
+        shot("20-sin-busqueda")
+        text("Electricity", 5_000)
+    }
 }
