@@ -10,6 +10,8 @@ use ts_rs::TS;
 const MAX_PIECES: usize = 100;
 const MAX_KEY: usize = 40;
 const MAX_NAME: usize = 40;
+/// Its `theme` is who keeps the Banker company, and its `name` how they call it.
+const BANKER: &str = "banker";
 const DAY: i64 = 24 * 3600 * 1000;
 /// What was removed is remembered, for the devices that changed it before without a connection.
 const REMEMBERED: i64 = 90 * DAY;
@@ -120,6 +122,11 @@ impl LookChange {
     }
 }
 
+/// How this person calls the Banker, if they gave it a name.
+pub fn banker_name(s: &dyn LookReads) -> AppResult<Option<String>> {
+    Ok(s.pieces()?.remove(BANKER).and_then(|p| p.value?.name))
+}
+
 /// Of each piece stays the most recent change, whichever device it comes from and whenever it arrives.
 pub fn save(
     s: &(impl LookReads + LookWrites + ?Sized),
@@ -162,6 +169,26 @@ mod tests {
             self.0.replace(pieces.clone());
             Ok(())
         }
+    }
+
+    #[test]
+    fn the_banker_has_the_name_it_was_given() {
+        let device = Device::default();
+        assert_eq!(banker_name(&device).unwrap(), None);
+        let piece = |name: Option<&str>| LookPiece {
+            theme: "calico".into(),
+            name: name.map(Into::into),
+            accent: None,
+            paper: None,
+            chart: None,
+        };
+        let change = |value| LookChange {
+            changes: vec![LookPieceChange { key: BANKER.into(), value: Some(value), ago: 0 }],
+        };
+        save(&device, change(piece(Some("Nube"))), 100).unwrap();
+        assert_eq!(banker_name(&device).unwrap().as_deref(), Some("Nube"));
+        save(&device, change(piece(None)), 110).unwrap();
+        assert_eq!(banker_name(&device).unwrap(), None);
     }
 
     #[test]
