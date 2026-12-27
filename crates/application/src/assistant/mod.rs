@@ -1,4 +1,5 @@
 pub mod conversations;
+pub mod decisions;
 pub mod instructions;
 pub mod mask;
 pub mod model;

@@ -422,7 +422,9 @@ async fn propose(
             let own = changed.as_ref().map_or(&tried.id, |k| &k.transaction_id);
             let similar = proposals::similar(c, &tried, own, now)?;
             match &changed {
-                Some(k) => drop(proposals::apply(c, k, &tried, now)?),
+                Some(k) => {
+                    drop(keel_application::assistant::decisions::apply(&Sqlite(c), k, &tried, now)?)
+                }
                 None => transactions::record(&Sqlite(c), &tried, now)?,
             }
             Ok(similar)
