@@ -1,8 +1,8 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::http::investments;
 use crate::{
-    Hub, assistant, backups, calendar, cards, discord, files, http, import, schedules, session,
-    start_over, users,
+    Hub, assistant, backups, cards, discord, files, http, import, schedules, session, start_over,
+    users,
 };
 use axum::{
     Json, Router,
@@ -80,7 +80,7 @@ pub fn create_app(state: Hub) -> Router {
         .route("/backups", get(backups::list).post(backups::back_up_now))
         .route("/backups/{name}", get(backups::download))
         .route("/budgets", get(http::budgets::show).put(http::budgets::set))
-        .route("/calendar", get(calendar::show))
+        .route("/calendar", get(http::calendar::show))
         .route("/cards", get(cards::list))
         .route("/cards/{id}", get(cards::show).put(cards::edit))
         .route("/cards/{id}/simulation", get(cards::simulation))

@@ -375,16 +375,7 @@ pub fn purchases(
     Ok(list)
 }
 
-/// A payment to a card with its date.
-pub struct CardDue {
-    pub account_id: String,
-    pub name: String,
-    pub currency: Currency,
-    pub date: Date,
-    pub amount: i64,
-    /// Of a cutoff that has not arrived: with what was bought up to today.
-    pub estimated: bool,
-}
+use keel_application::calendar::CardDue;
 
 /// What every card asks for: what is left of the last minimum and the ones to come.
 pub fn dues(c: &Connection, today: Date) -> ApiResult<Vec<CardDue>> {

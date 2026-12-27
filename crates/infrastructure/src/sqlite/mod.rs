@@ -106,3 +106,5 @@ impl Database for Db {
 }
 
 mod investments;
+
+mod schedules;

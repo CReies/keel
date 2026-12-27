@@ -15,3 +15,7 @@ pub mod transactions;
 pub mod trends;
 
 pub mod investments;
+
+pub mod schedules;
+
+pub mod calendar;
