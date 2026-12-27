@@ -11,6 +11,8 @@ use crate::sqlite::Sqlite;
 use crate::{AppState, backups, cards};
 use axum::{Json, extract::Path};
 use jiff::civil::Date;
+pub use keel_application::import::{Comparison, Effect};
+use keel_application::import::{LogEntry, UndoTransaction};
 use keel_application::reconciliation::ReconciliationReads;
 use keel_application::transactions::TransactionWrites;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -19,16 +21,6 @@ use ts_rs::TS;
 use uuid::Uuid;
 
 pub const MAX_SIZE: usize = 64 * 1024 * 1024;
-
-/// What the bank says on a date against what Keel gives.
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct Comparison {
-    #[ts(type = "string")]
-    pub to: Date,
-    pub bank: i64,
-    pub keel: i64,
-}
 
 #[derive(Serialize, TS)]
 #[ts(export)]
@@ -49,29 +41,6 @@ pub struct Undone {
     pub deleted: usize,
     /// Accounts and categories that are kept because something else already uses them.
     pub kept: Vec<String>,
-}
-
-/// What the import did with each thing. Being able to undo it depends on this.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Effect {
-    Created,
-    /// It already existed: only the link is remembered.
-    Linked,
-    /// It already existed and became confirmed by the bank.
-    Verified,
-    /// It was an expense or income and became a transfer.
-    Converted,
-}
-
-impl Effect {
-    fn code(self) -> &'static str {
-        match self {
-            Self::Created => "created",
-            Self::Linked => "linked",
-            Self::Verified => "verified",
-            Self::Converted => "converted",
-        }
-    }
 }
 
 /// The import in progress and the memory of all earlier ones.
@@ -178,14 +147,6 @@ pub async fn undo(e: AppState, Path(id): Path<String>) -> ApiResult<Json<Undone>
     e.db.write(move |c| Ok(Json(revert(c, &id, now)?))).await
 }
 
-struct LogEntry {
-    kind: String,
-    key: String,
-    entity: String,
-    effect: String,
-    detail: Option<String>,
-}
-
 fn revert(c: &Connection, id: &str, now: i64) -> ApiResult<Undone> {
     let active = c.execute(
         "UPDATE imports SET undone_at = ?2 WHERE id = ?1 AND undone_at IS NULL",
@@ -195,7 +156,9 @@ fn revert(c: &Connection, id: &str, now: i64) -> ApiResult<Undone> {
         return Err(ApiError::NotFound(ErrorCode::ImportNotFound));
     }
     let entries: Vec<LogEntry> = c
-        .prepare("SELECT kind, key, entity_id, effect, detail FROM imported WHERE import_id = ?1")?
+        .prepare_cached(
+            "SELECT kind, key, entity_id, effect, detail FROM imported WHERE import_id = ?1",
+        )?
         .query_map([id], |f| {
             Ok(LogEntry {
                 kind: f.get(0)?,
@@ -212,27 +175,24 @@ fn revert(c: &Connection, id: &str, now: i64) -> ApiResult<Undone> {
 
     let mut deleted = 0;
     for a in of("transaction") {
-        match a.effect.as_str() {
-            "created" => {
+        match a.undo_transaction() {
+            UndoTransaction::Delete => {
                 deleted += c
                     .prepare_cached("DELETE FROM transactions WHERE id = ?1 AND kind <> 'opening'")?
                     .execute([&a.entity])?;
             }
-            "converted" => separate(c, a, now)?,
-            "verified" => {
-                let account = a.key.split('|').next().unwrap_or_default();
-                Sqlite(c).verify(&a.entity, account, false)?;
-            }
-            _ => {}
+            UndoTransaction::Separate => separate(c, a, now)?,
+            UndoTransaction::Unverify(account) => Sqlite(c).verify(&a.entity, account, false)?,
+            UndoTransaction::Keep => {}
         }
     }
     for a in of("closing") {
-        if let Some((account, date)) = a.key.split_once('|') {
+        if let Some((account, date)) = a.closing() {
             c.execute("DELETE FROM closings WHERE account_id = ?1 AND date = ?2", [account, date])?;
         }
     }
     let mut kept = vec![];
-    for a in of("account").filter(|a| a.effect == "created") {
+    for a in of("account").filter(|a| a.was_created()) {
         let used = c
             .prepare_cached(
                 "SELECT 1 FROM entries WHERE account_id = ?1 AND transaction_id <> ?1
@@ -249,7 +209,7 @@ fn revert(c: &Connection, id: &str, now: i64) -> ApiResult<Undone> {
             c.execute("DELETE FROM accounts WHERE id = ?1", [&a.entity])?;
         }
     }
-    for a in of("category").filter(|a| a.effect == "created") {
+    for a in of("category").filter(|a| a.was_created()) {
         let used = c
             .prepare_cached(
                 "SELECT 1 FROM entries WHERE category_id = ?1
@@ -280,7 +240,7 @@ fn name(c: &Connection, table: &str, id: &str) -> ApiResult<Option<String>> {
 
 /// Turns a transfer back into the expense or income it was before being joined.
 fn separate(c: &Connection, a: &LogEntry, now: i64) -> ApiResult<()> {
-    let account = a.key.split('|').next().unwrap_or_default();
+    let account = a.account();
     let change = c.execute(
         "UPDATE transactions SET kind = ?3, version = version + 1, updated_at = ?4,
                 date = coalesce((SELECT date FROM entries WHERE transaction_id = ?1

@@ -33,3 +33,6 @@ pub mod schedules;
 pub mod calendar;
 
 pub mod import;
+
+pub mod session;
+pub mod users;

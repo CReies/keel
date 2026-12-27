@@ -9,54 +9,10 @@ use axum::{
     Json,
     extract::{Path, State},
 };
+use keel_application::users::{CODE_LASTS, check_name, other};
+pub use keel_application::users::{Invitation, User, UserInput, UserStatus};
 use rusqlite::{Connection, OptionalExtension, params};
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use uuid::Uuid;
-
-const CODE_LASTS: i64 = 7 * 24 * 3600;
-const MAX_NAME: usize = 40;
-
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct User {
-    pub id: String,
-    pub name: String,
-    pub admin: bool,
-    pub active: bool,
-    /// It has not created its password yet.
-    pub invited: bool,
-}
-
-/// The code is only shown now: what is kept cannot be turned back into it.
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct Invitation {
-    pub user: User,
-    pub code: String,
-    pub expires_at: i64,
-}
-
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct UserInput {
-    name: String,
-}
-
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct UserStatus {
-    active: bool,
-}
-
-/// What is written to get in, so it cannot have anything that is not seen.
-fn check_name(name: &str) -> ApiResult<String> {
-    let name = name.trim();
-    if name.is_empty() || name.chars().count() > MAX_NAME || name.chars().any(char::is_control) {
-        return Err(ApiError::Invalid(ErrorCode::NameLength));
-    }
-    Ok(name.to_owned())
-}
 
 fn taken(e: rusqlite::Error) -> ApiError {
     if is_duplicate(&e) { ApiError::Conflict(ErrorCode::UserNameTaken) } else { e.into() }
@@ -82,8 +38,7 @@ fn find(c: &Connection, id: &str) -> ApiResult<User> {
 
 /// The administrator cannot be locked out from here.
 fn find_other(c: &Connection, id: &str) -> ApiResult<User> {
-    let user = find(c, id)?;
-    if user.admin { Err(ApiError::Forbidden(ErrorCode::AdminOnly)) } else { Ok(user) }
+    Ok(other(find(c, id)?)?)
 }
 
 fn all(c: &Connection) -> ApiResult<Vec<User>> {
