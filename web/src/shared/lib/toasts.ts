@@ -20,5 +20,8 @@ export function notify(title: string, undo?: () => Promise<unknown>) {
   });
 }
 
+/** Only how many of how many, as dots. It is read aloud. */
+export const notifyDots = (done: number, of: number) => void toasts.add({ title: `${done} de ${of}`, type: "dots", timeout: 3000, data: { done, of } });
+
 export const notifyError = (e: unknown) =>
   void toasts.add({ title: messageOf(e), type: "error", priority: "high", timeout: 8000 });

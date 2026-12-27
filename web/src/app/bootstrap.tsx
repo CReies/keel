@@ -19,14 +19,18 @@ if (readEffects() === "on") {
   setTimeout(() => delete root.dataset.opening, 1500);
 }
 onOpen(openLook);
-await resume(queryClient);
-startSync({ keep, look: { isWaiting: isLookWaiting, sync: syncLook } });
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <App />
-      <Toasts />
-    </QueryClientProvider>
-  </StrictMode>,
-);
-void startWorker();
+/** Not at the top level: what is read later shares its pieces with this file, and then it could not. */
+async function open() {
+  await resume(queryClient);
+  startSync({ keep, look: { isWaiting: isLookWaiting, sync: syncLook } });
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <App />
+        <Toasts />
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+  await startWorker();
+}
+void open();

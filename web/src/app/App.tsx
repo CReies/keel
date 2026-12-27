@@ -6,6 +6,8 @@ import { AccountDetail } from "../features/accounts/containers/AccountDetail.tsx
 import { Accounts } from "../features/accounts/containers/Accounts.tsx";
 import { Around, Behind, Corner } from "../features/appearance/containers/around.tsx";
 import { Banker } from "../features/banker/containers/Banker.tsx";
+import { Company } from "../features/companion/containers/Company.tsx";
+import { useBankerName } from "../features/companion/facades/company.ts";
 import { Dashboard } from "../features/dashboard/containers/Dashboard.tsx";
 import { Budgets } from "../features/budgets/containers/Budgets.tsx";
 import { CardPage } from "../features/cards/containers/CardPage.tsx";
@@ -108,6 +110,9 @@ function Shell() {
   const path = usePath();
   const view = INNER_VIEWS.find((v) => v.path === path) ?? VIEWS.find((v) => v.path === path) ?? VIEWS[0]!;
   const hidden = useAmountVisibility() === "hidden";
+  const banker = useBankerName().name;
+  const nameOf = (v: { path: string; name: string }) => (v.path === BANKER.path ? banker : v.name);
+  const title = nameOf(view);
   const wide = useWide();
   const menu = wide ? VIEWS.toSpliced(3, 0, CARDS, INVESTMENTS, LOANS, INSTALLMENTS, GOALS, BUDGETS, SCHEDULES).toSpliced(1, 0, BANKER) : VIEWS;
   let inMenu = view.path;
@@ -115,8 +120,8 @@ function Shell() {
   const record = useRecord();
 
   useEffect(() => {
-    document.title = view.path === "/" ? "Keel" : `${view.name}, Keel`;
-  }, [view]);
+    document.title = view.path === "/" ? "Keel" : `${title}, Keel`;
+  }, [view, title]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -144,7 +149,7 @@ function Shell() {
 
   const links = menu.map((v) => (
     <Link key={v.path} href={v.path} aria-current={v.path === inMenu ? (v.path === view.path ? "page" : "true") : undefined}>
-      {v.name}
+      {nameOf(v)}
     </Link>
   ));
   const newButton = (
@@ -184,7 +189,7 @@ function Shell() {
               <Brand />
               {eye}
               <Link className="button" href="/banker">
-                Banker
+                {banker}
               </Link>
             </div>
           )}
@@ -193,6 +198,7 @@ function Shell() {
         <RecordPanel />
       </main>
       <Around />
+      <Company path={view.path} />
       <Celebration />
     </div>
   );

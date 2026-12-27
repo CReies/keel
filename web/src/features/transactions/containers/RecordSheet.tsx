@@ -12,6 +12,7 @@ import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { CategoryOptions } from "../../../shared/ui/blocks/CategoryOptions.tsx";
 import { softOf } from "../../categories/model/categories.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
+import { useBankerName } from "../../companion/facades/company.ts";
 import { CardExtras, Installments } from "./CardFields.tsx";
 import { KIND_NAME } from "../model/transactions.ts";
 import { rate } from "../model/rate.ts";
@@ -50,12 +51,13 @@ export function titleOf({ tx, proposal }: Recorded) {
 /** The same over the page and beside it. */
 export function RecordBody({ recording: r }: { recording: Recording }) {
   const { key, tx, draft, proposal = false } = r.shown;
+  const { to } = useBankerName();
   const withBanker = usePath() === "/banker";
   return (
     <>
       {!tx && !draft && !withBanker && (
         <Link className="to-banker" href="/banker" onClick={() => !r.docked && r.close()}>
-          Contárselo al Banker con voz, foto o texto
+          Contárselo {to} con voz, foto o texto
         </Link>
       )}
       <EditForm key={key} draftId={key} proposal={proposal} tx={tx} draft={draft} amountRef={r.amount} onDirty={r.setDirty} onDone={r.finish} />

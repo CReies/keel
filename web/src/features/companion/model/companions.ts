@@ -1,0 +1,21 @@
+/** Who can keep the Banker company. The app has the same ones, in `Companions.kt`. */
+export const COMPANIONS = [
+  { id: "mutt", name: "Criollo", kind: "dog" },
+  { id: "collie", name: "Border collie", kind: "dog" },
+  { id: "tabby", name: "Atigrado", kind: "cat" },
+  { id: "calico", name: "Carey", kind: "cat" },
+  { id: "siamese", name: "Siamés", kind: "cat" },
+  { id: "dragon", name: "Dragón", kind: "dragon" },
+] as const;
+export type CompanionId = (typeof COMPANIONS)[number]["id"];
+export type Kind = (typeof COMPANIONS)[number]["kind"];
+
+/** Of a frame, in its pixels. */
+export const WIDTH = 32;
+export const HEIGHT = 26;
+/** One after another in the picture, a row for each companion. `scripts/companions.ts` draws them in this order. */
+export const FRAMES = ["walk0", "walk1", "walk2", "walk3", "run0", "run1", "sit0", "sit1", "blink", "talk", "think", "sleep0", "sleep1", "held0", "held1", "fall", "happy", "squat", "roar"] as const;
+export type Frame = (typeof FRAMES)[number];
+/** Under them all, what they leave behind. */
+export const EXTRAS = ["poop", "fire0", "fire1", "heart", "sleepy", "spark"] as const;
+export type Extra = (typeof EXTRAS)[number];
