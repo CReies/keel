@@ -6,6 +6,7 @@ members = ["crates/domain", "crates/application", "crates/infrastructure"]
 version = "0.18.0"
 edition = "2024"
 rust-version = "1.100"
+license = "AGPL-3.0-or-later"
 publish = false
 
 [workspace.dependencies]
