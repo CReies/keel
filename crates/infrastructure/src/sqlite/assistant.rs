@@ -1,14 +1,14 @@
 use super::Sqlite;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::transactions::filter::{Bound, MATCHES};
-use crate::{calendar, cards};
 use jiff::civil::Date;
 use keel_application::accounts::AccountKind;
 use keel_application::assistant::tools::{Answers, Book, money};
+use keel_application::cards::PortfolioReads;
 use keel_application::error::AppResult;
 use keel_application::summary::{self, SummaryReads};
 use keel_application::transactions::{self, TransactionFilter};
-use keel_application::{budgets, goals, loans};
+use keel_application::{budgets, calendar, cards, goals, loans};
 use keel_domain::money::Currency;
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
@@ -55,7 +55,7 @@ fn balances(c: &Connection, book: &Book) -> ApiResult<Value> {
             Some((code.to_owned(), money(t, Currency::from_code(code)?).into()))
         })
         .collect();
-    let cards: Vec<_> = cards::all(c, book.today)?
+    let cards: Vec<_> = cards::all(&Sqlite(c), book.today)?
         .into_iter()
         .map(|k| {
             let mut v = json!({ "name": k.name, "owed": money(k.debt, k.currency) });
@@ -147,7 +147,7 @@ fn search(c: &Connection, book: &Book, f: &TransactionFilter) -> ApiResult<Value
 }
 
 fn upcoming(c: &Connection, book: &Book, from: Date, to: Date) -> ApiResult<Value> {
-    let v = calendar::build(c, from, to, book.today)?;
+    let v = calendar::build(&Sqlite(c), from, to, book.today)?;
     let item = |i: &calendar::CalendarItem| {
         json!({ "date": i.date, "name": i.name, "flow": i.flow, "status": i.status,
             "amount": money(i.amount, i.currency), "charged_to_a_card": i.on_card, "estimated": i.estimated })
@@ -185,7 +185,7 @@ fn budgets(c: &Connection, book: &Book) -> ApiResult<Value> {
 
 fn installments(c: &Connection, book: &Book) -> ApiResult<Value> {
     let mut purchases = vec![];
-    for (card, list) in cards::purchases(c, book.today)? {
+    for (card, list) in cards::purchases(&Sqlite(c), book.today)? {
         let amount = |n| money(n, card.currency);
         for p in list.iter().filter(|p| p.installments > 1) {
             purchases.push(json!({
@@ -201,7 +201,7 @@ fn installments(c: &Connection, book: &Book) -> ApiResult<Value> {
     let unknown = book.accounts.iter().filter(|a| a.kind == AccountKind::Card);
     let mut without_terms = vec![];
     for a in unknown {
-        if cards::settings(c, &a.id)?.is_none() {
+        if Sqlite(c).card_settings(&a.id)?.is_none() {
             without_terms.push(&a.name);
         }
     }
