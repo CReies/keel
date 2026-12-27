@@ -84,7 +84,7 @@ class NamesTest {
     fun thePreferencesOfThePhoneStay() {
         assertEquals("device", written("""getSharedPreferences\("(\w+)""""))
         assertEquals(
-            "address admin effects effects_saver fingerprint hidden last lock name person pie pin pin_failures reads reads_since recorded_in reminds theme token widget",
+            "address admin companion effects effects_saver eggs eggs_skipped fingerprint hidden last lock name person pie pin pin_failures reads reads_since recorded_in reminds theme token widget",
             written("""(?:get|put)(?:String|Boolean|Long|Int)\("(\w+)""""),
         )
         assertEquals("session", written("""const val NAME = "(\w+)""""))
