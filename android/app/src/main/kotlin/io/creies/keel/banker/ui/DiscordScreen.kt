@@ -1,4 +1,4 @@
-package io.creies.keel.banker
+package io.creies.keel.banker.ui
 
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
@@ -27,8 +27,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import io.creies.keel.api.DiscordStatus
-import io.creies.keel.api.KeyState
+import io.creies.keel.banker.domain.DiscordStatus
+import io.creies.keel.banker.domain.KeyState
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Edge

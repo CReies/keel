@@ -26,7 +26,7 @@ import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.accounts.domain.Section
 import io.creies.keel.accounts.domain.groupsOf
 import io.creies.keel.accounts.domain.sectionOf
-import io.creies.keel.bank.NoticesLine
+import io.creies.keel.bank.ui.NoticesLine
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge

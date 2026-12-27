@@ -1,16 +1,16 @@
 package io.creies.keel.bank.data
 
 import android.content.Context
-import io.creies.keel.bank.BankApp
-import io.creies.keel.bank.Movement
-import io.creies.keel.bank.Notice
-import io.creies.keel.bank.Outcome
-import io.creies.keel.bank.automaticOf
 import io.creies.keel.bank.canTell
-import io.creies.keel.bank.outcomeOf
+import io.creies.keel.bank.domain.BankApp
+import io.creies.keel.bank.domain.Movement
+import io.creies.keel.bank.domain.Notice
+import io.creies.keel.bank.domain.Outcome
+import io.creies.keel.bank.domain.automaticOf
+import io.creies.keel.bank.domain.outcomeOf
+import io.creies.keel.bank.domain.tidyPlace
 import io.creies.keel.bank.tell
 import io.creies.keel.bank.tellSaved
-import io.creies.keel.bank.tidyPlace
 import io.creies.keel.bank.untell
 import io.creies.keel.banker.domain.Proposal
 import io.creies.keel.core.network.ApiError

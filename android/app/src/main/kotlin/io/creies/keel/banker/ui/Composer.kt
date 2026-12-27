@@ -1,4 +1,4 @@
-package io.creies.keel.banker
+package io.creies.keel.banker.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -33,6 +33,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.creies.keel.app.LocalGate
 import io.creies.keel.banker.data.Attached
+import io.creies.keel.banker.data.Voice
+import io.creies.keel.banker.data.clock
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.IconAction
 import io.creies.keel.core.design.components.Icons

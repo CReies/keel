@@ -2,15 +2,15 @@ package io.creies.keel
 
 import io.creies.keel.accounts.domain.amountIn
 import io.creies.keel.accounts.domain.balanceOf
-import io.creies.keel.api.AssistantInput
-import io.creies.keel.api.AssistantStatus
-import io.creies.keel.api.KeyState
-import io.creies.keel.api.KnownModel
-import io.creies.keel.api.ModelPrice
-import io.creies.keel.api.Provider
-import io.creies.keel.banker.SetupReading
-import io.creies.keel.banker.formOf
-import io.creies.keel.banker.originOf
+import io.creies.keel.banker.domain.AssistantInput
+import io.creies.keel.banker.domain.AssistantStatus
+import io.creies.keel.banker.domain.KeyState
+import io.creies.keel.banker.domain.KnownModel
+import io.creies.keel.banker.domain.ModelPrice
+import io.creies.keel.banker.domain.Provider
+import io.creies.keel.banker.domain.SetupReading
+import io.creies.keel.banker.domain.formOf
+import io.creies.keel.banker.domain.originOf
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.parseUsd
 import io.creies.keel.core.format.usdInput
@@ -159,7 +159,7 @@ class ImportTest {
         assertEquals("key", first.input().key)
         // Without a new one it is not sent, and the saved one stays.
         assertFalse("\"key\"" in json.encodeToString(AssistantInput.serializer(), SetupReading(form, "", "", null).input()))
-        val saved = io.creies.keel.api.AssistantSettings(Provider.OpenAi, "https://api.openai.com/v1", "one", KeyState.Saved, true, price, null, 5_000_000)
+        val saved = io.creies.keel.banker.domain.AssistantSettings(Provider.OpenAi, "https://api.openai.com/v1", "one", KeyState.Saved, true, price, null, 5_000_000)
         assertTrue(SetupReading(form, "", "", saved).isReady)
         val other = form.withProvider(Provider.Anthropic, models)
         assertEquals("two" to "2", other.model to other.input)

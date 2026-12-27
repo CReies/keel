@@ -32,7 +32,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.bank.NoticeText
+import io.creies.keel.bank.ui.NoticeText
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty

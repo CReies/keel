@@ -1,37 +1,21 @@
-package io.creies.keel.bank
+package io.creies.keel.bank.data
 
+import io.creies.keel.bank.domain.BankApp
+import io.creies.keel.bank.domain.Concept
+import io.creies.keel.bank.domain.Desk
+import io.creies.keel.bank.domain.Memory
+import io.creies.keel.bank.domain.MemoryChange
+import io.creies.keel.bank.domain.Notice
+import io.creies.keel.bank.domain.Product
+import io.creies.keel.bank.domain.Told
+import io.creies.keel.bank.domain.about
+import io.creies.keel.bank.domain.placeKey
+import io.creies.keel.bank.domain.readNotice
 import io.creies.keel.core.format.newId
 import io.creies.keel.transactions.domain.TransactionInput
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.serialization.Serializable
-
-/** A notification of a bank that waits for the user. It is understood each time it is shown: a better reader also helps the old ones. */
-@Serializable
-data class Notice(
-    /** The one Android gave it, with its moment: seeing it again does not repeat it. */
-    val id: String,
-    /** Of the future transaction: confirming it twice saves it once. */
-    val transaction: String,
-    val app: BankApp,
-    val title: String,
-    val text: String,
-    /** In milliseconds. */
-    val at: Long,
-    /** Recorded or dismissed. It is remembered for a while, or it would come back while the bank keeps it on the screen. */
-    val done: Boolean = false,
-    /** What was recorded. Empty if it was dismissed. */
-    val saved: TransactionInput? = null,
-    /** Where it is being explained to the Banker. */
-    val conversation: String? = null,
-) {
-    fun read(): Told = readNotice(app, title, text)
-    val movement get() = (read() as? Told.Moved)?.movement
-}
-
-@Serializable
-data class Desk(val notices: List<Notice> = emptyList(), val memory: Memory = Memory(), val unsent: MemoryChange = MemoryChange())
 
 /** The bank changes the text of the same notification, or posts it again, right after. */
 private const val AGAIN = 60_000L

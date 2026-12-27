@@ -1,4 +1,4 @@
-package io.creies.keel.banker
+package io.creies.keel.banker.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,12 +38,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import io.creies.keel.api.AssistantStatus
-import io.creies.keel.bank.Memory
-import io.creies.keel.bank.ToExplain
-import io.creies.keel.bank.about
-import io.creies.keel.bank.accountOf
+import io.creies.keel.bank.domain.Memory
+import io.creies.keel.bank.domain.about
+import io.creies.keel.bank.domain.accountOf
+import io.creies.keel.bank.ui.ToExplain
 import io.creies.keel.banker.data.Attached
+import io.creies.keel.banker.data.Voice
+import io.creies.keel.banker.domain.AssistantStatus
 import io.creies.keel.banker.domain.Attachment
 import io.creies.keel.banker.domain.ChatMessage
 import io.creies.keel.banker.domain.ChatRole

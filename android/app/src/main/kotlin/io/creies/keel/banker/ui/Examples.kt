@@ -1,4 +1,4 @@
-package io.creies.keel.banker
+package io.creies.keel.banker.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

@@ -1,7 +1,7 @@
 package io.creies.keel.bank.data
 
-import io.creies.keel.bank.Memory
-import io.creies.keel.bank.MemoryChange
+import io.creies.keel.bank.domain.Memory
+import io.creies.keel.bank.domain.MemoryChange
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.json
 

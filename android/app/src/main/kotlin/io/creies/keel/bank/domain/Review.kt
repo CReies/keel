@@ -1,7 +1,8 @@
-package io.creies.keel.bank
+package io.creies.keel.bank.domain
 
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
+import io.creies.keel.bank.tell
 import io.creies.keel.banker.domain.Proposal
 import io.creies.keel.banker.domain.ProposalStatus
 import io.creies.keel.categories.domain.Category

@@ -37,7 +37,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import io.creies.keel.bank.formOf
+import io.creies.keel.bank.domain.formOf
 import io.creies.keel.core.design.effects.Floor
 import io.creies.keel.core.design.effects.LocalBelow
 import io.creies.keel.core.design.effects.Move

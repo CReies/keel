@@ -24,7 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.creies.keel.BuildConfig
-import io.creies.keel.bank.BankSettings
+import io.creies.keel.bank.ui.BankSettings
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Badge
 import io.creies.keel.core.design.components.Check

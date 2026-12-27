@@ -1,6 +1,6 @@
 package io.creies.keel.banker.data
 
-import io.creies.keel.api.DiscordStatus
+import io.creies.keel.banker.domain.DiscordStatus
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.JSON_TYPE
 import kotlinx.serialization.json.buildJsonObject

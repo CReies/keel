@@ -1,4 +1,4 @@
-package io.creies.keel.bank
+package io.creies.keel.bank.domain
 
 import io.creies.keel.BuildConfig
 import io.creies.keel.core.format.Currency

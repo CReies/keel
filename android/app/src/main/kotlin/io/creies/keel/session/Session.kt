@@ -4,10 +4,10 @@ import io.creies.keel.KeelApp
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.withQueued
 import io.creies.keel.api.Client
-import io.creies.keel.bank.Desk
-import io.creies.keel.bank.Inbox
 import io.creies.keel.bank.Listener
 import io.creies.keel.bank.data.BankNotices
+import io.creies.keel.bank.data.Inbox
+import io.creies.keel.bank.domain.Desk
 import io.creies.keel.bank.untellAll
 import io.creies.keel.banker.data.SentFiles
 import io.creies.keel.budgets.data.Budgets

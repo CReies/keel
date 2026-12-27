@@ -8,11 +8,11 @@ import io.creies.keel.accounts.ui.AccountScreen
 import io.creies.keel.accounts.ui.AccountsScreen
 import io.creies.keel.accounts.ui.EditAccountScreen
 import io.creies.keel.accounts.ui.ReconcileScreen
-import io.creies.keel.bank.LearnedScreen
-import io.creies.keel.bank.NoticesScreen
-import io.creies.keel.banker.BankerScreen
-import io.creies.keel.banker.DiscordScreen
-import io.creies.keel.banker.SetUpBankerScreen
+import io.creies.keel.bank.ui.LearnedScreen
+import io.creies.keel.bank.ui.NoticesScreen
+import io.creies.keel.banker.ui.BankerScreen
+import io.creies.keel.banker.ui.DiscordScreen
+import io.creies.keel.banker.ui.SetUpBankerScreen
 import io.creies.keel.budgets.ui.BudgetsScreen
 import io.creies.keel.budgets.ui.EditBudgetScreen
 import io.creies.keel.cards.ui.CardScreen

@@ -13,6 +13,12 @@ import android.service.notification.StatusBarNotification
 import io.creies.keel.KeelApp
 import io.creies.keel.MainActivity
 import io.creies.keel.R
+import io.creies.keel.bank.domain.BankApp
+import io.creies.keel.bank.domain.Movement
+import io.creies.keel.bank.domain.Notice
+import io.creies.keel.bank.domain.asked
+import io.creies.keel.bank.domain.said
+import io.creies.keel.bank.domain.tidyPlace
 import io.creies.keel.core.format.format
 import kotlinx.coroutines.launch
 

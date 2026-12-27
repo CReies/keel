@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.BackupFile
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Badge
 import io.creies.keel.core.design.components.Edge
@@ -46,6 +45,7 @@ import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.settings.StartOver.Step
+import io.creies.keel.settings.domain.BackupFile
 import java.io.IOException
 
 /** `12,3 MB` */

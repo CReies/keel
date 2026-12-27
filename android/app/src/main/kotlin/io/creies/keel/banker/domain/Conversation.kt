@@ -1,9 +1,8 @@
 package io.creies.keel.banker.domain
 
-import io.creies.keel.api.User
-import io.creies.keel.banker.Voice
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.importing.domain.Undone
+import io.creies.keel.people.domain.User
 import io.creies.keel.transactions.domain.FileView
 import io.creies.keel.transactions.domain.TransactionInput
 import kotlinx.serialization.SerialName

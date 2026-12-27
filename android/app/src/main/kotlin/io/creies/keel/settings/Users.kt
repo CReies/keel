@@ -32,8 +32,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.Invitation
-import io.creies.keel.api.User
 import io.creies.keel.app.LocalGate
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Badge
@@ -57,6 +55,8 @@ import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
+import io.creies.keel.people.domain.Invitation
+import io.creies.keel.people.domain.User
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked

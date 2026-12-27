@@ -1,4 +1,4 @@
-package io.creies.keel.banker
+package io.creies.keel.banker.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.background

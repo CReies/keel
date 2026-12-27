@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.Device
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Badge
 import io.creies.keel.core.design.components.Check
@@ -43,6 +42,7 @@ import io.creies.keel.login.PasswordEntry
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
+import io.creies.keel.people.domain.Device
 import io.creies.keel.people.domain.Person
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
