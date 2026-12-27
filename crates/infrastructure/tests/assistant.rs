@@ -857,20 +857,7 @@ async fn the_key_never_comes_back_nor_goes_into_a_backup() {
     assert!(!v.to_string().contains(KEY));
     assert_eq!((&v["ready"], &v["listens"]), (&json!(true), &json!(true)));
     p.ok("POST", "/api/backups", Value::Null).await;
-    let mut files = 0;
-    let mut folders = vec![p.folder().to_owned()];
-    while let Some(folder) = folders.pop() {
-        for f in std::fs::read_dir(folder).unwrap() {
-            let path = f.unwrap().path();
-            if path.is_dir() {
-                folders.push(path);
-                continue;
-            }
-            files += 1;
-            let bytes = std::fs::read(&path).unwrap();
-            assert!(!bytes.windows(KEY.len()).any(|w| w == KEY.as_bytes()), "{path:?}");
-        }
-    }
+    let files = check_files_for_key(p.folder());
     assert!(files >= 3);
 
     // Restored in another machine: the secret is not there, and it has to be written again.
@@ -943,4 +930,22 @@ async fn remembers_the_conversation_and_forgets_when_asked_to() {
     assert_eq!(assistant::forget_old(&p.state).await.unwrap(), 0);
     p.clock.fetch_add(2 * 86_400, std::sync::atomic::Ordering::Relaxed);
     assert_eq!(assistant::forget_old(&p.state).await.unwrap(), 2);
+}
+
+fn check_files_for_key(root: &std::path::Path) -> usize {
+    let mut files = 0;
+    let mut folders = vec![root.to_owned()];
+    while let Some(folder) = folders.pop() {
+        for f in std::fs::read_dir(folder).unwrap() {
+            let path = f.unwrap().path();
+            if path.is_dir() {
+                folders.push(path);
+                continue;
+            }
+            files += 1;
+            let bytes = std::fs::read(&path).unwrap();
+            assert!(!bytes.windows(KEY.len()).any(|w| w == KEY.as_bytes()), "{path:?}");
+        }
+    }
+    files
 }

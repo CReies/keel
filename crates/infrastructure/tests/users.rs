@@ -890,16 +890,7 @@ async fn the_tasks_attend_everyone_and_ask_for_each_price_once() {
     p.hub.start_tasks();
     for u in &users[..2] {
         assert_eq!(u.request("GET", "/api/rates", Value::Null).await.1[0]["rate"], "3450.9");
-        let mut recorded = false;
-        for _ in 0..300 {
-            let v = u.request("GET", "/api/transactions?kind=expense", Value::Null).await.1;
-            recorded = v["transactions"].as_array().unwrap().len() == 1;
-            if recorded {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-        assert!(recorded, "nobody recorded the scheduled one");
+        wait_for_scheduled_expense(u).await;
     }
     // Nothing happens for whoever is out.
     let off = p.hub.person(&off_id).await.unwrap();
@@ -933,4 +924,17 @@ async fn leaving_while_it_opens_does_not_break_the_next_request() {
         drop(left);
         assert!(a.hub.person(&person).await.is_ok(), "after {wait} ms");
     }
+}
+
+async fn wait_for_scheduled_expense(u: &TestAppView) {
+    let mut recorded = false;
+    for _ in 0..300 {
+        let v = u.request("GET", "/api/transactions?kind=expense", Value::Null).await.1;
+        recorded = v["transactions"].as_array().unwrap().len() == 1;
+        if recorded {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert!(recorded, "nobody recorded the scheduled one");
 }

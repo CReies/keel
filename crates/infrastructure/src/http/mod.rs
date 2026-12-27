@@ -13,3 +13,5 @@ pub mod reconciliation;
 pub mod summary;
 pub mod transactions;
 pub mod trends;
+
+pub mod investments;

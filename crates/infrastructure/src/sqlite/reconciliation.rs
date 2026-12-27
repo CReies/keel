@@ -66,14 +66,7 @@ impl ReconciliationReads for Sqlite<'_> {
                     vec![]
                 } else {
                     touched
-                        .query_map(params![account_id, created, date], |f| {
-                            Ok(Changed {
-                                id: f.get(0)?,
-                                date: f.get(1)?,
-                                description: f.get(2)?,
-                                deleted: f.get(3)?,
-                            })
-                        })
+                        .query_map(params![account_id, created, date], read_change)
                         .map_err(internal)?
                         .collect::<Result<_, _>>()
                         .map_err(internal)?
@@ -113,4 +106,8 @@ impl ReconciliationWrites for Sqlite<'_> {
         self.run("DELETE FROM closings WHERE account_id = ?1 AND date = ?2", [account_id, date])?;
         Ok(())
     }
+}
+
+fn read_change(f: &rusqlite::Row<'_>) -> rusqlite::Result<Changed> {
+    Ok(Changed { id: f.get(0)?, date: f.get(1)?, description: f.get(2)?, deleted: f.get(3)? })
 }

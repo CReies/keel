@@ -1,10 +1,10 @@
 use super::Sqlite;
-use crate::investments;
 use jiff::civil::Date;
 use keel_application::accounts::{
     Account, AccountBalances, AccountEdit, AccountKind, AccountReads, AccountWrites, NewAccount,
 };
 use keel_application::error::{AppResult, ErrorCode};
+use keel_application::investments;
 use keel_domain::loans::LoanDirection;
 use keel_domain::money::Currency;
 use keel_domain::transactions as entries;
@@ -97,7 +97,7 @@ impl AccountBalances for Sqlite<'_> {
     }
 
     fn revaluations(&self, id: Option<&str>, today: Date) -> AppResult<HashMap<String, i64>> {
-        Ok(investments::revaluations(self.0, id, today)?)
+        investments::revaluations(self, id, today)
     }
 
     fn account_total(&self, id: &str) -> AppResult<i64> {
@@ -108,7 +108,7 @@ impl AccountBalances for Sqlite<'_> {
     }
 
     fn has_investments(&self, id: &str) -> AppResult<bool> {
-        Ok(investments::is_holder(self.0, id)?)
+        self.exists("SELECT 1 FROM cdts WHERE account_id = ?1 UNION ALL SELECT 1 FROM assets WHERE account_id = ?1", [id])
     }
 }
 

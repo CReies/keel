@@ -1,7 +1,8 @@
 use crate::error::{ApiError, ErrorCode};
+use crate::http::investments;
 use crate::{
-    Hub, assistant, backups, calendar, cards, discord, files, http, import, investments, schedules,
-    session, start_over, users,
+    Hub, assistant, backups, calendar, cards, discord, files, http, import, schedules, session,
+    start_over, users,
 };
 use axum::{
     Json, Router,

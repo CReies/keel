@@ -4,20 +4,16 @@
 pub mod assets;
 pub mod cdts;
 
-use crate::AppState;
 use crate::accounts::{self, Account, AccountKind, NewAccount};
-use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::error::{AppError, AppResult, ErrorCode};
+use crate::input::{check_date, check_id};
 use crate::prices::{self, ExchangeRate};
-use crate::sqlite::Sqlite;
+use crate::transactions::{self, TransactionInput};
 use assets::AssetView;
-use axum::Json;
 use cdts::CdtView;
-use jiff::{ToSpan, civil::Date};
-use keel_application::input::{check_date, check_id};
-use keel_application::transactions::{self, TransactionInput};
+use jiff::civil::Date;
 use keel_domain::money::{Currency, sum};
 use keel_domain::transactions::TransactionKind;
-use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use ts_rs::TS;
@@ -70,9 +66,9 @@ pub struct Place {
 
 impl Place {
     /// The identifier of the account, ready to use.
-    fn open(&self, c: &Connection, date: Date, today: Date, now: i64) -> ApiResult<Account> {
+    fn open(&self, c: &dyn Writing, date: Date, today: Date, now: i64) -> AppResult<Account> {
         let id = check_id(&self.account_id)?;
-        let exists = c.prepare_cached("SELECT 1 FROM accounts WHERE id = ?1")?.exists([&id])?;
+        let exists = c.has_account(&id)?;
         if let (false, Some(name)) = (exists, &self.name) {
             let account = NewAccount {
                 id: id.clone(),
@@ -90,23 +86,18 @@ impl Place {
 }
 
 /// An investment account that is not archived.
-fn holder(c: &Connection, id: &str, today: Date) -> ApiResult<Account> {
+fn holder(c: &dyn Writing, id: &str, today: Date) -> AppResult<Account> {
     let account = accounts::find(c, id, today)?;
     if account.kind != AccountKind::Investment {
-        return Err(ApiError::Invalid(ErrorCode::NotAnInvestment));
+        return Err(AppError::Invalid(ErrorCode::NotAnInvestment));
     }
     if account.archived {
-        return Err(ApiError::Invalid(ErrorCode::AccountArchived));
+        return Err(AppError::Invalid(ErrorCode::AccountArchived));
     }
     Ok(account)
 }
 
-pub async fn list(e: AppState) -> ApiResult<Json<Portfolio>> {
-    let today = e.clock.today();
-    e.db.read(move |c| Ok(Json(portfolio(c, today)?))).await
-}
-
-fn portfolio(c: &Connection, today: Date) -> ApiResult<Portfolio> {
+pub fn portfolio(c: &dyn Reading, today: Date) -> AppResult<Portfolio> {
     let mut cdts = group(cdts::views(c, None, today)?, |x| &x.account_id);
     let mut assets = group(assets::views(c, None, today)?, |x| &x.account_id);
     let mut accounts = vec![];
@@ -152,10 +143,10 @@ fn group<T>(list: Vec<T>, key: impl Fn(&T) -> &String) -> HashMap<String, Vec<T>
 
 /// How much each account is worth above or below the sum of its entries on a day, today or before.
 pub fn revaluations(
-    c: &Connection,
+    c: &dyn Reading,
     account: Option<&str>,
     today: Date,
-) -> ApiResult<HashMap<String, i64>> {
+) -> AppResult<HashMap<String, i64>> {
     let mut all: HashMap<String, i64> = HashMap::new();
     let opened = cdts::views(c, account, today)?.into_iter().filter(|x| x.terms.opened <= today);
     let cdts = opened.map(|x| (x.account_id, x.cash, x.value));
@@ -166,14 +157,6 @@ pub fn revaluations(
         *total = sum([*total, cash, value])?;
     }
     Ok(all)
-}
-
-/// Whether the account holds or held something: then it cannot stop being an investment.
-pub fn is_holder(c: &Connection, account: &str) -> ApiResult<bool> {
-    Ok(c.prepare_cached(
-        "SELECT 1 FROM cdts WHERE account_id = ?1 UNION ALL SELECT 1 FROM assets WHERE account_id = ?1",
-    )?
-    .exists([account])?)
 }
 
 /// Money that goes from one account to another because of an investment.
@@ -189,24 +172,13 @@ struct Move<'a> {
 }
 
 /// Records the transfer. `bank` is the account of the two whose statements may already bring it.
-fn transfer(c: &Connection, m: Move, bank: &str, now: i64) -> ApiResult<String> {
+fn transfer(c: &dyn Writing, m: Move, bank: &str, now: i64) -> AppResult<String> {
     let id = check_id(m.id)?;
     let investment = if bank == m.from { m.to } else { m.from };
     let seen = if bank == m.from { -m.amount } else { m.amount };
-    let near = |days: i64| m.date.saturating_add(days.days()).to_string();
-    let already: Option<String> = c
-        .prepare_cached(
-            "SELECT min(m.date) FROM transactions m JOIN entries p ON p.transaction_id = m.id
-             WHERE m.deleted_at IS NULL AND p.account_id = ?1 AND p.role = 'main' AND p.amount = ?2
-               AND coalesce(p.date, m.date) BETWEEN ?3 AND ?4
-               AND (m.kind IN ('income','expense') OR (m.kind = 'transfer' AND EXISTS (
-                     SELECT 1 FROM entries o WHERE o.transaction_id = m.id AND o.account_id = ?5)))
-               AND NOT EXISTS (SELECT 1 FROM cdts WHERE m.id IN (transaction_id, closed_transaction_id))
-               AND NOT EXISTS (SELECT 1 FROM cdt_payments WHERE transaction_id = m.id)",
-        )?
-        .query_row(params![bank, seen, near(-5), near(5), investment], |f| f.get(0))?;
+    let already = c.recorded_transfer(bank, seen, investment, m.date)?;
     if let Some(date) = already {
-        return Err(ApiError::Conflict(ErrorCode::MoneyAlreadyRecorded { date }));
+        return Err(AppError::Conflict(ErrorCode::MoneyAlreadyRecorded { date }));
     }
     let input = TransactionInput {
         to_account_id: Some(m.to.to_owned()),
@@ -220,33 +192,44 @@ fn transfer(c: &Connection, m: Move, bank: &str, now: i64) -> ApiResult<String> 
             m.amount,
         )
     };
-    transactions::record(&Sqlite(c), &input, now)?;
+    transactions::record(c, &input, now)?;
     Ok(id)
 }
 
 /// Takes back a transfer recorded from here, if it is still there.
-fn take_back(c: &Connection, id: Option<&str>, now: i64) -> ApiResult<()> {
-    c.prepare_cached(
-        "UPDATE transactions SET deleted_at = ?2, updated_at = ?2, version = version + 1
-         WHERE id = ?1 AND deleted_at IS NULL",
-    )?
-    .execute(params![id, now])?;
-    Ok(())
+fn take_back(c: &dyn Writing, id: Option<&str>, now: i64) -> AppResult<()> {
+    c.take_back_transfer(id, now)
 }
 
-fn check_name(name: &str) -> ApiResult<String> {
+fn check_name(name: &str) -> AppResult<String> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > 80 {
-        return Err(ApiError::Invalid(ErrorCode::NameLength));
+        return Err(AppError::Invalid(ErrorCode::NameLength));
     }
     Ok(name.to_owned())
 }
 
 /// Investments are recorded once they happened.
-fn check_past(date: Date, today: Date) -> ApiResult<()> {
+fn check_past(date: Date, today: Date) -> AppResult<()> {
     check_date(date)?;
     if date > today {
-        return Err(ApiError::Invalid(ErrorCode::FutureInvestment));
+        return Err(AppError::Invalid(ErrorCode::FutureInvestment));
     }
     Ok(())
 }
+
+pub trait InvestmentReads {
+    fn recorded_transfer(
+        &self,
+        bank: &str,
+        seen: i64,
+        investment: &str,
+        date: Date,
+    ) -> AppResult<Option<String>>;
+}
+
+pub trait InvestmentWrites {
+    fn take_back_transfer(&self, id: Option<&str>, now: i64) -> AppResult<()>;
+}
+
+use crate::{Reading, Writing};

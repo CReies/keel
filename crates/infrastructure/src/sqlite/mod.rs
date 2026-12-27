@@ -104,3 +104,5 @@ impl Database for Db {
         Ok(Db::preview(self, move |c| Ok(f(&Sqlite(c))?)).await?)
     }
 }
+
+mod investments;

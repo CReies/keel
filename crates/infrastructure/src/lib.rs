@@ -13,7 +13,7 @@ pub mod files;
 pub mod http;
 pub mod hub;
 pub mod import;
-pub mod investments;
+
 mod outgoing;
 pub mod prices;
 pub mod schedules;
