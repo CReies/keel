@@ -153,25 +153,38 @@ class MovementsTest : Phone() {
         assertNull("It did not leave with the app closed", device.wait(Until.findObject(By.textContains("por enviar")), 5_000))
     }
 
-    /** What is newer than the first one there was has to be seen without going up for it. */
+    /** A finger that goes down, held where it ends while it is looked at. */
+    private fun pull(from: Int, to: Int, name: String) {
+        val x = device.displayWidth / 2
+        shell("input motionevent DOWN $x $from")
+        for (y in from + 50..to step 50) shell("input motionevent MOVE $x $y")
+        shell("screencap -p $SHOTS/$name.png")
+        shell("input motionevent UP $x $to")
+        Thread.sleep(800)
+    }
+
+    /** The newest is never above what is seen, waiting for someone to go up for it. */
     @Test
     fun f_theListStartsWithTheNewest() {
+        shell("settings put global animator_duration_scale 1")
         open()
         text("Wallet")
         tab("Movimientos")
         text("Electricity")
         shot("18-arriba")
-        // Held down while it is looked at: there is nothing above, so it only stretches.
-        val x = device.displayWidth / 2
-        shell("input motionevent DOWN $x 900")
-        for (y in 950..1_500 step 50) shell("input motionevent MOVE $x $y")
-        shell("screencap -p $SHOTS/19-arriba-estirada.png")
-        shell("input motionevent UP $x 1500")
-        tag("search").text = "cafe"
+        pull(900, 1_500, "19-arriba-estirada")
+        // The only one of its day: with it goes its date, and it comes back above the first one there is.
+        text("Electricity").click()
+        text("Eliminar").click()
+        text("Deshacer")
         gone(By.text("Electricity"))
-        text("Café")
-        tag("search").text = ""
-        shot("20-sin-busqueda")
-        text("Electricity", 5_000)
+        shot("20-sin-el-primero")
+        text("Deshacer").click()
+        Thread.sleep(2_500)
+        shot("21-de-vuelta")
+        val isSeen = device.hasObject(By.text("Electricity"))
+        pull(900, 1_500, "22-de-vuelta-estirada")
+        shell("settings put global animator_duration_scale 0")
+        assertTrue("What came back is out of sight, above the list", isSeen)
     }
 }
