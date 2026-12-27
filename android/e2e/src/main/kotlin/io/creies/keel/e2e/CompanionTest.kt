@@ -110,13 +110,14 @@ class CompanionTest : Phone() {
         shell("settings put global animator_duration_scale 1")
         open()
         text("Wallet")
-        find(pet)
-        val places = List(12) {
+        val before = find(pet).visibleCenter
+        // It sits and sleeps when it wants to: now and then for a good while.
+        val moved = (1..60).any {
             Thread.sleep(1_000)
-            if (it % 4 == 0) shell("screencap -p $SHOTS/99-viva-$it.png")
-            device.findObject(pet)?.visibleCenter
+            if (it % 4 == 0 && it <= 12) shell("screencap -p $SHOTS/99-viva-$it.png")
+            device.findObject(pet)?.let { seen -> seen.visibleCenter != before } == true && it >= 12
         }
-        assertTrue("It never moved: $places", places.filterNotNull().distinct().size > 1)
+        assertTrue("It never moved from $before", moved)
         tab("Nube")
         Thread.sleep(5_000)
         val at = find(pet).visibleBounds
