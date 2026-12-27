@@ -30,6 +30,7 @@ import io.creies.keel.core.design.components.Icons
 import io.creies.keel.core.design.components.LineRow
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Part
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.theme.palette
@@ -47,7 +48,6 @@ import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.session.rememberSaving
-import io.creies.keel.settings.ui.Part
 
 /** Who is in: the name, the password and where else the account is open. */
 @Composable

@@ -74,7 +74,7 @@ import io.creies.keel.core.format.timeOf
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
-import io.creies.keel.settings.ui.SettingsPart
+import io.creies.keel.settings.domain.SettingsPart
 import io.creies.keel.transactions.domain.Reading
 import io.creies.keel.transactions.domain.asTransaction
 

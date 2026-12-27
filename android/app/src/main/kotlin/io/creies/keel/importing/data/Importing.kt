@@ -2,7 +2,6 @@ package io.creies.keel.importing.data
 
 import android.content.Context
 import android.net.Uri
-import io.creies.keel.api.Client
 import io.creies.keel.core.files.nameOf
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
@@ -30,7 +29,7 @@ import kotlinx.coroutines.withContext
 private const val NOTHING = "Ninguno de esos archivos se reconoce. Sirven extractos de Nequi, Nu, Rappi y Davivienda, el ZIP de Actual y archivos CSV."
 
 /** An import under way. It outlives the screen, not the app: the files are never kept in the phone. */
-class Importing(private val client: Client, private val scope: CoroutineScope) {
+class Importing(private val api: ImportsApi, private val scope: CoroutineScope) {
     private val now = MutableStateFlow<Step>(Step.Start())
     val step: StateFlow<Step> = now
     private var job: Job? = null
@@ -93,7 +92,7 @@ class Importing(private val client: Client, private val scope: CoroutineScope) {
 
     private suspend fun prepare(l: Loaded) {
         now.value = Step.Reading(0, 1)
-        val parsed = if (l.texts.isEmpty()) ParsedStatements(emptyList(), emptyList()) else client.imports.parseStatements(l.texts)
+        val parsed = if (l.texts.isEmpty()) ParsedStatements(emptyList(), emptyList()) else api.parseStatements(l.texts)
         val parts = buildList {
             if (l.files.actual != null) add(ImportPart.Actual(newId(), l.files.actual, parsed.products))
             else if (parsed.products.isNotEmpty()) add(ImportPart.Statements(newId(), pluralize(l.texts.size, "extracto"), parsed.products))

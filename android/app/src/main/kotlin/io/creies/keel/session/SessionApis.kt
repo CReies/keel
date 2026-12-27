@@ -1,4 +1,4 @@
-package io.creies.keel.api
+package io.creies.keel.session
 
 import io.creies.keel.accounts.data.AccountsApi
 import io.creies.keel.bank.data.BankMemoryApi
@@ -20,8 +20,8 @@ import io.creies.keel.schedules.data.SchedulesClient
 import io.creies.keel.settings.data.BackupsApi
 import io.creies.keel.transactions.data.TransactionsClient
 
-/** Everything the app asks Keel, by what it is about. Each feature takes its own as it gets its repository. */
-class Client(val http: Http) {
+/** All feature APIs of a session share its credentials and HTTP connection pool. */
+class SessionApis(val http: Http) {
     val session = SessionApi(http)
     val people = PeopleApi(http)
     val transactions = TransactionsClient(http)

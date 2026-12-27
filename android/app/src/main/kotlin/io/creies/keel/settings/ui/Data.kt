@@ -31,6 +31,7 @@ import io.creies.keel.core.design.components.LineRow
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.design.components.Part
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.design.theme.palette

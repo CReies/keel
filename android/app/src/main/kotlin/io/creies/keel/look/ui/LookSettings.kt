@@ -27,8 +27,10 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.core.design.components.Check
 import io.creies.keel.core.design.components.LocalHidden
 import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Part
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.Segment
+import io.creies.keel.core.design.components.Way
 import io.creies.keel.core.design.effects.rememberStill
 import io.creies.keel.core.design.theme.Scene
 import io.creies.keel.core.design.theme.Strong
@@ -46,8 +48,6 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.session.ThemeChoice
-import io.creies.keel.settings.ui.Part
-import io.creies.keel.settings.ui.Way
 
 @Composable
 fun LookSettings() {

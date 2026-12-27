@@ -64,8 +64,6 @@ fun App(session: Session, gate: Gate, useBars: (dark: Boolean, paper: Color) -> 
             gate.day = today()
         }
     }
-    val asks by session.device.asksToOpen.collectAsState()
-    val hasPin by session.device.hasPin.collectAsState()
     val hidden by session.device.hidden.collectAsState()
     KeelTheme(worn.theme, worn.colors, dark) {
         val paper = palette.paper
@@ -76,24 +74,35 @@ fun App(session: Session, gate: Gate, useBars: (dark: Boolean, paper: Color) -> 
                     // The first frame does not wait for it.
                     if (clock.started) Box(Modifier.fillMaxSize().grid())
                     Falling()
-                    // Someone else may get in next: nothing of the last screen stays.
-                    key(session.key) {
-                        val places = rememberSaveableStateHolder()
-                        when {
-                            !session.hasSession -> {
-                                LaunchedEffect(Unit) { gate.forget() }
-                                CompositionLocalProvider(LocalScreenStore provides session.screens.of("login")) {
-                                    LoginScreen(onIn = { gate.isOpen = true })
-                                }
-                            }
-                            asks && !gate.isOpen -> if (hasPin) PinLock(onOpen = { gate.isOpen = true }) else PhoneLock(onOpen = { gate.isOpen = true })
-                            asks && !hasPin -> NewPin(onSkip = { session.device.setAsksToOpen(false) })
-                            // What was being typed is still there after unlocking.
-                            else -> places.SaveableStateProvider("shell") { Shell() }
-                        }
-                    }
+                    Entry(session, gate)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Entry(session: Session, gate: Gate) {
+    val asks by session.device.asksToOpen.collectAsState()
+    val hasPin by session.device.hasPin.collectAsState()
+    // Someone else may get in next: nothing of the last screen stays.
+    key(session.key) {
+        val places = rememberSaveableStateHolder()
+        when {
+            !session.hasSession -> Login(session, gate)
+            asks && !gate.isOpen && hasPin -> PinLock(onOpen = { gate.isOpen = true })
+            asks && !gate.isOpen -> PhoneLock(onOpen = { gate.isOpen = true })
+            asks && !hasPin -> NewPin(onSkip = { session.device.setAsksToOpen(false) })
+            // What was being typed is still there after unlocking.
+            else -> places.SaveableStateProvider("shell") { Shell() }
+        }
+    }
+}
+
+@Composable
+private fun Login(session: Session, gate: Gate) {
+    LaunchedEffect(Unit) { gate.forget() }
+    CompositionLocalProvider(LocalScreenStore provides session.screens.of("login")) {
+        LoginScreen(onIn = { gate.isOpen = true })
     }
 }

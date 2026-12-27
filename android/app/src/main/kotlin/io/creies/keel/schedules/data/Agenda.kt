@@ -1,6 +1,6 @@
 package io.creies.keel.schedules.data
 
-import io.creies.keel.api.Client
+import io.creies.keel.cards.data.CardsApi
 import io.creies.keel.cards.domain.CardSettings
 import io.creies.keel.cards.domain.CardSummary
 import io.creies.keel.cards.domain.CardView
@@ -32,14 +32,17 @@ import kotlinx.serialization.builtins.ListSerializer
 const val SOON_DAYS = 15
 
 /** The cards, the schedules and the calendar. All of it stays on the phone, to see it without a connection. */
-class Agenda(store: Store, private val client: Client, private val queued: StateFlow<List<Queued>>, scope: CoroutineScope) {
-    private val keptSoon = Kept(store, "soon", Calendar.serializer()) { today().let { client.schedules.calendar(it, addDays(it, SOON_DAYS.toLong())) } }
-    private val keptSchedules = Kept(store, "schedules", ScheduleList.serializer()) { client.schedules.schedules() }
-    private val keptCards = Kept(store, "cards", ListSerializer(CardSummary.serializer())) { client.cards.cards() }
-    private val keptViews = KeptEach(store, "card", CardView.serializer()) { client.cards.card(it) }
-    private val keptDetails = KeptEach(store, "schedule", ScheduleDetail.serializer()) { client.schedules.schedule(it) }
+class Agenda(
+    store: Store, private val scheduleApi: SchedulesClient, private val cardApi: CardsApi,
+    private val queued: StateFlow<List<Queued>>, scope: CoroutineScope,
+) {
+    private val keptSoon = Kept(store, "soon", Calendar.serializer()) { today().let { scheduleApi.calendar(it, addDays(it, SOON_DAYS.toLong())) } }
+    private val keptSchedules = Kept(store, "schedules", ScheduleList.serializer()) { scheduleApi.schedules() }
+    private val keptCards = Kept(store, "cards", ListSerializer(CardSummary.serializer())) { cardApi.cards() }
+    private val keptViews = KeptEach(store, "card", CardView.serializer()) { cardApi.card(it) }
+    private val keptDetails = KeptEach(store, "schedule", ScheduleDetail.serializer()) { scheduleApi.schedule(it) }
     private val keptMonths = KeptEach(store, "month", Calendar.serializer(), { it in listOf(monthOffset(today(), 0), monthOffset(today(), 1)) }) {
-        client.schedules.calendar(it, addDays(monthOffset(it, 1), -1))
+        scheduleApi.calendar(it, addDays(monthOffset(it, 1), -1))
     }
 
     // With what is still to be sent already answered or paid. They are ready before a screen asks: nothing jumps when it opens.
@@ -89,24 +92,24 @@ class Agenda(store: Store, private val client: Client, private val queued: State
         keptDetails.keepOnly { it in known }
     }
 
-    suspend fun configure(id: String, settings: CardSettings) = saw(client.cards.configure(id, settings))
-    suspend fun recordCosts(id: String, cutoff: String) = saw(client.cards.recordCosts(id, cutoff))
+    suspend fun configure(id: String, settings: CardSettings) = saw(cardApi.configure(id, settings))
+    suspend fun recordCosts(id: String, cutoff: String) = saw(cardApi.recordCosts(id, cutoff))
     suspend fun statement(id: String, cutoff: String, input: StatementInput?) {
-        val result = if (input == null) client.cards.forgetStatement(id, cutoff) else client.cards.typeStatement(id, cutoff, input)
+        val result = if (input == null) cardApi.forgetStatement(id, cutoff) else cardApi.typeStatement(id, cutoff, input)
         saw(result)
     }
 
-    suspend fun simulate(id: String, amount: Long, date: String, target: String?) = client.cards.simulate(id, amount, date, target)
+    suspend fun simulate(id: String, amount: Long, date: String, target: String?) = cardApi.simulate(id, amount, date, target)
 
-    suspend fun changePrice(schedule: Schedule, amount: Long, from: String) = saw(client.schedules.changePrice(schedule, amount, from))
+    suspend fun changePrice(schedule: Schedule, amount: Long, from: String) = saw(scheduleApi.changePrice(schedule, amount, from))
 
     suspend fun save(schedule: Schedule?, id: String, data: ScheduleData, amount: Long?) {
-        val changed = if (schedule == null) client.schedules.schedule(id, data, amount!!) else client.schedules.reschedule(schedule.id, data, schedule.version)
+        val changed = if (schedule == null) scheduleApi.schedule(id, data, amount!!) else scheduleApi.reschedule(schedule.id, data, schedule.version)
         saw(changed)
     }
 
     suspend fun delete(schedule: Schedule) {
-        client.schedules.deleteSchedule(schedule)
+        scheduleApi.deleteSchedule(schedule)
         forget(schedule)
     }
 

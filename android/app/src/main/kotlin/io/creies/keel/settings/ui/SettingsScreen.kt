@@ -4,11 +4,8 @@ import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -26,17 +23,15 @@ import androidx.core.net.toUri
 import io.creies.keel.BuildConfig
 import io.creies.keel.bank.ui.BankSettings
 import io.creies.keel.core.design.components.Action
-import io.creies.keel.core.design.components.Badge
 import io.creies.keel.core.design.components.Check
-import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Header
 import io.creies.keel.core.design.components.Icons
 import io.creies.keel.core.design.components.LineRow
 import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.components.Part
 import io.creies.keel.core.design.components.Pictures
-import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.components.Way
 import io.creies.keel.core.design.components.ends
-import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.today
 import io.creies.keel.lastColdStart
 import io.creies.keel.login.ui.ChangePin
@@ -51,17 +46,10 @@ import io.creies.keel.people.ui.AccountSettings
 import io.creies.keel.schedules.ReminderSettings
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.mismatch
+import io.creies.keel.settings.domain.RELEASES
+import io.creies.keel.settings.domain.SettingsPart
 import io.creies.keel.transactions.data.exportPath
 import io.creies.keel.transactions.domain.Filter
-import kotlinx.serialization.Serializable
-
-const val RELEASES = "https://github.com/CReies/keel/releases/latest"
-
-/** The settings, by what they are about. The same ones as the web, and those of the phone. */
-@Serializable
-enum class SettingsPart(val label: String) {
-    Account("Mi cuenta"), Look("Apariencia"), Money("Finanzas"), Banker("Banker"), Alerts("Avisos y seguridad"), Data("Datos"), System("Sistema")
-}
 
 private fun iconOf(part: SettingsPart): ImageVector = when (part) {
     SettingsPart.Account -> Icons.User
@@ -211,20 +199,4 @@ private fun SystemSettings() {
             Muted("El último, hasta tocar Guardar. Meta: menos de 10 s")
         }
     }
-}
-
-@Composable
-fun Part(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(10.dp)) {
-        Title(title)
-        content()
-    }
-}
-
-@Composable
-fun Way(name: String, text: String, icon: ImageVector, tag: String, onClick: () -> Unit) = LineRow(
-    Modifier.testTag(tag), onClick = onClick, icon = { Badge(icon, palette.accent) }, end = { Icon(Pictures.Next, null, Modifier.size(20.dp), palette.muted) },
-) {
-    Text(name)
-    Muted(text)
 }

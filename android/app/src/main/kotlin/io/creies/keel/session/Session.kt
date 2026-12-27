@@ -3,7 +3,6 @@ package io.creies.keel.session
 import io.creies.keel.KeelApp
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.withQueued
-import io.creies.keel.api.Client
 import io.creies.keel.bank.Listener
 import io.creies.keel.bank.data.BankNotices
 import io.creies.keel.bank.data.Inbox
@@ -40,6 +39,8 @@ import io.creies.keel.settings.data.startOverIfReady
 import io.creies.keel.transactions.data.FileQueue
 import io.creies.keel.transactions.data.NewFile
 import io.creies.keel.transactions.data.Outbox
+import io.creies.keel.transactions.data.bring
+import io.creies.keel.transactions.domain.FileView
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.RECENT
 import io.creies.keel.transactions.domain.Suggestions
@@ -92,7 +93,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     val tools = Tools(connection.state, writer, notices)
 
     private val http = Http(pass ?: Nobody, onAnswer = connection::answered)
-    val client = Client(http)
+    val client = SessionApis(http)
     private val store = Store(app.file, pass?.person?.value)
     // No new entry or attachment can slip in between the final check and starting over.
     private val queueDoor = Mutex()
@@ -116,14 +117,14 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     internal val keptRecent = Kept(store, "recent", ListSerializer(Transaction.serializer()), ::askRecent)
     val categories = Categories(store, CategoriesApi(http))
 
-    val board = Board(store, client)
-    val agenda: Agenda = Agenda(store, client, outbox.list, scope)
+    val board = Board(store, client.panel)
+    val agenda: Agenda = Agenda(store, client.schedules, client.cards, outbox.list, scope)
     val goals = Goals(store, client.goals)
     val loans = Loans(store, client.loans)
     val budgets = Budgets(store, client.budgets)
     val investments = Investments(store, client.investments, client.rates)
     val sentFiles = SentFiles()
-    val importing = Importing(client, scope)
+    val importing = Importing(client.imports, scope)
     val inbox = Inbox(read = { store.read("desk", Desk.serializer())?.first }, write = { store.write("desk", Desk.serializer(), it, System.currentTimeMillis()) })
 
     /** With what is still to be sent already in their balances. `null` while there is nothing to show. */
@@ -207,6 +208,8 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
         sync.start()
         sendLater(app)
     }
+
+    suspend fun bring(file: FileView) = http.bring(app, file)
 
     /** What was attached to a transaction that is already saved, or taken away from it. */
     fun changeFiles(transaction: String, added: List<NewFile>, removed: List<String>) {
