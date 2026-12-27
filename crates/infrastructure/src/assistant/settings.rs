@@ -5,7 +5,8 @@ use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::web::JsonBody;
 use axum::Json;
 use keel_application::assistant::credentials::{
-    MODEL_KEY, StoredSettings, VOICE_KEY, seal, validated_voice_price,
+    MODEL_KEY, StoredSettings, VOICE_KEY, check_model, check_url, origin, seal,
+    validated_voice_price,
 };
 
 pub use keel_application::assistant::settings::*;
@@ -123,38 +124,6 @@ fn status(c: &Connection, e: &AppState) -> ApiResult<AssistantStatus> {
         models: &MODELS,
         allowed: allowed.collect(),
     })
-}
-
-/// The scheme, host and port of an address without a user in it.
-fn origin(url: &str) -> Option<String> {
-    let (scheme, rest) = url.split_once("://")?;
-    let host = rest.split(['/', '?', '#', '\\']).next()?;
-    let clean = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b':');
-    (!host.is_empty() && host.bytes().all(clean))
-        .then(|| format!("{}://{}", scheme.to_lowercase(), host.to_lowercase()))
-}
-
-/// Only to the providers of the list: an address written by a user cannot reach the local network.
-fn check_url(extra: &[String], url: &str) -> ApiResult<String> {
-    let url = url.trim().trim_end_matches('/');
-    let allowed = origin(url).is_some_and(|o| {
-        ALLOWED.contains(&o.as_str()) || extra.iter().any(|p| origin(p).as_ref() == Some(&o))
-    });
-    let plain = !url.contains(['?', '#', '\\', '@']) && !url.contains("..");
-    if allowed && plain && url.len() <= 200 {
-        Ok(url.to_owned())
-    } else {
-        Err(ApiError::Invalid(ErrorCode::ProviderNotAllowed))
-    }
-}
-
-fn check_model(model: &str) -> ApiResult<String> {
-    let model = model.trim();
-    let clean = |b: u8| b.is_ascii_alphanumeric() || b"-_.:/@".contains(&b);
-    if model.is_empty() || model.len() > 100 || !model.bytes().all(clean) {
-        return Err(ApiError::Invalid(ErrorCode::InvalidData));
-    }
-    Ok(model.to_owned())
 }
 
 pub async fn show(e: AppState) -> ApiResult<Json<AssistantStatus>> {

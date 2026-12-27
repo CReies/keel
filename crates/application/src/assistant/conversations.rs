@@ -1,5 +1,9 @@
+use super::mask::mask_cards;
 use super::{model::Media, proposals::ProposalView};
-use crate::{error::ErrorCode, transactions::FileView};
+use crate::{
+    error::{AppError, AppResult, ErrorCode},
+    transactions::FileView,
+};
 use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
@@ -84,4 +88,33 @@ pub struct ChatMessage {
     pub error: Option<Value>,
     pub created_at: i64,
     pub proposals: Vec<ProposalView>,
+}
+
+const MAX_PHOTOS: usize = 4;
+pub const MAX_TEXT: usize = 4000;
+
+impl Incoming {
+    pub fn prepare(&mut self) -> AppResult<Option<Attachment>> {
+        self.text = mask_cards(self.text.trim());
+        let attachment = match (self.photos.len(), &self.voice) {
+            (0, None) => None,
+            (1..=MAX_PHOTOS, None) => Some(Attachment::Photo),
+            (0..=MAX_PHOTOS, Some(_)) => Some(Attachment::Voice),
+            _ => return Err(AppError::Invalid(ErrorCode::InvalidData)),
+        };
+        if self.text.chars().count() > MAX_TEXT {
+            return Err(AppError::Invalid(ErrorCode::TextTooLong));
+        }
+        Ok(attachment)
+    }
+}
+
+pub fn title(text: &str, attachment: Option<Attachment>) -> String {
+    let line = text.lines().next().unwrap_or_default();
+    let short: String = line.chars().take(60).collect();
+    match attachment {
+        _ if !short.is_empty() => short,
+        Some(Attachment::Voice) => "Nota de voz".into(),
+        _ => "Foto".into(),
+    }
 }

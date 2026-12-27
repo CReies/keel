@@ -4,7 +4,7 @@ use super::proposals::{self, Change, ProposalStatus, Similar};
 use super::provider::{Call, Item, LanguageModel, Media, Remote, Reply, Usage};
 use super::settings::{self, Active};
 use super::tools::{self, Book, Outcome, Told};
-use super::{Attachment, Incoming, MAX_PHOTOS, MAX_TEXT, check_conversation, error_text};
+use super::{Attachment, Incoming, check_conversation, error_text};
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::files::{self, Owner};
@@ -16,10 +16,10 @@ use keel_application::assistant::{
 use keel_application::error::AppResult;
 mod history;
 mod receive;
+use keel_application::assistant::conversations::{MAX_TEXT, title};
 use keel_application::assistant::mask::mask_cards;
 use keel_application::transactions::{self, TransactionInput};
 pub use receive::receive;
-use receive::title;
 
 use rusqlite::{Connection, params};
 use std::sync::Arc;

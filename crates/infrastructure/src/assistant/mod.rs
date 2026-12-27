@@ -31,8 +31,6 @@ use std::time::Duration;
 
 /// Of a request with its photos or its recording.
 pub const MAX_SIZE: usize = 25 * 1024 * 1024;
-const MAX_PHOTOS: usize = 4;
-const MAX_TEXT: usize = 4000;
 
 pub use keel_application::assistant::conversations::*;
 

@@ -1,5 +1,5 @@
 use super::model::{Endpoint, Wire};
-use super::settings::{Active, AssistantInput, ModelPrice, Provider};
+use super::settings::{ALLOWED, Active, AssistantInput, ModelPrice, Provider};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::vault::Vault;
 pub const MODEL_KEY: &str = "assistant-model";
@@ -84,4 +84,36 @@ pub fn validated_voice_price(d: &AssistantInput) -> AppResult<i64> {
     }
 
     Ok(voice_price)
+}
+
+/// The scheme, host and port of an address without a user in it.
+pub fn origin(url: &str) -> Option<String> {
+    let (scheme, rest) = url.split_once("://")?;
+    let host = rest.split(['/', '?', '#', '\\']).next()?;
+    let clean = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b':');
+    (!host.is_empty() && host.bytes().all(clean))
+        .then(|| format!("{}://{}", scheme.to_lowercase(), host.to_lowercase()))
+}
+
+/// Only to the providers of the list: an address written by a user cannot reach the local network.
+pub fn check_url(extra: &[String], url: &str) -> AppResult<String> {
+    let url = url.trim().trim_end_matches('/');
+    let allowed = origin(url).is_some_and(|o| {
+        ALLOWED.contains(&o.as_str()) || extra.iter().any(|p| origin(p).as_ref() == Some(&o))
+    });
+    let plain = !url.contains(['?', '#', '\\', '@']) && !url.contains("..");
+    if allowed && plain && url.len() <= 200 {
+        Ok(url.to_owned())
+    } else {
+        Err(AppError::Invalid(ErrorCode::ProviderNotAllowed))
+    }
+}
+
+pub fn check_model(model: &str) -> AppResult<String> {
+    let model = model.trim();
+    let clean = |b: u8| b.is_ascii_alphanumeric() || b"-_.:/@".contains(&b);
+    if model.is_empty() || model.len() > 100 || !model.bytes().all(clean) {
+        return Err(AppError::Invalid(ErrorCode::InvalidData));
+    }
+    Ok(model.to_owned())
 }

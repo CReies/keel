@@ -2,16 +2,7 @@ use super::*;
 use rusqlite::OptionalExtension;
 /// Saves the message. `None` if it was already there and there is nothing left to do.
 pub async fn receive(e: &AppState, mut m: Incoming) -> ApiResult<Option<Incoming>> {
-    m.text = mask_cards(m.text.trim());
-    let attachment = match (m.photos.len(), &m.voice) {
-        (0, None) => None,
-        (1..=MAX_PHOTOS, None) => Some(Attachment::Photo),
-        (0..=MAX_PHOTOS, Some(_)) => Some(Attachment::Voice),
-        _ => return Err(ApiError::Invalid(ErrorCode::InvalidData)),
-    };
-    if m.text.chars().count() > MAX_TEXT {
-        return Err(ApiError::Invalid(ErrorCode::TextTooLong));
-    }
+    let attachment = m.prepare()?;
     let state = e.clone();
     e.db.write(move |c| {
         let now = state.clock.seconds();
@@ -76,16 +67,6 @@ pub async fn receive(e: &AppState, mut m: Incoming) -> ApiResult<Option<Incoming
         Ok(Some(m))
     })
     .await
-}
-
-pub(super) fn title(text: &str, attachment: Option<Attachment>) -> String {
-    let line = text.lines().next().unwrap_or_default();
-    let short: String = line.chars().take(60).collect();
-    match attachment {
-        _ if !short.is_empty() => short,
-        Some(Attachment::Voice) => "Nota de voz".into(),
-        _ => "Foto".into(),
-    }
 }
 
 fn restore_media(c: &Connection, m: &mut Incoming, text: &str, had: Option<&str>) -> ApiResult<()> {
