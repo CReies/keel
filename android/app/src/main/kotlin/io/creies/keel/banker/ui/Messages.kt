@@ -31,6 +31,9 @@ import io.creies.keel.banker.domain.ChatMessage
 import io.creies.keel.banker.domain.ChatRole
 import io.creies.keel.banker.domain.Conversation
 import io.creies.keel.banker.domain.MessageStatus
+import io.creies.keel.companion.domain.TALL
+import io.creies.keel.companion.ui.bankerName
+import io.creies.keel.companion.ui.hasCompany
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Look
@@ -55,7 +58,7 @@ internal fun Messages(chat: Conversation, onChanged: () -> Unit, onRetry: (ChatM
     val last = chat.messages.lastOrNull()
     LaunchedEffect(last?.id, last?.status) { state.animateScrollToItem(0) }
     LazyColumn(
-        Modifier.fillMaxSize(), state, PaddingValues(horizontal = Edge, vertical = 12.dp),
+        Modifier.fillMaxSize(), state, PaddingValues(Edge, 12.dp, Edge, 12.dp + if (hasCompany()) TALL.dp else 0.dp),
         reverseLayout = true, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
     ) {
         if (chat.isAnswering) item("thinking") { Muted("Pensando…", Modifier.breathing().testTag("thinking").semantics { liveRegion = LiveRegionMode.Polite }) }
@@ -65,13 +68,14 @@ internal fun Messages(chat: Conversation, onChanged: () -> Unit, onRetry: (ChatM
 
 @Composable
 private fun Message(m: ChatMessage, onChanged: () -> Unit, onRetry: () -> Unit) {
+    val banker = bankerName()
     val mine = m.role == ChatRole.User
     // A recording is not kept, nor were the photos before: without them here, there is nothing to send again.
     val canRetry = m.attachment == null || LocalSession.current.sentFiles[m.id] != null || (if (m.attachment == Attachment.Voice) m.text.isNotEmpty() else m.files.isNotEmpty())
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), if (mine) Alignment.End else Alignment.Start) {
         if (m.text.isNotEmpty() || m.attachment != null) {
             val bubble = Modifier.widthIn(max = 300.dp).background(palette.track, finish.bubble).padding(horizontal = 14.dp, vertical = 10.dp)
-            Column((if (mine) bubble else Modifier).semantics { contentDescription = if (mine) "Tú" else "Banker" }) {
+            Column((if (mine) bubble else Modifier).semantics { contentDescription = if (mine) "Tú" else banker.name }) {
                 FileList(m.files)
                 m.attachment?.takeIf { it == Attachment.Voice || m.files.isEmpty() }?.let { Muted(it.label) }
                 if (m.text.isNotEmpty()) SelectionContainer { Text(m.text) }

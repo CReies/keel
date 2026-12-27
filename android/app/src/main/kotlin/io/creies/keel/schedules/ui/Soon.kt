@@ -31,8 +31,10 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.effects.Solid
 import io.creies.keel.core.design.effects.rememberDrawing
 import io.creies.keel.core.design.effects.rolling
+import io.creies.keel.core.design.effects.solid
 import io.creies.keel.core.design.theme.ChartKind
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.groove
@@ -111,7 +113,7 @@ private fun DaysAhead(items: List<CalendarItem>, modifier: Modifier) {
     val chart = finish.chart
     val track = groove
     Column(modifier) {
-        Canvas(Modifier.fillMaxWidth().height(44.dp)) {
+        Canvas(Modifier.solid(Solid.Drawing).fillMaxWidth().height(44.dp)) {
             val slot = size.width / days.size
             val width = slot * 0.6f
             val dot = 4.dp.toPx()

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.creies.keel.BuildConfig
 import io.creies.keel.bank.ui.BankSettings
+import io.creies.keel.companion.ui.CompanySettings
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Check
 import io.creies.keel.core.design.components.Header
@@ -132,6 +133,7 @@ private fun BankerWays() {
         Way("Proveedor, clave y tope", "El asistente que registra lo que le cuentas, y cuánto tiempo guarda tus conversaciones", Pictures.Chat, "banker-settings") { navigator.open(Place.SetUpBanker(now())) }
         Way("Discord", "Háblale por mensaje privado", Pictures.People, "discord") { navigator.open(Place.Discord) }
     }
+    CompanySettings()
 }
 
 private enum class Proof { Remove, Change }

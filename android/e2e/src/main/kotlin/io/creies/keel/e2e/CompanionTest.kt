@@ -1,0 +1,132 @@
+package io.creies.keel.e2e
+
+import android.graphics.Point
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runners.MethodSorters
+
+/** The egg that hides in the app and who comes out of it. Whoever plays had already found four. */
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class CompanionTest : Phone() {
+    private val pet = By.res("companion")
+
+    @After
+    fun rest() {
+        shell("settings put global animator_duration_scale 0")
+        shell("cmd uimode night no")
+    }
+
+    /** The screens where it may be. It is in one of them, or in the next one if it did not fit there. */
+    private val ways = listOf<Pair<String, () -> Unit>>(
+        "accounts" to {},
+        "panel" to { tab("Panel") },
+        "settings" to { tap(By.text("Ajustes")) },
+        "cards" to { downTo(By.res("cards-link")).click() },
+        "goals" to { downTo(By.res("goals")).click() },
+        "budgets" to { downTo(By.res("budgets")).click() },
+        "investments" to { downTo(By.res("investments")).click() },
+        "loans" to { downTo(By.res("loans")).click() },
+        "installments" to { downTo(By.res("installments")).click() },
+        "schedules" to { downTo(By.res("schedules")).click() },
+    )
+
+    private fun findEgg(): UiObject2 {
+        repeat(3) {
+            ways.forEach { (name, go) ->
+                tab("Cuentas")
+                toTheTop()
+                go()
+                device.wait(Until.findObject(By.res("egg")), 3_500)?.let {
+                    shot("90-huevo-$name")
+                    return it
+                }
+            }
+        }
+        throw AssertionError("The egg is nowhere")
+    }
+
+    /** With Nube already there, or looking for it. */
+    private fun openWithNube() {
+        open()
+        text("Wallet")
+        if (device.wait(Until.hasObject(By.text("Nube")), 3_000)) return
+        findEgg().click()
+        tag("dots")
+        shot("91-puntos")
+        tab("Banker")
+        text("¿Quién te acompaña?")
+        shot("92-quien-te-acompana")
+        tag("pet-calico").click()
+        tag("banker-name").text = "Nube"
+        tap(By.res("save-company"))
+        text("Nube")
+        find(pet)
+    }
+
+    @Test
+    fun a_theFifthEggBringsSomebody() {
+        openWithNube()
+        assertEquals("It does not hide any more", null, device.findObject(By.res("egg")))
+        shot("93-nube-en-el-chat")
+        tab("Cuentas")
+        find(pet)
+        shot("94-nube-en-cuentas")
+        shell("cmd uimode night yes")
+        Thread.sleep(2_000)
+        shot("95-nube-de-noche")
+    }
+
+    @Test
+    fun b_itIsTakenSomewhereElseAndPutAway() {
+        openWithNube()
+        tab("Cuentas")
+        val before = find(pet).visibleCenter
+        find(pet).drag(Point(device.displayWidth / 2, device.displayHeight / 3), 1_500)
+        Thread.sleep(1_000)
+        val after = find(pet).visibleCenter
+        assertTrue("From $before to $after", after.y < before.y - 100 || kotlin.math.abs(after.x - before.x) > 50)
+        shot("96-movida")
+        find(pet).click()
+        tag("put-away")
+        shot("97-guardar")
+        tag("put-away").click()
+        gone(pet)
+        containing("te espera en Ajustes")
+        settings("Banker")
+        downTo(By.res("companion-out")).click()
+        find(pet)
+        shot("98-ajustes")
+    }
+
+    @Test
+    fun c_itIsAliveAndGoesToTheChat() {
+        openWithNube()
+        shell("settings put global animator_duration_scale 1")
+        open()
+        text("Wallet")
+        find(pet)
+        val places = List(12) {
+            Thread.sleep(1_000)
+            if (it % 4 == 0) shell("screencap -p $SHOTS/99-viva-$it.png")
+            device.findObject(pet)?.visibleCenter
+        }
+        assertTrue("It never moved: $places", places.filterNotNull().distinct().size > 1)
+        tab("Nube")
+        Thread.sleep(5_000)
+        val at = find(pet).visibleBounds
+        assertTrue("Not in its corner: $at", at.right > device.displayWidth - 20)
+        tag("message").text = "Lunch 20000 from Wallet"
+        tag("send").click()
+        tag("proposal")
+        shell("screencap -p $SHOTS/99-viva-propone.png")
+        tag("confirm").click()
+        text("Guardado")
+        shell("screencap -p $SHOTS/99-viva-celebra.png")
+    }
+}

@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.creies.keel.core.design.effects.Solid
+import io.creies.keel.core.design.effects.solid
 import io.creies.keel.core.design.theme.Cards
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
@@ -27,7 +29,7 @@ fun Badge(icon: ImageVector, color: Color, modifier: Modifier = Modifier, solid:
     val lit = f.cards == Cards.Lit && !solid
     // With a single accent, a list is not full of it.
     val outlined = f.cards == Cards.Line && !solid
-    Box(modifier.size(size).then(if (lit) Modifier.border(f.border, color, shape) else if (outlined) Modifier.border(f.border, p.border, shape) else Modifier.background(if (solid) color else color.copy(alpha = 0.15f), shape)), Alignment.Center) {
+    Box(modifier.solid(Solid.Drawing).size(size).then(if (lit) Modifier.border(f.border, color, shape) else if (outlined) Modifier.border(f.border, p.border, shape) else Modifier.background(if (solid) color else color.copy(alpha = 0.15f), shape)), Alignment.Center) {
         Icon(icon, null, Modifier.size(size * 0.54f), if (solid) p.onHue else if (outlined && color != p.muted) p.ink else color)
     }
 }

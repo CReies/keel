@@ -104,5 +104,7 @@ await send("PUT", "/assistant", {
   price: { input: 100_000, cached: 10_000, output: 500_000 },
   voice: { url: model.url, model: "listener", price: 4_500 }, monthly_limit: 5_000_000, keep_days: null, accepted: true,
 });
+// Four eggs were already found: with one more, somebody comes out.
+await send("PUT", "/look", { changes: [{ key: "eggs", value: { theme: "4" }, ago: 0 }] });
 await fetch(`${model.url}/heard`, { method: "POST", body: JSON.stringify({ text: "Coffee 6500 from Wallet" }) });
 console.log("SEEDED");

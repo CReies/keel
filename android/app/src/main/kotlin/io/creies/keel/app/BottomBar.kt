@@ -32,8 +32,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.creies.keel.companion.ui.bankerName
 import io.creies.keel.core.design.components.IconAction
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.Rule
@@ -80,7 +82,7 @@ internal fun BottomBar(navigator: Navigator, behind: Behind?, modifier: Modifier
                 }
             }
             Tab("Panel", Pictures.Pie, root is Place.Panel) { navigator.tab(Place.Panel()) }
-            Tab("Banker", Pictures.Chat, root is Place.Banker) { navigator.tab(Place.Banker()) }
+            Tab(bankerName().name, Pictures.Chat, root is Place.Banker) { navigator.tab(Place.Banker()) }
         }
     }
 }
@@ -94,6 +96,6 @@ private fun RowScope.Tab(name: String, icon: ImageVector, on: Boolean, onClick: 
         Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, Modifier.background(pill, CircleShape).padding(horizontal = 14.dp, vertical = 3.dp).size(22.dp), color)
-        Text(name, color = color, fontWeight = if (on) Strong else null, fontSize = 12.sp, maxLines = 1, softWrap = false)
+        Text(name, color = color, fontWeight = if (on) Strong else null, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }

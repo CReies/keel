@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.creies.keel.core.design.effects.Solid
+import io.creies.keel.core.design.effects.solid
 import io.creies.keel.core.design.effects.stains
 import io.creies.keel.core.design.theme.Cards
 import io.creies.keel.core.design.theme.ChartKind
@@ -108,7 +110,7 @@ fun DrawScope.dashOf(style: ChartStyle, width: Dp = style.stroke): PathEffect? =
     if (style.kind == ChartKind.Dots) PathEffect.dashPathEffect(floatArrayOf(0.1f, width.toPx() * 2)) else null
 
 @Composable
-fun DotMark(tone: Tone, size: Dp, modifier: Modifier = Modifier) = Canvas(modifier.size(size)) { mark(center, this.size.minDimension / 2, tone.color, tone.dot) }
+fun DotMark(tone: Tone, size: Dp, modifier: Modifier = Modifier) = Canvas(modifier.solid(Solid.Drawing).size(size)) { mark(center, this.size.minDimension / 2, tone.color, tone.dot) }
 
 /** The page of the theme that has a grid, or the colors behind the glass. It is a small picture that repeats: drawing it costs the same as a color. */
 @Composable

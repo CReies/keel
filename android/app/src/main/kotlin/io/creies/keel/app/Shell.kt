@@ -33,11 +33,18 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.creies.keel.bank.domain.formOf
+import io.creies.keel.companion.ui.Attendance
+import io.creies.keel.companion.ui.Company
+import io.creies.keel.companion.ui.Drift
+import io.creies.keel.companion.ui.FoundEggs
+import io.creies.keel.companion.ui.LocalAttendance
+import io.creies.keel.companion.ui.Notice
 import io.creies.keel.core.design.effects.Floor
 import io.creies.keel.core.design.effects.Harbor
 import io.creies.keel.core.design.effects.LocalBelow
@@ -60,12 +67,30 @@ import io.creies.keel.navigation.entry
 import io.creies.keel.navigation.isForm
 import io.creies.keel.session.LocalScreenStore
 import io.creies.keel.session.LocalSession
+import io.creies.keel.session.Session
 import io.creies.keel.transactions.domain.Form
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** What there is to tell, one after another. */
+private suspend fun Session.tell(bar: SnackbarHostState): Unit = coroutineScope {
+    notices.greeting?.let {
+        notices.greeting = null
+        launch { bar.showSnackbar(it, duration = SnackbarDuration.Long) }
+    }
+    notices.all.collect { n ->
+        if (n.found != null) {
+            bar.showSnackbar(FoundEggs(n.found))
+            return@collect
+        }
+        val r = bar.showSnackbar(n.text, if (n.undo != null) "Deshacer" else null, duration = if (n.undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
+        if (r == SnackbarResult.ActionPerformed) n.undo?.let { undo -> writer.act { undo() } }
+    }
+}
 
 @Composable
 internal fun Shell() {
@@ -76,14 +101,7 @@ internal fun Shell() {
     val clock = scenery?.clock
     LaunchedEffect(clock) { clock?.greet() }
     LaunchedEffect(Unit) {
-        session.notices.greeting?.let {
-            session.notices.greeting = null
-            launch { bar.showSnackbar(it, duration = SnackbarDuration.Long) }
-        }
-        session.notices.all.collect { n ->
-            val r = bar.showSnackbar(n.text, if (n.undo != null) "Deshacer" else null, duration = if (n.undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
-            if (r == SnackbarResult.ActionPerformed) n.undo?.let { undo -> session.writer.act { undo() } }
-        }
+        session.tell(bar)
     }
     val toRecord = gate.wantsToRecord
     LaunchedEffect(toRecord) {
@@ -124,7 +142,9 @@ internal fun Shell() {
     BackHandler(navigator.canGoBack) { navigator.back() }
     val screens = rememberSaveableStateHolder()
     val harbor = remember { Harbor() }
-    CompositionLocalProvider(LocalNavigator provides navigator, LocalHarbor provides harbor) {
+    val attendance = remember { Attendance() }
+    val drift = remember { Drift() }
+    CompositionLocalProvider(LocalNavigator provides navigator, LocalHarbor provides harbor, LocalAttendance provides attendance) {
         val style = finish
         // In the theme of glass the page goes on behind the bar.
         val floats = style.cards == Cards.Glass
@@ -138,14 +158,15 @@ internal fun Shell() {
                 Floor(Modifier.align(Alignment.BottomCenter))
                 AnimatedContent(
                     navigator.places,
-                    Modifier.fillMaxSize().seenBehind(behind.takeIf { hasBar }),
+                    Modifier.fillMaxSize().nestedScroll(drift).seenBehind(behind.takeIf { hasBar }),
                     transitionSpec = { transitionOf(moveBetween(initialState, targetState), style) },
                     contentKey = { it.size to it.last()::class },
                     label = "screen",
                 ) { places ->
                     screens.SaveableStateProvider(places.entry()) { WithModels(navigator, places.entry()) { Screen(places.last()) } }
                 }
-                SnackbarHost(bar, Modifier.align(Alignment.BottomCenter).padding(bottom = below))
+                Company(navigator.here, drift)
+                SnackbarHost(bar, Modifier.align(Alignment.BottomCenter).padding(bottom = below)) { Notice(it) }
                 Celebration(session)
                 Voyage(Modifier.align(Alignment.BottomCenter).padding(bottom = below))
             }

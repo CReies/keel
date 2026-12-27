@@ -28,9 +28,11 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.creies.keel.R
 import io.creies.keel.core.design.effects.LocalEdge
+import io.creies.keel.core.design.effects.Solid
 import io.creies.keel.core.design.effects.halo
 import io.creies.keel.core.design.effects.haloAlpha
 import io.creies.keel.core.design.effects.shine
+import io.creies.keel.core.design.effects.solid
 import kotlin.math.roundToInt
 
 /** A look for Keel. The values are in `Themes.kt`, made from `themes/`, which the web shares. */
@@ -141,7 +143,7 @@ fun Modifier.card(soft: Int = 0): Modifier {
         Cards.Glass -> halo(p.ink.copy(alpha = if (isDark) 0f else 0.1f), 10.dp, f.corners.card, 5.dp)
         else -> shadow(f.shadow, f.card)
     }
-    val piece = under.clip(f.card).background(cardColor(soft).copy(alpha = f.surface))
+    val piece = under.clip(f.card).background(cardColor(soft).copy(alpha = f.surface)).solid(Solid.Card)
     return when (f.cards) {
         Cards.Line -> piece.border(1.dp, p.rule, f.card)
         Cards.Lit -> piece.border(f.border, edgeOf(soft), f.card)

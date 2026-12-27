@@ -54,9 +54,11 @@ import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Icons
 import io.creies.keel.core.design.components.LocalHidden
 import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.effects.Solid
 import io.creies.keel.core.design.effects.chartLight
 import io.creies.keel.core.design.effects.glowing
 import io.creies.keel.core.design.effects.rememberDrawing
+import io.creies.keel.core.design.effects.solid
 import io.creies.keel.core.design.theme.ChartKind
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
@@ -149,7 +151,7 @@ private fun PieDrawing(slices: List<Slice>, chosen: String?, drawn: () -> Float,
     // The list below has everything the drawing says.
     val alphas = slices.map { s -> animateFloatAsState(if (chosen == null || chosen == s.key) 1f else 0.35f, tween(finish.time(150)), label = s.key) }
     Canvas(
-        Modifier.padding(horizontal = Edge, vertical = 16.dp).widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f).testTag("pie")
+        Modifier.padding(horizontal = Edge, vertical = 16.dp).widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f).solid(Solid.Drawing).testTag("pie")
             .pointerInput(slices) {
                 detectTapGestures { at ->
                     val x = at.x - size.width / 2f

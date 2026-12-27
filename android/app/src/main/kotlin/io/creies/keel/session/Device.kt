@@ -3,9 +3,9 @@ package io.creies.keel.session
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import io.creies.keel.look.domain.WidgetStyle
 import io.creies.keel.core.network.json
 import io.creies.keel.look.domain.LookState
+import io.creies.keel.look.domain.WidgetStyle
 import io.creies.keel.look.domain.anonymous
 import io.creies.keel.people.data.Access
 import io.creies.keel.people.domain.Person
@@ -144,6 +144,25 @@ class Device(context: Context) {
     fun setEffectsSpare(value: Boolean) {
         sparing.value = value
         file.edit { putBoolean("effects_saver", value) }
+    }
+
+    /** Whether who keeps the Banker company walks around on this phone. */
+    private val walking = MutableStateFlow(file.getBoolean("companion", true))
+    val companionOut: StateFlow<Boolean> = walking
+    fun setCompanionOut(value: Boolean) {
+        walking.value = value
+        file.edit { putBoolean("companion", value) }
+    }
+
+    /** The day and the eggs, and how many screens were left behind because the next one did not fit in them. */
+    private val hiding = MutableStateFlow(file.getString("eggs", null).orEmpty() to file.getInt("eggs_skipped", 0))
+    val eggs: StateFlow<Pair<String, Int>> = hiding
+    fun setEggs(key: String, skipped: Int) {
+        hiding.value = key to skipped
+        file.edit {
+            putString("eggs", key)
+            putInt("eggs_skipped", skipped)
+        }
     }
 
     private val chosenWidget = MutableStateFlow(WidgetStyle.entries.firstOrNull { it.name == file.getString("widget", null) } ?: WidgetStyle.Keel)

@@ -51,8 +51,10 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Sheet
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.effects.EaseOut
+import io.creies.keel.core.design.effects.Solid
 import io.creies.keel.core.design.effects.rememberDrawing
 import io.creies.keel.core.design.effects.rolling
+import io.creies.keel.core.design.effects.solid
 import io.creies.keel.core.design.theme.ChartKind
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
@@ -76,7 +78,7 @@ fun LimitBar(cards: List<CardSummary>, modifier: Modifier = Modifier, thin: Bool
     val drawn = rememberDrawing("limit")
     val track = groove
     val inDots = finish.chart.kind == ChartKind.Dots
-    Row(modifier.fillMaxWidth().height(if (thin) 8.dp else 14.dp), Arrangement.spacedBy(3.dp)) {
+    Row(modifier.solid(Solid.Drawing).fillMaxWidth().height(if (thin) 8.dp else 14.dp), Arrangement.spacedBy(3.dp)) {
         known.forEach { s ->
             val percent = percentLeft(s.available, s.limit)
             val left by animateFloatAsState(if (hidden) 0f else percent / 100f, tween(finish.time(650), easing = EaseOut), label = "left")

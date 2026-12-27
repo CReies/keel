@@ -44,6 +44,7 @@ import io.creies.keel.bank.domain.similarTo
 import io.creies.keel.bank.domain.tidyPlace
 import io.creies.keel.bank.untell
 import io.creies.keel.banker.ui.Fact
+import io.creies.keel.companion.ui.bankerName
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
@@ -180,7 +181,7 @@ private fun Clear(n: Notice, m: Movement, accounts: List<Account>, memory: Memor
         Buttons {
             val known = memory.of(m) != null
             val sure = account != null && read.isReady
-            if (!known) Action("Explicar al Banker", Modifier.testTag("explain"), Look.Strong, !busy) { navigator.open(Place.Banker(n.conversation, n.id)) }
+            if (!known) Action("Explicar ${bankerName().to}", Modifier.testTag("explain"), Look.Strong, !busy) { navigator.open(Place.Banker(n.conversation, n.id)) }
             if (sure) {
                 Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), if (known) Look.Strong else Look.Plain, !busy) {
                     model.confirm(read.input(), n.id)
@@ -202,7 +203,7 @@ private fun Unclear(n: Notice, accounts: List<Account>, memory: Memory, modifier
         if (hidden) Muted("Texto oculto, como los montos") else Text(n.text)
         Muted("${n.app.label}, ${dayName(dayOf(n.at / 1000)).replaceFirstChar(Char::lowercase)} a las ${timeOf(n.at / 1000)}")
         Buttons {
-            Action("Explicar al Banker") { navigator.open(Place.Banker(n.conversation, n.id)) }
+            Action("Explicar ${bankerName().to}") { navigator.open(Place.Banker(n.conversation, n.id)) }
             Action("Registrar") { navigator.open(Place.Record(formOf(n, accounts, memory, null), SystemClock.elapsedRealtime())) }
             Dismiss(n, true)
         }

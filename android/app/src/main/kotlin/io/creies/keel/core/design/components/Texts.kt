@@ -28,6 +28,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.creies.keel.core.design.effects.Solid
+import io.creies.keel.core.design.effects.solid
 import io.creies.keel.core.design.effects.titleColor
 import io.creies.keel.core.design.theme.ChartKind
 import io.creies.keel.core.design.theme.Medium
@@ -73,10 +75,10 @@ fun Problem(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Rule(color: Color = palette.rule, thickness: Dp = 1.dp) = HorizontalDivider(thickness = thickness, color = color)
+fun Rule(color: Color = palette.rule, thickness: Dp = 1.dp) = HorizontalDivider(Modifier.solid(Solid.Line), thickness, color)
 
 @Composable
-fun Loading(modifier: Modifier = Modifier) = Muted("Cargando…", modifier.padding(Edge))
+fun Loading(modifier: Modifier = Modifier) = Muted("Cargando…", modifier.padding(Edge).testTag("loading"))
 
 @Composable
 fun Empty(text: String, modifier: Modifier = Modifier, action: String? = null, look: Look = Look.Plain, onClick: () -> Unit = {}) {

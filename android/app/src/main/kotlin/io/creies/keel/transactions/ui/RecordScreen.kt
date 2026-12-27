@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.bank.ui.NoticeText
+import io.creies.keel.companion.ui.bankerName
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
@@ -85,11 +86,12 @@ fun RecordScreen(first: Form, openedAt: Long) {
     val amount = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
 
+    val banker = bankerName()
     Header(
         if (form.proposal) "Revisar propuesta" else if (form.notice != null) "Revisar aviso" else if (form.isNew) "Registrar" else "Editar ${form.kind.label.lowercase()}",
         onBack = navigator::back, close = true,
     ) {
-        if (form.isNew && form.notice == null) Action("Al Banker", look = Look.Quiet) { navigator.tab(Place.Banker()) }
+        if (form.isNew && form.notice == null) Action(banker.to.replaceFirstChar(Char::uppercase), look = Look.Quiet) { navigator.tab(Place.Banker()) }
     }
     val read = state.read ?: return Loading()
     if (read.account == null) return Empty("Para registrar un movimiento necesitas una cuenta.", action = "Agregar cuenta", look = Look.Strong) {

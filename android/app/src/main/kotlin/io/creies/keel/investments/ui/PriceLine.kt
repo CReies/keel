@@ -15,9 +15,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import io.creies.keel.core.design.charts.dashOf
 import io.creies.keel.core.design.components.Muted
+import io.creies.keel.core.design.effects.Solid
 import io.creies.keel.core.design.effects.chartLight
 import io.creies.keel.core.design.effects.glowing
 import io.creies.keel.core.design.effects.rememberDrawing
+import io.creies.keel.core.design.effects.solid
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.daysBetween
@@ -37,7 +39,7 @@ internal fun PriceLine(d: AssetDetail, modifier: Modifier) {
     val high = points.maxOf { it.second }
     val days = daysBetween(points.first().first, points.last().first).coerceAtLeast(1)
     Column(modifier, Arrangement.spacedBy(4.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(72.dp)) {
+        Canvas(Modifier.solid(Solid.Drawing).fillMaxWidth().height(72.dp)) {
             val path = Path()
             val dash = dashOf(chart, stroke)
             points.forEachIndexed { i, (date, price) ->
