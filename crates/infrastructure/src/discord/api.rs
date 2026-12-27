@@ -2,15 +2,13 @@
 
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::outgoing;
+use keel_application::discord::MAX_FILE;
 use serde_json::Value;
 use std::sync::LazyLock;
 use std::time::Duration;
 
 static AGENT: LazyLock<ureq::Agent> =
     LazyLock::new(|| outgoing::private_agent(Duration::from_secs(30)));
-
-/// Of a photo or a recording.
-const MAX_FILE: u64 = 20 * 1024 * 1024;
 
 /// No `Debug`: the token must not end up in a log.
 #[derive(Clone)]
