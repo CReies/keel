@@ -7,8 +7,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -102,7 +104,9 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
 
     fun open(m: Transaction) = navigator.open(Place.Record(formOf(m), SystemClock.elapsedRealtime()))
     Page(Modifier.fillMaxSize(), 24.dp, scroll) {
-        item("header") { header() }
+        // It always takes up something: the list holds on to the first thing it shows, and with nothing here that was
+        // the first date. A new day that came in above it stayed out of sight, until someone pulled the list down.
+        item("header") { Column(Modifier.heightIn(min = 1.dp)) { header() } }
         if (state.waiting.isNotEmpty()) {
             item("waiting") { Title("Por enviar", Modifier.padding(start = Edge, end = Edge, top = 16.dp, bottom = 6.dp)) }
             items(state.waiting, { "waiting ${it.id}" }) { q ->
