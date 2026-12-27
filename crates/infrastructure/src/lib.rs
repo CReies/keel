@@ -14,7 +14,6 @@ pub mod http;
 pub mod hub;
 pub mod import;
 pub mod investments;
-pub mod loans;
 mod outgoing;
 pub mod prices;
 pub mod schedules;

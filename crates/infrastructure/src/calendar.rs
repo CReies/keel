@@ -3,9 +3,10 @@
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::schedules::{self, OccurrenceStatus, occurrences};
 use crate::sqlite::Sqlite;
-use crate::{AppState, accounts, cards, investments::cdts, loans};
+use crate::{AppState, accounts, cards, investments::cdts};
 use axum::{Json, extract::Query};
 use jiff::{ToSpan, civil::Date};
+use keel_application::loans::{self, LoanReads};
 use keel_domain::loans::LoanDirection;
 use keel_domain::money::Currency;
 use keel_domain::transactions::TransactionKind;
@@ -105,8 +106,8 @@ pub(crate) fn build(c: &Connection, from: Date, to: Date, today: Date) -> ApiRes
     let mut scheduled = HashSet::new();
     for s in schedules::load(c, None)? {
         let target = s.to_account_id.as_deref();
-        let paid = target.map(|id| loans::direction_of(c, id)).transpose()?.flatten();
-        let collected = loans::direction_of(c, &s.account_id)?;
+        let paid = target.map(|id| Sqlite(c).loan_direction(id)).transpose()?.flatten();
+        let collected = Sqlite(c).loan_direction(&s.account_id)?;
         let flow = match (s.kind, paid, collected) {
             (TransactionKind::Income, ..) => CalendarFlow::Receive,
             (TransactionKind::Expense, ..) => CalendarFlow::Pay,
@@ -177,7 +178,7 @@ pub(crate) fn build(c: &Connection, from: Date, to: Date, today: Date) -> ApiRes
         all.extend(interest.map(|p| item(p.date, p.interest.net)));
         all.push(item(d.terms.maturity, d.at_maturity));
     }
-    for l in loans::dues(c, today)?.into_iter().filter(|l| !scheduled.contains(&l.id)) {
+    for l in loans::dues(&Sqlite(c), today)?.into_iter().filter(|l| !scheduled.contains(&l.id)) {
         let Some(date) = l.due else { continue };
         all.push(CalendarItem {
             date,

@@ -1,7 +1,7 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::{
-    Hub, assistant, backups, calendar, cards, discord, files, http, import, investments, loans,
-    prices, schedules, session, start_over, users,
+    Hub, assistant, backups, calendar, cards, discord, files, http, import, investments, schedules,
+    session, start_over, users,
 };
 use axum::{
     Json, Router,
@@ -114,20 +114,20 @@ pub fn create_app(state: Hub) -> Router {
         .route("/assets/{id}/prices", put(investments::assets::save_price))
         .route("/assets/{id}/prices/{date}", delete(investments::assets::delete_price))
         .route("/files/{id}", get(files::download))
-        .route("/funds", get(prices::search_funds))
+        .route("/funds", get(http::prices::search_funds))
         .route("/goals", get(http::goals::list).post(http::goals::create))
         .route("/goals/{id}", put(http::goals::edit).delete(http::goals::delete))
         .route("/goals/{id}/shares", put(http::goals::share_out))
         .route("/goals/{id}/closing", put(http::goals::close).delete(http::goals::reopen))
         .route("/investments", get(investments::list))
-        .route("/loans", get(loans::list).post(loans::create))
-        .route("/loans/{id}", put(loans::edit).delete(loans::delete))
-        .route("/loans/{id}/payments", post(loans::payments::pay))
-        .route("/loans/{id}/payments/{transaction}", delete(loans::payments::forget))
-        .route("/loans/{id}/payments/{transaction}/interest", put(loans::payments::set_interest))
+        .route("/loans", get(http::loans::list).post(http::loans::create))
+        .route("/loans/{id}", put(http::loans::edit).delete(http::loans::delete))
+        .route("/loans/{id}/payments", post(http::loans::pay))
+        .route("/loans/{id}/payments/{transaction}", delete(http::loans::forget))
+        .route("/loans/{id}/payments/{transaction}/interest", put(http::loans::set_interest))
         .route("/look", get(http::look::show).put(http::look::save))
-        .route("/prices/refresh", post(prices::refresh))
-        .route("/rates", get(prices::rates).put(prices::save_rate))
+        .route("/prices/refresh", post(http::prices::refresh))
+        .route("/rates", get(http::prices::rates).put(http::prices::save_rate))
         .route("/schedules", get(schedules::list).post(schedules::create))
         .route(
             "/schedules/{id}",
