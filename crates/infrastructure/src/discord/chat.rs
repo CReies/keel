@@ -54,21 +54,22 @@ pub async fn on_message(h: &Hub, lines: &mut Lines, api: Api, m: Value) {
         Ok(None) => return,
         Err(x) => return failed(&api, &channel, &x).await,
     };
-    let line = lines.0.entry(e.user.to_string()).or_insert_with(|| {
-        let (line, mut next) = mpsc::channel::<(Api, String, Value)>(100);
-        let h = h.clone();
-        tokio::spawn(async move {
-            while let Some((api, channel, m)) = next.recv().await {
-                if let Err(x) = answer(&h, &e, &api, &channel, &m).await {
-                    failed(&api, &channel, &x).await;
-                }
-            }
-        });
-        line
-    });
+    let line = lines.0.entry(e.user.to_string()).or_insert_with(|| start_line(h.clone(), e));
     if line.try_send((api, channel, m)).is_err() {
         tracing::warn!("too many Discord messages at once: one was ignored");
     }
+}
+
+fn start_line(h: Hub, e: AppState) -> mpsc::Sender<(Api, String, Value)> {
+    let (line, mut next) = mpsc::channel::<(Api, String, Value)>(100);
+    tokio::spawn(async move {
+        while let Some((api, channel, m)) = next.recv().await {
+            if let Err(x) = answer(&h, &e, &api, &channel, &m).await {
+                failed(&api, &channel, &x).await;
+            }
+        }
+    });
+    line
 }
 
 async fn failed(api: &Api, channel: &str, x: &ApiError) {

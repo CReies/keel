@@ -137,7 +137,7 @@ impl application::ReadingImport for Record<'_> {
         product: Product,
         cards: &[&CardStatement],
     ) -> AppResult<()> {
-        Ok(cards::statements::save_imported(&Sqlite(self.c), &self.id, account_id, product, cards)?)
+        cards::statements::save_imported(&Sqlite(self.c), &self.id, account_id, product, cards)
     }
 
     fn compare(&self, account_id: &str, to: Date, bank: i64) -> AppResult<Comparison> {

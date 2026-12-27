@@ -6,8 +6,10 @@ use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
 use crate::web::JsonBody;
 use axum::Json;
+use jiff::civil::Date;
 use keel_application::categories::{self, Category, CategoryKind, CategoryReads};
 use keel_domain::text::normalize;
+use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use ts_rs::TS;
@@ -135,38 +137,39 @@ pub async fn confirm(
     JsonBody(chosen): JsonBody<Vec<ChosenCategory>>,
 ) -> ApiResult<Json<SavedCategories>> {
     let today = e.clock.today();
-    e.db.write(move |c| {
-        let mut saved = SavedCategories::default();
-        for d in chosen {
-            let all = Sqlite(c).categories()?;
-            let main = match named(&all, &d.name, d.kind) {
-                Some(x) => {
-                    if x.parent_id.is_some() && !d.children.is_empty() {
-                        categories::relocate(&Sqlite(c), &x.id, None, today)?;
-                        saved.moved.push(x.name.clone());
-                    }
-                    x.id.clone()
+    e.db.write(move |c| Ok(Json(save(c, chosen, today)?))).await
+}
+
+fn save(c: &Connection, chosen: Vec<ChosenCategory>, today: Date) -> ApiResult<SavedCategories> {
+    let mut saved = SavedCategories::default();
+    for d in chosen {
+        let all = Sqlite(c).categories()?;
+        let main = match named(&all, &d.name, d.kind) {
+            Some(x) => {
+                if x.parent_id.is_some() && !d.children.is_empty() {
+                    categories::relocate(&Sqlite(c), &x.id, None, today)?;
+                    saved.moved.push(x.name.clone());
                 }
-                None => {
-                    saved.created += 1;
-                    categories::add(&Sqlite(c), &d.name, d.kind, None)?.id
-                }
-            };
-            if d.children.is_empty() {
-                continue;
+                x.id.clone()
             }
-            // Inside an archived one they could not be chosen.
-            c.execute("UPDATE categories SET archived = 0 WHERE id = ?1", [&main])?;
-            for name in d.children {
-                let all = Sqlite(c).categories()?;
-                let parent = all.iter().find(|x| x.id == main);
-                if parent.is_none_or(|p| child(&all, p, &name).is_none()) {
-                    categories::add(&Sqlite(c), &name, d.kind, Some(&main))?;
-                    saved.created += 1;
-                }
+            None => {
+                saved.created += 1;
+                categories::add(&Sqlite(c), &d.name, d.kind, None)?.id
+            }
+        };
+        if d.children.is_empty() {
+            continue;
+        }
+        // Inside an archived one they could not be chosen.
+        c.execute("UPDATE categories SET archived = 0 WHERE id = ?1", [&main])?;
+        for name in d.children {
+            let all = Sqlite(c).categories()?;
+            let parent = all.iter().find(|x| x.id == main);
+            if parent.is_none_or(|p| child(&all, p, &name).is_none()) {
+                categories::add(&Sqlite(c), &name, d.kind, Some(&main))?;
+                saved.created += 1;
             }
         }
-        Ok(Json(saved))
-    })
-    .await
+    }
+    Ok(saved)
 }

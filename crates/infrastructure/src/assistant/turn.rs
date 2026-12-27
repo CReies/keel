@@ -54,25 +54,7 @@ pub async fn receive(e: &AppState, mut m: Incoming) -> ApiResult<Option<Incoming
             if status != "failed" {
                 return Ok(None);
             }
-            // Its photos were kept, and a recording that was already understood is not needed again.
-            let kept = files::of(c, Owner::Message, &m.id)?;
-            if !kept.is_empty() {
-                m.photos = vec![];
-                for f in &kept {
-                    m.photos.extend(Media::image(files::content(c, &f.id)?));
-                }
-            }
-            if m.voice.is_none() {
-                m.text.clone_from(text);
-                let missing = match had.as_deref() {
-                    Some("photo") => m.photos.is_empty(),
-                    Some(_) => m.text.is_empty(),
-                    None => false,
-                };
-                if missing {
-                    return Err(ApiError::Invalid(ErrorCode::MissingFile));
-                }
-            }
+            restore_media(c, &mut m, text, had.as_deref())?;
         }
         if m.text.is_empty() && m.photos.is_empty() && m.voice.is_none() {
             return Err(ApiError::Invalid(ErrorCode::InvalidData));
@@ -119,6 +101,29 @@ pub async fn receive(e: &AppState, mut m: Incoming) -> ApiResult<Option<Incoming
         Ok(Some(m))
     })
     .await
+}
+
+fn restore_media(c: &Connection, m: &mut Incoming, text: &str, had: Option<&str>) -> ApiResult<()> {
+    // Its photos were kept, and a recording that was already understood is not needed again.
+    let kept = files::of(c, Owner::Message, &m.id)?;
+    if !kept.is_empty() {
+        m.photos = vec![];
+        for f in &kept {
+            m.photos.extend(Media::image(files::content(c, &f.id)?));
+        }
+    }
+    if m.voice.is_none() {
+        text.clone_into(&mut m.text);
+        let missing = match had {
+            Some("photo") => m.photos.is_empty(),
+            Some(_) => m.text.is_empty(),
+            None => false,
+        };
+        if missing {
+            return Err(ApiError::Invalid(ErrorCode::MissingFile));
+        }
+    }
+    Ok(())
 }
 
 fn title(text: &str, attachment: Option<Attachment>) -> String {
@@ -301,13 +306,9 @@ async fn run(e: &AppState, mut m: Incoming) -> ApiResult<()> {
             let content = match outcome {
                 Ok(Outcome::Answer(v)) => v,
                 Ok(Outcome::Proposed(p)) => {
-                    match propose(e, &shared.1, &mut drafts, next, *p, &photos, &m.id).await? {
-                        Ok(v) => {
-                            next += 1;
-                            v
-                        }
-                        Err(why) => json!({ "error": why }),
-                    }
+                    let result =
+                        propose(e, &shared.1, &mut drafts, next, *p, &photos, &m.id).await?;
+                    proposal_result(result, &mut next)
                 }
                 Err(why) => json!({ "error": why }),
             };
@@ -352,6 +353,16 @@ async fn listen(e: &AppState, active: &Active, voice: Media, m: &Incoming) -> Ap
     if text.is_empty() { Err(ApiError::Invalid(ErrorCode::NothingHeard)) } else { Ok(text) }
 }
 
+fn proposal_result(result: Result<serde_json::Value, String>, next: &mut i64) -> serde_json::Value {
+    match result {
+        Ok(value) => {
+            *next += 1;
+            value
+        }
+        Err(why) => json!({ "error": why }),
+    }
+}
+
 /// Checks that Keel would accept it, without saving it, and looks for something like it.
 async fn propose(
     e: &AppState,
@@ -363,47 +374,49 @@ async fn propose(
     message: &str,
 ) -> ApiResult<Result<serde_json::Value, String>> {
     let (mut replaced, mut change, mut had) = (None, None, vec![]);
-    if let Some(n) = proposed.corrects {
+    let target = proposed.corrects.and_then(|n| {
         if let Some(i) = drafts.iter().position(|d| d.number == n) {
             let d = drafts.remove(i);
             proposed.keep(&d.input);
             (replaced, change, had) = (d.corrects, d.change, d.files);
-        } else if let Some(p) = open.iter().find(|p| p.number == n) {
-            // One that is neither open nor saved no longer counts: this is simply a new one.
-            let is_open = p.view.status == ProposalStatus::Open;
-            if is_open {
-                proposed.keep(&p.view.data);
-                replaced = Some(p.view.id.clone());
-                had = p.view.files.iter().map(|f| f.id.clone()).collect();
-            }
-            if p.view.status == ProposalStatus::Confirmed || (is_open && p.change.is_some()) {
-                let transaction_id = p.transaction_id().to_owned();
-                let id = transaction_id.clone();
-                let current =
-                    e.db.read(move |c| Ok(transactions::as_input(&Sqlite(c), &id)?)).await;
-                let (was, version) = match current {
-                    Ok(Some(found)) => found,
-                    Ok(None) => {
-                        return Ok(Err("It is split among several categories: tell the user to \
+            return None;
+        }
+        open.iter().find(|p| p.number == n)
+    });
+    if let Some(p) = target {
+        // One that is neither open nor saved no longer counts: this is simply a new one.
+        let is_open = p.view.status == ProposalStatus::Open;
+        if is_open {
+            proposed.keep(&p.view.data);
+            replaced = Some(p.view.id.clone());
+            had = p.view.files.iter().map(|f| f.id.clone()).collect();
+        }
+        if p.view.status == ProposalStatus::Confirmed || (is_open && p.change.is_some()) {
+            let transaction_id = p.transaction_id().to_owned();
+            let id = transaction_id.clone();
+            let current = e.db.read(move |c| Ok(transactions::as_input(&Sqlite(c), &id)?)).await;
+            let (was, version) = match current {
+                Ok(Some(found)) => found,
+                Ok(None) => {
+                    return Ok(Err("It is split among several categories: tell the user to \
                                        edit it in Movimientos."
-                            .into()));
-                    }
-                    Err(ApiError::NotFound(_)) => {
-                        return Ok(Err("It was deleted. If the user still wants it, propose it \
-                                       again without corrects."
-                            .into()));
-                    }
-                    Err(x) => return Err(x),
-                };
-                let corrects = match &p.change {
-                    Some(k) if is_open => k.corrects.clone(),
-                    _ => p.view.id.clone(),
-                };
-                if !is_open {
-                    proposed.keep(&was);
+                        .into()));
                 }
-                change = Some(Change { transaction_id, corrects, version });
+                Err(ApiError::NotFound(_)) => {
+                    return Ok(Err("It was deleted. If the user still wants it, propose it \
+                                       again without corrects."
+                        .into()));
+                }
+                Err(x) => return Err(x),
+            };
+            let corrects = match &p.change {
+                Some(k) if is_open => k.corrects.clone(),
+                _ => p.view.id.clone(),
+            };
+            if !is_open {
+                proposed.keep(&was);
             }
+            change = Some(Change { transaction_id, corrects, version });
         }
     }
     let mut input = proposed.input;
