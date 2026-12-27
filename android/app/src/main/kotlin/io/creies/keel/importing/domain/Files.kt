@@ -51,10 +51,28 @@ private fun pdfsIn(data: ByteArray): List<NamedFile>? {
         while (true) {
             val entry = zip.nextEntry ?: break
             if (entry.name == "db.sqlite") return null
-            if (!entry.isDirectory && entry.name.isA(".pdf") && found.size < MAX_PDFS) zip.readUpTo(MAX_PDF_SIZE)?.let { found += NamedFile(entry.name.substringAfterLast('/'), it) }
+            if (entry.isDirectory || !entry.name.isA(".pdf") || found.size >= MAX_PDFS) continue
+            val contents = zip.readUpTo(MAX_PDF_SIZE) ?: continue
+            found += NamedFile(entry.name.substringAfterLast('/'), contents)
         }
     }
     return found
+}
+
+private fun contents(file: NamedFile): List<NamedFile>? = try {
+    pdfsIn(file.data)
+} catch (_: IOException) {
+    emptyList()
+} catch (_: IllegalArgumentException) {
+    // Names in an encoding that is not known.
+    emptyList()
+}
+
+/** The last Actual copy wins. An empty ZIP has nothing to import. */
+private fun unpack(file: NamedFile, pdfs: MutableList<NamedFile>, unrecognized: MutableList<String>): NamedFile? {
+    val inner = contents(file) ?: return file
+    if (inner.isEmpty()) unrecognized += file.name else pdfs += inner
+    return null
 }
 
 /** Recognizes each file by its name and, inside a ZIP, by what it has. */
@@ -65,15 +83,7 @@ fun sort(files: List<NamedFile>): Sorted {
     val unrecognized = mutableListOf<String>()
     files.forEach { f ->
         when {
-            f.name.isA(".zip") -> try {
-                val inner = pdfsIn(f.data)
-                if (inner == null) actual = f else if (inner.isEmpty()) unrecognized += f.name else pdfs += inner
-            } catch (_: IOException) {
-                unrecognized += f.name
-            } catch (_: IllegalArgumentException) {
-                // Names in an encoding that is not known.
-                unrecognized += f.name
-            }
+            f.name.isA(".zip") -> actual = unpack(f, pdfs, unrecognized) ?: actual
             f.name.isA(".pdf") && f.data.size <= MAX_PDF_SIZE -> pdfs += f
             f.name.isA(".csv", ".txt") -> csv += NamedText(f.name, decode(f.data))
             else -> unrecognized += f.name

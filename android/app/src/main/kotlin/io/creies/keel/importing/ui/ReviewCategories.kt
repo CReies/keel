@@ -30,17 +30,16 @@ import io.creies.keel.core.format.pluralize
 import io.creies.keel.importing.domain.ImportPart
 import io.creies.keel.importing.domain.choose
 import io.creies.keel.importing.domain.key
-import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberSaving
 
 /** The categories of Cashew that are missing. */
 @Composable
 fun ReviewCategories(part: ImportPart.Categories, left: LazyListScope.() -> Unit, hasNext: Boolean, onDone: () -> Unit) {
-    val session = LocalSession.current
+    val model = importModel()
     val saving = rememberSaving()
     val open = rememberOpen()
     var changed by remember { mutableStateOf<Set<String>>(emptySet()) }
-    val preview = rememberPreview(part.id) { session.client.imports.previewCategories(part.text) }
+    val preview = rememberPreview(part.id) { model.preview(part) }
     val found = preview.value
     if (found == null) return preview.error?.let { Empty(it.message.orEmpty(), action = "Reintentar", onClick = preview.retry) } ?: Loading()
     val groups = found.filter { c -> c.children.any { !it.exists } }
@@ -55,8 +54,7 @@ fun ReviewCategories(part: ImportPart.Categories, left: LazyListScope.() -> Unit
         saving.error?.let { Problem(it) }
         Action(if (saving.busy) "Creando…" else if (count > 0) "Crear ${pluralize(count, "categoría")}" else "Elige alguna", Modifier.fillMaxWidth().testTag("import-now"), Look.Strong, count > 0 && !saving.busy) {
             saving.save(isReady = true, onDone) {
-                val saved = session.client.imports.saveCategories(chosen)
-                session.notices.say("${pluralize(saved.created, "categoría")} en Keel")
+                model.saveCategories(chosen)
             }
         }
         if (hasNext) Action("Seguir sin crearlas", look = Look.Quiet, onClick = onDone)

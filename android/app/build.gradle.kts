@@ -85,7 +85,6 @@ detekt {
     source.from(rootProject.file("e2e/src/main/kotlin"))
     config.setFrom(rootProject.file("detekt.yml"))
     // What was already there when the rules came. It only gets shorter.
-    baseline = file("detekt-baseline.xml")
 }
 // Together with the unit tests: whoever runs them also learns this.
 tasks.matching { it.name == "testPreviewUnitTest" }.configureEach { finalizedBy("detekt") }

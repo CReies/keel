@@ -58,13 +58,14 @@ private fun AmountColumns.with(l: Layout): AmountColumns {
 /** What the rows of a CSV mean for an account. */
 @Composable
 fun ReviewCsv(part: ImportPart.Csv, left: LazyListScope.() -> Unit, hasNext: Boolean, onDone: () -> Unit) {
+    val model = importModel()
     val session = LocalSession.current
     val accounts by session.accounts.collectAsState(null)
     var options by remember { mutableStateOf<CsvOptions?>(null) }
     var account by remember { mutableStateOf<String?>(null) }
     var template by remember { mutableStateOf("") }
     val open = rememberOpen()
-    val preview = rememberPreview(options) { session.client.imports.parseCsv(part.text, options) }
+    val preview = rememberPreview(options) { model.preview(part, options) }
     val d = preview.value
     if (d == null) return preview.error?.let { Empty(it.message.orEmpty(), action = "Reintentar", onClick = preview.retry) } ?: Loading()
     val own = accounts.orEmpty().filter { !it.archived && it.kind != AccountKind.Loan }
@@ -80,7 +81,7 @@ fun ReviewCsv(part: ImportPart.Csv, left: LazyListScope.() -> Unit, hasNext: Boo
             preview.isStale || preview.error != null -> preview.error?.message ?: "Leyendo…"
             else -> null
         },
-        onImport = { if (template.isNotBlank()) session.client.imports.saveTemplate(template.trim(), d.headers, o) },
+        onImport = { model.saveTemplate(template, d.headers, o) },
     ) {
         left()
         item("columns") {

@@ -104,8 +104,9 @@ private fun Choose(error: String?) {
     val session = LocalSession.current
     val context = LocalContext.current
     val connection by session.connection.state.collectAsState()
-    var history by remember { mutableStateOf<List<ImportRecord>?>(null) }
-    val asked = rememberAsked { history = session.client.imports.imports() }
+    val model = importModel()
+    val history by model.history.collectAsState()
+    val asked = rememberAsked { model.load() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { session.importing.choose(context, it) }
     Page(Modifier.fillMaxSize().testTag("imports"), 32.dp) {
         item("choose") {
@@ -128,6 +129,7 @@ private fun Choose(error: String?) {
 
 @Composable
 private fun PastImport(i: ImportRecord) {
+    val model = importModel()
     val session = LocalSession.current
     val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
@@ -147,8 +149,7 @@ private fun PastImport(i: ImportRecord) {
             Buttons {
                 Action(if (doing.busy) "Deshaciendo…" else "Deshacer importación", Modifier.testTag("undo-import-yes"), Look.Danger, !doing.busy && connection.online) {
                     doing.run(then = { confirming = false }) {
-                        val u = session.client.imports.undoImport(i.id)
-                        session.notices.say(if (u.kept.isEmpty()) "Importación deshecha" else "Importación deshecha. Quedan en uso: ${u.kept.joinToString(", ")}")
+                        model.undo(i.id)
                     }
                 }
                 Action("Conservar", look = Look.Quiet) { confirming = false }
