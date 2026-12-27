@@ -13,7 +13,8 @@ type Pending = Record<string, Record<string, number>>;
 const WEB = join(import.meta.dirname, "..");
 const LIST = join(WEB, "lint-pending.json");
 
-const run = spawnSync(join(WEB, "node_modules/.bin/oxlint"), ["--format=json", "."], { cwd: WEB, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+// With Node and not through `.bin`, which on Windows is not a program.
+const run = spawnSync(process.execPath, [join(WEB, "node_modules/oxlint/bin/oxlint"), "--format=json", "."], { cwd: WEB, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 if (run.error || !run.stdout.startsWith("{")) throw new Error(`The linter did not run: ${run.error?.message ?? run.stdout + run.stderr}`);
 const findings = (JSON.parse(run.stdout) as { diagnostics: Finding[] }).diagnostics;
 
