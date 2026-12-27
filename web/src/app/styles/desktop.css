@@ -36,14 +36,17 @@
   .sidebar a[aria-current] {
     background: var(--track);
   }
+  .voyage {
+    bottom: 0;
+  }
   .sidebar .record {
     margin: 1rem 0;
   }
-  .brand {
-    padding: 0 0.6rem;
+  .sidebar .brand {
+    align-self: flex-start;
+    margin-top: -0.6rem;
+    color: var(--ink);
     font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 1;
   }
   .sidebar .eye {
     margin: auto 0 0;

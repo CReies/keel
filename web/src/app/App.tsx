@@ -1,6 +1,7 @@
 import { Celebration } from "../features/plans/containers/Celebration.tsx";
 import { InstallmentsPage } from "../features/installments/containers/InstallmentsPage.tsx";
 import { useEffect } from "react";
+import { Brand } from "./Brand.tsx";
 import { AccountDetail } from "../features/accounts/containers/AccountDetail.tsx";
 import { Accounts } from "../features/accounts/containers/Accounts.tsx";
 import { Around, Behind, Corner } from "../features/appearance/containers/around.tsx";
@@ -162,7 +163,7 @@ function Shell() {
       </a>
       {wide ? (
         <nav className="sidebar" aria-label="Principal">
-          <p className="brand" translate="no">Keel</p>
+          <Brand />
           {newButton}
           {links}
           {eye}
@@ -178,6 +179,7 @@ function Shell() {
         <ConnectionNotice />
         {!wide && view.path === "/" && (
           <div className="top-actions">
+            <Brand />
             {eye}
             <Link className="button" href="/banker">
               Banker
