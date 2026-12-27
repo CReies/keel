@@ -82,6 +82,19 @@ fn internal(e: impl std::fmt::Display) -> ApiError {
     ApiError::Internal(format!("secrets: {e}"))
 }
 
+impl keel_application::vault::Vault for Secrets {
+    fn seal(&self, purpose: &str, text: &str) -> keel_application::error::AppResult<String> {
+        Ok(self.seal(purpose, text)?)
+    }
+    fn open(
+        &self,
+        purpose: &str,
+        sealed: &str,
+    ) -> keel_application::error::AppResult<Option<String>> {
+        Ok(self.open(purpose, sealed)?)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -103,18 +116,5 @@ mod tests {
         for broken in ["", "zz", "00", &sealed[..40]] {
             assert_eq!(s.open("model", broken).unwrap(), None);
         }
-    }
-}
-
-impl keel_application::vault::Vault for Secrets {
-    fn seal(&self, purpose: &str, text: &str) -> keel_application::error::AppResult<String> {
-        Ok(self.seal(purpose, text)?)
-    }
-    fn open(
-        &self,
-        purpose: &str,
-        sealed: &str,
-    ) -> keel_application::error::AppResult<Option<String>> {
-        Ok(self.open(purpose, sealed)?)
     }
 }
