@@ -236,6 +236,10 @@
   backdrop-filter: var(--behind);
   overflow: hidden;
 }
+/* As tall as with its button. */
+.panel > .sheet-head {
+  min-height: calc(44px + 0.85rem);
+}
 .panel > .change-notice {
   margin: 0.25rem 1.25rem 0.75rem;
 }

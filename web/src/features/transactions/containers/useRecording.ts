@@ -44,26 +44,29 @@ export function useRecording() {
     setOpen(true);
   }, []);
 
-  const record = useCallback(
-    (tx?: Transaction, draft?: Draft, proposal = false) => {
-      const enter = () => {
-        entering.current = docked;
-      };
-      if (docked && !tx && !draft) {
-        if (!open) return amount.current?.focus();
-        return attempt(() => {
-          enter();
-          setOpen(false);
-        });
-      }
-      from.current = document.activeElement;
-      attempt(() => {
+  function recordNow(tx?: Transaction, draft?: Draft, proposal = false) {
+    const enter = () => {
+      entering.current = docked;
+    };
+    if (docked && !tx && !draft) {
+      if (!open) return amount.current?.focus();
+      return attempt(() => {
         enter();
-        show({ key: newId(), tx, draft, proposal });
+        setOpen(false);
       });
-    },
-    [docked, open, attempt, show],
-  );
+    }
+    from.current = document.activeElement;
+    attempt(() => {
+      enter();
+      show({ key: newId(), tx, draft, proposal });
+    });
+  }
+  // Every page has it: if it changed when the form opens, all of the page would be drawn again.
+  const latest = useRef(recordNow);
+  useEffect(() => {
+    latest.current = recordNow;
+  });
+  const record = useCallback((...what: Parameters<typeof recordNow>) => latest.current(...what), []);
 
   /** Beside the list, without leaving it. */
   const look = (tx: Transaction) => {

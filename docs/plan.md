@@ -41,6 +41,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - Los precios públicos se consultan una vez para todos.
 - Un solo bot de Discord. Cada cuenta de Discord queda unida a un solo usuario.
 - Los ajustes van por categorías, cada una en su página. En el computador se ven la lista y la categoría a la vez.
+- En ventanas anchas las páginas van centradas. Desde 1600 px, Movimientos y el Banker tienen el formulario fijo al lado: muestra lo que se elige y, si no hay nada elegido, sirve para registrar. Antes de perder algo sin guardar, pregunta.
 
 ## Decisiones de producto
 
