@@ -240,7 +240,7 @@ async fn reply(
     let (talk, book) =
         e.db.read(move |c| {
             let talk = assistant::read(c, &conversation, state.clock.seconds())?;
-            Ok((talk, Book::read(c, state.clock.today())?))
+            Ok((talk, Book::read(&crate::sqlite::Sqlite(c), state.clock.today())?))
         })
         .await?;
     let mut after = talk.messages.into_iter().skip_while(|x| x.id != id);
@@ -317,7 +317,7 @@ async fn interact(h: &Hub, d: &Value) -> ApiResult<Value> {
             "u" => undo_one(c, &state, &id)?,
             _ => {}
         }
-        let book = Book::read(c, state.clock.today())?;
+        let book = Book::read(&crate::sqlite::Sqlite(c), state.clock.today())?;
         let p = assistant::view(c, &id, now)?;
         if action == "e" && p.status == assistant::ProposalStatus::Open {
             return Ok(json!({ "type": 9, "data": view::form(c, &book, &p)? }));
@@ -334,7 +334,7 @@ async fn revise(e: &AppState, id: &str, form: &Value) -> ApiResult<()> {
     let d =
         e.db.preview(move |c| {
             let now = state.clock.seconds();
-            let book = Book::read(c, state.clock.today())?;
+            let book = Book::read(&crate::sqlite::Sqlite(c), state.clock.today())?;
             let d = view::apply(&book, &assistant::view(c, &id, now)?.data, &form)?;
             assistant::revise(c, &id, &d, now)?;
             transactions::record(&Sqlite(c), &d, now)?;

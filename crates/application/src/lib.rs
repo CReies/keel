@@ -3,12 +3,14 @@
 //! This crate knows nothing about HTTP, SQLite or any service: it asks through its ports.
 
 pub mod accounts;
+pub mod assistant;
 pub mod budgets;
 pub mod cards;
 pub mod categories;
 pub mod concepts;
 pub mod error;
 pub mod export;
+pub mod files;
 pub mod fingerprint;
 pub mod goals;
 pub mod input;

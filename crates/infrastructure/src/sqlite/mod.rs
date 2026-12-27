@@ -1,6 +1,7 @@
 //! The ports of the application over SQLite.
 
 mod accounts;
+mod assistant;
 mod budgets;
 pub mod cards;
 mod categories;

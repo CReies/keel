@@ -2,7 +2,7 @@
 
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::files::{self, FileView, Owner};
+use crate::files::{self, Owner};
 use crate::sqlite::Sqlite;
 use axum::{Json, extract::Path};
 use jiff::ToSpan;
@@ -12,74 +12,11 @@ use keel_application::transactions::{
 };
 use keel_domain::transactions::TransactionKind;
 use rusqlite::{Connection, OptionalExtension, Row, params};
-use serde::Serialize;
-use ts_rs::TS;
 
 /// A proposal nobody confirmed is no longer valid after a day.
 const VALID: i64 = 24 * 60 * 60;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[serde(rename_all = "lowercase")]
-#[ts(export)]
-pub enum ProposalStatus {
-    Open,
-    Confirmed,
-    Cancelled,
-    /// The user corrected it: there is another one.
-    Replaced,
-    Expired,
-    /// It was confirmed and then deleted.
-    Undone,
-}
-
-#[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
-pub struct ProposalView {
-    /// Also of the transaction, once confirmed, unless it corrects one that was already saved.
-    pub id: String,
-    pub status: ProposalStatus,
-    pub data: TransactionInput,
-    /// It changes a transaction that was already saved, instead of adding one.
-    pub changes_saved: bool,
-    /// Only while it is open.
-    pub similar: Vec<Similar>,
-    /// The photos that go with the transaction when it is confirmed.
-    pub files: Vec<FileView>,
-}
-
-/// Something that may be the same thing.
-#[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
-pub struct Similar {
-    pub date: String,
-    pub description: String,
-    /// Another proposal, still without confirming.
-    pub waiting: bool,
-}
-
-pub(super) struct Stored {
-    pub message_id: String,
-    pub number: i64,
-    pub view: ProposalView,
-    pub change: Option<Change>,
-    /// What the transaction was before the change.
-    before: Option<String>,
-}
-
-/// The saved transaction that a proposal corrects.
-#[derive(Debug, Clone)]
-pub(super) struct Change {
-    pub transaction_id: String,
-    /// The proposal that recorded it, or that corrected it last.
-    pub corrects: String,
-    pub version: i64,
-}
-
-impl Stored {
-    pub fn transaction_id(&self) -> &str {
-        self.change.as_ref().map_or(&self.view.id, |k| &k.transaction_id)
-    }
-}
+pub use keel_application::assistant::proposals::*;
 
 const COLUMNS: &str = "p.id, p.message_id, p.number, p.data, p.status, p.expires_at,
     EXISTS (SELECT 1 FROM transactions t

@@ -1,9 +1,12 @@
 //! The languages the providers speak. The rest of the assistant does not know which one is in use.
 
-use super::settings::ModelPrice;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::outgoing;
 use base64::{Engine, engine::general_purpose::STANDARD};
+pub use keel_application::assistant::model::*;
+#[cfg(test)]
+use keel_application::assistant::settings::ModelPrice;
+use keel_application::error::AppResult;
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 use std::time::Duration;
@@ -11,63 +14,36 @@ use std::time::Duration;
 static AGENT: LazyLock<ureq::Agent> =
     LazyLock::new(|| outgoing::private_agent(Duration::from_secs(120)));
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Wire {
-    /// OpenAI Responses.
-    Responses,
-    /// Chat Completions, which many others copy.
-    Chat,
-    /// Anthropic Messages.
-    Messages,
+mod chat;
+mod messages;
+mod responses;
+use chat::{chat_body, read_chat};
+use messages::{messages_body, read_messages};
+use responses::{read_responses, responses_body};
+
+pub struct Remote;
+
+impl LanguageModel for Remote {
+    fn ask(
+        &self,
+        endpoint: &Endpoint,
+        system: &str,
+        items: &[Item],
+        tools: &[Tool],
+    ) -> AppResult<Reply> {
+        ask(endpoint, system, items, tools).map_err(Into::into)
+    }
+    fn transcribe(&self, endpoint: &Endpoint, audio: &Media) -> AppResult<Transcript> {
+        transcribe(endpoint, audio).map_err(Into::into)
+    }
 }
 
-/// No `Debug`: the key must not end up in a log.
-#[derive(Clone)]
-pub struct Endpoint {
-    pub wire: Wire,
-    pub url: String,
-    pub model: String,
-    pub key: String,
+trait Encoded {
+    fn base64(&self) -> String;
+    fn data_url(&self) -> String;
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Media {
-    pub mime: &'static str,
-    pub bytes: Vec<u8>,
-}
-
-impl Media {
-    /// By its first bytes: what the browser or Discord say it is does not count.
-    pub fn image(bytes: Vec<u8>) -> Option<Self> {
-        let mime = crate::files::mime_of(&bytes);
-        mime.starts_with("image/").then_some(Self { mime, bytes })
-    }
-
-    pub fn audio(bytes: Vec<u8>) -> Option<Self> {
-        let mime = match bytes.as_slice() {
-            [b'O', b'g', b'g', b'S', ..] => "audio/ogg",
-            [0x1A, 0x45, 0xDF, 0xA3, ..] => "audio/webm",
-            [_, _, _, _, b'f', b't', b'y', b'p', ..] => "audio/mp4",
-            [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'A', b'V', b'E', ..] => "audio/wav",
-            [b'I', b'D', b'3', ..] | [0xFF, 0xF2 | 0xF3 | 0xFA | 0xFB, ..] => "audio/mpeg",
-            _ => return None,
-        };
-        Some(Self { mime, bytes })
-    }
-
-    pub fn extension(&self) -> &'static str {
-        match self.mime {
-            "image/jpeg" => "jpg",
-            "image/png" => "png",
-            "image/webp" => "webp",
-            "audio/ogg" => "ogg",
-            "audio/webm" => "webm",
-            "audio/mp4" => "m4a",
-            "audio/wav" => "wav",
-            _ => "mp3",
-        }
-    }
-
+impl Encoded for Media {
     fn base64(&self) -> String {
         STANDARD.encode(&self.bytes)
     }
@@ -75,67 +51,6 @@ impl Media {
     fn data_url(&self) -> String {
         format!("data:{};base64,{}", self.mime, self.base64())
     }
-}
-
-/// A step of the conversation, in no language in particular.
-#[derive(Debug, Clone)]
-pub enum Item {
-    User {
-        text: String,
-        photos: Vec<Media>,
-    },
-    Assistant(String),
-    /// What the model answered in this same turn, as it came: some require it back untouched.
-    Raw(Vec<Value>),
-    Results(Vec<ToolResult>),
-}
-
-#[derive(Debug, Clone)]
-pub struct ToolResult {
-    pub call_id: String,
-    pub content: String,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Call {
-    pub id: String,
-    pub name: String,
-    pub arguments: Value,
-}
-
-pub struct Tool {
-    pub name: &'static str,
-    pub description: &'static str,
-    pub parameters: Value,
-}
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct Usage {
-    /// Without those read from the cache.
-    pub input: i64,
-    pub cached: i64,
-    pub output: i64,
-}
-
-impl Usage {
-    /// In millionths of a dollar, rounded up.
-    pub fn cost(self, p: ModelPrice) -> i64 {
-        let total = [(self.input, p.input), (self.cached, p.cached), (self.output, p.output)]
-            .into_iter()
-            .map(|(tokens, price)| i128::from(tokens.max(0)) * i128::from(price))
-            .sum::<i128>();
-        i64::try_from((total + 999_999) / 1_000_000).unwrap_or(i64::MAX)
-    }
-}
-
-#[derive(Debug)]
-pub struct Reply {
-    pub text: String,
-    pub calls: Vec<Call>,
-    pub raw: Vec<Value>,
-    pub usage: Usage,
-    /// Its rules did not let it answer.
-    pub refused: bool,
 }
 
 /// Asks the model. It blocks: it has to run outside the threads of the server.
@@ -222,201 +137,6 @@ fn count(v: &Value) -> i64 {
 /// The arguments travel as text. If they are not JSON, the tool will say what is missing.
 fn arguments(v: &Value) -> Value {
     v.as_str().and_then(|t| serde_json::from_str(t).ok()).unwrap_or(Value::Null)
-}
-
-fn responses_body(e: &Endpoint, system: &str, items: &[Item], tools: &[Tool]) -> Value {
-    let mut input = vec![];
-    for i in items {
-        match i {
-            Item::User { text, photos } => {
-                let mut content = vec![json!({ "type": "input_text", "text": text })];
-                content.extend(
-                    photos.iter().map(|p| json!({ "type": "input_image", "image_url": p.data_url() })),
-                );
-                input.push(json!({ "role": "user", "content": content }));
-            }
-            Item::Assistant(text) => input.push(json!({ "role": "assistant", "content": text })),
-            Item::Raw(raw) => input.extend(raw.iter().cloned()),
-            Item::Results(list) => input.extend(list.iter().map(|r| {
-                json!({ "type": "function_call_output", "call_id": r.call_id, "output": r.content })
-            })),
-        }
-    }
-    let tools: Vec<_> = tools
-        .iter()
-        .map(|t| {
-            json!({ "type": "function", "name": t.name, "description": t.description,
-                "parameters": t.parameters, "strict": false })
-        })
-        .collect();
-    let mut body = json!({ "model": e.model, "instructions": system, "input": input,
-        "tools": tools, "store": false, "max_output_tokens": 8000 });
-    // Older models without reasoning reject it.
-    if e.model.starts_with("gpt-6") {
-        body["reasoning"] = json!({ "effort": "low" });
-    }
-    body
-}
-
-fn read_responses(v: &Value) -> Option<Reply> {
-    let raw = v["output"].as_array()?.clone();
-    let (mut text, mut calls, mut refused) = (String::new(), vec![], false);
-    for i in &raw {
-        match i["type"].as_str() {
-            Some("function_call") => calls.push(Call {
-                id: i["call_id"].as_str()?.to_owned(),
-                name: i["name"].as_str()?.to_owned(),
-                arguments: arguments(&i["arguments"]),
-            }),
-            Some("message") => {
-                for part in i["content"].as_array()? {
-                    text.push_str(part["text"].as_str().unwrap_or(""));
-                    refused |= part["type"] == "refusal";
-                }
-            }
-            _ => {}
-        }
-    }
-    let u = &v["usage"];
-    let cached = count(&u["input_tokens_details"]["cached_tokens"]);
-    let input = count(&u["input_tokens"]) - cached;
-    let usage = Usage { input, cached, output: count(&u["output_tokens"]) };
-    Some(Reply { text, calls, raw, usage, refused })
-}
-
-fn chat_body(e: &Endpoint, system: &str, items: &[Item], tools: &[Tool]) -> Value {
-    let mut messages = vec![json!({ "role": "system", "content": system })];
-    for i in items {
-        match i {
-            Item::User { text, photos } if photos.is_empty() => {
-                messages.push(json!({ "role": "user", "content": text }));
-            }
-            Item::User { text, photos } => {
-                let mut content = vec![json!({ "type": "text", "text": text })];
-                content.extend(
-                    photos.iter().map(
-                        |p| json!({ "type": "image_url", "image_url": { "url": p.data_url() } }),
-                    ),
-                );
-                messages.push(json!({ "role": "user", "content": content }));
-            }
-            Item::Assistant(text) => messages.push(json!({ "role": "assistant", "content": text })),
-            Item::Raw(raw) => messages.extend(raw.iter().cloned()),
-            Item::Results(list) => messages.extend(list.iter().map(
-                |r| json!({ "role": "tool", "tool_call_id": r.call_id, "content": r.content }),
-            )),
-        }
-    }
-    let tools: Vec<_> = tools
-        .iter()
-        .map(|t| {
-            json!({ "type": "function", "function":
-                { "name": t.name, "description": t.description, "parameters": t.parameters } })
-        })
-        .collect();
-    json!({ "model": e.model, "messages": messages, "tools": tools })
-}
-
-fn read_chat(mut v: Value) -> Option<Reply> {
-    let message = v["choices"].get_mut(0)?["message"].take();
-    let calls = message["tool_calls"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .map(|c| {
-            Some(Call {
-                id: c["id"].as_str()?.to_owned(),
-                name: c["function"]["name"].as_str()?.to_owned(),
-                arguments: arguments(&c["function"]["arguments"]),
-            })
-        })
-        .collect::<Option<_>>()?;
-    let u = &v["usage"];
-    let cached = count(&u["prompt_tokens_details"]["cached_tokens"]);
-    let input = count(&u["prompt_tokens"]) - cached;
-    Some(Reply {
-        text: message["content"].as_str().unwrap_or("").to_owned(),
-        calls,
-        refused: message["refusal"].is_string(),
-        raw: vec![message],
-        usage: Usage { input, cached, output: count(&u["completion_tokens"]) },
-    })
-}
-
-fn messages_body(e: &Endpoint, system: &str, items: &[Item], tools: &[Tool]) -> Value {
-    let messages: Vec<_> = items
-        .iter()
-        .map(|i| match i {
-            Item::User { text, photos } => {
-                let mut content: Vec<_> = photos
-                    .iter()
-                    .map(|p| {
-                        json!({ "type": "image", "source":
-                            { "type": "base64", "media_type": p.mime, "data": p.base64() } })
-                    })
-                    .collect();
-                content.push(json!({ "type": "text", "text": text }));
-                json!({ "role": "user", "content": content })
-            }
-            Item::Assistant(text) => json!({ "role": "assistant", "content": text }),
-            Item::Raw(raw) => json!({ "role": "assistant", "content": raw }),
-            Item::Results(list) => {
-                let content: Vec<_> = list
-                    .iter()
-                    .map(|r| {
-                        json!({ "type": "tool_result", "tool_use_id": r.call_id, "content": r.content })
-                    })
-                    .collect();
-                json!({ "role": "user", "content": content })
-            }
-        })
-        .collect();
-    let tools: Vec<_> = tools
-        .iter()
-        .map(|t| {
-            json!({ "name": t.name, "description": t.description, "input_schema": t.parameters })
-        })
-        .collect();
-    let mut body = json!({ "model": e.model, "max_tokens": 16000, "system": system,
-        "messages": messages, "tools": tools });
-    // The previous generation does not know it.
-    if !e.model.contains("-4-") {
-        body["output_config"] = json!({ "effort": "low" });
-    }
-    body
-}
-
-fn read_messages(v: &Value) -> Option<Reply> {
-    let raw = v["content"].as_array()?.clone();
-    let (mut text, mut calls) = (String::new(), vec![]);
-    let stop = v["stop_reason"].as_str().unwrap_or("");
-    for b in &raw {
-        match b["type"].as_str() {
-            Some("text") => text.push_str(b["text"].as_str().unwrap_or("")),
-            // With any other reason, the call may be cut short.
-            Some("tool_use") if stop == "tool_use" => calls.push(Call {
-                id: b["id"].as_str()?.to_owned(),
-                name: b["name"].as_str()?.to_owned(),
-                arguments: b["input"].clone(),
-            }),
-            _ => {}
-        }
-    }
-    let u = &v["usage"];
-    let usage = Usage {
-        // Writing to the cache costs a little more; Keel does not ask for it.
-        input: count(&u["input_tokens"]) + count(&u["cache_creation_input_tokens"]),
-        cached: count(&u["cache_read_input_tokens"]),
-        output: count(&u["output_tokens"]),
-    };
-    Some(Reply { text, calls, raw, usage, refused: stop == "refusal" })
-}
-
-#[derive(Debug)]
-pub struct Transcript {
-    pub text: String,
-    /// What the provider counted, if it says so.
-    pub seconds: Option<i64>,
 }
 
 /// Turns a recording into text.
