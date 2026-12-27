@@ -5,7 +5,7 @@ use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::web::JsonBody;
 use axum::Json;
 use keel_application::assistant::credentials::{
-    MODEL_KEY, StoredSettings, VOICE_KEY, seal, validate,
+    MODEL_KEY, StoredSettings, VOICE_KEY, seal, validated_voice_price,
 };
 
 pub use keel_application::assistant::settings::*;
@@ -165,7 +165,7 @@ pub async fn save(
     e: AppState,
     JsonBody(d): JsonBody<AssistantInput>,
 ) -> ApiResult<Json<AssistantStatus>> {
-    validate(&d)?;
+    let voice_price = validated_voice_price(&d)?;
     let (url, model) = (check_url(&e.config.providers, &d.url)?, check_model(&d.model)?);
     let voice = d
         .voice

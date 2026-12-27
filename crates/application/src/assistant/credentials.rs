@@ -71,7 +71,7 @@ pub fn seal(
     }
 }
 
-pub fn validate(d: &AssistantInput) -> AppResult<()> {
+pub fn validated_voice_price(d: &AssistantInput) -> AppResult<i64> {
     if !d.accepted {
         return Err(AppError::Invalid(ErrorCode::AssistantNotAccepted));
     }
@@ -83,5 +83,5 @@ pub fn validate(d: &AssistantInput) -> AppResult<()> {
         return Err(AppError::Invalid(ErrorCode::InvalidData));
     }
 
-    Ok(())
+    Ok(voice_price)
 }
