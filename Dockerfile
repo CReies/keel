@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Cross-compiled on the build machine for the target platform, without emulating it.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS web
+FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS web
 WORKDIR /web
 RUN corepack enable
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yam[l] web/.npmrc ./
@@ -8,9 +8,9 @@ RUN pnpm install --frozen-lockfile
 COPY web .
 RUN pnpm build
 
-FROM --platform=$BUILDPLATFORM tonistiigi/xx AS xx
+FROM --platform=$BUILDPLATFORM tonistiigi/xx@sha256:40fe21f44bb8cddf1eb1226db190d0a984118f62ee02a91b77d99448d28264a6 AS xx
 
-FROM --platform=$BUILDPLATFORM rust:1.100.1-alpine AS server
+FROM --platform=$BUILDPLATFORM rust:1.100.1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS server
 COPY --from=xx / /
 RUN apk add --no-cache clang lld musl-dev file
 ARG TARGETPLATFORM
