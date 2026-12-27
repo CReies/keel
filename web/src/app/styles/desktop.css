@@ -11,7 +11,7 @@
   .shell main {
     width: 100%;
     max-width: 82rem;
-    margin: 0;
+    margin: 0 auto;
     padding: 2rem 2.5rem 4rem;
   }
   .sidebar {
@@ -55,6 +55,7 @@
   .banker:has(> aside) {
     display: grid;
     grid-template-columns: 16rem minmax(0, 46rem);
+    justify-content: center;
     gap: 3rem;
   }
   .banker > aside {
@@ -194,7 +195,7 @@
     text-overflow: ellipsis;
     vertical-align: middle;
   }
-  .table tr[aria-selected="true"] td {
+  .table tr:is([aria-selected="true"], [aria-current]) td {
     background: var(--track);
   }
   .settings {
@@ -220,5 +221,36 @@
   .toasts {
     inset: auto auto 1.5rem 15rem;
     width: 26rem;
+  }
+}
+/* The form beside the page */
+.panel {
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 2rem;
+  height: calc(100dvh - 4rem);
+  border: var(--line-width) solid var(--rule);
+  border-radius: var(--radius-sheet);
+  background: var(--grid), var(--bar-surface);
+  backdrop-filter: var(--behind);
+  overflow: hidden;
+}
+.panel > .change-notice {
+  margin: 0.25rem 1.25rem 0.75rem;
+}
+.shell main:has(> .panel) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(25rem, 23vw, 30rem);
+  align-items: start;
+  gap: 2.5rem;
+  max-width: 118rem;
+}
+main:has(> .panel) .filters .field:has([type="date"]) {
+  flex-basis: 9rem;
+}
+@media (min-width: 1600px) {
+  .banker:has(> aside) {
+    grid-template-columns: clamp(15rem, 13vw, 19rem) minmax(0, 52rem);
   }
 }

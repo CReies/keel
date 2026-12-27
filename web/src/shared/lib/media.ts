@@ -15,5 +15,9 @@ const still = matchMedia("(prefers-reduced-motion: reduce)");
 export const useStill = () => useMedia(still);
 
 const wide = matchMedia("(min-width: 1024px)");
+const roomy = matchMedia("(min-width: 1600px)");
+/** There is room for a page and for what is opened in it, side by side. */
+export const useRoomy = () => useMedia(roomy);
+
 /** The computer has its own layout, not a stretched version of the phone's. */
 export const useWide = () => useMedia(wide);

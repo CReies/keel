@@ -1,11 +1,12 @@
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Attachments } from "../ui/Files.tsx";
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
 import type { Transaction } from "../../../api/types/Transaction";
 import { CURRENCY_NAME, format, toInput } from "../../../shared/lib/money.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { newId } from "../../../shared/lib/id.ts";
+import { usePath } from "../../../shared/lib/route.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { CategoryOptions } from "../../../shared/ui/blocks/CategoryOptions.tsx";
@@ -16,6 +17,7 @@ import { KIND_NAME } from "../model/transactions.ts";
 import { rate } from "../model/rate.ts";
 import { AmountEntry, Splits, DateField } from "../ui/RecordFields.tsx";
 import { useRecordForm, type FormProps, type RecordForm, type Draft } from "./useRecordForm.ts";
+import { RecordingContext, useRecording, type Recorded, type Recording } from "./useRecording.ts";
 
 const RecordContext = createContext<(m?: Transaction, draft?: Draft, proposal?: boolean) => void>(() => {});
 /**
@@ -25,34 +27,39 @@ const RecordContext = createContext<(m?: Transaction, draft?: Draft, proposal?: 
 export const useRecord = () => useContext(RecordContext);
 
 export function RecordProvider({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const [current, setCurrent] = useState<{ key: string; tx?: Transaction; draft?: Draft; proposal?: boolean }>({ key: "" });
-  const amount = useRef<HTMLInputElement>(null);
-  const openSheet = useMemo(
-    () => (tx?: Transaction, draft?: Draft, proposal = false) => {
-      setCurrent({ key: newId(), proposal, ...(tx && { tx }), ...(draft && { draft }) });
-      setOpen(true);
-    },
-    [],
-  );
-  const editTitle = current.tx ? `Editar ${KIND_NAME[current.tx.kind].toLowerCase()}` : "Registrar";
+  const r = useRecording();
   return (
-    <RecordContext value={openSheet}>
-      {children}
-      <Sheet
-        title={current.proposal ? "Revisar propuesta" : editTitle}
-        open={open}
-        onClose={() => setOpen(false)}
-        focusRef={amount}
-      >
-        {!current.tx && !current.draft && (
-          <Link className="to-banker" href="/banker" onClick={() => setOpen(false)}>
-            Contárselo al Banker con voz, foto o texto
-          </Link>
+    <RecordContext value={r.record}>
+      <RecordingContext value={r}>
+        {children}
+        {!r.docked && (
+          <Sheet title={titleOf(r.shown)} open={r.open} onClose={r.close} focusRef={r.amount}>
+            <RecordBody recording={r} />
+          </Sheet>
         )}
-        <EditForm key={current.key} draftId={current.key} proposal={current.proposal ?? false} tx={current.tx} draft={current.draft} amountRef={amount} onDone={() => setOpen(false)} />
-      </Sheet>
+      </RecordingContext>
     </RecordContext>
+  );
+}
+
+export function titleOf({ tx, proposal }: Recorded) {
+  if (proposal) return "Revisar propuesta";
+  return tx ? `Editar ${KIND_NAME[tx.kind].toLowerCase()}` : "Registrar";
+}
+
+/** The same over the page and beside it. */
+export function RecordBody({ recording: r }: { recording: Recording }) {
+  const { key, tx, draft, proposal = false } = r.shown;
+  const withBanker = usePath() === "/banker";
+  return (
+    <>
+      {!tx && !draft && !withBanker && (
+        <Link className="to-banker" href="/banker" onClick={() => !r.docked && r.close()}>
+          Contárselo al Banker con voz, foto o texto
+        </Link>
+      )}
+      <EditForm key={key} draftId={key} proposal={proposal} tx={tx} draft={draft} amountRef={r.amount} onDirty={r.setDirty} onDone={r.finish} />
+    </>
   );
 }
 

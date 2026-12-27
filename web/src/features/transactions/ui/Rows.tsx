@@ -1,6 +1,6 @@
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { pluralize } from "../../../shared/lib/money.ts";
-import { useId } from "react";
+import { useId, type KeyboardEvent, type MouseEvent } from "react";
 import type { Transaction } from "../../../api/types/Transaction";
 import { dayName } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
@@ -13,7 +13,33 @@ export interface Row {
 
 type ListProps = { rows: Row[]; selected: ReadonlySet<string>; toggle: (id: string) => void; onOpen: (m: Transaction) => void };
 
-export function Table({ rows, selected, toggle, toggleAll, onOpen }: ListProps & { toggleAll: () => void }) {
+type TableProps = ListProps & {
+  toggleAll: () => void;
+  /** The one that is open beside the list. */
+  open: string | undefined;
+  /** Opens it beside the list, that keeps the focus. */
+  onLook: ((m: Transaction) => void) | undefined;
+};
+
+const buttonOf = (row: Element | null) => row?.querySelector<HTMLElement>(".description button");
+
+export function Table({ rows, selected, toggle, toggleAll, open, onOpen, onLook }: TableProps) {
+  function onClick(e: MouseEvent, m: Transaction) {
+    // With the keyboard it goes into the form.
+    if (!onLook || !e.detail) return onOpen(m);
+    buttonOf(e.currentTarget.closest("tr"))?.focus();
+    onLook(m);
+  }
+  function onArrow(e: KeyboardEvent<HTMLElement>) {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    const row = e.currentTarget.closest("tr");
+    if (!step || !row) return;
+    e.preventDefault();
+    const next = rows[row.sectionRowIndex + step];
+    if (!next) return;
+    buttonOf(step > 0 ? row.nextElementSibling : row.previousElementSibling)?.focus();
+    if (open) onLook?.(next.m);
+  }
   return (
     <table className="table">
       <thead>
@@ -32,7 +58,7 @@ export function Table({ rows, selected, toggle, toggleAll, onOpen }: ListProps &
       </thead>
       <tbody>
         {rows.map(({ m, v }) => (
-          <tr key={m.id} aria-selected={selected.has(m.id)} onClick={() => !getSelection()?.toString() && onOpen(m)}>
+          <tr key={m.id} aria-selected={selected.has(m.id)} aria-current={m.id === open || undefined} onClick={(e) => !getSelection()?.toString() && onClick(e, m)}>
             <td className="mark" onClick={(e) => e.stopPropagation()}>
               <input type="checkbox" aria-label={`Seleccionar ${v.title}`} checked={selected.has(m.id)} onChange={() => toggle(m.id)} />
             </td>
@@ -41,9 +67,10 @@ export function Table({ rows, selected, toggle, toggleAll, onOpen }: ListProps &
               <button
                 type="button"
                 title={v.title}
+                onKeyDown={onArrow}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onOpen(m);
+                  onClick(e, m);
                 }}
               >
                 {v.title}

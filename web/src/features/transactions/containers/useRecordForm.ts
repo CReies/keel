@@ -1,7 +1,7 @@
 import { useDeleteTransaction, useRestore, useSaveTransaction } from "../facades/changes.ts";
 import { useAttachments, changeFiles, discard, takeBack } from "../facades/pending.ts";
 import type { NewFile } from "../../../shared/lib/pending.ts";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useRates } from "../../investments/facades/rates.ts";
 import { useSuggestions } from "../facades/transactions.ts";
@@ -37,6 +37,8 @@ export interface FormProps {
   draftId: string;
   proposal: boolean;
   amountRef: React.RefObject<HTMLInputElement | null>;
+  /** Whether there is something written that would be lost. */
+  onDirty: (dirty: boolean) => void;
   onDone: () => void;
 }
 
@@ -48,21 +50,38 @@ const SAVED: Record<TransactionKind, string> = {
   opening: "Saldo inicial guardado",
 };
 
-export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDone }: FormProps) {
-  const { data: allAccounts = [], isSuccess } = useAccounts();
-  const { data: categories = [] } = useCategories();
-  const { data: suggestions } = useSuggestions();
-
+/** What the form starts with from a transaction that already exists. */
+function partsOf(tx: Transaction | undefined) {
   const mainEntries = tx?.entries.filter((p) => p.role === "main") ?? [];
   const [source, second] = mainEntries;
   const arrival = tx?.kind === "transfer" ? second : undefined;
   const divided = !arrival && mainEntries.length > 1;
   const signed = tx?.kind === "adjustment" || tx?.kind === "opening";
-  const [kind, setKind] = useState<TransactionKind>(tx?.kind ?? draft?.kind ?? "expense");
   // The sign that subtracts from an expense or an income means it is a refund.
   const ownSign = tx?.kind === "expense" ? -1 : 1;
   const total = mainEntries.reduce((a, p) => a + p.amount, 0) * ownSign;
   const initial = signed ? total : Math.abs(arrival ? source!.amount : total);
+  return { mainEntries, source, arrival, divided, signed, ownSign, total, initial };
+}
+
+/** Tells whether what is written is still what there was at the beginning. */
+function useUnsaved(onDirty: (dirty: boolean) => void, values: unknown[]) {
+  const written = JSON.stringify(values);
+  const [untouched] = useState(written);
+  const dirty = written !== untouched;
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
+}
+
+export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDirty, onDone }: FormProps) {
+  const { data: allAccounts = [], isSuccess } = useAccounts();
+  const { data: categories = [] } = useCategories();
+  const { data: suggestions } = useSuggestions();
+
+  const { mainEntries, source, arrival, divided, signed, ownSign, total, initial } = partsOf(tx);
+  const [kind, setKind] = useState<TransactionKind>(tx?.kind ?? draft?.kind ?? "expense");
   const [refund, setRefund] = useState(!arrival && !signed && total < 0);
   const draftAmount = draft ? toInput(draft.amount) : "";
   const [amount, setAmount] = useState(tx ? toInput(initial) : draftAmount);
@@ -85,6 +104,11 @@ export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDone 
   const [removed, setRemoved] = useState<string[]>([]);
   const [reading, setReading] = useState(false);
   const files = useAttachments(tx, added, removed);
+
+  useUnsaved(onDirty, [
+    kind, refund, amount, splits.map((s) => [s.category, s.amount]), toDate, toAmount, chosenAccount, chosenTarget,
+    category, description, date, note, tags, chosenGmf, card, added.length, removed.length,
+  ]);
 
   // Version zero: it is still waiting on this device.
   const waiting = tx?.version === 0 && !proposal;
@@ -153,16 +177,15 @@ export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDone 
       charges_gmf: gmf,
       ...(cardDetail && { card: cardDetail }),
     };
-    save.mutate(input, {
-      onSuccess(m) {
-        // A correction of the Banker is saved in the transaction it corrects.
-        void changeFiles(m === "queued" ? input.id : m.id, added, removed);
-        onDone();
-        const undone = () => notify(`${KIND_NAME[kind]} sin guardar`);
-        if (m === "queued") notify("Guardado en este dispositivo", tx ? undefined : () => takeBack(input).then(undone));
-        else notify(SAVED[kind], tx && !proposal ? undefined : () => deletion.mutateAsync(m).then(undone));
-      },
-    });
+    // Beside the page, what changes in it may take this form away first, and `mutate` would not say anything.
+    void save.mutateAsync(input).then((m) => {
+      // A correction of the Banker is saved in the transaction it corrects.
+      void changeFiles(m === "queued" ? input.id : m.id, added, removed);
+      onDone();
+      const undone = () => notify(`${KIND_NAME[kind]} sin guardar`);
+      if (m === "queued") notify("Guardado en este dispositivo", tx ? undefined : () => takeBack(input).then(undone));
+      else notify(SAVED[kind], tx && !proposal ? undefined : () => deletion.mutateAsync(m).then(undone));
+    }, () => {}); // The form shows its own error.
   }
 
   function remove() {

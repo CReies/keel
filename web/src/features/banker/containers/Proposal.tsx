@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useUndoProposal, useConfirmProposal, useCancelProposal } from "../facades/banker.ts";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useCategories } from "../../categories/facades/categories.ts";
@@ -9,6 +10,7 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { KIND_NAME } from "../../transactions/model/transactions.ts";
 import { FileList } from "../../../shared/ui/blocks/FileList.tsx";
 import { useRecord } from "../../transactions/containers/RecordSheet.tsx";
+import { useRecordingBeside } from "../../transactions/containers/useRecording.ts";
 import { STATUS_NAME } from "../model/banker.ts";
 
 /** What the assistant understood. Nothing is saved until the user confirms it. */
@@ -21,6 +23,12 @@ export function Proposal({ p }: { p: ProposalView }) {
   const cancel = useCancelProposal(p.id);
   const d = p.data;
   const open = p.status === "open";
+  // Answered here, there is nothing left to review beside.
+  const { beside, close } = useRecordingBeside();
+  const done = !open && beside?.id === d.id;
+  useEffect(() => {
+    if (done) close();
+  }, [done, close]);
   const account = accounts.find((a) => a.id === d.account_id);
   const target = accounts.find((a) => a.id === d.to_account_id);
   const category = categories.find((c) => c.id === d.category_id);

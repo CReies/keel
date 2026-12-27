@@ -9,7 +9,7 @@ import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
 import { navigate, useSearch } from "../../../shared/lib/route.ts";
 import { Waiting } from "./Pending.tsx";
 import { describe, exportPath, readFilter, transactionsPath, type FilterChange } from "../model/transactions.ts";
-import { useRecord } from "./RecordSheet.tsx";
+import { useRecordingBeside } from "./useRecording.ts";
 import { type Row, Table, ByDay } from "../ui/Rows.tsx";
 import { BatchBar } from "./BatchBar.tsx";
 import { Filters, SearchBox } from "./Filters.tsx";
@@ -24,7 +24,7 @@ export function Transactions() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [selecting, setSelecting] = useState(false);
   const [filtering, setFiltering] = useState(false);
-  const record = useRecord();
+  const { record, docked, dirty, beside, look, follow, close } = useRecordingBeside();
   const { online } = useConnection();
 
   useEffect(() => setSelected(new Set()), [search]);
@@ -42,9 +42,17 @@ export function Transactions() {
       return n;
     });
   const finish = () => {
+    // It may be gone.
+    if (beside && selected.has(beside.id) && !dirty) close();
     setSelected(new Set());
     setSelecting(false);
   };
+
+  // What is open beside the list is what the list has.
+  const listed = beside && rows.find((r) => r.m.id === beside.id)?.m;
+  useEffect(() => {
+    if (listed) follow(listed);
+  }, [listed, follow]);
 
   // It is asked to Keel and not to this device, which only keeps the most recent ones.
   const exportLink = online && rows.length > 0 && (
@@ -59,7 +67,9 @@ export function Transactions() {
       selected={selected}
       toggle={toggle}
       toggleAll={() => setSelected(selectedTxs.length === rows.length ? new Set() : new Set(rows.map((f) => f.m.id)))}
+      open={beside?.id}
       onOpen={record}
+      onLook={docked ? look : undefined}
     />
   ) : (
     <ByDay rows={rows} selected={selected} selecting={selecting} toggle={toggle} onOpen={record} />

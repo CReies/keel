@@ -31,6 +31,7 @@ import { navigate, usePath } from "../shared/lib/route.ts";
 import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
 import { Beside } from "../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../shared/ui/elements/Link.tsx";
+import { RecordPanel } from "../features/transactions/containers/RecordPanel.tsx";
 import { RecordProvider, useRecord } from "../features/transactions/containers/RecordSheet.tsx";
 import { Transactions } from "../features/transactions/containers/Transactions.tsx";
 
@@ -176,17 +177,20 @@ function Shell() {
         </nav>
       )}
       <main id="content" tabIndex={-1}>
-        <ConnectionNotice />
-        {!wide && view.path === "/" && (
-          <div className="top-actions">
-            <Brand />
-            {eye}
-            <Link className="button" href="/banker">
-              Banker
-            </Link>
-          </div>
-        )}
-        <view.View />
+        <div className="page">
+          <ConnectionNotice />
+          {!wide && view.path === "/" && (
+            <div className="top-actions">
+              <Brand />
+              {eye}
+              <Link className="button" href="/banker">
+                Banker
+              </Link>
+            </div>
+          )}
+          <view.View />
+        </div>
+        <RecordPanel />
       </main>
       <Around />
       <Celebration />
