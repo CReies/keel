@@ -236,6 +236,7 @@ impl Photos {
 async fn run(e: &AppState, mut m: Incoming) -> ApiResult<()> {
     let state = e.clone();
     let active = e.db.read(move |c| settings::ready(c, &state)).await?;
+    let transcribing = m.voice.is_some();
     if let Some(voice) = m.voice.take() {
         m.text = listen(e, &active, voice, &m).await?;
     }
@@ -272,6 +273,10 @@ async fn run(e: &AppState, mut m: Incoming) -> ApiResult<()> {
     // The book and what is open do not change during the turn.
     let shared = std::sync::Arc::new((book, open));
     for round in 0..ROUNDS {
+        // Transcription and each tool round are billed separately.
+        if transcribing || round > 0 {
+            settings::check_budget(e).await?;
+        }
         let endpoint = active.endpoint.clone();
         let system = system.clone();
         let (reply, back): (ApiResult<Reply>, _) = blocking(move || {

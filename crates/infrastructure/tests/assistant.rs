@@ -751,6 +751,21 @@ async fn what_a_photo_orders_is_not_done() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_limit_also_applies_between_tool_rounds() {
+    let (p, fake) = ready("openai").await;
+    cash(&p, 100_000_00).await;
+    let mut s = settings(&fake.url, "openai");
+    s["monthly_limit"] = 150.into();
+    s.as_object_mut().unwrap().remove("key");
+    p.ok("PUT", "/api/assistant", s).await;
+    fake.will([vec![expense("5000", "Pan")], vec![Say("Confirma.")]]);
+    let messages = say(&p, &id(), "Pan 5000 en efectivo").await;
+    assert_eq!(messages[0]["error"]["code"], "assistant_limit");
+    assert_eq!(fake.requests().len(), 1);
+    assert!(transactions(&p).await.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn stops_at_the_limit_until_the_user_goes_on() {
     let (p, fake) = ready("openai").await;
     // 1000 tokens in and 100 out: 150 millionths of a dollar.

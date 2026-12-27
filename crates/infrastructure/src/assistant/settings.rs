@@ -278,15 +278,24 @@ impl Row {
     }
 }
 
-/// What is needed to ask the model now, or why it cannot be asked.
-pub fn ready(c: &Connection, e: &AppState) -> ApiResult<Active> {
-    let off = || ApiError::Invalid(ErrorCode::AssistantOff);
-    let row = row(c)?.ok_or_else(off)?;
+fn within_budget(c: &Connection, e: &AppState) -> ApiResult<Row> {
+    let row = row(c)?.ok_or(ApiError::Invalid(ErrorCode::AssistantOff))?;
     let month = month_of(e.clock.today());
     if row.stopped(spent(c, &month)?, &month) {
         return Err(ApiError::Conflict(ErrorCode::AssistantLimit));
     }
-    let active = row.active(e)?.ok_or_else(off)?;
+    Ok(row)
+}
+
+pub(super) async fn check_budget(e: &AppState) -> ApiResult<()> {
+    let state = e.clone();
+    e.db.read(move |c| within_budget(c, &state).map(|_| ())).await
+}
+
+/// What is needed to ask the model now, or why it cannot be asked.
+pub fn ready(c: &Connection, e: &AppState) -> ApiResult<Active> {
+    let active =
+        within_budget(c, e)?.active(e)?.ok_or(ApiError::Invalid(ErrorCode::AssistantOff))?;
     // The administrator may have removed it from the list since it was saved.
     check_url(&e.config.providers, &active.endpoint.url)?;
     if let Some((voice, _)) = &active.voice {
