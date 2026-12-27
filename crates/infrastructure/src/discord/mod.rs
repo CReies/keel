@@ -16,13 +16,12 @@ use crate::web::JsonBody;
 use crate::{AppState, Hub};
 use api::Api;
 use axum::{Json, extract::State};
+use keel_application::discord::{CODE_LASTS, check_token};
+pub use keel_application::discord::{DiscordInput, DiscordStatus};
 use rusqlite::{Connection, OptionalExtension, params};
-use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
-use ts_rs::TS;
 
 const TOKEN: &str = "discord-token";
-const CODE_LASTS: i64 = 15 * 60;
 
 /// What the task that listens to Discord shares with the rest.
 #[derive(Default)]
@@ -31,29 +30,6 @@ pub struct Link {
     connected: AtomicBool,
     /// Discord no longer accepts the token.
     rejected: AtomicBool,
-}
-
-#[derive(Debug, Serialize, TS)]
-#[ts(export)]
-pub struct DiscordStatus {
-    /// Of the bot, which only the administrator can change.
-    pub token: KeyState,
-    pub connected: bool,
-    /// Discord did not accept the token: it has to be written again.
-    pub rejected: bool,
-    pub bot_name: Option<String>,
-    /// Where the bot is added to a server.
-    pub invite: Option<String>,
-    /// Who it answers about the finances of this user.
-    pub linked: Option<String>,
-    /// What that person has to write to it, while it lasts.
-    pub code: Option<String>,
-}
-
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct DiscordInput {
-    token: String,
 }
 
 struct Bot {
@@ -124,10 +100,7 @@ pub async fn save(
     JsonBody(d): JsonBody<DiscordInput>,
 ) -> ApiResult<Json<DiscordStatus>> {
     let base = h.config.discord.clone().ok_or(ApiError::Invalid(ErrorCode::DiscordOff))?;
-    let token = d.token.trim().to_owned();
-    if token.is_empty() || token.len() > 200 || !token.bytes().all(|b| b.is_ascii_graphic()) {
-        return Err(ApiError::Invalid(ErrorCode::DiscordTokenRejected));
-    }
+    let token = check_token(&d.token)?;
     let app = Api::new(base, token.clone()).application().await?;
     let h2 = h.clone();
     let status = h

@@ -34,5 +34,6 @@ pub mod calendar;
 
 pub mod import;
 
+pub mod discord;
 pub mod session;
 pub mod users;

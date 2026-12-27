@@ -1,12 +1,12 @@
 //! How a proposal looks in Discord, and the form to correct it.
 
-use crate::assistant::{Book, ProposalStatus, ProposalView, refit};
-use crate::error::{ApiError, ErrorCode};
-use jiff::civil::Date;
+use crate::assistant::{Book, ProposalStatus, ProposalView};
+use crate::error::ApiError;
 use keel_application::categories::CategoryKind;
+use keel_application::discord;
 use keel_application::transactions::TransactionInput;
 use keel_domain::cards::CardNature;
-use keel_domain::money::{Currency, MAX_AMOUNT};
+use keel_domain::money::Currency;
 use keel_domain::transactions::TransactionKind;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -57,33 +57,6 @@ fn plain_amount(cents: i64) -> String {
         whole.push(d);
     }
     if n.is_multiple_of(100) { whole } else { format!("{whole},{:02}", n % 100) }
-}
-
-/// From "25.000", "12,50" or "12.5" to cents.
-fn read_amount(text: &str) -> Option<i64> {
-    let t: String = text.chars().filter(|c| !c.is_whitespace() && *c != '$').collect();
-    let (whole, fraction) = match (t.split_once(','), t.rsplit_once('.')) {
-        (Some((w, f)), _) => (w.replace('.', ""), f.to_owned()),
-        // One or two digits after a point are cents; three are thousands.
-        (None, Some((w, f))) if f.len() < 3 => (w.replace('.', ""), f.to_owned()),
-        _ => (t.replace('.', ""), String::new()),
-    };
-    let digits = |t: &str| t.bytes().all(|b| b.is_ascii_digit());
-    let fits = !whole.is_empty() && whole.len() <= 14 && fraction.len() <= 2;
-    if !fits || !digits(&whole) || !digits(&fraction) {
-        return None;
-    }
-    format!("{whole}{fraction:0<2}").parse().ok().filter(|n| (1..=MAX_AMOUNT).contains(n))
-}
-
-/// `2026-12-24` or `24/12/2026`.
-fn read_date(text: &str) -> Option<Date> {
-    let t = text.trim();
-    t.parse().ok().or_else(|| {
-        let mut parts = t.split('/');
-        let (d, m, y) = (parts.next()?, parts.next()?, parts.next()?);
-        Date::new(y.parse().ok()?, m.parse().ok()?, d.parse().ok()?).ok()
-    })
 }
 
 /// Discord reads some signs as format: what comes from outside is shown as it is.
@@ -258,52 +231,26 @@ pub fn form(c: &Connection, book: &Book, p: &ProposalView) -> rusqlite::Result<V
     }))
 }
 
-/// What came back from the form, over what was proposed.
+/// Read Discord components in their original order.
 pub fn apply(
     book: &Book,
     d: &TransactionInput,
     form: &Value,
 ) -> Result<TransactionInput, ApiError> {
-    let invalid = ApiError::Invalid;
-    let mut d = d.clone();
-    let (account, to) = (d.account_id.clone(), d.to_account_id.clone());
-    for part in form["components"].as_array().into_iter().flatten() {
+    let fields = form["components"].as_array().into_iter().flatten().filter_map(|part| {
         let k = &part["component"];
+        let field = k["custom_id"].as_str()?;
         let value = k["value"].as_str().or(k["values"][0].as_str()).unwrap_or_default().trim();
-        match k["custom_id"].as_str() {
-            Some("amount") => {
-                let n = read_amount(value).ok_or(invalid(ErrorCode::AmountNotPositive))?;
-                d.amount = if d.amount < 0 { -n } else { n };
-            }
-            Some("description") => value.clone_into(&mut d.description),
-            Some("date") => d.date = read_date(value).ok_or(invalid(ErrorCode::InvalidDate))?,
-            Some("account") if !value.is_empty() => value.clone_into(&mut d.account_id),
-            Some("to") if !value.is_empty() => d.to_account_id = Some(value.to_owned()),
-            Some("category") => {
-                d.category_id =
-                    Some(value).filter(|v| !v.is_empty() && *v != "none").map(str::to_owned);
-            }
-            _ => {}
-        }
-    }
-    if d.date > book.today {
-        return Err(invalid(ErrorCode::FutureDate));
-    }
-    if (&d.account_id, &d.to_account_id) != (&account, &to) {
-        refit(book, &mut d);
-        let currency = |id: &str| book.accounts.iter().find(|a| a.id == id).map(|a| a.currency);
-        let target = d.to_account_id.as_deref().map(currency);
-        if target == Some(currency(&d.account_id)) {
-            d.to_amount = None;
-        }
-    }
-    Ok(d)
+        Some((field, value))
+    });
+    Ok(discord::apply(book, d, fields)?)
 }
 
 #[cfg(test)]
 #[allow(clippy::inconsistent_digit_grouping)]
 mod tests {
     use super::*;
+    use keel_application::discord::{read_amount, read_date};
 
     #[test]
     fn amounts_are_read_as_they_are_written_here() {

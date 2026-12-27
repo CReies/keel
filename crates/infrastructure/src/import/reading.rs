@@ -4,10 +4,11 @@ use super::{Comparison, Effect, Record, entity};
 use crate::error::ApiResult;
 use crate::sqlite::Sqlite;
 use crate::web::JsonBody;
-use crate::{AppState, accounts, backups, cards};
+use crate::{AppState, backups};
 use axum::Json;
 use jiff::civil::Date;
 use keel_application::transactions::{self, Transaction, TransactionInput, TransactionWrites};
+use keel_application::{accounts, cards};
 use keel_application::{
     error::AppResult,
     import::{self as application, RowRegistration},
@@ -136,7 +137,7 @@ impl application::ReadingImport for Record<'_> {
         product: Product,
         cards: &[&CardStatement],
     ) -> AppResult<()> {
-        Ok(cards::statements::save_imported(self, account_id, product, cards)?)
+        cards::statements::save_imported(&Sqlite(self.c), &self.id, account_id, product, cards)
     }
 
     fn compare(&self, account_id: &str, to: Date, bank: i64) -> AppResult<Comparison> {

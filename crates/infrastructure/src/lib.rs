@@ -1,9 +1,7 @@
 //! Keel server: API, web and tasks in a single process.
 
-pub mod accounts;
 pub mod assistant;
 pub mod backups;
-pub mod cards;
 pub mod clock;
 pub mod config;
 pub mod discord;

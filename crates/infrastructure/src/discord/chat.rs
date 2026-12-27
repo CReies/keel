@@ -8,7 +8,7 @@ use crate::assistant::{
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
 use crate::{AppState, Hub};
-use keel_application::input::check_id;
+use keel_application::discord::{self, Action, SILENCE};
 use keel_application::transactions;
 use rusqlite::{OptionalExtension, params};
 use serde_json::{Value, json};
@@ -18,12 +18,12 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
-/// After a while without talking, a new conversation starts: the old one would only cost more.
-const SILENCE: i64 = 6 * 60 * 60;
-const MAX_FILE: u64 = 20 * 1024 * 1024;
-
 pub fn is_private(m: &Value) -> bool {
-    m["guild_id"].is_null() && m["author"]["bot"] != true && m["author"]["id"].is_string()
+    discord::is_private(
+        !m["guild_id"].is_null(),
+        m["author"]["bot"] == true,
+        m["author"]["id"].is_string(),
+    )
 }
 
 async fn say(api: &Api, channel: &str, body: Value) {
@@ -54,21 +54,22 @@ pub async fn on_message(h: &Hub, lines: &mut Lines, api: Api, m: Value) {
         Ok(None) => return,
         Err(x) => return failed(&api, &channel, &x).await,
     };
-    let line = lines.0.entry(e.user.to_string()).or_insert_with(|| {
-        let (line, mut next) = mpsc::channel::<(Api, String, Value)>(100);
-        let h = h.clone();
-        tokio::spawn(async move {
-            while let Some((api, channel, m)) = next.recv().await {
-                if let Err(x) = answer(&h, &e, &api, &channel, &m).await {
-                    failed(&api, &channel, &x).await;
-                }
-            }
-        });
-        line
-    });
+    let line = lines.0.entry(e.user.to_string()).or_insert_with(|| start_line(h.clone(), e));
     if line.try_send((api, channel, m)).is_err() {
         tracing::warn!("too many Discord messages at once: one was ignored");
     }
+}
+
+fn start_line(h: Hub, e: AppState) -> mpsc::Sender<(Api, String, Value)> {
+    let (line, mut next) = mpsc::channel::<(Api, String, Value)>(100);
+    tokio::spawn(async move {
+        while let Some((api, channel, m)) = next.recv().await {
+            if let Err(x) = answer(&h, &e, &api, &channel, &m).await {
+                failed(&api, &channel, &x).await;
+            }
+        }
+    });
+    line
 }
 
 async fn failed(api: &Api, channel: &str, x: &ApiError) {
@@ -84,8 +85,7 @@ async fn failed(api: &Api, channel: &str, x: &ApiError) {
 
 async fn answer(h: &Hub, e: &AppState, api: &Api, channel: &str, m: &Value) -> ApiResult<()> {
     let content = m["content"].as_str().unwrap_or_default().trim().to_owned();
-    let command = content.trim_start_matches('/').to_lowercase();
-    if ["nueva", "nuevo", "nueva conversación", "nueva conversacion"].contains(&command.as_str()) {
+    if discord::starts_conversation(&content) {
         set_conversation(h, e, None).await?;
         say_text(api, channel, "Listo, conversación nueva. La anterior sigue en Keel.").await;
         return Ok(());
@@ -195,10 +195,7 @@ async fn reply(
     for a in m["attachments"].as_array().into_iter().flatten() {
         let unknown = || ApiError::Invalid(ErrorCode::FileNotSupported);
         let kind = a["content_type"].as_str().unwrap_or_default();
-        let sound = kind.starts_with("audio/");
-        if !sound && !kind.starts_with("image/") || a["size"].as_u64().unwrap_or(0) > MAX_FILE {
-            return Err(unknown());
-        }
+        let sound = discord::check_attachment(kind, a["size"].as_u64().unwrap_or(0))?;
         let bytes = api.download(a["url"].as_str().unwrap_or_default()).await?;
         let bytes = bytes.ok_or_else(unknown)?;
         if sound {
@@ -303,23 +300,22 @@ async fn interact(h: &Hub, d: &Value) -> ApiResult<Value> {
         e.db.write(move |c| assistant::go_past_limit(c, &state)).await?;
         return Ok(private("Listo, sigue este mes. Vuelve a enviarme el mensaje."));
     }
-    let (action, id) = action.split_once(':').unwrap_or_default();
-    let (action, id) = (action.to_owned(), check_id(id)?);
-    if action == "m" {
+    let (action, id) = discord::proposal_action(action)?;
+    if action == Action::Revise {
         revise(e, &id, &d["data"]).await?;
     }
     let state = e.clone();
     e.db.write(move |c| {
         let now = state.clock.seconds();
-        match action.as_str() {
-            "c" => drop(confirm_one(c, &state, &id, None)?),
-            "x" => resolve_cancel(c, &state, &id)?,
-            "u" => undo_one(c, &state, &id)?,
+        match action {
+            Action::Confirm => drop(confirm_one(c, &state, &id, None)?),
+            Action::Cancel => resolve_cancel(c, &state, &id)?,
+            Action::Undo => undo_one(c, &state, &id)?,
             _ => {}
         }
         let book = Book::read(&crate::sqlite::Sqlite(c), state.clock.today())?;
         let p = assistant::view(c, &id, now)?;
-        if action == "e" && p.status == assistant::ProposalStatus::Open {
+        if action == Action::Edit && p.status == assistant::ProposalStatus::Open {
             return Ok(json!({ "type": 9, "data": view::form(c, &book, &p)? }));
         }
         // The message of the button is redrawn with what happened.

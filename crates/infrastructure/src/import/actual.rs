@@ -5,15 +5,16 @@
 
 use super::reading::{self, RowKeys};
 use super::{Comparison, Effect, MAX_SIZE, Record, reading::account_for};
-use crate::accounts::{self, AccountKind, NewAccount};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
-use crate::{AppState, backups, cards};
+use crate::{AppState, backups};
 use axum::{
     Json,
     extract::{Multipart, multipart::MultipartError},
 };
 use jiff::civil::Date;
+use keel_application::accounts::{self, AccountKind, NewAccount};
+use keel_application::cards;
 use keel_application::categories::{self, CategoryKind, CategoryReads};
 use keel_application::import::actual::{
     ByProduct, Crosscheck, SourceAccount, SourceCategory, Tx, common_date, crosscheck, group,
@@ -416,7 +417,7 @@ fn open_account(
         opening_balance: crosscheck.opening_balance,
         opening_date,
     };
-    accounts::insert(r.c, &new, r.now)?;
+    accounts::insert(&Sqlite(r.c), &new, r.now)?;
     r.record("actual", "account", &a.id, &id, Effect::Created, None)?;
     Ok(Some(id))
 }
@@ -455,11 +456,9 @@ impl<'a> Job<'a> {
             }
             for p in self.prepare(t, pair)? {
                 seen.extend(p.sides.iter().map(|l| l.id.as_str()));
-                if self.save(p, &mut keys)? {
-                    created += 1;
-                } else {
-                    already_imported += 1;
-                }
+                let saved = self.save(p, &mut keys)?;
+                created += usize::from(saved);
+                already_imported += usize::from(!saved);
             }
         }
         let mut rows: Vec<_> = self
@@ -488,20 +487,7 @@ impl<'a> Job<'a> {
             if let (Some(one), Some(other)) = (self.account_id(t), self.account_id(pair))
                 && one != other
             {
-                let (outflow, inflow) = if t.amount < 0 { (t, pair) } else { (pair, t) };
-                let (source, target) = if t.amount < 0 { (one, other) } else { (other, one) };
-                let note = if outflow.note.is_empty() { &inflow.note } else { &outflow.note };
-                let mut input = TransactionInput::new(
-                    Uuid::now_v7().to_string(),
-                    outflow.date,
-                    TransactionKind::Transfer,
-                    source,
-                    inflow.amount,
-                );
-                input.to_account_id = Some(target);
-                input.to_date = Some(inflow.date).filter(|f| *f != outflow.date);
-                (input.description, input.note) = texts("", note);
-                return Ok(vec![Pending { input, sides: vec![outflow, inflow] }]);
+                return Ok(vec![Self::transfer(t, pair, one, other)]);
             }
             return [t, pair]
                 .into_iter()
@@ -520,6 +506,23 @@ impl<'a> Job<'a> {
                 .collect();
         }
         Ok(vec![self.simple(t, &t.account, &[t])?])
+    }
+
+    fn transfer(t: &'a Tx, pair: &'a Tx, one: String, other: String) -> Pending<'a> {
+        let (outflow, inflow) = if t.amount < 0 { (t, pair) } else { (pair, t) };
+        let (source, target) = if t.amount < 0 { (one, other) } else { (other, one) };
+        let note = if outflow.note.is_empty() { &inflow.note } else { &outflow.note };
+        let mut input = TransactionInput::new(
+            Uuid::now_v7().to_string(),
+            outflow.date,
+            TransactionKind::Transfer,
+            source,
+            inflow.amount,
+        );
+        input.to_account_id = Some(target);
+        input.to_date = Some(inflow.date).filter(|f| *f != outflow.date);
+        (input.description, input.note) = texts("", note);
+        Pending { input, sides: vec![outflow, inflow] }
     }
 
     fn simple(&self, t: &'a Tx, account: &str, sides: &[&'a Tx]) -> ApiResult<Pending<'a>> {
@@ -666,10 +669,29 @@ impl<'a> Job<'a> {
         for p in self.prepared.values() {
             if let (Some(id), Some(product)) = (&p.account_id, p.target.product) {
                 let list: Vec<_> = p.statements.iter().filter_map(|e| e.card.as_ref()).collect();
-                cards::statements::save_imported(&self.r, id, product, &list)?;
+                cards::statements::save_imported(
+                    &Sqlite(self.r.c),
+                    &self.r.id,
+                    id,
+                    product,
+                    &list,
+                )?;
             }
         }
         Ok(())
+    }
+
+    fn balances(&self, p: &Prepared<'_>) -> ApiResult<(Vec<Comparison>, i64)> {
+        let to = p.target.to.unwrap_or(Date::constant(2100, 12, 31));
+        let mut comparisons = vec![];
+        let mut keel_balance = 0;
+        if let Some(id) = &p.account_id {
+            for e in p.statements {
+                comparisons.push(self.r.compare(id, e.to, e.final_balance)?);
+            }
+            keel_balance = Sqlite(self.r.c).balance_at(id, to)?;
+        }
+        Ok((comparisons, keel_balance))
     }
 
     fn close(&self) -> ApiResult<Vec<ActualAccount>> {
@@ -682,15 +704,7 @@ impl<'a> Job<'a> {
             .iter()
             .filter_map(|a| Some((a, self.prepared.get(a.id.as_str())?)))
             .map(|(a, p)| {
-                let to = p.target.to.unwrap_or(Date::constant(2100, 12, 31));
-                let mut comparisons = vec![];
-                let mut keel_balance = 0;
-                if let Some(id) = &p.account_id {
-                    for e in p.statements {
-                        comparisons.push(self.r.compare(id, e.to, e.final_balance)?);
-                    }
-                    keel_balance = Sqlite(self.r.c).balance_at(id, to)?;
-                }
+                let (comparisons, keel_balance) = self.balances(p)?;
                 Ok(ActualAccount {
                     name: a.name.clone(),
                     target: p.target.clone(),
