@@ -1,41 +1,24 @@
 //! Which model the assistant uses, with whose key and up to how much.
 
-use super::provider::{Endpoint, Wire};
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::web::JsonBody;
 use axum::Json;
+use keel_application::assistant::credentials::{
+    MODEL_KEY, StoredSettings, VOICE_KEY, seal, validate,
+};
 
 pub use keel_application::assistant::settings::*;
 use rusqlite::{Connection, OptionalExtension, params};
 
-const MODEL_KEY: &str = "assistant-model";
-const VOICE_KEY: &str = "assistant-voice";
-
-struct Row {
-    provider: Provider,
-    url: String,
-    model: String,
-    key: Option<String>,
-    reads_images: bool,
-    price: ModelPrice,
-    voice_url: Option<String>,
-    voice_model: Option<String>,
-    voice_key: Option<String>,
-    voice_price: i64,
-    monthly_limit: i64,
-    unlocked_month: Option<String>,
-    keep_days: Option<u32>,
-}
-
-fn row(c: &Connection) -> ApiResult<Option<Row>> {
+fn row(c: &Connection) -> ApiResult<Option<StoredSettings>> {
     Ok(c.query_row(
         "SELECT provider, url, model, key, reads_images, input_price, cached_price, output_price,
                 voice_url, voice_model, voice_key, voice_price, monthly_limit, unlocked_month, keep_days
          FROM assistant",
         [],
         |f| {
-            Ok(Row {
+            Ok(StoredSettings {
                 provider: Provider::from_code(f.get_ref(0)?.as_str()?)
                     .ok_or(rusqlite::Error::InvalidQuery)?,
                 url: f.get(1)?,
@@ -61,40 +44,7 @@ fn spent(c: &Connection, month: &str) -> ApiResult<i64> {
     Ok(c.query_row(sql, [month], |f| f.get(0))?)
 }
 
-impl Row {
-    fn stopped(&self, spent: i64, month: &str) -> bool {
-        spent >= self.monthly_limit && self.unlocked_month.as_deref() != Some(month)
-    }
-
-    fn active(&self, e: &AppState) -> ApiResult<Option<Active>> {
-        let open = |purpose, sealed: &Option<String>| match sealed {
-            Some(sealed) => e.secrets.open(purpose, sealed),
-            None => Ok(None),
-        };
-        let Some(key) = open(MODEL_KEY, &self.key)? else { return Ok(None) };
-        let voice = match (&self.voice_url, &self.voice_model) {
-            (Some(url), Some(model)) => {
-                // One that cannot be read is not replaced by the other: it is of another service.
-                let own = open(VOICE_KEY, &self.voice_key)?;
-                let key = if self.voice_key.is_some() { own } else { Some(key.clone()) };
-                key.map(|key| {
-                    let (url, model) = (url.clone(), model.clone());
-                    (Endpoint { wire: Wire::Chat, url, model, key }, self.voice_price)
-                })
-            }
-            _ => None,
-        };
-        let wire = self.provider.wire();
-        Ok(Some(Active {
-            endpoint: Endpoint { wire, url: self.url.clone(), model: self.model.clone(), key },
-            reads_images: self.reads_images,
-            price: self.price,
-            voice,
-        }))
-    }
-}
-
-fn within_budget(c: &Connection, e: &AppState) -> ApiResult<Row> {
+fn within_budget(c: &Connection, e: &AppState) -> ApiResult<StoredSettings> {
     let row = row(c)?.ok_or(ApiError::Invalid(ErrorCode::AssistantOff))?;
     let month = month_of(e.clock.today());
     if row.stopped(spent(c, &month)?, &month) {
@@ -110,8 +60,9 @@ pub(super) async fn check_budget(e: &AppState) -> ApiResult<()> {
 
 /// What is needed to ask the model now, or why it cannot be asked.
 pub fn ready(c: &Connection, e: &AppState) -> ApiResult<Active> {
-    let active =
-        within_budget(c, e)?.active(e)?.ok_or(ApiError::Invalid(ErrorCode::AssistantOff))?;
+    let active = within_budget(c, e)?
+        .active(&e.secrets)?
+        .ok_or(ApiError::Invalid(ErrorCode::AssistantOff))?;
     // The administrator may have removed it from the list since it was saved.
     check_url(&e.config.providers, &active.endpoint.url)?;
     if let Some((voice, _)) = &active.voice {
@@ -129,7 +80,7 @@ fn status(c: &Connection, e: &AppState) -> ApiResult<AssistantStatus> {
     let spent = spent(c, &month)?;
     let allowed = ALLOWED.iter().map(|a| (*a).to_owned()).chain(e.config.providers.clone());
     let row = row(c)?;
-    let active = row.as_ref().map(|r| r.active(e)).transpose()?.flatten();
+    let active = row.as_ref().map(|r| r.active(&e.secrets)).transpose()?.flatten();
     let state = |purpose, sealed: &Option<String>| -> ApiResult<KeyState> {
         Ok(match sealed {
             None => KeyState::Missing,
@@ -214,16 +165,7 @@ pub async fn save(
     e: AppState,
     JsonBody(d): JsonBody<AssistantInput>,
 ) -> ApiResult<Json<AssistantStatus>> {
-    if !d.accepted {
-        return Err(ApiError::Invalid(ErrorCode::AssistantNotAccepted));
-    }
-    let amounts = [d.price.input, d.price.cached, d.price.output, d.monthly_limit];
-    let voice_price = d.voice.as_ref().map_or(0, |v| v.price);
-    if amounts.iter().chain([&voice_price]).any(|a| !(0..=1_000_000_000_000).contains(a))
-        || d.keep_days.is_some_and(|n| !(1..=3650).contains(&n))
-    {
-        return Err(ApiError::Invalid(ErrorCode::InvalidData));
-    }
+    validate(&d)?;
     let (url, model) = (check_url(&e.config.providers, &d.url)?, check_model(&d.model)?);
     let voice = d
         .voice
@@ -239,14 +181,14 @@ pub async fn save(
             let same = |a: &str, b: &str| origin(a) == origin(b);
             let kept =
                 prior.as_ref().filter(|r| same(&r.url, &url)).and_then(|r| r.key.clone());
-            let key = seal(&e, MODEL_KEY, d.key, kept)?;
+            let key = seal(&e.secrets, MODEL_KEY, d.key, kept)?;
             let (voice_url, voice_model, voice_key) = match voice {
                 Some((url, model, key)) => {
                     let kept = prior
                         .as_ref()
                         .filter(|r| r.voice_url.as_deref().is_some_and(|v| same(v, &url)))
                         .and_then(|r| r.voice_key.clone());
-                    (Some(url), Some(model), seal(&e, VOICE_KEY, key, kept)?)
+                    (Some(url), Some(model), seal(&e.secrets, VOICE_KEY, key, kept)?)
                 }
                 None => (None, None, None),
             };
@@ -288,23 +230,6 @@ pub async fn save(
             Ok(Json(status(c, &e)?))
         })
         .await
-}
-
-fn seal(
-    e: &AppState,
-    purpose: &str,
-    new: Option<String>,
-    kept: Option<String>,
-) -> ApiResult<Option<String>> {
-    match new.as_deref().map(str::trim) {
-        None => Ok(kept),
-        Some("") => Ok(None),
-        // It travels in a header.
-        Some(k) if k.len() <= 500 && k.bytes().all(|b| b.is_ascii_graphic()) => {
-            e.secrets.seal(purpose, k).map(Some)
-        }
-        Some(_) => Err(ApiError::Invalid(ErrorCode::InvalidData)),
-    }
 }
 
 /// Goes past the limit until the month ends.

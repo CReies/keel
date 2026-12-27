@@ -105,3 +105,16 @@ mod tests {
         }
     }
 }
+
+impl keel_application::vault::Vault for Secrets {
+    fn seal(&self, purpose: &str, text: &str) -> keel_application::error::AppResult<String> {
+        Ok(self.seal(purpose, text)?)
+    }
+    fn open(
+        &self,
+        purpose: &str,
+        sealed: &str,
+    ) -> keel_application::error::AppResult<Option<String>> {
+        Ok(self.open(purpose, sealed)?)
+    }
+}

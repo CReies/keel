@@ -1,4 +1,5 @@
 pub mod conversations;
+pub mod credentials;
 pub mod decisions;
 pub mod instructions;
 pub mod mask;

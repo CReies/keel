@@ -22,5 +22,6 @@ pub mod summary;
 pub mod transactions;
 pub mod trends;
 mod unit_of_work;
+pub mod vault;
 
 pub use unit_of_work::{Database, Reading, Writing};
