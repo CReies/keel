@@ -58,13 +58,14 @@ describe.each(ALL)("$called", (theme) => {
   });
 
   test.each(MODES)("is read with any color, %s", (mode) => {
+    function checkPair(l: number, c: number, h: number) {
+      const any = hexOf([l, c, h]);
+      const other = hexOf([1 - l, c, (h + 140) % 360]);
+      for (const colors of [{ paper: any }, { paper: any, accent: other, chart: any }]) expect(failures(paletteOf(theme, colors, mode)), JSON.stringify(colors)).toEqual([]);
+    }
     for (let l = 0; l <= 1; l += 0.125)
       for (const c of [0, 0.05, 0.15, 0.3])
-        for (let h = 0; h < 360; h += 20) {
-          const any = hexOf([l, c, h]);
-          const other = hexOf([1 - l, c, (h + 140) % 360]);
-          for (const colors of [{ paper: any }, { paper: any, accent: other, chart: any }]) expect(failures(paletteOf(theme, colors, mode)), JSON.stringify(colors)).toEqual([]);
-        }
+        for (let h = 0; h < 360; h += 20) checkPair(l, c, h);
   });
 
   test.each(MODES)("what goes by behind the texts is seen, %s", (mode) => {

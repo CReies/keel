@@ -30,6 +30,22 @@ export function moved(d: string, m: Matrix): string {
   let out = "";
   let [x, y, startX, startY] = [0, 0, 0, 0];
   const put = (px: number, py: number) => `${round(m[0] * px + m[2] * py + m[4])} ${round(m[1] * px + m[3] * py + m[5])}`;
+  function segment(kind: string, n: number[], dx: number, dy: number) {
+    if (kind === "H" || kind === "V") {
+      [x, y] = kind === "H" ? [n[0]! + dx, y] : [x, n[0]! + dy];
+      out += `L${put(x, y)}`;
+    } else if (kind === "A") {
+      [x, y] = [n[5]! + dx, n[6]! + dy];
+      const tilt = n[0] === n[1] ? 0 : n[2]! + (Math.atan2(m[1], m[0]) * 180) / Math.PI;
+      out += `A${round(n[0]! * sizeOf(m))} ${round(n[1]! * sizeOf(m))} ${round(tilt)} ${n[3]} ${n[4]} ${put(x, y)}`;
+    } else {
+      const points = [];
+      for (let k = 0; k < n.length; k += 2) points.push(put(n[k]! + dx, n[k + 1]! + dy));
+      [x, y] = [n[n.length - 2]! + dx, n[n.length - 1]! + dy];
+      out += `${kind}${points.join(" ")}`;
+      if (kind === "M") [startX, startY] = [x, y];
+    }
+  }
   for (const [, letter, rest] of d.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
     const all = (rest!.match(/-?\d*\.?\d+/g) ?? []).map(Number);
     const kind = letter!.toUpperCase();
@@ -44,20 +60,7 @@ export function moved(d: string, m: Matrix): string {
     for (let i = 0; i < all.length; i += takes) {
       const n = all.slice(i, i + takes);
       const [dx, dy] = isRelative ? [x, y] : [0, 0];
-      if (kind === "H" || kind === "V") {
-        [x, y] = kind === "H" ? [n[0]! + dx, y] : [x, n[0]! + dy];
-        out += `L${put(x, y)}`;
-      } else if (kind === "A") {
-        [x, y] = [n[5]! + dx, n[6]! + dy];
-        const tilt = n[0] === n[1] ? 0 : n[2]! + (Math.atan2(m[1], m[0]) * 180) / Math.PI;
-        out += `A${round(n[0]! * sizeOf(m))} ${round(n[1]! * sizeOf(m))} ${round(tilt)} ${n[3]} ${n[4]} ${put(x, y)}`;
-      } else {
-        const points = [];
-        for (let k = 0; k < n.length; k += 2) points.push(put(n[k]! + dx, n[k + 1]! + dy));
-        [x, y] = [n[n.length - 2]! + dx, n[n.length - 1]! + dy];
-        out += `${kind}${points.join(" ")}`;
-        if (kind === "M") [startX, startY] = [x, y];
-      }
+      segment(kind, n, dx, dy);
     }
   }
   return out;
@@ -73,7 +76,10 @@ export function draw(parts: Raw[], shapes: Shapes, m: Matrix = ONE, owner: Raw =
       const inside = draw(shapes[p.of]!, shapes, at, { ...p, alpha });
       return p.move ? inside.map((piece) => ({ ...piece, move: moveOf(p, m) })) : inside;
     }
-    const own = (paint: string) => (paint === "own" ? (owner.own ?? "own") : paint === "other" ? owner.other! : paint);
+    const own = (paint: string) => {
+      if (paint === "own") return owner.own ?? "own";
+      return paint === "other" ? owner.other! : paint;
+    };
     const d = Array.from({ length: p.turns ?? 1 }, (_, i) => moved(p.d!, then(at, turned((i * (p.over ?? 360)) / (p.turns ?? 1))))).join("");
     return [{
       d, paint: own(p.fill ?? p.stroke!),

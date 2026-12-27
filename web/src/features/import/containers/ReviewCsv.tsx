@@ -86,28 +86,7 @@ export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
             </select>
           )}
         </Field>
-        <div className="sample" role="region" aria-label="Primeras filas del archivo" tabIndex={0}>
-          <table>
-            <thead>
-              <tr>
-                {headers.map((t, i) => (
-                  <th key={i} scope="col">
-                    {t}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {d.sample.map((f, i) => (
-                <tr key={i}>
-                  {d.headers.map((_, j) => (
-                    <td key={j}>{f[j]}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Sample headers={headers} rows={d.sample} />
         <p className="muted">{d.template ? `Columnas de la plantilla ${d.template}.` : "Keel dedujo las columnas. Revísalas."}</p>
         <div className="csv-options">
           {column("Fecha", o.date, (n) => n !== null && update({ date: n }))}
@@ -183,5 +162,32 @@ export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
         <p className="muted">{d.rows.length ? `${pluralize(d.rows.length, "movimiento")} por importar. Elige la cuenta para seguir.` : "Ninguna fila se puede leer con estas columnas."}</p>
       )}
     </>
+  );
+}
+
+function Sample({ headers, rows }: { headers: string[]; rows: string[][] }) {
+  return (
+    <section className="sample" aria-label="Primeras filas del archivo" tabIndex={0}>
+      <table>
+        <thead>
+          <tr>
+            {headers.map((t, i) => (
+              <th key={i} scope="col">
+                {t}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((f, i) => (
+            <tr key={i}>
+              {headers.map((_, j) => (
+                <td key={j}>{f[j]}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
