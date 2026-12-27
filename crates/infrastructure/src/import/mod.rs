@@ -8,9 +8,10 @@ pub mod reading;
 
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
-use crate::{AppState, backups, cards};
+use crate::{AppState, backups};
 use axum::{Json, extract::Path};
 use jiff::civil::Date;
+use keel_application::cards;
 pub use keel_application::import::{Comparison, Effect};
 use keel_application::import::{LogEntry, UndoTransaction};
 use keel_application::reconciliation::ReconciliationReads;
@@ -170,7 +171,7 @@ fn revert(c: &Connection, id: &str, now: i64) -> ApiResult<Undone> {
         })?
         .collect::<Result<_, _>>()?;
     c.execute("DELETE FROM imported WHERE import_id = ?1", [id])?;
-    cards::statements::revert_import(c, id)?;
+    cards::statements::revert_import(&Sqlite(c), id)?;
     let of = |kind: &'static str| entries.iter().filter(move |a| a.kind == kind);
 
     let mut deleted = 0;

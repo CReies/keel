@@ -5,15 +5,16 @@
 
 use super::reading::{self, RowKeys};
 use super::{Comparison, Effect, MAX_SIZE, Record, reading::account_for};
-use crate::accounts::{self, AccountKind, NewAccount};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
-use crate::{AppState, backups, cards};
+use crate::{AppState, backups};
 use axum::{
     Json,
     extract::{Multipart, multipart::MultipartError},
 };
 use jiff::civil::Date;
+use keel_application::accounts::{self, AccountKind, NewAccount};
+use keel_application::cards;
 use keel_application::categories::{self, CategoryKind, CategoryReads};
 use keel_application::import::actual::{
     ByProduct, Crosscheck, SourceAccount, SourceCategory, Tx, common_date, crosscheck, group,
@@ -416,7 +417,7 @@ fn open_account(
         opening_balance: crosscheck.opening_balance,
         opening_date,
     };
-    accounts::insert(r.c, &new, r.now)?;
+    accounts::insert(&Sqlite(r.c), &new, r.now)?;
     r.record("actual", "account", &a.id, &id, Effect::Created, None)?;
     Ok(Some(id))
 }
@@ -666,7 +667,13 @@ impl<'a> Job<'a> {
         for p in self.prepared.values() {
             if let (Some(id), Some(product)) = (&p.account_id, p.target.product) {
                 let list: Vec<_> = p.statements.iter().filter_map(|e| e.card.as_ref()).collect();
-                cards::statements::save_imported(&self.r, id, product, &list)?;
+                cards::statements::save_imported(
+                    &Sqlite(self.r.c),
+                    &self.r.id,
+                    id,
+                    product,
+                    &list,
+                )?;
             }
         }
         Ok(())
