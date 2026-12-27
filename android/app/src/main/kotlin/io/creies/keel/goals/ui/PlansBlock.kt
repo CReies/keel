@@ -25,6 +25,7 @@ import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.CardAction
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
@@ -108,7 +109,7 @@ fun PlansBlock(modifier: Modifier = Modifier) {
             Tile("Inversiones", Pictures.Growth, p.inflow, figureOf(portfolio), "CDT, fondos y acciones", 3, 3, Modifier.weight(1f).testTag("investments")) { navigator.open(Place.Investments) }
             Tile("Préstamos", Pictures.Loan, p.spend, figureOf(loans), "Lo que debes y te deben", 4, 1, Modifier.weight(1f).testTag("loans")) { navigator.open(Place.Loans) }
         }
-        Action("Ver cuotas", Modifier.fillMaxWidth().testTag("installments")) { navigator.open(Place.Installments) }
+        CardAction("Ver cuotas", Pictures.Card, 2, Modifier.testTag("installments"), note = "De tus tarjetas y préstamos") { navigator.open(Place.Installments) }
     }
 }
 

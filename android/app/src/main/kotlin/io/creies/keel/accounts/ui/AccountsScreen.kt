@@ -30,6 +30,7 @@ import io.creies.keel.bank.ui.NoticesLine
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
+import io.creies.keel.core.design.components.CardAction
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Header
@@ -41,6 +42,7 @@ import io.creies.keel.core.design.components.LocalHidden
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.design.components.Title
@@ -120,7 +122,7 @@ fun AccountsScreen() {
                 item("plans") { PlansBlock(Modifier.padding(top = 28.dp)) }
             }
         }
-        if (groups.isNotEmpty()) item("add") { Action("Agregar cuenta", Modifier.padding(start = Edge, top = 20.dp).testTag("add-account")) { add() } }
+        if (groups.isNotEmpty()) item("add") { CardAction("Agregar cuenta", Pictures.Plus, 0, Modifier.padding(start = Edge, end = Edge, top = 20.dp).testTag("add-account")) { add() } }
         if (archived.isNotEmpty()) {
             item("archived") {
                 Action("${if (showsArchived) "Ocultar" else "Ver"} las archivadas (${archived.size})", Modifier.padding(start = 10.dp, top = 20.dp), Look.Quiet) { showsArchived = !showsArchived }
