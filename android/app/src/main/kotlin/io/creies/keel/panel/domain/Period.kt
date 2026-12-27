@@ -1,6 +1,5 @@
-package io.creies.keel.panel
+package io.creies.keel.panel.domain
 
-import io.creies.keel.api.DateRange
 import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.monthOffset

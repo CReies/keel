@@ -46,8 +46,8 @@ import io.creies.keel.loans.ui.LoansScreen
 import io.creies.keel.loans.ui.PayLoanScreen
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.isForm
-import io.creies.keel.panel.CategoryScreen
-import io.creies.keel.panel.PanelScreen
+import io.creies.keel.panel.ui.CategoryScreen
+import io.creies.keel.panel.ui.PanelScreen
 import io.creies.keel.schedules.ui.CalendarScreen
 import io.creies.keel.schedules.ui.ConfirmScreen
 import io.creies.keel.schedules.ui.EditScheduleScreen

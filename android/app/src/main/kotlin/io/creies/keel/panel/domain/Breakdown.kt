@@ -1,6 +1,5 @@
-package io.creies.keel.panel
+package io.creies.keel.panel.domain
 
-import io.creies.keel.api.CategoryExpense
 import io.creies.keel.categories.domain.Category
 import kotlin.math.PI
 import kotlin.math.floor

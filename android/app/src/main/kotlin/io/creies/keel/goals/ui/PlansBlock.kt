@@ -53,7 +53,7 @@ import io.creies.keel.loans.domain.Loan
 import io.creies.keel.loans.domain.LoanDirection
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.panel.ReadRow
+import io.creies.keel.panel.ui.ReadRow
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberAsked
 import kotlin.math.abs

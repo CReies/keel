@@ -1,11 +1,11 @@
 package io.creies.keel.people.data
 
-import io.creies.keel.api.Person
-import io.creies.keel.api.SessionStatus
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.JSON_TYPE
+import io.creies.keel.people.domain.Person
+import io.creies.keel.people.domain.SessionStatus
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put

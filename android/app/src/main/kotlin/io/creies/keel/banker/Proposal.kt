@@ -21,8 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.Proposal
-import io.creies.keel.api.ProposalStatus
+import io.creies.keel.banker.domain.Proposal
+import io.creies.keel.banker.domain.ProposalStatus
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Buttons

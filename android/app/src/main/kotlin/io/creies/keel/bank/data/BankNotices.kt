@@ -1,7 +1,6 @@
 package io.creies.keel.bank.data
 
 import android.content.Context
-import io.creies.keel.api.Proposal
 import io.creies.keel.bank.BankApp
 import io.creies.keel.bank.Movement
 import io.creies.keel.bank.Notice
@@ -13,6 +12,7 @@ import io.creies.keel.bank.tell
 import io.creies.keel.bank.tellSaved
 import io.creies.keel.bank.tidyPlace
 import io.creies.keel.bank.untell
+import io.creies.keel.banker.domain.Proposal
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.session.Session
 import io.creies.keel.transactions.domain.TransactionInput

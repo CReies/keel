@@ -2,8 +2,6 @@ package io.creies.keel
 
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.Proposal
-import io.creies.keel.api.ProposalStatus
 import io.creies.keel.bank.BankApp
 import io.creies.keel.bank.Concept
 import io.creies.keel.bank.Desk
@@ -23,6 +21,8 @@ import io.creies.keel.bank.formOf
 import io.creies.keel.bank.outcomeOf
 import io.creies.keel.bank.readNotice
 import io.creies.keel.bank.tidyPlace
+import io.creies.keel.banker.domain.Proposal
+import io.creies.keel.banker.domain.ProposalStatus
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.Currency

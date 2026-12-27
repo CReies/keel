@@ -2,8 +2,8 @@ package io.creies.keel.bank
 
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
-import io.creies.keel.api.Proposal
-import io.creies.keel.api.ProposalStatus
+import io.creies.keel.banker.domain.Proposal
+import io.creies.keel.banker.domain.ProposalStatus
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.daysBetween

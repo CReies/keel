@@ -1,4 +1,4 @@
-package io.creies.keel.panel
+package io.creies.keel.panel.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -30,9 +30,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.CurrencySummary
-import io.creies.keel.api.CurrencyTrend
-import io.creies.keel.api.Summary
 import io.creies.keel.core.design.charts.Area
 import io.creies.keel.core.design.charts.Key
 import io.creies.keel.core.design.charts.Plot
@@ -77,6 +74,14 @@ import io.creies.keel.core.network.ApiError
 import io.creies.keel.goals.ui.PlansLines
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
+import io.creies.keel.panel.domain.CurrencySummary
+import io.creies.keel.panel.domain.CurrencyTrend
+import io.creies.keel.panel.domain.Part
+import io.creies.keel.panel.domain.Period
+import io.creies.keel.panel.domain.Summary
+import io.creies.keel.panel.domain.accumulate
+import io.creies.keel.panel.domain.breakdown
+import io.creies.keel.panel.domain.percentText
 import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.TransactionKind

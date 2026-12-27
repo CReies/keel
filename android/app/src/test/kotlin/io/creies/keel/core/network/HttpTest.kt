@@ -1,7 +1,6 @@
 package io.creies.keel.core.network
 
 import io.creies.keel.api.Client
-import io.creies.keel.api.Person
 import io.creies.keel.banker.data.Attached
 import io.creies.keel.core.format.Currency
 import io.creies.keel.goals.domain.GoalData
@@ -11,6 +10,7 @@ import io.creies.keel.loans.domain.LoanEdit
 import io.creies.keel.loans.domain.NewLoan
 import io.creies.keel.people.data.PeopleApi
 import io.creies.keel.people.data.SessionApi
+import io.creies.keel.people.domain.Person
 import io.creies.keel.settings.StartOver
 import io.creies.keel.settings.startOverIfReady
 import io.creies.keel.transactions.data.QueuedFile

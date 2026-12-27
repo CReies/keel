@@ -1,4 +1,4 @@
-package io.creies.keel.panel
+package io.creies.keel.panel.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -78,6 +78,17 @@ import io.creies.keel.core.design.theme.groove
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.format
+import io.creies.keel.panel.domain.Breakdown
+import io.creies.keel.panel.domain.Part
+import io.creies.keel.panel.domain.Period
+import io.creies.keel.panel.domain.Piece
+import io.creies.keel.panel.domain.RING_RADIUS
+import io.creies.keel.panel.domain.Slice
+import io.creies.keel.panel.domain.dotsOf
+import io.creies.keel.panel.domain.percentText
+import io.creies.keel.panel.domain.ringOf
+import io.creies.keel.panel.domain.slicesOf
+import io.creies.keel.panel.domain.spread
 import io.creies.keel.session.LocalSession
 import kotlin.math.PI
 import kotlin.math.atan2

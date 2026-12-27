@@ -4,7 +4,6 @@ import io.creies.keel.KeelApp
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.withQueued
 import io.creies.keel.api.Client
-import io.creies.keel.api.Person
 import io.creies.keel.bank.Desk
 import io.creies.keel.bank.Inbox
 import io.creies.keel.bank.Listener
@@ -28,8 +27,9 @@ import io.creies.keel.investments.data.Investments
 import io.creies.keel.loans.data.Loans
 import io.creies.keel.look.data.Dresser
 import io.creies.keel.offline.Wardrobe
-import io.creies.keel.panel.Board
+import io.creies.keel.panel.data.Board
 import io.creies.keel.people.data.Access
+import io.creies.keel.people.domain.Person
 import io.creies.keel.schedules.data.Agenda
 import io.creies.keel.schedules.data.DueReminders
 import io.creies.keel.schedules.stopReminding

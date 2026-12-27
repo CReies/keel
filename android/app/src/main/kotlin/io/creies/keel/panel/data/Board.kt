@@ -1,10 +1,11 @@
-package io.creies.keel.panel
+package io.creies.keel.panel.data
 
 import io.creies.keel.api.Client
-import io.creies.keel.api.CurrencyTrend
-import io.creies.keel.api.Summary
 import io.creies.keel.core.database.Kept
 import io.creies.keel.core.database.Store
+import io.creies.keel.panel.domain.CurrencyTrend
+import io.creies.keel.panel.domain.Period
+import io.creies.keel.panel.domain.Summary
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update

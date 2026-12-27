@@ -1,6 +1,5 @@
 package io.creies.keel.budgets
 
-import io.creies.keel.api.DateRange
 import io.creies.keel.budgets.domain.AverageExpense
 import io.creies.keel.budgets.domain.BudgetInput
 import io.creies.keel.budgets.domain.BudgetLine
@@ -11,6 +10,7 @@ import io.creies.keel.categories.domain.Category
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.Currency
 import io.creies.keel.navigation.Place
+import io.creies.keel.panel.domain.DateRange
 import io.creies.keel.session.FakeTools
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals

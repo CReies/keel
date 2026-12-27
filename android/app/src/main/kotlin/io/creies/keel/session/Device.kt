@@ -4,9 +4,9 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.creies.keel.WidgetStyle
-import io.creies.keel.api.Person
 import io.creies.keel.core.network.json
 import io.creies.keel.people.data.Access
+import io.creies.keel.people.domain.Person
 import io.creies.keel.shared.LookState
 import io.creies.keel.shared.anonymous
 import kotlinx.coroutines.flow.MutableStateFlow

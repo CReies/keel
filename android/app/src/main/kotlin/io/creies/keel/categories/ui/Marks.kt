@@ -8,8 +8,8 @@ import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.design.components.Badge
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.theme.palette
-import io.creies.keel.panel.HUES
-import io.creies.keel.panel.placeOf
+import io.creies.keel.panel.domain.HUES
+import io.creies.keel.panel.domain.placeOf
 
 /** The drawing and the color of a category. Without a hue it has a neutral color. */
 class Mark(val icon: ImageVector, val hue: Int? = null, val isIncome: Boolean = false, /** Its card, in the theme that gives each one a color. */ val soft: Int = 0)

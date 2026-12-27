@@ -7,7 +7,7 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.today
 import io.creies.keel.investments.domain.OperationKind
-import io.creies.keel.panel.Period
+import io.creies.keel.panel.domain.Period
 import io.creies.keel.settings.SettingsPart
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.Form as Typed

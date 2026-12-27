@@ -4,9 +4,9 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import io.creies.keel.api.Person
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.core.network.json
+import io.creies.keel.people.domain.Person
 import io.creies.keel.transactions.data.FileShelf
 import io.creies.keel.transactions.data.QueuedFile
 import io.creies.keel.transactions.data.Shelf
