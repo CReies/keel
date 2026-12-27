@@ -26,7 +26,7 @@ import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.accounts.domain.Section
 import io.creies.keel.accounts.domain.groupsOf
 import io.creies.keel.accounts.domain.sectionOf
-import io.creies.keel.bank.NoticesLine
+import io.creies.keel.bank.ui.NoticesLine
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
@@ -54,8 +54,8 @@ import io.creies.keel.goals.ui.PlansBlock
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.panel.MonthCard
-import io.creies.keel.schedules.SoonBlock
+import io.creies.keel.panel.ui.MonthCard
+import io.creies.keel.schedules.ui.SoonBlock
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.mismatch
 

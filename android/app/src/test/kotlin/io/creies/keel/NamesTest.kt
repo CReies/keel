@@ -1,12 +1,13 @@
 package io.creies.keel
 
-import io.creies.keel.api.Candidate
-import io.creies.keel.api.LookPiece
 import io.creies.keel.core.network.json
+import io.creies.keel.look.domain.LookEntry
+import io.creies.keel.look.domain.LookPiece
+import io.creies.keel.look.domain.LookState
+import io.creies.keel.look.domain.WidgetStyle
 import io.creies.keel.navigation.Place
+import io.creies.keel.schedules.domain.Candidate
 import io.creies.keel.session.ThemeChoice
-import io.creies.keel.shared.LookEntry
-import io.creies.keel.shared.LookState
 import io.creies.keel.transactions.domain.Occurrence
 import io.creies.keel.transactions.domain.Split
 import io.creies.keel.transactions.domain.TransactionInput

@@ -1,7 +1,7 @@
 package io.creies.keel.navigation
 
 import io.creies.keel.core.format.Currency
-import io.creies.keel.panel.Period
+import io.creies.keel.panel.domain.Period
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test

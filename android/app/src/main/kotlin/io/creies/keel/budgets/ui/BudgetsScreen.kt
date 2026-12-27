@@ -26,7 +26,7 @@ import io.creies.keel.budgets.domain.BudgetMonth
 import io.creies.keel.budgets.domain.CurrencyBudget
 import io.creies.keel.budgets.domain.perDay
 import io.creies.keel.budgets.domain.sortLines
-import io.creies.keel.cards.Fact
+import io.creies.keel.cards.ui.Fact
 import io.creies.keel.categories.ui.MarkBadge
 import io.creies.keel.categories.ui.marksOf
 import io.creies.keel.core.design.charts.Gauge

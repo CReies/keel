@@ -4,7 +4,7 @@ import android.content.Context
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.closes
-import io.creies.keel.panel.Period
+import io.creies.keel.panel.domain.Period
 import io.creies.keel.schedules.untellPaid
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow

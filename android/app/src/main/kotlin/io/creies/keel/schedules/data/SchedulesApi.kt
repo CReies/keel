@@ -1,7 +1,7 @@
 package io.creies.keel.schedules.data
 
-import io.creies.keel.api.Resolution
-import io.creies.keel.api.ScheduleDetail
+import io.creies.keel.schedules.domain.Resolution
+import io.creies.keel.schedules.domain.ScheduleDetail
 
 /** What the outbox needs to answer the dates of the schedules. */
 interface SchedulesApi {

@@ -1,9 +1,9 @@
 package io.creies.keel.banker.data
 
-import io.creies.keel.api.AssistantInput
-import io.creies.keel.api.AssistantStatus
-import io.creies.keel.api.Conversation
-import io.creies.keel.api.ConversationSummary
+import io.creies.keel.banker.domain.AssistantInput
+import io.creies.keel.banker.domain.AssistantStatus
+import io.creies.keel.banker.domain.Conversation
+import io.creies.keel.banker.domain.ConversationSummary
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.json
 import io.creies.keel.transactions.domain.Transaction

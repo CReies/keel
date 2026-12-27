@@ -1,7 +1,5 @@
 package io.creies.keel.core.network
 
-import io.creies.keel.api.Client
-import io.creies.keel.api.Person
 import io.creies.keel.banker.data.Attached
 import io.creies.keel.core.format.Currency
 import io.creies.keel.goals.domain.GoalData
@@ -11,8 +9,10 @@ import io.creies.keel.loans.domain.LoanEdit
 import io.creies.keel.loans.domain.NewLoan
 import io.creies.keel.people.data.PeopleApi
 import io.creies.keel.people.data.SessionApi
-import io.creies.keel.settings.StartOver
-import io.creies.keel.settings.startOverIfReady
+import io.creies.keel.people.domain.Person
+import io.creies.keel.session.SessionApis
+import io.creies.keel.settings.data.StartOver
+import io.creies.keel.settings.data.startOverIfReady
 import io.creies.keel.transactions.data.QueuedFile
 import io.creies.keel.transactions.domain.FileView
 import io.creies.keel.transactions.domain.Queued
@@ -74,7 +74,7 @@ class HttpTest {
 
     @Test
     fun `a fund sends months and receives the amount of each stage`() = runBlocking {
-        val client = Client(Http(Known(address, "made-up", "test-user")))
+        val client = SessionApis(Http(Known(address, "made-up", "test-user")))
         val body = """{"id":"g","version":1,"name":"Reserve","kind":"emergency","currency":"COP","target":60000,"months":6,"places":[],"saved":0,"missing":60000,"short":0,"milestones":[{"months":3,"amount":30000,"reached":false}]}"""
         val data = GoalData("Reserve", GoalKind.Emergency, 60000, 6, null, listOf(3L))
         answer(body)
@@ -91,7 +91,7 @@ class HttpTest {
 
     @Test
     fun `the loan API distinguishes setting keeping and removing the installment`() = runBlocking {
-        val client = Client(Http(Known(address, "made-up", "test-user")))
+        val client = SessionApis(Http(Known(address, "made-up", "test-user")))
         val body = """{"id":"l","version":1,"name":"Desk","direction":"borrowed","currency":"COP","archived":false,"owed":10000,"repaid":0,"interest":0,"movements":[],"untouched":true,"installment":2500,"installments_left":4}"""
         answer(body)
         val loan = client.loans.addLoan(NewLoan("l", "Desk", LoanDirection.Borrowed, Currency.COP, 10000, "2027-01-10", null, null, null, 2500))
@@ -108,7 +108,7 @@ class HttpTest {
 
     @Test
     fun `starting over needs both confirmations and cancellation forgets either step`() {
-        val client = Client(Http(Known(address, "made-up", "test-user")))
+        val client = SessionApis(Http(Known(address, "made-up", "test-user")))
         answer("{}")
         val flow = StartOver { runBlocking { client.backups.startOver() } }
         flow.open()
@@ -138,7 +138,7 @@ class HttpTest {
 
     @Test
     fun `starting over checks connectivity and pending work again and clears only after success`() {
-        val client = Client(Http(Known(address, "made-up", "test-user")))
+        val client = SessionApis(Http(Known(address, "made-up", "test-user")))
         var cleared = 0
         suspend fun remove(online: Boolean = true, entries: List<Queued> = emptyList(), files: List<QueuedFile> = emptyList()) =
             startOverIfReady(online, entries, files, client.backups::startOver) { cleared++ }
@@ -163,7 +163,7 @@ class HttpTest {
     fun `photos and the recording that explains them travel together`() = runBlocking {
         answer("""{"id":"c","title":"Lunch","messages":[]}""")
         val files = Attached(listOf(made("1.jpg", "first photo"), made("2.jpg", "second photo")), made("v.ogg", "recording"), 7)
-        Client(Http(Known(address, "made-up", "ana"))).assistant.say("c", "m", "", files)
+        SessionApis(Http(Known(address, "made-up", "ana"))).assistant.say("c", "m", "", files)
         val asked = server.takeRequest()
         assertEquals("/api/conversations/c/messages", asked.url.encodedPath)
         val body = asked.body!!.utf8()
@@ -175,7 +175,7 @@ class HttpTest {
     fun `a file is attached with its identifier and its name`() = runBlocking {
         val saved = """{"id":"t","date":"2027-03-10","kind":"expense","description":"","note":"","tags":[],"version":1,"entries":[],"files":[{"id":"f","name":"Factura ñ.pdf","mime":"application/pdf","size":9}]}"""
         answer(saved)
-        val m = Client(Http(Known(address, "made-up", "ana"))).transactions.attach("t", "f", "Factura ñ.pdf", made("f", "a document"))
+        val m = SessionApis(Http(Known(address, "made-up", "ana"))).transactions.attach("t", "f", "Factura ñ.pdf", made("f", "a document"))
         assertEquals(listOf("Factura ñ.pdf"), m.files.map { it.name })
         val asked = server.takeRequest()
         assertEquals("/api/transactions/t/files", asked.url.encodedPath)

@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.cards.Fact
+import io.creies.keel.cards.ui.Fact
 import io.creies.keel.core.design.charts.Key
 import io.creies.keel.core.design.charts.Portions
 import io.creies.keel.core.design.charts.Tone
@@ -44,7 +44,7 @@ import io.creies.keel.investments.domain.InvestmentAccount
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.panel.percentText
+import io.creies.keel.panel.domain.percentText
 import kotlin.math.abs
 import kotlin.math.roundToInt
 

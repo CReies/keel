@@ -46,12 +46,12 @@ import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Session
 import io.creies.keel.transactions.data.NewFile
 import io.creies.keel.transactions.data.QueuedFile
+import io.creies.keel.transactions.data.copyAttachment
+import io.creies.keel.transactions.data.extensionOf
 import io.creies.keel.transactions.domain.FileView
 import io.creies.keel.transactions.domain.Transaction
-import io.creies.keel.transactions.data.copyAttachment
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -92,7 +92,7 @@ fun FileList(files: List<FileView>, local: (String) -> File? = { null }, end: @C
                     Modifier.weight(1f).clickable(onClickLabel = "Abrir") {
                         scope.launch {
                             try {
-                                if (!show(context, f, local(f.id) ?: bring(session, context, f))) session.notices.say("Este celular no tiene una app para abrir ese archivo.")
+                                if (!show(context, f, local(f.id) ?: session.bring(f))) session.notices.say("Este celular no tiene una app para abrir ese archivo.")
                             } catch (e: ApiError) {
                                 session.forgetIfClosed(e)
                                 session.notices.say(e.message.orEmpty())
@@ -121,32 +121,13 @@ private fun Picture(f: FileView, here: File?) {
     val path by produceState(here?.path.takeIf { isPhoto }, f.id) {
         if (!isPhoto || value != null) return@produceState
         value = try {
-            bring(session, context, f).path
+            session.bring(f).path
         } catch (_: ApiError) {
             null
         }
     }
     path?.let { return Thumbnail(it, null, 48.dp) }
     Box(Modifier.size(48.dp).background(palette.track, finish.chip), Alignment.Center) { Muted(extensionOf(f.name).uppercase().ifEmpty { "···" }) }
-}
-
-/** The end of a name, if it is short enough to be one. */
-fun extensionOf(name: String): String = name.substringAfterLast('.', "").takeIf { it.length in 1..4 && it.all(Char::isLetterOrDigit) }.orEmpty()
-
-/** A file of Keel on this phone. It never changes: once is enough while the phone does not clear it. */
-private suspend fun bring(session: Session, context: Context, f: FileView): File = withContext(Dispatchers.IO) {
-    val file = attachedFile(context, extensionOf(f.name).ifEmpty { "bin" }, f.id)
-    if (!file.isFile) {
-        // Apart until it is whole.
-        val part = attachedFile(context, "part")
-        try {
-            session.client.http.download("/files/${f.id}") { part.outputStream() }
-            part.renameTo(file)
-        } finally {
-            part.delete()
-        }
-    }
-    file
 }
 
 /** With the app the phone has for it. Coming back late asks for the PIN, as from any other. */

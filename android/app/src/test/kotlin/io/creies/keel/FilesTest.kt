@@ -13,7 +13,7 @@ import io.creies.keel.transactions.domain.Transaction
 import io.creies.keel.transactions.domain.asTransaction
 import io.creies.keel.transactions.input
 import io.creies.keel.transactions.ui.countFiles
-import io.creies.keel.transactions.ui.extensionOf
+import io.creies.keel.transactions.data.extensionOf
 import io.creies.keel.transactions.ui.filesOf
 import io.creies.keel.transactions.ui.sizeOf
 import java.io.File

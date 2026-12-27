@@ -14,9 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.CardSummary
-import io.creies.keel.api.PendingPurchase
-import io.creies.keel.cards.rateText
+import io.creies.keel.cards.domain.CardSummary
+import io.creies.keel.cards.domain.PendingPurchase
+import io.creies.keel.cards.domain.rateText
 import io.creies.keel.core.design.charts.Gauge
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.BigFigure

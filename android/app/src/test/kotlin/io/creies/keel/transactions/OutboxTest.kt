@@ -1,16 +1,5 @@
 package io.creies.keel.transactions
 
-import io.creies.keel.api.Candidate
-import io.creies.keel.api.FrequencyUnit
-import io.creies.keel.api.OccurrenceStatus
-import io.creies.keel.api.PastOccurrence
-import io.creies.keel.api.PendingOccurrence
-import io.creies.keel.api.Price
-import io.creies.keel.api.Recurrence
-import io.creies.keel.api.Resolution
-import io.creies.keel.api.Schedule
-import io.creies.keel.api.ScheduleDetail
-import io.creies.keel.api.ScheduleStatus
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail
@@ -18,6 +7,17 @@ import io.creies.keel.core.network.OFFLINE
 import io.creies.keel.core.network.RECORDED_OTHERWISE
 import io.creies.keel.core.network.SIMILAR
 import io.creies.keel.schedules.data.SchedulesApi
+import io.creies.keel.schedules.domain.Candidate
+import io.creies.keel.schedules.domain.FrequencyUnit
+import io.creies.keel.schedules.domain.OccurrenceStatus
+import io.creies.keel.schedules.domain.PastOccurrence
+import io.creies.keel.schedules.domain.PendingOccurrence
+import io.creies.keel.schedules.domain.Price
+import io.creies.keel.schedules.domain.Recurrence
+import io.creies.keel.schedules.domain.Resolution
+import io.creies.keel.schedules.domain.Schedule
+import io.creies.keel.schedules.domain.ScheduleDetail
+import io.creies.keel.schedules.domain.ScheduleStatus
 import io.creies.keel.transactions.data.Outbox
 import io.creies.keel.transactions.data.Shelf
 import io.creies.keel.transactions.data.TransactionsApi

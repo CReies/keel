@@ -1,7 +1,7 @@
 package io.creies.keel.transactions.domain
 
-import io.creies.keel.api.Candidate
 import io.creies.keel.core.network.ErrorDetail
+import io.creies.keel.schedules.domain.Candidate
 import kotlinx.serialization.Serializable
 
 /** The date of a schedule that a transaction answers. Keel keeps a single answer for each date. */

@@ -1,7 +1,7 @@
 package io.creies.keel.settings.data
 
-import io.creies.keel.api.BackupFile
 import io.creies.keel.core.network.Http
+import io.creies.keel.settings.domain.BackupFile
 import kotlinx.serialization.builtins.ListSerializer
 
 class BackupsApi(private val http: Http) {

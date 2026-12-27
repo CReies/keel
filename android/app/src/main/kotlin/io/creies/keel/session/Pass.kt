@@ -1,7 +1,7 @@
 package io.creies.keel.session
 
-import io.creies.keel.api.Person
 import io.creies.keel.core.network.Credentials
+import io.creies.keel.people.domain.Person
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

@@ -1,8 +1,8 @@
 package io.creies.keel.installments.domain
 
-import io.creies.keel.api.CardSummary
-import io.creies.keel.api.CardView
-import io.creies.keel.api.PendingPurchase
+import io.creies.keel.cards.domain.CardSummary
+import io.creies.keel.cards.domain.CardView
+import io.creies.keel.cards.domain.PendingPurchase
 import io.creies.keel.core.format.Currency
 import io.creies.keel.loans.domain.Loan
 import io.creies.keel.loans.domain.LoanDirection

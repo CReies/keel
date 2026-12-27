@@ -1,7 +1,7 @@
 package io.creies.keel.budgets.domain
 
-import io.creies.keel.api.DateRange
 import io.creies.keel.core.format.Currency
+import io.creies.keel.panel.domain.DateRange
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 

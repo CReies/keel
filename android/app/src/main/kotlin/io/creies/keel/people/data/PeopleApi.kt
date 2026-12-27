@@ -1,10 +1,10 @@
 package io.creies.keel.people.data
 
-import io.creies.keel.api.Device
-import io.creies.keel.api.Invitation
-import io.creies.keel.api.Person
-import io.creies.keel.api.User
 import io.creies.keel.core.network.Http
+import io.creies.keel.people.domain.Device
+import io.creies.keel.people.domain.Invitation
+import io.creies.keel.people.domain.Person
+import io.creies.keel.people.domain.User
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put

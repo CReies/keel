@@ -3,13 +3,12 @@ package io.creies.keel.session
 import io.creies.keel.KeelApp
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.withQueued
-import io.creies.keel.api.Client
-import io.creies.keel.api.Person
-import io.creies.keel.bank.Desk
-import io.creies.keel.bank.Inbox
 import io.creies.keel.bank.Listener
 import io.creies.keel.bank.data.BankNotices
+import io.creies.keel.bank.data.Inbox
+import io.creies.keel.bank.domain.Desk
 import io.creies.keel.bank.untellAll
+import io.creies.keel.banker.data.SentFiles
 import io.creies.keel.budgets.data.Budgets
 import io.creies.keel.categories.data.Categories
 import io.creies.keel.categories.data.CategoriesApi
@@ -23,22 +22,25 @@ import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.closes
 import io.creies.keel.goals.data.Goals
-import io.creies.keel.importing.Importing
+import io.creies.keel.importing.data.Importing
 import io.creies.keel.investments.data.Investments
 import io.creies.keel.loans.data.Loans
 import io.creies.keel.look.data.Dresser
-import io.creies.keel.offline.Wardrobe
-import io.creies.keel.panel.Board
+import io.creies.keel.look.data.Wardrobe
+import io.creies.keel.panel.data.Board
 import io.creies.keel.people.data.Access
-import io.creies.keel.schedules.Agenda
+import io.creies.keel.people.domain.Person
+import io.creies.keel.schedules.data.Agenda
 import io.creies.keel.schedules.data.DueReminders
 import io.creies.keel.schedules.stopReminding
 import io.creies.keel.sendLater
-import io.creies.keel.settings.StartOver
-import io.creies.keel.settings.startOverIfReady
+import io.creies.keel.settings.data.StartOver
+import io.creies.keel.settings.data.startOverIfReady
 import io.creies.keel.transactions.data.FileQueue
 import io.creies.keel.transactions.data.NewFile
 import io.creies.keel.transactions.data.Outbox
+import io.creies.keel.transactions.data.bring
+import io.creies.keel.transactions.domain.FileView
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.RECENT
 import io.creies.keel.transactions.domain.Suggestions
@@ -91,7 +93,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     val tools = Tools(connection.state, writer, notices)
 
     private val http = Http(pass ?: Nobody, onAnswer = connection::answered)
-    val client = Client(http)
+    val client = SessionApis(http)
     private val store = Store(app.file, pass?.person?.value)
     // No new entry or attachment can slip in between the final check and starting over.
     private val queueDoor = Mutex()
@@ -115,13 +117,14 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     internal val keptRecent = Kept(store, "recent", ListSerializer(Transaction.serializer()), ::askRecent)
     val categories = Categories(store, CategoriesApi(http))
 
-    val board = Board(store, client)
-    val agenda: Agenda = Agenda(store, client, outbox.list, scope)
+    val board = Board(store, client.panel)
+    val agenda: Agenda = Agenda(store, client.schedules, client.cards, outbox.list, scope)
     val goals = Goals(store, client.goals)
     val loans = Loans(store, client.loans)
     val budgets = Budgets(store, client.budgets)
     val investments = Investments(store, client.investments, client.rates)
-    val importing = Importing(client, scope)
+    val sentFiles = SentFiles()
+    val importing = Importing(client.imports, scope)
     val inbox = Inbox(read = { store.read("desk", Desk.serializer())?.first }, write = { store.write("desk", Desk.serializer(), it, System.currentTimeMillis()) })
 
     /** With what is still to be sent already in their balances. `null` while there is nothing to show. */
@@ -206,6 +209,8 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
         sendLater(app)
     }
 
+    suspend fun bring(file: FileView) = http.bring(app, file)
+
     /** What was attached to a transaction that is already saved, or taken away from it. */
     fun changeFiles(transaction: String, added: List<NewFile>, removed: List<String>) {
         if (added.isEmpty() && removed.isEmpty()) return
@@ -274,6 +279,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
         loans.forget()
         budgets.forget()
         investments.forget()
+        sentFiles.close()
         importing.leave()
         stopReminding(app)
         store.close()

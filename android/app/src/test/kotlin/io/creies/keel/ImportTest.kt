@@ -2,39 +2,39 @@ package io.creies.keel
 
 import io.creies.keel.accounts.domain.amountIn
 import io.creies.keel.accounts.domain.balanceOf
-import io.creies.keel.api.AmountColumns
-import io.creies.keel.api.AssistantInput
-import io.creies.keel.api.AssistantStatus
-import io.creies.keel.api.ChosenCategory
-import io.creies.keel.api.CsvOptions
-import io.creies.keel.api.DateFormat
-import io.creies.keel.api.DecimalMark
-import io.creies.keel.api.FoundCategory
-import io.creies.keel.api.FoundChild
-import io.creies.keel.api.KeyState
-import io.creies.keel.api.KnownModel
-import io.creies.keel.api.ModelPrice
-import io.creies.keel.api.ParsedCsv
-import io.creies.keel.api.Product
-import io.creies.keel.api.Provider
-import io.creies.keel.api.Statement
-import io.creies.keel.api.StatementRow
-import io.creies.keel.api.Target
-import io.creies.keel.banker.SetupReading
-import io.creies.keel.banker.formOf
-import io.creies.keel.banker.originOf
+import io.creies.keel.banker.domain.AssistantInput
+import io.creies.keel.banker.domain.AssistantStatus
+import io.creies.keel.banker.domain.KeyState
+import io.creies.keel.banker.domain.KnownModel
+import io.creies.keel.banker.domain.ModelPrice
+import io.creies.keel.banker.domain.Provider
+import io.creies.keel.banker.domain.SetupReading
+import io.creies.keel.banker.domain.formOf
+import io.creies.keel.banker.domain.originOf
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.parseUsd
 import io.creies.keel.core.format.usdInput
 import io.creies.keel.core.network.json
-import io.creies.keel.importing.NamedFile
-import io.creies.keel.importing.choose
-import io.creies.keel.importing.decode
-import io.creies.keel.importing.isCashew
-import io.creies.keel.importing.openingFor
-import io.creies.keel.importing.readingFor
-import io.creies.keel.importing.sort
-import io.creies.keel.settings.megabytes
+import io.creies.keel.importing.domain.AmountColumns
+import io.creies.keel.importing.domain.ChosenCategory
+import io.creies.keel.importing.domain.CsvOptions
+import io.creies.keel.importing.domain.DateFormat
+import io.creies.keel.importing.domain.DecimalMark
+import io.creies.keel.importing.domain.FoundCategory
+import io.creies.keel.importing.domain.FoundChild
+import io.creies.keel.importing.domain.NamedFile
+import io.creies.keel.importing.domain.ParsedCsv
+import io.creies.keel.importing.domain.Product
+import io.creies.keel.importing.domain.Statement
+import io.creies.keel.importing.domain.StatementRow
+import io.creies.keel.importing.domain.Target
+import io.creies.keel.importing.domain.choose
+import io.creies.keel.importing.domain.decode
+import io.creies.keel.importing.domain.isCashew
+import io.creies.keel.importing.domain.openingFor
+import io.creies.keel.importing.domain.readingFor
+import io.creies.keel.importing.domain.sort
+import io.creies.keel.settings.ui.megabytes
 import io.creies.keel.transactions.data.exportPath
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.TransactionInput
@@ -159,7 +159,7 @@ class ImportTest {
         assertEquals("key", first.input().key)
         // Without a new one it is not sent, and the saved one stays.
         assertFalse("\"key\"" in json.encodeToString(AssistantInput.serializer(), SetupReading(form, "", "", null).input()))
-        val saved = io.creies.keel.api.AssistantSettings(Provider.OpenAi, "https://api.openai.com/v1", "one", KeyState.Saved, true, price, null, 5_000_000)
+        val saved = io.creies.keel.banker.domain.AssistantSettings(Provider.OpenAi, "https://api.openai.com/v1", "one", KeyState.Saved, true, price, null, 5_000_000)
         assertTrue(SetupReading(form, "", "", saved).isReady)
         val other = form.withProvider(Provider.Anthropic, models)
         assertEquals("two" to "2", other.model to other.input)

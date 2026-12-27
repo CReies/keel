@@ -1,10 +1,10 @@
 package io.creies.keel.cards.data
 
-import io.creies.keel.api.CardSettings
-import io.creies.keel.api.CardSummary
-import io.creies.keel.api.CardView
-import io.creies.keel.api.Simulation
-import io.creies.keel.api.StatementInput
+import io.creies.keel.cards.domain.CardSettings
+import io.creies.keel.cards.domain.CardSummary
+import io.creies.keel.cards.domain.CardView
+import io.creies.keel.cards.domain.Simulation
+import io.creies.keel.cards.domain.StatementInput
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.json
 import kotlinx.serialization.builtins.ListSerializer
