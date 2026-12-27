@@ -56,7 +56,7 @@ class Http(private val credentials: Credentials, private val onAnswer: (reached:
         val request = Request.Builder().url("$base/api$path").method(method, body ?: EMPTY.takeIf { method != "GET" && method != "DELETE" })
         val client = if (isSlow) patient else http
         val delivery = if (retry) client else client.newBuilder().retryOnConnectionFailure(false).build()
-        val call = delivery.newCall(request.signed().build())
+        val call = delivery.newCall(request.signed())
         return suspendCancellableCoroutine { waiting ->
             waiting.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
@@ -76,9 +76,11 @@ class Http(private val credentials: Credentials, private val onAnswer: (reached:
         }
     }
 
-    private fun Request.Builder.signed() = apply {
+    /** The request with the key to get in, only if it may travel there. */
+    private fun Request.Builder.signed(): Request {
         credentials.token?.let { header("Cookie", "$COOKIE=$it") }
         credentials.user?.let { header(USER, it) }
+        return build().also { requireSafe(it.url) }
     }
 
     private fun read(r: Response): Reply {
@@ -123,7 +125,7 @@ class Http(private val credentials: Credentials, private val onAnswer: (reached:
     suspend fun download(path: String, to: () -> OutputStream): Unit = withContext(Dispatchers.IO) {
         val request = Request.Builder().url("${credentials.address}/api$path")
         try {
-            patient.newCall(request.signed().build()).execute().use { r ->
+            patient.newCall(request.signed()).execute().use { r ->
                 if (!r.isSuccessful) read(r)
                 if (r.header("Content-Disposition") == null) throw outOfReach()
                 to().use { r.body.byteStream().copyTo(it) }

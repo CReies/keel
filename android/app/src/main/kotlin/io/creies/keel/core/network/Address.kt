@@ -13,13 +13,20 @@ sealed interface Address {
     data class Wrong(val why: String) : Address
 }
 
-/** The address typed on the first use. Without encryption, only inside a private network. */
+private const val NOT_PRIVATE = "Sin https, la contraseña viajaría sin cifrar. Solo se permite dentro de tu red local."
+
+/** Without encryption, only inside a private network: also for an address accepted by an earlier version. */
+internal fun requireSafe(url: HttpUrl) {
+    if (!url.isHttps && !PRIVATE_HOST.matches(url.host)) throw ApiError(OFFLINE, NOT_PRIVATE)
+}
+
+/** The address typed on the first use. */
 fun readAddress(text: String): Address {
     val typed = text.trim().trimEnd('/')
     val url: HttpUrl = (if ("://" in typed) typed else "https://$typed").toHttpUrlOrNull()
         ?: return Address.Wrong("Escribe la dirección con la que abres Keel, como keel.example.com.")
     if (!url.isHttps && !PRIVATE_HOST.matches(url.host)) {
-        return Address.Wrong("Sin https, la contraseña viajaría sin cifrar. Solo se permite dentro de tu red local.")
+        return Address.Wrong(NOT_PRIVATE)
     }
     return Address.Valid(url.newBuilder().encodedPath("/").query(null).fragment(null).username("").password("").build().toString().trimEnd('/'))
 }

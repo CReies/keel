@@ -70,6 +70,13 @@ class HttpTest {
         assertEquals("keel_session=made-up", asked.headers["Cookie"])
     }
 
+    @Test
+    fun `a session kept from an earlier version does not send its key without encryption to a public name`() {
+        val error = failure { PeopleApi(Http(Known("http://10.example.com", "made-up", "ana"))).sessions() }
+        assertEquals(OFFLINE, error.code)
+        assertTrue(error.message.orEmpty().startsWith("Sin https"))
+    }
+
     private fun made(name: String, content: String): File = File(temporary.root, name).apply { writeText(content) }
 
     @Test
