@@ -36,13 +36,11 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayName
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.pluralize
-import io.creies.keel.core.network.ApiError
 import io.creies.keel.login.ui.MIN_PASSWORD
 import io.creies.keel.login.ui.PasswordEntry
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.people.domain.Device
 import io.creies.keel.people.domain.Person
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
@@ -64,6 +62,7 @@ fun AccountSettings() {
 
 @Composable
 private fun Name(person: Person) {
+    val model = accountSettingsModel()
     val session = LocalSession.current
     val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
@@ -76,11 +75,7 @@ private fun Name(person: Person) {
         )
         AnimatedVisibility(name.trim() != person.name) {
             Action(if (doing.busy) "Guardando…" else "Guardar", Modifier.testTag("save-name"), Look.Strong, !doing.busy && connection.online && name.isNotBlank()) {
-                doing.run {
-                    val now = session.client.people.rename(name.trim())
-                    session.know(now)
-                    session.notices.say("Ahora entras como «${now.name}»")
-                }
+                doing.run { model.rename(name) }
             }
         }
     }
@@ -88,6 +83,7 @@ private fun Name(person: Person) {
 
 @Composable
 fun ChangePasswordScreen(place: Place.ChangePassword) {
+    val model = accountSettingsModel()
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val connection by session.connection.state.collectAsState()
@@ -101,12 +97,7 @@ fun ChangePasswordScreen(place: Place.ChangePassword) {
         "Cambiar la contraseña", "Cambiar la contraseña", navigator::back,
         {
             saving.save(isReady, { navigator.leave(place) }) {
-                try {
-                    session.client.people.changePassword(current, password)
-                } catch (e: ApiError) {
-                    throw if (e.code == "wrong_password") ApiError(e.code, "Esa no es tu contraseña actual.") else e
-                }
-                session.notices.say("Contraseña cambiada")
+                model.changePassword(current, password)
             }
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
@@ -124,8 +115,9 @@ private fun Sessions() {
     val session = LocalSession.current
     val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
-    var list by remember { mutableStateOf<List<Device>?>(null) }
-    val asked = rememberAsked { list = session.client.people.sessions() }
+    val model = accountSettingsModel()
+    val list by model.state.collectAsState()
+    val asked = rememberAsked { model.load() }
     Column {
         Part("Dónde está abierta tu cuenta") {}
         val all = list ?: return@Column Unseen(asked)
@@ -136,10 +128,7 @@ private fun Sessions() {
                 icon = { Badge(if (d.app) Pictures.Phone else Icons.Browser, palette.accent) },
                 end = {
                     if (!d.current) Action("Cerrar", Modifier.semantics { contentDescription = "Cerrar la sesión de $name" }, Look.Quiet, !doing.busy && connection.online) {
-                        doing.run {
-                            list = session.client.people.closeSession(d.id)
-                            session.notices.say("Sesión cerrada")
-                        }
+                        doing.run { model.close(d.id) }
                     }
                 },
             ) {

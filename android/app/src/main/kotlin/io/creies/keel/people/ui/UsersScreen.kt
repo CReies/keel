@@ -50,8 +50,6 @@ import io.creies.keel.core.design.components.ends
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.shortDate
-import io.creies.keel.core.network.ApiError
-import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -74,10 +72,10 @@ private fun stateOf(u: User) = when {
 /** Only the administrator gets here. */
 @Composable
 fun UsersScreen() {
-    val session = LocalSession.current
+    val model = usersModel()
     val navigator = LocalNavigator.current
-    var list by remember { mutableStateOf<List<User>?>(null) }
-    val asked = rememberAsked { list = session.client.people.users() }
+    val list by model.state.collectAsState()
+    val asked = rememberAsked { model.load() }
     Header("Usuarios", onBack = navigator::back)
     val all = list ?: return Unseen(asked)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).ends(32.dp)) {
@@ -101,6 +99,7 @@ fun UsersScreen() {
 
 @Composable
 fun InviteScreen(place: Place.Invite) {
+    val model = usersModel()
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val connection by session.connection.state.collectAsState()
@@ -110,7 +109,7 @@ fun InviteScreen(place: Place.Invite) {
     var invitation by remember { mutableStateOf<Invitation?>(null) }
     invitation?.let { return Code(it) { navigator.leave(place) } }
     FormPage(
-        "Invitar a alguien", "Crear el código", navigator::back, { saving.save(name.isNotBlank(), {}) { invitation = session.client.people.invite(name.trim()) } },
+        "Invitar a alguien", "Crear el código", navigator::back, { saving.save(name.isNotBlank(), {}) { invitation = model.invite(name) } },
         saving.busy, saving.error, isIncomplete = saving.submitted && name.isBlank(), isOffline = !connection.online,
     ) {
         TextEntry(
@@ -127,11 +126,12 @@ fun UserScreen(id: String) {
     val navigator = LocalNavigator.current
     val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
-    var user by remember { mutableStateOf<User?>(null) }
+    val model = usersModel()
+    val list by model.state.collectAsState()
     var invitation by remember { mutableStateOf<Invitation?>(null) }
-    val asked = rememberAsked(id) { user = session.client.people.users().find { it.id == id } ?: throw ApiError(ErrorDetail("user_not_found")) }
+    val asked = rememberAsked(id) { model.load(id) }
     invitation?.let { return Code(it) { invitation = null } }
-    val u = user
+    val u = list?.find { it.id == id }
     Header(u?.name ?: "Usuario", onBack = navigator::back)
     if (u == null) return Unseen(asked)
     val enabled = !doing.busy && connection.online
@@ -139,15 +139,12 @@ fun UserScreen(id: String) {
         Muted(stateOf(u), Modifier.padding(horizontal = Edge))
         if (u.active) Part("Dar un código nuevo") {
             Muted(if (u.invited) "El código anterior deja de servir." else "Si olvidó su contraseña. La actual deja de servir y se cierran sus sesiones; sus finanzas quedan igual.")
-            Action("Dar un código nuevo", Modifier.testTag("renew-code"), enabled = enabled) { doing.run { invitation = session.client.people.renewCode(u.id) } }
+            Action("Dar un código nuevo", Modifier.testTag("renew-code"), enabled = enabled) { doing.run { invitation = model.renew(u) } }
         }
         Part(if (u.active) "Desactivar" else "Reactivar") {
             Muted(if (u.active) "No podrá entrar y se cierran sus sesiones. Sus finanzas se quedan guardadas por si vuelve." else "Vuelve a entrar con su usuario y encuentra todo como lo dejó.")
             Action(if (u.active) "Desactivar" else "Reactivar", Modifier.testTag("set-active"), if (u.active) Look.Danger else Look.Plain, enabled) {
-                doing.run {
-                    user = session.client.people.setActive(u.id, !u.active).find { it.id == id }
-                    session.notices.say(if (u.active) "${u.name} ya no puede entrar" else "${u.name} puede entrar de nuevo")
-                }
+                doing.run { model.toggle(u) }
             }
         }
     }

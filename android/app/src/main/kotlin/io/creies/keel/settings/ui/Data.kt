@@ -17,7 +17,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -62,6 +61,7 @@ private fun whenOf(b: BackupFile) = "${shortDate(dayOf(b.createdAt))}, ${timeOf(
 fun rememberDownload(type: String, notice: String): (name: String, path: String) -> Unit {
     val session = LocalSession.current
     val context = LocalContext.current
+    val model = backupsModel()
     var path by rememberSaveable { mutableStateOf("") }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(type)) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -69,7 +69,7 @@ fun rememberDownload(type: String, notice: String): (name: String, path: String)
         session.notices.say("Descargando…")
         session.writer.act {
             try {
-                session.client.http.download(from) { context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException() }
+                model.download(from) { context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException() }
             } catch (e: ApiError) {
                 // Half a file is of no use.
                 runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
@@ -91,8 +91,9 @@ fun BackupsScreen() {
     val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     val download = rememberDownload("application/octet-stream", "Copia descargada")
-    var list by remember { mutableStateOf<List<BackupFile>?>(null) }
-    val asked = rememberAsked { list = session.client.backups.backups() }
+    val model = backupsModel()
+    val list by model.state.collectAsState()
+    val asked = rememberAsked { model.load() }
     Header("Copias de seguridad", onBack = navigator::back)
     val all = list ?: return Unseen(asked)
     Page(Modifier.fillMaxSize().testTag("backup-list"), 32.dp) {
@@ -101,10 +102,7 @@ fun BackupsScreen() {
                 Text("Cada copia tiene todo lo que hay en Keel y sirve para restaurarlo en otra instalación. Se guarda una cada día y otra antes de cada importación.")
                 Muted("Trae tus finanzas completas: guárdala en un lugar que sea solo tuyo.")
                 Action(if (doing.busy) "Copiando…" else "Copiar ahora", Modifier.testTag("copy-now"), Look.Strong, !doing.busy && connection.online) {
-                    doing.run {
-                        list = session.client.backups.backUp()
-                        session.notices.say("Copia guardada")
-                    }
+                    doing.run { model.create() }
                 }
             }
         }
