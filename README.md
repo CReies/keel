@@ -46,7 +46,7 @@ Para usar otro puerto, crea un archivo `.env` junto a `compose.yaml` con `KEEL_L
 HTTPS también es necesario para instalar la web en el celular, abrirla sin red y usar el micrófono.
 
 1. Configura tu proxy inverso para que reciba HTTPS y reenvíe al puerto de Keel.
-2. Agrega `KEEL_HTTPS=1` al archivo `.env` y ejecuta `docker compose up -d`. Desde entonces solo se puede entrar por HTTPS.
+2. Agrega `KEEL_HTTPS=1` al archivo `.env` y ejecuta `docker compose up -d`. Desde entonces solo se puede entrar por HTTPS. El navegador lo recuerda durante un año (HSTS): si vuelves a HTTP con la misma dirección, tendrás que borrar ese dato en el navegador.
 
 Lo propio de tu instalación (redes, puertos, carpetas) va en `compose.override.yaml`, que Git ignora.
 

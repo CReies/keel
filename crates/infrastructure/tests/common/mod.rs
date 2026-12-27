@@ -76,6 +76,11 @@ impl TestApp {
         self.reopen(Config { prices: Some(url.into()), ..config(self.dir.path()) }).await;
     }
 
+    /// As when Keel is behind a proxy with TLS.
+    pub async fn behind_https(&mut self) {
+        self.reopen(Config { https: true, ..config(self.dir.path()) }).await;
+    }
+
     /// Lets the assistant send its requests to somewhere else.
     pub async fn provider_at(&mut self, url: &str) {
         self.reopen(Config { providers: vec![url.into()], ..config(self.dir.path()) }).await;

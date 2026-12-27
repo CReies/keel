@@ -371,3 +371,19 @@ async fn an_account_with_a_balance_cannot_be_archived() {
     let r = p.request("POST", "/api/transactions", tx("expense", &a, 1, "2027-03-01")).await;
     assert_eq!(r.0, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[tokio::test]
+async fn limits_what_the_browser_may_use_and_insists_on_https_only_behind_it() {
+    let mut p = TestApp::new().await;
+    let health =
+        || axum::http::Request::get("/api/health").body(axum::body::Body::empty()).unwrap();
+    let plain = p.app.clone().oneshot(health()).await.unwrap();
+    assert_eq!(
+        plain.headers()["permissions-policy"],
+        "camera=(), geolocation=(), microphone=(self), payment=(), usb=()"
+    );
+    assert!(!plain.headers().contains_key(header::STRICT_TRANSPORT_SECURITY));
+    p.behind_https().await;
+    let secure = p.app.clone().oneshot(health()).await.unwrap();
+    assert_eq!(secure.headers()[header::STRICT_TRANSPORT_SECURITY], "max-age=31536000");
+}

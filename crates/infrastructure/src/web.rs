@@ -6,7 +6,7 @@ use crate::{
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, FromRequest, rejection::JsonRejection},
-    http::{HeaderValue, header},
+    http::{HeaderName, HeaderValue, header},
     middleware::{from_fn, from_fn_with_state},
     routing::{delete, get, post, put},
 };
@@ -27,6 +27,9 @@ impl From<JsonRejection> for ApiError {
         ApiError::Invalid(ErrorCode::InvalidData)
     }
 }
+
+/// The voice notes of the Banker use the microphone; nothing else of the device is asked for.
+const PERMISSIONS: &str = "camera=(), geolocation=(), microphone=(self), payment=(), usb=()";
 
 const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; \
                    object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
@@ -174,6 +177,8 @@ pub fn create_app(state: Hub) -> Router {
         .layer(header(header::CACHE_CONTROL, "public, max-age=31536000, immutable"));
     let pages = ServeDir::new(web).fallback(ServeFile::new(web.join("index.html")));
 
+    // Without KEEL_HTTPS the browser must still be able to come back over plain HTTP.
+    let hsts = state.config.https.then(|| HeaderValue::from_static("max-age=31536000"));
     Router::new()
         .nest("/api", api)
         .nest("/assets", assets)
@@ -183,10 +188,12 @@ pub fn create_app(state: Hub) -> Router {
         .layer(header(header::CACHE_CONTROL, "no-cache"))
         .layer(header(header::X_CONTENT_TYPE_OPTIONS, "nosniff"))
         .layer(header(header::REFERRER_POLICY, "no-referrer"))
+        .layer(header(HeaderName::from_static("permissions-policy"), PERMISSIONS))
+        .layer(SetResponseHeaderLayer::if_not_present(header::STRICT_TRANSPORT_SECURITY, hsts))
         .layer(CompressionLayer::new())
         .with_state(state)
 }
 
-fn header(name: header::HeaderName, value: &'static str) -> SetResponseHeaderLayer<HeaderValue> {
+fn header(name: HeaderName, value: &'static str) -> SetResponseHeaderLayer<HeaderValue> {
     SetResponseHeaderLayer::if_not_present(name, HeaderValue::from_static(value))
 }
