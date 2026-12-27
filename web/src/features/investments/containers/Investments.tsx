@@ -4,7 +4,7 @@ import type { Portfolio } from "../../../api/types/Portfolio";
 import { useSearch } from "../../../shared/lib/route.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { useInvestments } from "../facades/investments.ts";
-import { AddButtons, type Add } from "../ui/AddButtons.tsx";
+import { AddButtons, type Add, type Addable } from "../ui/AddButtons.tsx";
 import { AssetSheet } from "./AssetSheet.tsx";
 import { CdtSheet } from "./CdtSheet.tsx";
 import { InvestmentAccountView } from "./InvestmentAccountView.tsx";
@@ -14,7 +14,7 @@ import { PortfolioView } from "./PortfolioView.tsx";
 export function Investments() {
   const id = new URLSearchParams(useSearch()).get("id");
   const q = useInvestments();
-  const [adding, setAdding] = useState<"cdt" | "asset" | null>(null);
+  const [adding, setAdding] = useState<Addable | null>(null);
   if (q.isPending) return <Loading title="Inversiones" />;
   if (q.isError) return <Failure title="Inversiones" error={q.error} onRetry={() => void q.refetch()} />;
   const one = q.data.accounts.find((a) => a.id === id);
@@ -23,7 +23,7 @@ export function Investments() {
     <>
       <Holder key={one?.id} portfolio={q.data} one={one} onAdd={setAdding} />
       <CdtSheet mode="add" account={one?.id} open={adding === "cdt"} onClose={() => setAdding(null)} />
-      <AssetSheet account={one?.id} open={adding === "asset"} onClose={() => setAdding(null)} />
+      <AssetSheet account={one?.id} kind={adding === "stock" ? "stock" : "fund"} open={adding === "fund" || adding === "stock"} onClose={() => setAdding(null)} />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { AssetDetail } from "../../../api/types/AssetDetail";
+import type { AssetKind } from "../../../api/types/AssetKind";
 import type { AssetView } from "../../../api/types/AssetView";
 import type { Place } from "../../../api/types/Place";
 import { newId } from "../../../shared/lib/id.ts";
@@ -13,7 +14,7 @@ import { assetPath } from "../model/investments.ts";
 import { AssetForm, type AssetDraft } from "../ui/AssetForm.tsx";
 import { FundPicker } from "./FundPicker.tsx";
 
-type Props = { asset?: AssetView; account?: string | undefined; onClose: () => void };
+type Props = { asset?: AssetView; account?: string | undefined; /** The one proposed for a new one. */ kind?: AssetKind; onClose: () => void };
 
 /** Adds a fund or a stock, or edits one. */
 export function AssetSheet({ open, ...p }: Props & { open: boolean }) {
@@ -32,7 +33,7 @@ function useFirstPrice() {
   };
 }
 
-function Add({ account, onClose }: Props) {
+function Add({ account, kind, onClose }: Props) {
   const { data: accounts = [] } = useAccounts();
   const [id] = useState(newId);
   const firstPrice = useFirstPrice();
@@ -49,7 +50,7 @@ function Add({ account, onClose }: Props) {
         },
       },
     );
-  return <AssetForm account={account} accounts={accounts} FundPicker={FundPicker} pending={isPending} error={error} onSubmit={save} />;
+  return <AssetForm account={account} kind={kind} accounts={accounts} FundPicker={FundPicker} pending={isPending} error={error} onSubmit={save} />;
 }
 
 function Edit({ asset, onClose }: { asset: AssetView; onClose: () => void }) {

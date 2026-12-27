@@ -13,7 +13,8 @@ import { newId } from "../../../shared/lib/id.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { useRecord } from "../../transactions/containers/RecordSheet.tsx";
-import { ACCOUNT_KINDS } from "../model/accounts.ts";
+import { navigate } from "../../../shared/lib/route.ts";
+import { ACCOUNT_KINDS, accountPath } from "../model/accounts.ts";
 
 /** Creates an account or edits the one it receives. */
 export function AccountSheet({ account, open, onClose }: { account?: Account; open: boolean; onClose: () => void }) {
@@ -63,6 +64,8 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
       onSuccess() {
         onDone();
         notify("Cuenta guardada");
+        // What it holds is added from its page.
+        if (!account && kind === "investment") navigate(accountPath({ id: draftId, kind }));
       },
     });
   }
@@ -83,7 +86,7 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
         {(a) => <input {...a} ref={nameRef} value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
       </Field>
       <div className="pair">
-        <Field label="Tipo">
+        <Field label="Tipo" help={!account && kind === "investment" ? "Un comisionista o una plataforma. Al guardarla agregas lo que tienes ahí." : undefined}>
           {(a) => (
             <select {...a} value={kind} onChange={(e) => setKind(e.target.value as AccountKind)}>
               {ACCOUNT_KINDS.map(([k, n]) => (

@@ -29,6 +29,7 @@ export function Holdings({ account: a }: { account: InvestmentAccount }) {
           <Amount value={a.cash} currency={a.currency} />
         </li>
       </ul>
+      {!a.value && !a.cash && !a.cdts.length && !a.assets.length && <p className="muted">Todavía no has agregado lo que tienes aquí.</p>}
       {a.cash < 0 && <p className="muted">Está en negativo: falta registrar una transferencia hacia esta cuenta, o corregir el efectivo.</p>}
       {closed.length + sold.length > 0 && (
         <details>

@@ -123,7 +123,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Agregar CDT" }).click();
     await check("cdt-new");
     await page.getByRole("button", { name: "Cerrar" }).click();
-    await page.getByRole("button", { name: "Agregar fondo o acción" }).click();
+    await page.getByRole("button", { name: "Buscar fondo" }).click();
     await page.getByLabel("Buscar el fondo").fill("metals");
     await expect(page.getByText(/Participación 401/)).toBeVisible();
     await check("fund-new");

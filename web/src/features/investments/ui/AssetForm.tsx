@@ -14,6 +14,7 @@ type Props = {
   asset?: AssetView | undefined;
   /** The investment account where it starts. */
   account?: string | undefined;
+  kind?: AssetKind | undefined;
   accounts: Account[];
   /** To choose a fund: it searches on its own. */
   FundPicker: ComponentType<{ value: string; onChange: (code: string) => void; onName: (name: string) => void }>;
@@ -22,8 +23,8 @@ type Props = {
   onSubmit: (d: AssetDraft, place: Place) => void;
 };
 
-export function AssetForm({ asset, account, accounts, FundPicker, pending, error, onSubmit }: Props) {
-  const [kind, setKind] = useState<AssetKind>(asset?.kind ?? "fund");
+export function AssetForm({ asset, account, kind: proposed = "fund", accounts, FundPicker, pending, error, onSubmit }: Props) {
+  const [kind, setKind] = useState<AssetKind>(asset?.kind ?? proposed);
   const [name, setName] = useState(asset?.name ?? "");
   const [fund, setFund] = useState(asset?.fund_code ?? "");
   const [place, setPlace] = useState(() => placeDraft(account));

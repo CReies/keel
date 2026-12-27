@@ -74,7 +74,7 @@ test("records the monthly interest and renews at the end", async ({ page }) => {
 test("follows a fund with its public price", async ({ page }) => {
   const m = unique();
   await page.goto("/inversiones");
-  await page.getByRole("button", { name: "Agregar fondo o acción" }).click();
+  await page.getByRole("button", { name: "Buscar fondo" }).click();
   await dialog(page).getByLabel("Buscar el fondo").fill("south metals");
   await dialog(page).getByText(/Participación 401/).click();
   await expect(dialog(page).getByLabel("Nombre")).toHaveValue("SOUTHERN METALS");
@@ -169,4 +169,23 @@ test("a CDT about to end is announced on the dashboard and the calendar", async 
   await page.getByRole("button", { name: `Sí, eliminar Ending ${m}` }).click();
   await expect(page.getByRole("heading", { name: `CDT East ${m}` })).toBeVisible();
   await expect(page.getByRole("link", { name: `Ending ${m}` })).toBeHidden();
+});
+
+test("an investment platform is born the same way from the accounts, and leads to what it holds", async ({ page }) => {
+  const m = unique();
+  await page.goto("/cuentas");
+  await page.getByRole("button", { name: "Agregar cuenta" }).click();
+  // The notice of what was saved is a dialog too.
+  const form = page.locator(".sheet[role=dialog]");
+  await form.getByLabel("Nombre").fill(`Platform ${m}`);
+  await form.getByLabel("Tipo").selectOption("investment");
+  await form.getByRole("button", { name: "Guardar cuenta" }).click();
+  await expect(page.getByRole("heading", { name: `Platform ${m}`, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Agregar acción" }).click();
+  await expect(form.getByLabel("Acción", { exact: true })).toBeChecked();
+  await expect(form.getByLabel("Cuenta de inversión", { exact: true }).locator("option:checked")).toHaveText(`Platform ${m}`);
+  await page.keyboard.press("Escape");
+  await expect(form).toBeHidden();
+  await page.getByRole("button", { name: "Buscar fondo" }).click();
+  await expect(form.getByLabel("Buscar el fondo")).toBeVisible();
 });
