@@ -292,3 +292,12 @@ El APK queda en `android/app/build/outputs/apk/preview/`.
 - Para publicar una versión, sube una etiqueta `vX.Y.Z` igual a la versión de `Cargo.toml`. El APK se firma con los secretos `KEEL_KEYSTORE_BASE64` (almacén con el alias `keel`) y `KEEL_KEYSTORE_PASSWORD`.
 
 Las pruebas y maquetas usan solo datos inventados. Ningún dato real va al repositorio.
+
+## Licencia
+
+Keel es software libre bajo la [GNU Affero General Public License 3.0 o posterior](LICENSE). Puedes usarlo, modificarlo y redistribuirlo. Si distribuyes una versión modificada, o la ofreces como servicio a través de una red, tienes que publicar su código con la misma licencia.
+
+Lo de terceros conserva la suya:
+
+- Las tipografías Keel Sans (a partir de Ancízar Sans) y Keel Dots (a partir de Doto) usan la [SIL Open Font License 1.1](web/src/font/README.md).
+- La tasa de cambio y los valores de los fondos son datos de la Superintendencia Financiera de Colombia publicados en [datos.gov.co](https://www.datos.gov.co) con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es).
