@@ -13,10 +13,10 @@ import android.service.notification.StatusBarNotification
 import io.creies.keel.KeelApp
 import io.creies.keel.MainActivity
 import io.creies.keel.R
-import io.creies.keel.bank.domain.BankApp
 import io.creies.keel.bank.domain.Movement
 import io.creies.keel.bank.domain.Notice
 import io.creies.keel.bank.domain.asked
+import io.creies.keel.bank.domain.of
 import io.creies.keel.bank.domain.said
 import io.creies.keel.bank.domain.tidyPlace
 import io.creies.keel.core.format.format
@@ -42,9 +42,9 @@ class Listener : NotificationListenerService() {
     override fun onNotificationPosted(n: StatusBarNotification) = take(n)
 
     private fun take(n: StatusBarNotification) {
-        val app = BankApp.of(n.packageName) ?: return
-        if (n.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val session = (application as KeelApp).session
+        val app = session.device.banks.value.of(n.packageName) ?: return
+        if (n.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         if (!session.isIn || !session.device.reads.value || n.postTime < session.device.readsSince) return
         val extras = n.notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()

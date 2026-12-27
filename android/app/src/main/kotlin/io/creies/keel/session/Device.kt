@@ -3,6 +3,7 @@ package io.creies.keel.session
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import io.creies.keel.bank.domain.BankApp
 import io.creies.keel.core.network.json
 import io.creies.keel.look.domain.LookState
 import io.creies.keel.look.domain.WidgetStyle
@@ -11,11 +12,13 @@ import io.creies.keel.people.data.Access
 import io.creies.keel.people.domain.Person
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.serialization.builtins.ListSerializer
 
 enum class ThemeChoice(val label: String) { System("Automático"), Light("Claro"), Dark("Oscuro") }
 
 /** Of who is in, and not of the phone. */
-private val PERSONAL = listOf("hidden", "lock", "pin", "pin_failures", "fingerprint", "pie", "reminds", "recorded_in")
+private val PERSONAL = listOf("hidden", "lock", "pin", "pin_failures", "fingerprint", "pie", "reminds", "recorded_in", "banks")
 
 private const val LAST_LOOK = "last_look"
 private const val UNKNOWN = "first"
@@ -58,6 +61,7 @@ class Device(context: Context) {
             reminding.value = true
             recording.value = 0
             reading.value = false
+            chosenBanks.value = BankApp.Known
         }
         return Pass(e.address, e.person) { e.token }
     }
@@ -108,6 +112,17 @@ class Device(context: Context) {
     fun setReads(value: Boolean) {
         reading.value = value
         file.edit { putBoolean("reads", value) }
+    }
+
+    /** The apps whose notifications are read, and how. Which ones there are on this phone is not told to anyone. */
+    private val chosenBanks by lazy {
+        val kept = file.getString("banks", null)?.let { runCatching { json.decodeFromString(ListSerializer(BankApp.serializer()), it) }.getOrNull() }
+        MutableStateFlow(kept ?: BankApp.Known)
+    }
+    val banks: StateFlow<List<BankApp>> get() = chosenBanks
+    fun setBank(app: BankApp) {
+        chosenBanks.update { list -> if (list.any { it.id == app.id }) list.map { if (it.id == app.id) app else it } else list + app }
+        file.edit { putString("banks", json.encodeToString(ListSerializer(BankApp.serializer()), chosenBanks.value)) }
     }
 
     /** Those from before, in milliseconds, are not of who is in. */

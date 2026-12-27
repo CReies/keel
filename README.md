@@ -207,7 +207,7 @@ Necesita Android 15 o posterior y la misma versión que el servidor.
 2. Escribe la dirección de tu Keel, tu usuario y tu contraseña. Sin HTTPS, la app solo acepta direcciones de red local.
 3. Crea un PIN. En Ajustes puedes sumar la huella o el rostro.
 
-Incluye registro sin conexión con envío en segundo plano, acceso directo y widget para registrar, recordatorios de pagos y, si lo activas en Ajustes → Avisos y seguridad, propuestas de movimientos a partir de las notificaciones de pagos de las aplicaciones compatibles. Como el APK no viene de una tienda, Android pide antes «Permitir ajustes restringidos».
+Incluye registro sin conexión con envío en segundo plano, acceso directo y widget para registrar, recordatorios de pagos y, si lo activas en Ajustes → Avisos y seguridad, propuestas de movimientos a partir de las notificaciones de pagos de las aplicaciones que elijas. Como el APK no viene de una tienda, Android pide antes «Permitir ajustes restringidos».
 
 ## Privacidad
 

@@ -214,4 +214,48 @@ class BankerTest : Phone() {
         text("Printed paper").click()
         downTo(By.textContains("Foto 20"))
     }
+
+    @Test
+    fun g_anyAppIsReadWithItsOwnRules() {
+        val bank = "io.creies.keel.e2e"
+        shell("cmd notification allow_listener $APP/io.creies.keel.bank.Listener")
+        shell("pm grant $bank android.permission.POST_NOTIFICATIONS")
+        open()
+        text("Wallet")
+        settingsDownTo("Alerts", "choose-banks")
+        // Android already allows it, but whoever is in may not have asked for it.
+        device.findObject(By.res("allow-notices"))?.click()
+        text("Ver por revisar")
+        tag("choose-banks").click()
+        tag("search-app")
+        shot("28-bancos")
+        tag("search-app").text = "made up"
+        tag("reads-$bank").click()
+        text("Las que lee")
+        shot("28-bancos-elegido")
+        tag("app-$bank").click()
+        tag("add-rule").click()
+        tag("words-0").text = "crédito, cupo"
+        tag("account-0").click()
+        text("Wallet").click()
+        downTo(By.res("rest")).click()
+        text("Ignorar").click()
+        shot("28-bancos-reglas")
+        tag("save").click()
+        gone(By.res("save"))
+        text("Wallet")
+        device.pressHome()
+        Thread.sleep(2_000)
+        bankSays(11, "Made Up Bank", "Compraste $ 5.000 en OTHER PLACE")
+        bankSays(12, "Made Up Bank", "Compraste $ 4.321 en MADE UP CAFE con tu tarjeta de crédito.")
+        open()
+        tag("notices").click()
+        text("Made Up Cafe")
+        text("Wallet")
+        containing("Made Up Bank crédito")
+        assertEquals("The other one is ignored", 1, device.findObjects(By.res("review")).size)
+        shot("28-bancos-aviso")
+        tag("dismiss").click()
+        containing("No hay nada por revisar")
+    }
 }

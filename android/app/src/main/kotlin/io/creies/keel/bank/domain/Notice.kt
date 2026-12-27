@@ -10,7 +10,8 @@ data class Notice(
     val id: String,
     /** Of the future transaction: confirming it twice saves it once. */
     val transaction: String,
-    val app: BankApp,
+    /** With the rules it is read with. */
+    @Serializable(with = KeptBankApp::class) val app: BankApp,
     val title: String,
     val text: String,
     /** In milliseconds. */

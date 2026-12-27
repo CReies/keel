@@ -18,11 +18,18 @@ import io.creies.keel.transactions.domain.TransactionInput
 import io.creies.keel.transactions.domain.TransactionKind
 import kotlin.math.abs
 
+/** Those a bank can notify something about. */
+fun notifiable(accounts: List<Account>) = accounts.filter { !it.archived && it.kind != AccountKind.Loan && it.kind != AccountKind.Investment }
+
 /** The account of a product: the one chosen the last time or, before that, the one its name suggests. */
 fun accountOf(source: String, accounts: List<Account>, memory: Memory): Account? {
-    val open = accounts.filter { !it.archived && it.kind != AccountKind.Loan && it.kind != AccountKind.Investment }
+    val open = notifiable(accounts)
     open.find { it.id == memory.account(source) }?.let { return it }
-    val brand = if (source.startsWith("Rappi")) Regex("rappi", RegexOption.IGNORE_CASE) else Regex("""\bnu(?:bank)?\b""", RegexOption.IGNORE_CASE)
+    val brand = when (source) {
+        "RappiCard", "RappiPay", "RappiCuenta" -> "rappi"
+        "Nu", "Nu crédito", "Nu cuenta" -> """\bnu(?:bank)?\b"""
+        else -> """(?<!\p{L})${Regex.escape(source)}(?!\p{L})"""
+    }.toRegex(RegexOption.IGNORE_CASE)
     val named = open.filter { brand.containsMatchIn(it.name) }
     return when (source) {
         "RappiCard", "Nu crédito" -> named.singleOrNull { it.kind == AccountKind.Card }

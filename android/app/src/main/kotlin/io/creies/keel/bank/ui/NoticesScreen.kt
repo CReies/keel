@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.bank.Listener
-import io.creies.keel.bank.domain.BankApp
 import io.creies.keel.bank.domain.Desk
 import io.creies.keel.bank.domain.Memory
 import io.creies.keel.bank.domain.Movement
@@ -39,6 +38,7 @@ import io.creies.keel.bank.domain.Told
 import io.creies.keel.bank.domain.about
 import io.creies.keel.bank.domain.asked
 import io.creies.keel.bank.domain.formOf
+import io.creies.keel.bank.domain.names
 import io.creies.keel.bank.domain.said
 import io.creies.keel.bank.domain.similarTo
 import io.creies.keel.bank.domain.tidyPlace
@@ -113,6 +113,7 @@ fun NoticesScreen() {
     val desk by model.desk.collectAsState()
     val accounts by session.accounts.collectAsState(null)
     val reads by session.device.reads.collectAsState()
+    val banks by session.device.banks.collectAsState()
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(model) { model.tasks.ends.collect { if (it.isDone) haptic.performHapticFeedback(HapticFeedbackType.Confirm) } }
     Header("Por revisar", onBack = navigator::back) {
@@ -128,8 +129,8 @@ fun NoticesScreen() {
     Page(Modifier.fillMaxSize(), 24.dp, sides = Edge, gap = 12.dp) {
         if (open.isEmpty()) {
             item("empty") {
-                if (reads && Listener.isAllowed(context)) Muted("No hay nada por revisar. Cuando ${BANKS} te avise de una compra, aparecerá aquí.")
-                else Empty("Keel puede leer los avisos de $BANKS para registrar tus pagos.", action = "Activar en Ajustes") { navigator.open(Place.SettingsPage(SettingsPart.Alerts)) }
+                if (reads && Listener.isAllowed(context)) Muted("No hay nada por revisar. Las compras que te avisen aparecerán aquí.")
+                else Empty("Keel puede leer los avisos de ${banks.names()} para registrar tus pagos.", action = "Activar en Ajustes") { navigator.open(Place.SettingsPage(SettingsPart.Alerts)) }
             }
         }
         items(clear, { it.first.id }) { (n, told) -> Clear(n, (told as Told.Moved).movement, all, now.memory, Modifier.animateItem()) }
@@ -140,10 +141,8 @@ fun NoticesScreen() {
     }
 }
 
-private val BANKS = BankApp.entries.joinToString(" o ") { it.label }
-
 @Composable
-private fun Card(modifier: Modifier, tag: String = "notice", content: @Composable () -> Unit) =
+internal fun Card(modifier: Modifier, tag: String = "notice", content: @Composable () -> Unit) =
     Column(modifier.fillMaxWidth().card(2).then(if (finish.cards != Cards.Plain && finish.cards != Cards.Line) Modifier else Modifier.border(finish.border, palette.border, finish.card)).padding(14.dp).testTag(tag), Arrangement.spacedBy(6.dp)) { OnCard(2) { content() } }
 
 @Composable

@@ -132,6 +132,16 @@ sealed interface Place {
     @SerialName("$NAMED.Notices")
     data object Notices : Place
 
+    /** Which apps are read. */
+    @Serializable
+    @SerialName("$NAMED.Banks")
+    data object Banks : Place
+
+    /** Which account each notification of an app belongs to. */
+    @Serializable
+    @SerialName("$NAMED.EditBank")
+    data class EditBank(val id: String, override val openedAt: Long) : Form
+
     /** What Keel learned about them. */
     @Serializable
     @SerialName("$NAMED.Learned")

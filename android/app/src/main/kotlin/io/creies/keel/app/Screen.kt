@@ -8,6 +8,8 @@ import io.creies.keel.accounts.ui.AccountScreen
 import io.creies.keel.accounts.ui.AccountsScreen
 import io.creies.keel.accounts.ui.EditAccountScreen
 import io.creies.keel.accounts.ui.ReconcileScreen
+import io.creies.keel.bank.ui.BanksScreen
+import io.creies.keel.bank.ui.EditBankScreen
 import io.creies.keel.bank.ui.LearnedScreen
 import io.creies.keel.bank.ui.NoticesScreen
 import io.creies.keel.banker.ui.BankerScreen
@@ -96,6 +98,8 @@ internal fun Screen(place: Place) {
             is Place.Invite -> InviteScreen(place)
             Place.Notices -> NoticesScreen()
             Place.Learned -> LearnedScreen()
+            Place.Banks -> BanksScreen()
+            is Place.EditBank -> EditBankScreen(place)
             is Place.Record -> RecordScreen(place.form, place.openedAt)
             Place.Cards -> CardsScreen()
             Place.Installments -> InstallmentsScreen()

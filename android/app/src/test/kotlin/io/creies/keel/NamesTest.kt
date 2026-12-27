@@ -44,7 +44,7 @@ class NamesTest {
             Accounts AccountPage EditAccount Reconcile Categories EditCategory Backups WidgetStyles
             EditLook Import SetUpBanker Discord Statement Movements Panel CategoryPage
             Banker Settings SettingsPage ChangePassword Users UserPage Invite Notices
-            Learned Record Cards Installments CardPage Configure Schedules SchedulePage Confirm
+            Banks EditBank Learned Record Cards Installments CardPage Configure Schedules SchedulePage Confirm
             NewPrice EditSchedule Calendar Goals GoalPage EditGoal ShareGoal CloseGoal
             Budgets EditBudget Loans LoanPage EditLoan PayLoan LoanInterest Investments
             InvestmentPage CdtPage EditCdt ReceiveCdt AssetPage EditAsset Operate WritePrice
@@ -84,7 +84,7 @@ class NamesTest {
     fun thePreferencesOfThePhoneStay() {
         assertEquals("device", written("""getSharedPreferences\("(\w+)""""))
         assertEquals(
-            "address admin companion effects effects_saver eggs eggs_skipped fingerprint hidden last lock name person pie pin pin_failures reads reads_since recorded_in reminds theme token widget",
+            "address admin banks companion effects effects_saver eggs eggs_skipped fingerprint hidden last lock name person pie pin pin_failures reads reads_since recorded_in reminds theme token widget",
             written("""(?:get|put)(?:String|Boolean|Long|Int)\("(\w+)""""),
         )
         assertEquals("session", written("""const val NAME = "(\w+)""""))
