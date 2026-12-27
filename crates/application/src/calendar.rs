@@ -89,10 +89,6 @@ pub struct CardDue {
     pub estimated: bool,
 }
 
-pub trait CalendarReads {
-    fn card_dues(&self, today: Date) -> AppResult<Vec<CardDue>>;
-}
-
 pub fn build(c: &dyn Reading, from: Date, to: Date, today: Date) -> AppResult<Calendar> {
     let mut all = vec![];
     let scheduled = add_schedules(c, today, to, &mut all)?;
@@ -164,7 +160,7 @@ fn add_schedules(
 }
 
 fn add_cards(c: &dyn Reading, today: Date, all: &mut Vec<CalendarItem>) -> AppResult<()> {
-    all.extend(c.card_dues(today)?.into_iter().map(|d| CalendarItem {
+    all.extend(crate::cards::dues(c, today)?.into_iter().map(|d| CalendarItem {
         date: d.date,
         source: CalendarSource::Card,
         id: d.account_id,

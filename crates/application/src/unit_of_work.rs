@@ -1,6 +1,9 @@
 use crate::accounts::{AccountBalances, AccountReads, AccountWrites};
 use crate::budgets::{BudgetReads, BudgetWrites};
-use crate::calendar::CalendarReads;
+use crate::cards::PortfolioReads;
+use crate::cards::PortfolioWrites;
+use crate::cards::StatementReads;
+use crate::cards::StatementWrites;
 use crate::cards::{CardReads, CardWrites};
 use crate::categories::{CategoryReads, CategoryWrites};
 use crate::concepts::ConceptReads;
@@ -66,7 +69,8 @@ pub trait Reading:
     + CdtReads
     + ScheduleReads
     + OccurrenceReads
-    + CalendarReads
+    + PortfolioReads
+    + StatementReads
     + LoanReads
     + GoalReads
     + ExportReads
@@ -90,7 +94,8 @@ impl<
         + CdtReads
         + ScheduleReads
         + OccurrenceReads
-        + CalendarReads
+        + PortfolioReads
+        + StatementReads
         + LoanReads
         + GoalReads
         + ExportReads
@@ -117,6 +122,8 @@ pub trait Writing:
     + CdtWrites
     + ScheduleWrites
     + OccurrenceWrites
+    + PortfolioWrites
+    + StatementWrites
     + LoanWrites
     + GoalWrites
     + ReconciliationWrites
@@ -137,6 +144,8 @@ impl<
         + CdtWrites
         + ScheduleWrites
         + OccurrenceWrites
+        + PortfolioWrites
+        + StatementWrites
         + LoanWrites
         + GoalWrites
         + ReconciliationWrites

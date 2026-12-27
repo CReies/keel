@@ -10,11 +10,11 @@ use jiff::{ToSpan, civil::Date};
 use keel_application::transactions::{self, Transaction, TransactionInput, TransactionWrites};
 use keel_domain::cards::CardNature;
 use keel_domain::statements::{self, CardStatement, Product, Row, Statement};
-use keel_domain::text::normalize;
+
 use keel_domain::transactions::TransactionKind;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -228,19 +228,7 @@ pub fn remember_product(r: &Record, product: Product, account_id: &str) -> ApiRe
     r.record("reading", "product", product.code(), account_id, Effect::Linked, None)
 }
 
-/// Identity of each row. Two identical purchases on the same day are told apart by their order.
-#[derive(Default)]
-pub struct RowKeys(HashMap<String, usize>);
-
-impl RowKeys {
-    pub fn of(&mut self, account_id: &str, f: &Row) -> String {
-        let base = format!("{account_id}|{}|{}|{}", f.date, f.amount, normalize(&f.description));
-        let n = self.0.entry(base.clone()).or_default();
-        *n += 1;
-        format!("{base}|{n}")
-    }
-}
-
+pub use keel_application::import::RowKeys;
 /// Recognizes the row or creates its transaction, and leaves it confirmed in the account.
 pub fn register(
     r: &Record,
