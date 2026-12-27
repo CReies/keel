@@ -177,7 +177,7 @@ private fun Spending(m: CurrencySummary, shown: Shown, first: Boolean, modifier:
 }
 
 @Composable
-private fun Comparison(m: CurrencySummary, period: Period, s: Summary) {
+internal fun Comparison(m: CurrencySummary, period: Period, s: Summary) {
     if (m.previousExpenses == 0L) return
     val d = m.expenses - m.previousExpenses
     val so = if (s.period.to < period.to) " a esta altura" else ""
