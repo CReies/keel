@@ -22,3 +22,5 @@ pub mod trends;
 mod unit_of_work;
 
 pub use unit_of_work::{Database, Reading, Writing};
+
+pub mod investments;

@@ -8,6 +8,12 @@ use crate::error::AppResult;
 use crate::export::ExportReads;
 use crate::goals::GoalReads;
 use crate::goals::GoalWrites;
+use crate::investments::InvestmentReads;
+use crate::investments::InvestmentWrites;
+use crate::investments::assets::AssetReads;
+use crate::investments::assets::AssetWrites;
+use crate::investments::cdts::CdtReads;
+use crate::investments::cdts::CdtWrites;
 use crate::loans::LoanReads;
 use crate::loans::LoanWrites;
 use crate::look::LookReads;
@@ -50,6 +56,9 @@ pub trait Reading:
     + BudgetReads
     + SummaryReads
     + PriceReads
+    + InvestmentReads
+    + AssetReads
+    + CdtReads
     + LoanReads
     + GoalReads
     + ExportReads
@@ -68,6 +77,9 @@ impl<
         + BudgetReads
         + SummaryReads
         + PriceReads
+        + InvestmentReads
+        + AssetReads
+        + CdtReads
         + LoanReads
         + GoalReads
         + ExportReads
@@ -89,6 +101,9 @@ pub trait Writing:
     + CategoryWrites
     + BudgetWrites
     + PriceWrites
+    + InvestmentWrites
+    + AssetWrites
+    + CdtWrites
     + LoanWrites
     + GoalWrites
     + ReconciliationWrites
@@ -104,6 +119,9 @@ impl<
         + CategoryWrites
         + BudgetWrites
         + PriceWrites
+        + InvestmentWrites
+        + AssetWrites
+        + CdtWrites
         + LoanWrites
         + GoalWrites
         + ReconciliationWrites
