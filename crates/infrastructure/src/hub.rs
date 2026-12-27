@@ -5,15 +5,13 @@ use crate::{
     AppState, assistant, backups, clock::Clock, config::Config, db::Db, discord, prices,
     secrets::Secrets, session,
 };
+pub use keel_application::users::FIRST_NAME;
 use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 use uuid::Uuid;
-
-/// How the first user is called until it chooses another name.
-pub const FIRST_NAME: &str = "admin";
 
 #[derive(Clone)]
 pub struct Hub {

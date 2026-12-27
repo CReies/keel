@@ -14,136 +14,18 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use keel_application::fingerprint::fingerprint;
+use keel_application::session::{
+    CODES, DAY, DEVICE_DURATION, DURATION, SESSION_ID, UNKNOWN, browser_of, check_login,
+    check_password, device_name,
+};
+pub use keel_application::session::{
+    Device, LoginGuard, LoginInput, PasswordInput, Person, SessionStatus, SetupInput,
+};
 use rusqlite::{Connection, OptionalExtension, params};
-use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
-use std::sync::{Mutex, PoisonError};
-use ts_rs::TS;
 
 const COOKIE: &str = "keel_session";
 /// The user whose data the device is showing. If the session is of someone else, nothing is done.
 pub const USER_HEADER: &str = "x-keel-user";
-const DAY: i64 = 24 * 3600;
-const DURATION: i64 = 30 * DAY;
-/// Of the app, from the last day it was used.
-const DEVICE_DURATION: i64 = 90 * DAY;
-/// How much of a fingerprint names a session.
-const SESSION_ID: i64 = 16;
-const FREE_ATTEMPTS: u32 = 5;
-const MIN_LENGTH: usize = 10;
-
-/// Attempt control, for each user: the failures of one do not stop the others. Its keys are only
-/// existing users and two fixed ones, so it does not grow with what is tried.
-#[derive(Default)]
-pub struct LoginGuard(Mutex<HashMap<String, Attempts>>);
-
-/// For the names that nobody has.
-const UNKNOWN: &str = "unknown";
-/// For the codes that create a password.
-const CODES: &str = "codes";
-
-#[derive(Default)]
-struct Attempts {
-    failures: u32,
-    blocked_until: i64,
-}
-
-impl LoginGuard {
-    /// Counts the attempt before checking it: several requests at once do not evade the limit.
-    /// From the fifth failure it waits one minute, doubling the wait up to 16 minutes.
-    fn attempt(&self, who: &str, now: i64) -> ApiResult<()> {
-        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let i = all.entry(who.to_owned()).or_default();
-        let remaining = i.blocked_until - now;
-        if remaining > 0 {
-            return Err(ApiError::TooManyAttempts(remaining));
-        }
-        i.failures += 1;
-        if i.failures >= FREE_ATTEMPTS {
-            i.blocked_until = now + (60_i64 << (i.failures - FREE_ATTEMPTS).min(4));
-        }
-        Ok(())
-    }
-
-    fn succeed(&self, who: &str) {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).remove(who);
-    }
-}
-
-/// Who is using Keel.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
-pub struct Person {
-    pub id: String,
-    pub name: String,
-    /// Invites the others. It also was the only user, before there could be more.
-    pub admin: bool,
-}
-
-#[derive(Serialize, TS)]
-#[ts(export)]
-pub struct SessionStatus {
-    /// Whether the first user already has a password.
-    pub configured: bool,
-    pub active: bool,
-    pub user: Option<Person>,
-    /// Of the server, for the app to know whether they match.
-    pub version: &'static str,
-}
-
-impl SessionStatus {
-    const fn new(configured: bool, user: Option<Person>) -> Self {
-        Self { configured, active: user.is_some(), user, version: env!("CARGO_PKG_VERSION") }
-    }
-}
-
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct LoginInput {
-    /// Empty: the first user. It is how the versions with a single one ask for it.
-    #[serde(default)]
-    #[ts(optional)]
-    name: Option<String>,
-    password: String,
-    /// The name of the phone, only from the app. Its session is renewed while it is used.
-    #[serde(default)]
-    #[ts(optional)]
-    device: Option<String>,
-}
-
-/// A phone or a browser that is logged in.
-#[derive(Serialize, TS)]
-#[ts(export)]
-pub struct Device {
-    pub id: String,
-    pub name: String,
-    pub created_at: i64,
-    /// To the day.
-    pub seen_at: i64,
-    /// Whether it is a phone with the app.
-    pub app: bool,
-    /// The one that is asking.
-    pub current: bool,
-}
-
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct SetupInput {
-    code: String,
-    password: String,
-    /// The name of the phone, only from the app.
-    #[serde(default)]
-    #[ts(optional)]
-    device: Option<String>,
-}
-
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct PasswordInput {
-    current: String,
-    password: String,
-}
-
 /// The session behind a request.
 #[derive(Debug, Clone)]
 pub struct Visitor {
@@ -167,11 +49,8 @@ impl<S: Sync> FromRequestParts<S> for Admin {
 
     async fn from_request_parts(parts: &mut Parts, s: &S) -> Result<Self, Self::Rejection> {
         let v = Visitor::from_request_parts(parts, s).await?;
-        if v.person.admin {
-            Ok(Self(v.person))
-        } else {
-            Err(ApiError::Forbidden(ErrorCode::AdminOnly))
-        }
+        v.person.require_admin()?;
+        Ok(Self(v.person))
     }
 }
 
@@ -190,13 +69,6 @@ pub async fn show(State(h): State<Hub>, headers: HeaderMap) -> ApiResult<Json<Se
             Ok(Json(SessionStatus::new(configured, person)))
         })
         .await
-}
-
-fn check_password(password: &str) -> ApiResult<()> {
-    if password.chars().count() < MIN_LENGTH {
-        return Err(ApiError::Invalid(ErrorCode::PasswordTooShort { min: MIN_LENGTH }));
-    }
-    Ok(())
 }
 
 /// Creates the password with the code of an invitation or, the first time, the one the server
@@ -235,10 +107,6 @@ fn person_of(f: &rusqlite::Row) -> rusqlite::Result<Person> {
     Ok(Person { id: f.get(0)?, name: f.get(1)?, admin: f.get(2)? })
 }
 
-fn device_name(name: Option<String>) -> Option<String> {
-    name.map(|n| n.trim().chars().take(60).collect::<String>()).filter(|n| !n.is_empty())
-}
-
 pub async fn login(
     State(h): State<Hub>,
     headers: HeaderMap,
@@ -270,12 +138,7 @@ pub async fn login(
         hash_password(d.password).await?;
         return Err(ApiError::Invalid(ErrorCode::WrongPassword));
     };
-    if !matches(d.password, saved).await? {
-        return Err(ApiError::Invalid(ErrorCode::WrongPassword));
-    }
-    if !active {
-        return Err(ApiError::Forbidden(ErrorCode::UserInactive));
-    }
+    check_login(matches(d.password, saved).await?, active)?;
     h.login_guard.succeed(&who);
     open(&h, now, person, device_name(d.device), &headers).await
 }
@@ -348,14 +211,10 @@ pub async fn require(State(h): State<Hub>, mut req: Request, next: Next) -> Resp
         Err(x) => return x.into_response(),
     };
     let visitor = session.visitor;
-    // Another user got in on that device: what was on the screen, or waiting to be sent, is not theirs.
-    let is_another = match req.headers().get(USER_HEADER) {
-        Some(expected) => expected.as_bytes() != visitor.person.id.as_bytes(),
-        // A tab still open from when there was a single user does not say it: what it has is of the first.
-        None => session.browser && !visitor.person.admin && !req.method().is_safe(),
-    };
-    if is_another {
-        return ApiError::Conflict(ErrorCode::OtherUser).into_response();
+    let expected = req.headers().get(USER_HEADER).map(HeaderValue::as_bytes);
+    if let Err(error) = visitor.person.check_user(expected, session.browser, req.method().is_safe())
+    {
+        return ApiError::from(error).into_response();
     }
     if session.renews
         && let Err(x) = renew(&h, visitor.fingerprint.clone(), now).await
@@ -532,31 +391,6 @@ async fn open(
     with_cookie(h, &token, duration, Some(person))
 }
 
-/// `Chrome, Android`. Only to tell the sessions apart in the settings.
-fn browser_of(agent: &str) -> String {
-    // The order matters: many also say that they are Chrome or Safari.
-    let first = |names: &[(&'static str, &'static str)]| {
-        names.iter().find(|(mark, _)| agent.contains(mark)).map(|(_, name)| *name)
-    };
-    let browser = first(&[
-        ("Edg", "Edge"),
-        ("OPR/", "Opera"),
-        ("SamsungBrowser", "Samsung Internet"),
-        ("Firefox", "Firefox"),
-        ("Chrome", "Chrome"),
-        ("Safari", "Safari"),
-    ]);
-    let system = first(&[
-        ("Android", "Android"),
-        ("iPhone", "iPhone"),
-        ("iPad", "iPad"),
-        ("Windows", "Windows"),
-        ("Mac OS", "Mac"),
-        ("Linux", "Linux"),
-    ]);
-    [browser, system].into_iter().flatten().collect::<Vec<_>>().join(", ")
-}
-
 fn with_cookie(h: &Hub, token: &str, max_age: i64, user: Option<Person>) -> ApiResult<Response> {
     let secure = if h.config.https { "; Secure" } else { "" };
     let cookie =
@@ -611,45 +445,4 @@ pub(crate) fn random<const N: usize>() -> ApiResult<String> {
     let mut b = [0_u8; N];
     getrandom::fill(&mut b).map_err(|x| ApiError::Internal(x.to_string()))?;
     Ok(hex::encode(b))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn blocks_after_five_failures_and_doubles_the_wait() {
-        let a = LoginGuard::default();
-        (0..5).for_each(|_| a.attempt("one", 100).unwrap());
-        assert!(matches!(a.attempt("one", 100), Err(ApiError::TooManyAttempts(60))));
-        a.attempt("one", 160).unwrap();
-        assert!(matches!(a.attempt("one", 160), Err(ApiError::TooManyAttempts(120))));
-        // The other user was never stopped.
-        a.attempt("two", 160).unwrap();
-        a.succeed("one");
-        assert!(a.attempt("one", 160).is_ok());
-    }
-
-    #[test]
-    fn the_wait_has_a_ceiling() {
-        let a = LoginGuard::default();
-        let mut t = 0;
-        for _ in 0..50 {
-            a.attempt("one", t).unwrap();
-            t += 960;
-        }
-        assert!(matches!(a.attempt("one", t - 959), Err(ApiError::TooManyAttempts(959))));
-    }
-
-    #[test]
-    fn names_the_browser() {
-        let chrome =
-            "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36";
-        assert_eq!(browser_of(chrome), "Chrome, Android");
-        assert_eq!(
-            browser_of("Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Edg/140.0"),
-            "Edge, Windows"
-        );
-        assert_eq!(browser_of("curl/8"), "");
-    }
 }
