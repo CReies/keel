@@ -14,6 +14,11 @@ class AddressTest {
         assertEquals("http://10.0.2.2:8080", url("http://10.0.2.2:8080"))
         assertNull(url("http://keel.example.com"))
         assertNull(url("http://172.32.0.1"))
+        assertNull(url("http://10.example.com"))
+        assertNull(url("http://192.168.1.1.example.com"))
+        assertNull(url("http://127.example.net"))
+        assertEquals("http://172.31.255.1", url("http://172.31.255.1"))
+        assertEquals("http://keel.local:8080", url("http://keel.local:8080"))
         assertNull(url(""))
         assertNull(url("two words"))
     }

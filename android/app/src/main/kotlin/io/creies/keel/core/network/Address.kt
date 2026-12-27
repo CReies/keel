@@ -3,7 +3,10 @@ package io.creies.keel.core.network
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-private val PRIVATE_HOST = Regex("""localhost|127\..+|10\..+|192\.168\..+|172\.(1[6-9]|2\d|3[01])\..+|.+\.local""")
+private const val OCTET = """\.(25[0-5]|2[0-4]\d|1?\d?\d)"""
+
+/** A whole private address: a public name may begin like one, such as `10.example.com`. */
+private val PRIVATE_HOST = Regex("""localhost|(127|10)($OCTET){3}|(192\.168|172\.(1[6-9]|2\d|3[01]))($OCTET){2}|.+\.local""")
 
 sealed interface Address {
     data class Valid(val url: String) : Address
