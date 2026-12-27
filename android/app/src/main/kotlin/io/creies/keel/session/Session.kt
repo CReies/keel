@@ -9,6 +9,7 @@ import io.creies.keel.bank.Inbox
 import io.creies.keel.bank.Listener
 import io.creies.keel.bank.data.BankNotices
 import io.creies.keel.bank.untellAll
+import io.creies.keel.banker.data.SentFiles
 import io.creies.keel.budgets.data.Budgets
 import io.creies.keel.categories.data.Categories
 import io.creies.keel.categories.data.CategoriesApi
@@ -121,6 +122,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     val loans = Loans(store, client.loans)
     val budgets = Budgets(store, client.budgets)
     val investments = Investments(store, client.investments, client.rates)
+    val sentFiles = SentFiles()
     val importing = Importing(client, scope)
     val inbox = Inbox(read = { store.read("desk", Desk.serializer())?.first }, write = { store.write("desk", Desk.serializer(), it, System.currentTimeMillis()) })
 
@@ -274,6 +276,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
         loans.forget()
         budgets.forget()
         investments.forget()
+        sentFiles.close()
         importing.leave()
         stopReminding(app)
         store.close()

@@ -90,9 +90,6 @@ import kotlinx.coroutines.withContext
 private const val SOON = 1_000L
 private const val LATER = 8_000L
 
-/** The recording and photos sent from here, to try again without choosing them again. */
-private val sentFiles = HashMap<String, Attached>()
-
 /** Millionths of a dollar, as the user reads them. */
 fun usd(micros: Long) =
     if (micros in 1..9_999) "menos de 0,01 USD" else "${String.format(Locale.forLanguageTag("es-CO"), "%,.2f", micros / 1e6)} USD"
@@ -175,7 +172,7 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
     }
 
     suspend fun say(message: String, text: String, files: Attached) {
-        if (!files.isEmpty) sentFiles[message] = files
+        session.sentFiles.keep(message, files)
         // Only the first message has to say what it is about.
         val about = notice?.takeIf { !it.done && it.conversation != id }
         val account = about?.movement?.let { accountOf(it.source, accounts.orEmpty(), desk?.memory ?: Memory()) }
@@ -194,7 +191,7 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
     fun again(m: ChatMessage) {
         scope.launch {
             try {
-                say(m.id, "", sentFiles[m.id] ?: Attached())
+                say(m.id, "", session.sentFiles[m.id] ?: Attached())
             } catch (e: ApiError) {
                 session.notices.say(e.message.orEmpty())
             }
@@ -279,7 +276,7 @@ private fun Messages(chat: Conversation, onChanged: () -> Unit, onRetry: (ChatMe
 private fun Message(m: ChatMessage, onChanged: () -> Unit, onRetry: () -> Unit) {
     val mine = m.role == ChatRole.User
     // A recording is not kept, nor were the photos before: without them here, there is nothing to send again.
-    val canRetry = m.attachment == null || m.id in sentFiles || (if (m.attachment == Attachment.Voice) m.text.isNotEmpty() else m.files.isNotEmpty())
+    val canRetry = m.attachment == null || LocalSession.current.sentFiles[m.id] != null || (if (m.attachment == Attachment.Voice) m.text.isNotEmpty() else m.files.isNotEmpty())
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), if (mine) Alignment.End else Alignment.Start) {
         if (m.text.isNotEmpty() || m.attachment != null) {
             val bubble = Modifier.widthIn(max = 300.dp).background(palette.track, finish.bubble).padding(horizontal = 14.dp, vertical = 10.dp)
