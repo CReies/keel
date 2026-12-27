@@ -13,6 +13,11 @@ test("joins the adjoining chunks of one word", () => {
   expect(toLines([t("North", 10, 700), t("ba", 30, 700), t("nk", 40.5, 700), t(" ", 60, 700)])).toEqual(["Northbank"]);
 });
 
+test("joins the accents to their letters", () => {
+  const spanish = "Devolución año pingüino DINÁMICO";
+  expect(toLines([t(spanish.normalize("NFD"), 10, 700)])).toEqual([spanish]);
+});
+
 test("discards rotated text", () => {
   expect(toLines([t("Sello", 10, 700, 25, 10), t("Saldo", 10, 600)])).toEqual(["Saldo"]);
 });

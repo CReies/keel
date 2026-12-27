@@ -31,6 +31,7 @@ export function toLines(chunks: Chunk[]): string[] {
       line += t.text;
       end = t.x + t.width;
     }
-    return line.replace(/\s+/g, " ").trim();
+    // Some PDFs write the accents apart from their letters.
+    return line.replace(/\s+/g, " ").trim().normalize("NFC");
   });
 }

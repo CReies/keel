@@ -41,6 +41,7 @@ import io.creies.keel.transactions.domain.TransactionInput
 import io.creies.keel.transactions.domain.TransactionKind
 import io.creies.keel.transactions.domain.asTransaction
 import java.io.ByteArrayOutputStream
+import java.text.Normalizer
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
@@ -77,9 +78,15 @@ class ImportTest {
     }
 
     @Test
-    fun `text is read in both encodings the banks use`() {
-        assertEquals("Descripción", decode("Descripción".toByteArray()))
-        assertEquals("Descripción", decode("Descripción".toByteArray(charset("windows-1252"))))
+    fun `the accents are read in each encoding a file may come in`() {
+        val spanish = "Descripción;áéíóú ÁÉÍÓÚ ñÑ üÜ ¿¡;Dinámico"
+        assertEquals(spanish, decode(spanish.toByteArray()))
+        assertEquals(spanish, decode(spanish.toByteArray(charset("windows-1252"))))
+        // "Unicode text" in Excel.
+        assertEquals(spanish, decode(byteArrayOf(-1, -2) + spanish.toByteArray(Charsets.UTF_16LE)))
+        assertEquals(spanish, decode(byteArrayOf(-2, -1) + spanish.toByteArray(Charsets.UTF_16BE)))
+        // An accent written apart from its letter is the same letter.
+        assertEquals(spanish, decode(Normalizer.normalize(spanish, Normalizer.Form.NFD).toByteArray()))
         assertEquals("a", decode("\ufeffa".toByteArray()))
     }
 

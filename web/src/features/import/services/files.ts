@@ -18,13 +18,21 @@ export interface LoadedFiles {
 const MAX_PDF_SIZE = 25_000_000;
 const hasExtension = (name: string, extension: string) => name.toLowerCase().endsWith(extension);
 
-/** Banks export in UTF-8 or in the old Windows encoding. */
-export function decode(data: ArrayBuffer | Uint8Array): string {
+function encodingOf(data: Uint8Array): string {
+  if (data[0] === 0xff && data[1] === 0xfe) return "utf-16le";
+  if (data[0] === 0xfe && data[1] === 0xff) return "utf-16be";
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(data);
+    new TextDecoder("utf-8", { fatal: true }).decode(data);
+    return "utf-8";
   } catch {
-    return new TextDecoder("windows-1252").decode(data);
+    return "windows-1252";
   }
+}
+
+/** Banks export in UTF-8 or in the old Windows encoding, and Excel also in UTF-16. An accent apart from its letter is joined to it. */
+export function decode(file: ArrayBuffer | Uint8Array): string {
+  const data = new Uint8Array(file);
+  return new TextDecoder(encodingOf(data)).decode(data).normalize("NFC");
 }
 
 /** The CSV that Cashew exports has its own columns for the categories. */
