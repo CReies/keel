@@ -54,3 +54,7 @@ pub fn read_detail(f: &Row, i: usize) -> rusqlite::Result<CardDetail> {
         target_id: f.get(i + 4)?,
     })
 }
+
+mod portfolio;
+
+mod statements;

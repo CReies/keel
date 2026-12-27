@@ -3,24 +3,8 @@
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::transactions::{TransactionInput, TransactionReads};
 use keel_domain::cards::CardNature;
-use keel_domain::money::rate::Rate;
+pub use keel_domain::cards::book::CardDetail;
 use keel_domain::transactions::TransactionKind;
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
-
-/// What a transaction means for its card.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct CardDetail {
-    pub nature: CardNature,
-    pub installments: u32,
-    pub with_interest: bool,
-    /// Effective annual. Without it, that of the card on the day of the purchase.
-    pub annual_rate: Option<Rate>,
-    /// The purchase a payment or refund goes to.
-    pub target_id: Option<String>,
-}
-
 pub trait CardReads {
     fn is_card(&self, account: &str) -> AppResult<bool>;
 }
@@ -62,3 +46,11 @@ pub fn save_detail(
     }
     s.save_card_detail(&d.id, detail)
 }
+
+mod model;
+pub use model::*;
+mod portfolio;
+pub use portfolio::*;
+mod ports;
+pub mod statements;
+pub use ports::*;

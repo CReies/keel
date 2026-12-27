@@ -940,3 +940,5 @@ pub fn simulate(
 
 #[cfg(test)]
 mod tests;
+
+pub mod book;
