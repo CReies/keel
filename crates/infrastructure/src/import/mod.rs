@@ -8,9 +8,10 @@ pub mod reading;
 
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
-use crate::{AppState, backups, cards, reconciliation};
+use crate::{AppState, backups, cards};
 use axum::{Json, extract::Path};
 use jiff::civil::Date;
+use keel_application::reconciliation::ReconciliationReads;
 use keel_application::transactions::TransactionWrites;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
@@ -116,12 +117,20 @@ impl<'c> Record<'c> {
 
     /// Compares with the bank and closes the account on every date that matches.
     pub fn compare(&self, account_id: &str, to: Date, bank: i64) -> ApiResult<Comparison> {
-        let keel = reconciliation::balance_at(self.c, account_id, to)?;
+        let keel = Sqlite(self.c).balance_at(account_id, to)?;
         let already = self
             .c
             .prepare_cached("SELECT 1 FROM closings WHERE account_id = ?1 AND date = ?2")?
             .exists([account_id, &to.to_string()])?;
-        if !already && reconciliation::close_if_balanced(self.c, account_id, to, bank, self.now)? {
+        if !already
+            && keel_application::reconciliation::close_if_balanced(
+                &Sqlite(self.c),
+                account_id,
+                to,
+                bank,
+                self.now,
+            )?
+        {
             let key = format!("{account_id}|{to}");
             self.record("reading", "closing", &key, account_id, Effect::Created, None)?;
         }

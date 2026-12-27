@@ -1,8 +1,7 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::{
-    Hub, assistant, backups, calendar, cards, concepts, discord, export, files, goals, http,
-    import, investments, loans, look, prices, reconciliation, schedules, session, start_over,
-    trends, users,
+    Hub, assistant, backups, calendar, cards, discord, files, http, import, investments, loans,
+    prices, schedules, session, start_over, users,
 };
 use axum::{
     Json, Router,
@@ -74,9 +73,9 @@ pub fn create_app(state: Hub) -> Router {
         .route("/proposals/{id}/undo", post(assistant::undo))
         .route("/accounts", get(http::accounts::list).post(http::accounts::create))
         .route("/accounts/{id}", put(http::accounts::edit))
-        .route("/accounts/{id}/reconciliation", get(reconciliation::show))
-        .route("/accounts/{id}/closings", post(reconciliation::close))
-        .route("/accounts/{id}/closings/{date}", delete(reconciliation::reopen))
+        .route("/accounts/{id}/reconciliation", get(http::reconciliation::show))
+        .route("/accounts/{id}/closings", post(http::reconciliation::close))
+        .route("/accounts/{id}/closings/{date}", delete(http::reconciliation::reopen))
         .route("/backups", get(backups::list).post(backups::back_up_now))
         .route("/backups/{name}", get(backups::download))
         .route("/budgets", get(http::budgets::show).put(http::budgets::set))
@@ -91,7 +90,7 @@ pub fn create_app(state: Hub) -> Router {
         .route("/cards/{id}/statements/{cutoff}/costs", post(cards::statements::record_costs))
         .route("/categories", get(http::categories::list).post(http::categories::create))
         .route("/categories/{id}", put(http::categories::edit))
-        .route("/concepts", get(concepts::show).put(concepts::learn))
+        .route("/concepts", get(http::concepts::show).put(http::concepts::learn))
         .route("/cdts", post(investments::cdts::create))
         .route("/cdts/{id}", put(investments::cdts::edit).delete(investments::cdts::delete))
         .route(
@@ -116,17 +115,17 @@ pub fn create_app(state: Hub) -> Router {
         .route("/assets/{id}/prices/{date}", delete(investments::assets::delete_price))
         .route("/files/{id}", get(files::download))
         .route("/funds", get(prices::search_funds))
-        .route("/goals", get(goals::list).post(goals::create))
-        .route("/goals/{id}", put(goals::edit).delete(goals::delete))
-        .route("/goals/{id}/shares", put(goals::share_out))
-        .route("/goals/{id}/closing", put(goals::close).delete(goals::reopen))
+        .route("/goals", get(http::goals::list).post(http::goals::create))
+        .route("/goals/{id}", put(http::goals::edit).delete(http::goals::delete))
+        .route("/goals/{id}/shares", put(http::goals::share_out))
+        .route("/goals/{id}/closing", put(http::goals::close).delete(http::goals::reopen))
         .route("/investments", get(investments::list))
         .route("/loans", get(loans::list).post(loans::create))
         .route("/loans/{id}", put(loans::edit).delete(loans::delete))
         .route("/loans/{id}/payments", post(loans::payments::pay))
         .route("/loans/{id}/payments/{transaction}", delete(loans::payments::forget))
         .route("/loans/{id}/payments/{transaction}/interest", put(loans::payments::set_interest))
-        .route("/look", get(look::show).put(look::save))
+        .route("/look", get(http::look::show).put(http::look::save))
         .route("/prices/refresh", post(prices::refresh))
         .route("/rates", get(prices::rates).put(prices::save_rate))
         .route("/schedules", get(schedules::list).post(schedules::create))
@@ -141,7 +140,7 @@ pub fn create_app(state: Hub) -> Router {
             put(schedules::occurrences::resolve).delete(schedules::occurrences::reopen),
         )
         .route("/transactions", get(http::transactions::list).post(http::transactions::create))
-        .route("/transactions/export", get(export::transactions))
+        .route("/transactions/export", get(http::export::transactions))
         .route("/transactions/batch", post(http::transactions::batch))
         .route("/start-over", post(start_over::start_over))
         .route("/transactions/restore", post(http::transactions::restore))
@@ -154,7 +153,7 @@ pub fn create_app(state: Hub) -> Router {
         .route("/transactions/{id}/files/{file}", delete(files::detach))
         .route("/suggestions", get(http::transactions::suggestions))
         .route("/summary", get(http::summary::show))
-        .route("/trends", get(trends::show))
+        .route("/trends", get(http::trends::show))
         .merge(imports)
         .merge(messages)
         .merge(attachments)

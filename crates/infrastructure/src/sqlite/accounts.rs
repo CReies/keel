@@ -143,6 +143,6 @@ impl AccountWrites for Sqlite<'_> {
     }
 
     fn release_shares(&self, id: &str) -> AppResult<()> {
-        Ok(crate::goals::release(self.0, id)?)
+        super::goals::release(self, id)
     }
 }

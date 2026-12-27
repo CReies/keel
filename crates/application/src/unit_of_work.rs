@@ -2,9 +2,19 @@ use crate::accounts::{AccountBalances, AccountReads, AccountWrites};
 use crate::budgets::{BudgetReads, BudgetWrites};
 use crate::cards::{CardReads, CardWrites};
 use crate::categories::{CategoryReads, CategoryWrites};
+use crate::concepts::ConceptReads;
+use crate::concepts::ConceptWrites;
 use crate::error::AppResult;
+use crate::export::ExportReads;
+use crate::goals::GoalReads;
+use crate::goals::GoalWrites;
+use crate::look::LookReads;
+use crate::look::LookWrites;
+use crate::reconciliation::ReconciliationReads;
+use crate::reconciliation::ReconciliationWrites;
 use crate::summary::SummaryReads;
 use crate::transactions::{TransactionReads, TransactionWrites};
+use crate::trends::TrendReads;
 
 /// The finances of ONE person, already chosen: nothing here says whose they are.
 ///
@@ -35,6 +45,12 @@ pub trait Reading:
     CategoryReads
     + BudgetReads
     + SummaryReads
+    + GoalReads
+    + ExportReads
+    + TrendReads
+    + ReconciliationReads
+    + LookReads
+    + ConceptReads
     + AccountReads
     + AccountBalances
     + CardReads
@@ -45,6 +61,12 @@ impl<
     S: CategoryReads
         + BudgetReads
         + SummaryReads
+        + GoalReads
+        + ExportReads
+        + TrendReads
+        + ReconciliationReads
+        + LookReads
+        + ConceptReads
         + AccountReads
         + AccountBalances
         + CardReads
@@ -55,10 +77,29 @@ impl<
 
 /// Every port, to change something and read it in the same transaction.
 pub trait Writing:
-    Reading + CategoryWrites + BudgetWrites + AccountWrites + CardWrites + TransactionWrites
+    Reading
+    + CategoryWrites
+    + BudgetWrites
+    + GoalWrites
+    + ReconciliationWrites
+    + LookWrites
+    + ConceptWrites
+    + AccountWrites
+    + CardWrites
+    + TransactionWrites
 {
 }
-impl<S: Reading + CategoryWrites + BudgetWrites + AccountWrites + CardWrites + TransactionWrites>
-    Writing for S
+impl<
+    S: Reading
+        + CategoryWrites
+        + BudgetWrites
+        + GoalWrites
+        + ReconciliationWrites
+        + LookWrites
+        + ConceptWrites
+        + AccountWrites
+        + CardWrites
+        + TransactionWrites,
+> Writing for S
 {
 }

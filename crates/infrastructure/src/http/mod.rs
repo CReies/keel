@@ -3,5 +3,11 @@
 pub mod accounts;
 pub mod budgets;
 pub mod categories;
+pub mod concepts;
+pub mod export;
+pub mod goals;
+pub mod look;
+pub mod reconciliation;
 pub mod summary;
 pub mod transactions;
+pub mod trends;
