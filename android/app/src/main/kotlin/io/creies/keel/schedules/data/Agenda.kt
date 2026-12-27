@@ -14,6 +14,7 @@ import io.creies.keel.core.format.today
 import io.creies.keel.schedules.domain.Calendar
 import io.creies.keel.schedules.domain.Reminder
 import io.creies.keel.schedules.domain.Schedule
+import io.creies.keel.schedules.domain.ScheduleData
 import io.creies.keel.schedules.domain.ScheduleDetail
 import io.creies.keel.schedules.domain.ScheduleList
 import io.creies.keel.schedules.domain.answeredIn
@@ -96,6 +97,18 @@ class Agenda(store: Store, private val client: Client, private val queued: State
     }
 
     suspend fun simulate(id: String, amount: Long, date: String, target: String?) = client.cards.simulate(id, amount, date, target)
+
+    suspend fun changePrice(schedule: Schedule, amount: Long, from: String) = saw(client.schedules.changePrice(schedule, amount, from))
+
+    suspend fun save(schedule: Schedule?, id: String, data: ScheduleData, amount: Long?) {
+        val changed = if (schedule == null) client.schedules.schedule(id, data, amount!!) else client.schedules.reschedule(schedule.id, data, schedule.version)
+        saw(changed)
+    }
+
+    suspend fun delete(schedule: Schedule) {
+        client.schedules.deleteSchedule(schedule)
+        forget(schedule)
+    }
 
     suspend fun refreshDetail(id: String) = keptDetails.refresh(id)
     suspend fun refreshMonth(month: String) = keptMonths.refresh(month)

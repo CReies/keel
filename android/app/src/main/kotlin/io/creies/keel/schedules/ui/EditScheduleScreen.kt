@@ -41,7 +41,6 @@ import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.SIMILAR
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.navigation.jsonSaver
 import io.creies.keel.schedules.data.answer
 import io.creies.keel.schedules.data.confirm
 import io.creies.keel.schedules.data.linkTo
@@ -52,9 +51,10 @@ import io.creies.keel.schedules.domain.Schedule
 import io.creies.keel.schedules.domain.ScheduleForm
 import io.creies.keel.schedules.domain.ScheduleReading
 import io.creies.keel.schedules.domain.everyLabel
-import io.creies.keel.schedules.domain.formOf
 import io.creies.keel.session.LocalSession
+import io.creies.keel.session.WhenSaved
 import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.screenModel
 import io.creies.keel.transactions.domain.TransactionKind
 import kotlin.math.abs
 
@@ -139,18 +139,15 @@ fun NewPriceScreen(place: Place.NewPrice) {
     val navigator = LocalNavigator.current
     val s = scheduleOf(place.schedule, "Cambiar el monto") ?: return
     val connection by session.connection.state.collectAsState()
-    val saving = rememberSaving()
+    val model = screenModel { PriceViewModel(tools, agenda::changePrice) }
+    val saving by model.submit.state.collectAsState()
+    WhenSaved(model.submit) { navigator.leave(place) }
     var amount by rememberSaveable { mutableStateOf(toInput(s.amount)) }
     var from by rememberSaveable { mutableStateOf(s.pending.firstOrNull()?.date ?: s.next?.date ?: today()) }
     val value = parseAmount(amount)?.takeIf { it > 0 }
     FormPage(
         "Cambiar el monto", "Cambiar monto", navigator::back,
-        {
-            saving.save(value != null, { navigator.leave(place) }) {
-                session.agenda.saw(session.client.schedules.changePrice(s, value!!, from))
-                session.notices.say("Monto cambiado")
-            }
-        },
+        { model.save(s, value, from) },
         saving.busy, saving.error, isIncomplete = saving.submitted && value == null, isOffline = !connection.online,
     ) {
         AmountEntry("Nuevo monto en ${s.currency.label.lowercase()}", amount, { amount = it }, "amount", large = true, error = saving.said("Escribe el monto.".takeIf { value == null }))
@@ -162,31 +159,24 @@ private val KINDS = listOf(TransactionKind.Expense to "Pago", TransactionKind.In
 
 @Composable
 fun EditScheduleScreen(place: Place.EditSchedule) {
-    val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val s = if (place.isNew) null else scheduleOf(place.id, "Editar programado") ?: return
-    val accounts by session.accounts.collectAsState(null)
-    val categories by session.categories.all.collectAsState()
-    val suggestions by session.suggestions.collectAsState()
-    val connection by session.connection.state.collectAsState()
-    val saving = rememberSaving()
-    var form by rememberSaveable(stateSaver = jsonSaver(ScheduleForm.serializer())) { mutableStateOf(formOf(s, today())) }
-    val all = accounts
-    val read = remember(form, s, all, categories, suggestions) { ScheduleReading(form, s, all.orEmpty(), categories.orEmpty(), suggestions) }
+    if (!place.isNew) scheduleOf(place.id, "Editar programado") ?: return
+    val model = screenModel { draft -> EditScheduleViewModel(place, agenda.schedules, accounts, categories.all, suggestions, tools, draft, agenda::save) }
+    val state by model.state.collectAsState()
+    val s = state.read.schedule
+    val read = state.read.details
+    val saving = state.attempt
+    WhenSaved(model.submit) {
+        // Created, what follows is seeing it.
+        if (s != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.SchedulePage(place.id))
+    }
     FormPage(
         if (s == null) "Programar" else "Editar programado", if (s == null) "Programar" else "Guardar cambios", navigator::back,
-        {
-            // Created, what follows is seeing it.
-            saving.save(read.isReady, { if (s != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.SchedulePage(place.id)) }) {
-                val data = read.data()
-                session.agenda.saw(if (s == null) session.client.schedules.schedule(place.id, data, read.amount!!) else session.client.schedules.reschedule(s.id, data, s.version))
-                session.notices.say(if (s == null) "${data.name} programado" else "Programado guardado")
-            }
-        },
-        saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !connection.online,
+        model::save,
+        saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !state.isOnline,
     ) {
-        if (all != null && read.account == null) Muted("Para programar un pago necesitas una cuenta. Se agrega desde Cuentas.")
-        else ScheduleFields(form, { form = it(form) }, s, read, saving::said)
+        if (state.read.loaded && read.account == null) Muted("Para programar un pago necesitas una cuenta. Se agrega desde Cuentas.")
+        else ScheduleFields(state.form, { change -> model.edit { change(this) } }, s, read, saving::said)
     }
 }
 

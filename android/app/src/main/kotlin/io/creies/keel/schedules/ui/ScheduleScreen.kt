@@ -58,8 +58,11 @@ import io.creies.keel.schedules.domain.Schedule
 import io.creies.keel.schedules.domain.ScheduleStatus
 import io.creies.keel.schedules.domain.answeredIn
 import io.creies.keel.schedules.domain.frequencyText
+import io.creies.keel.session.DELETE
 import io.creies.keel.session.LocalSession
+import io.creies.keel.session.WhenEnded
 import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.screenModel
 import io.creies.keel.transactions.domain.TransactionKind
 
 @Composable
@@ -161,10 +164,12 @@ private fun Actions(s: Schedule, canDelete: Boolean) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val connection by session.connection.state.collectAsState()
-    val doing = rememberDoing()
-    val enabled = !doing.busy && connection.online
+    val model = screenModel { ScheduleViewModel(tools, agenda::delete) { schedule, status -> setStatus(session, schedule, status) } }
+    val state by model.state.collectAsState()
+    WhenEnded(model.tasks) { if (it == DELETE) navigator.leave(Place.SchedulePage(s.id)) }
+    val enabled = state.busy.isEmpty() && connection.online
     val active = s.status == ScheduleStatus.Active
-    fun set(status: ScheduleStatus) = doing.run { setStatus(session, s, status) }
+    fun set(status: ScheduleStatus) = model.setStatus(s, status)
     Column(Modifier.padding(horizontal = Edge, vertical = 8.dp)) {
         Buttons {
             if (!active) Action("Reanudar", Modifier.testTag("resume"), Look.Strong, enabled) { set(ScheduleStatus.Active) }
@@ -173,11 +178,7 @@ private fun Actions(s: Schedule, canDelete: Boolean) {
                 Action("Cancelar ${if (s.subscription) "suscripción" else "programado"}", look = Look.Danger, enabled = enabled) { set(ScheduleStatus.Cancelled) }
             }
             if (canDelete) Action("Eliminar", Modifier.testTag("delete-schedule"), Look.Danger, enabled) {
-                doing.run(then = { navigator.leave(Place.SchedulePage(s.id)) }) {
-                    session.client.schedules.deleteSchedule(s)
-                    session.agenda.forget(s)
-                    session.notices.say("${s.name} eliminado")
-                }
+                model.delete(s)
             }
         }
         if (!connection.online) Muted("Para cambiarlo necesitas conexión con Keel.")
