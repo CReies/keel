@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "budget": "node scripts/budget.ts",
     "build:phone": "vite build --config phone.config.ts",
     "themes": "node scripts/themes.ts",
     "lint": "node scripts/lint.ts",
