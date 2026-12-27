@@ -1,0 +1,336 @@
+/* Dashboard: a sum aligned to a single edge */
+/* The figure shrinks to fit whole: an amount is never clipped. */
+.big-figure {
+  container-type: inline-size;
+}
+.big-figure .amount {
+  font-size: min(var(--cap), calc(178cqi / var(--length)));
+  font-family: var(--figures);
+  font-weight: var(--figure-weight);
+  animation: var(--figure-in) calc(700ms * var(--pace)) var(--ease-out);
+}
+@keyframes assemble {
+  from {
+    font-weight: 100;
+  }
+}
+.grand-total {
+  --cap: 3.75rem;
+  margin: 0.15rem 0 0.75rem;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+.sum + .sum {
+  margin-top: 1.75rem;
+}
+.sum + .sum .grand-total {
+  --cap: 1.75rem;
+}
+.other-currency {
+  border-bottom: var(--line-width) solid var(--rule);
+  font-weight: 550;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem 1rem;
+  min-height: 48px;
+  border-top: var(--line-width) solid var(--rule);
+}
+.line > :first-child {
+  flex: 1 1 5.75rem;
+  min-width: 0;
+  padding: 0.6rem 0;
+  overflow-wrap: anywhere;
+}
+.line a {
+  text-decoration: none;
+}
+a.line,
+summary.line {
+  text-decoration: none;
+}
+.status {
+  display: block;
+  font-size: 0.9375rem;
+}
+.sum-group > .line {
+  color: inherit;
+  display: flex;
+}
+.sum-group > .line > :first-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin: 0 0 0.15em 0.6em;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.sum-group[open] > .line > :first-child::after {
+  margin-bottom: -0.1em;
+  transform: rotate(-135deg);
+}
+.sum-group .line a {
+  padding-left: 1rem;
+}
+.line.total {
+  border-top: 2px solid var(--ink);
+  font-weight: 650;
+}
+.month {
+  margin-top: 2.5rem;
+}
+.month .head {
+  margin-bottom: 0;
+}
+.steps {
+  display: flex;
+  margin-right: -0.6rem;
+}
+.steps:has(> .strong:last-child) {
+  margin-right: 0;
+}
+.second-total {
+  --cap: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.month-figures + .month-figures {
+  margin-top: 2rem;
+}
+.bars {
+  margin: 0.75rem 0 0.5rem;
+}
+.category-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 1rem;
+  padding: 0.6rem 0;
+  text-decoration: none;
+}
+.category-bar > span:first-child {
+  overflow-wrap: anywhere;
+}
+.track {
+  grid-column: 1 / -1;
+  height: var(--gauge);
+  border-radius: var(--bar-corner);
+  background: var(--groove);
+  mask: var(--gauge-mask);
+  overflow: hidden;
+}
+.track span {
+  display: block;
+  width: var(--part);
+  height: 100%;
+  border-radius: var(--bar-start) var(--bar-corner) var(--bar-corner) var(--bar-start);
+  background: var(--bar);
+}
+.track.over span {
+  background: var(--alert);
+}
+/* The stops before the target: a cut in the bar. */
+.track:has(> i) {
+  position: relative;
+}
+.track > i {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 var(--at);
+  width: 3px;
+  margin-left: -1px;
+  background: var(--paper);
+}
+.month-figures .total {
+  margin-top: 0.75rem;
+}
+
+/* The other period sits next to its bar, without a mark of its own. */
+.month .track span {
+  background: var(--spend);
+}
+.category-bar:has(.before) .track {
+  grid-column: 1;
+  align-self: center;
+}
+.category-bar .before {
+  font-size: 0.875rem;
+  text-align: right;
+}
+.by-category {
+  container-type: inline-size;
+  margin-top: 1.5rem;
+}
+.by-category > .head h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.by-category h3:focus {
+  outline: none;
+}
+.by-category .segment {
+  position: relative;
+  flex: none;
+}
+.inside-total {
+  align-items: baseline;
+}
+.category-bar .shares,
+.slice-row .shares {
+  text-align: right;
+}
+.percent {
+  display: inline-block;
+  min-width: 3.25em;
+  margin-right: 0.6rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.name {
+  overflow-wrap: anywhere;
+}
+.name.opens::after,
+.name.expands::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin: 0 0 0.1em 0.5em;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.name.expands::after {
+  margin-bottom: 0.2em;
+  transform: rotate(45deg);
+}
+[aria-expanded="true"] > .name.expands::after {
+  margin-bottom: -0.05em;
+  transform: rotate(-135deg);
+}
+.refunds {
+  margin: 0.75rem 0;
+}
+.pie {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 0.5rem;
+}
+.pie > svg {
+  width: min(100%, 17rem);
+  margin-inline: auto;
+}
+@container (min-width: 35rem) {
+  .pie {
+    grid-template-columns: 16rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.hue-0 { --mark: var(--hue-0); }
+.hue-1 { --mark: var(--hue-1); }
+.hue-2 { --mark: var(--hue-2); }
+.hue-3 { --mark: var(--hue-3); }
+.hue-4 { --mark: var(--hue-4); }
+.hue-5 { --mark: var(--hue-5); }
+.hue-6 { --mark: var(--hue-6); }
+.hue-7 { --mark: var(--hue-7); }
+.hue-rest { --mark: var(--border); }
+.slice {
+  fill: var(--mark);
+  stroke: var(--paper);
+  stroke-width: 2px;
+  transition: opacity calc(120ms * var(--pace)) ease-out;
+}
+.slice[data-state="other"] {
+  opacity: 0.35;
+}
+.slice.line {
+  fill: none;
+  stroke: var(--mark);
+  stroke-linecap: round;
+}
+.slice.touch {
+  fill: transparent;
+  stroke: none;
+  opacity: 1;
+}
+.pie .picked {
+  fill: var(--ink);
+  font-size: 0.3px;
+}
+/* In dots, eight categories come from three colors: full, only an outline or small. */
+circle.dotted {
+  fill: var(--mark);
+  stroke: none;
+}
+circle.dotted.ring {
+  fill: var(--paper);
+  stroke: var(--mark);
+  stroke-width: 0.024px;
+}
+.swatch.dotted {
+  border-radius: 50%;
+}
+.swatch.dotted.ring {
+  border: 2px solid var(--mark);
+  background: none;
+}
+.swatch.dotted.small {
+  transform: scale(0.55);
+}
+.pie text {
+  fill: var(--on-hue);
+  font-size: 0.15px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.slice-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.slice-row:has(.swatch) {
+  grid-template-columns: 0.85rem minmax(0, 1fr) auto;
+}
+.pie li[data-state="chosen"] > .slice-row {
+  background: var(--track);
+}
+.swatch {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: var(--radius-small);
+  background: var(--mark);
+}
+.pie .rest {
+  padding-left: 1.6rem;
+}
+.period {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.5rem;
+  margin: 0.25rem 0 0.75rem;
+}
+.month-body {
+  transition: opacity calc(120ms * var(--pace)) ease-out;
+}
+.month-body.old {
+  opacity: 0.55;
+}

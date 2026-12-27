@@ -1,0 +1,132 @@
+/* Sheets */
+.backdrop {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  background: var(--backdrop);
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  transition: opacity calc(320ms * var(--pace)) var(--ease-out);
+}
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
+}
+.sheet-frame {
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+}
+.sheet-frame.right {
+  align-items: stretch;
+  justify-content: flex-end;
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 8px);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--grid), var(--bar-surface);
+  backdrop-filter: var(--behind);
+  outline: 0;
+  transform: translateY(var(--drawer-swipe-movement-y, 0));
+  transition: transform calc(380ms * var(--pace)) var(--ease-out);
+  box-shadow: var(--shadow);
+}
+.sheet.down[data-starting-style],
+.sheet.down[data-ending-style] {
+  transform: translateY(100%);
+}
+.sheet.right {
+  width: min(27rem, 100vw);
+  max-height: none;
+  border-radius: 0;
+  transform: translateX(var(--drawer-swipe-movement-x, 0));
+  transition-duration: calc(220ms * var(--pace));
+}
+.sheet.right[data-starting-style],
+.sheet.right[data-ending-style] {
+  transform: translateX(100%);
+}
+.sheet[data-swiping],
+.backdrop[data-swiping] {
+  transition: none;
+}
+.sheet[data-ending-style] {
+  transition-duration: calc(var(--drawer-swipe-strength, 0.6) * 380ms * var(--pace));
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.65rem 0.25rem 1.25rem;
+}
+.sheet-title {
+  font-size: 1.1875rem;
+}
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem 1.25rem 0;
+}
+.form {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+}
+.sheet-body form:has(.sheet-foot) {
+  padding-bottom: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.large input {
+  width: 100%;
+  min-height: 64px;
+  padding: 0 0.75rem;
+  font-family: var(--figures);
+  font-size: 2.25rem;
+  font-weight: var(--figure-weight);
+  letter-spacing: -0.01em;
+}
+.sheet-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 -1.25rem;
+  padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+  border-top: var(--line-width) solid var(--rule);
+  background: var(--paper);
+}
+.sheet-foot .error {
+  flex: 1 0 100%;
+}
+.sheet-foot .strong {
+  flex: 1 1 11rem;
+  min-height: 50px;
+}
+details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 0.2em;
+}
+details > :is(.field, .check, .button) + :is(.field, .check) {
+  margin-top: 1rem;
+}
+.archived {
+  margin-top: 1.5rem;
+}

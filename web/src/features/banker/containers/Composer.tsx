@@ -1,5 +1,5 @@
 import { pluralize } from "../../../shared/lib/money.ts";
-import { asDataUrl, shrink } from "../../../shared/photos.ts";
+import { asDataUrl, shrink } from "../../../shared/lib/photos.ts";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
 import { Icon } from "../../../shared/ui/elements/Icon.tsx";

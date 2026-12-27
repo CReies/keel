@@ -1,0 +1,84 @@
+/* A single account: reconcile against the bank */
+.head h1,
+.head h2,
+.back {
+  overflow-wrap: anywhere;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+}
+.reconciliation {
+  display: grid;
+  gap: 2.5rem;
+}
+.reconciliation > section {
+  min-width: 0;
+}
+.reconciliation h2 {
+  margin-bottom: 0.75rem;
+}
+.compare {
+  margin-bottom: 0.75rem;
+}
+.compare .field {
+  align-content: end;
+}
+.verdict > * {
+  margin-bottom: 0.75rem;
+}
+.matches {
+  color: var(--inflow);
+  font-weight: 600;
+}
+.matches::before {
+  content: "✓ ";
+}
+.difference {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-top: 2px solid var(--ink);
+  color: var(--alert);
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+.hint {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+  padding: 0.75rem 0;
+  border-top: var(--line-width) solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.reconciliation h3 {
+  margin: 0.5rem 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0.5rem;
+}
+.change-notice {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: var(--line-width) solid var(--alert);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.verify .row {
+  justify-content: flex-start;
+}
+.row > input[type="checkbox"] {
+  flex: none;
+}
+.row > .row-text {
+  flex: 1;
+}

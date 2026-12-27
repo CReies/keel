@@ -1,5 +1,5 @@
 import { defineConfig, type PlaywrightTestOptions } from "@playwright/test";
-import { THEMES } from "../src/shared/themes.ts";
+import { THEMES } from "../src/features/appearance/model/themes.ts";
 
 /**
  * Each size runs in its own process, with its own server and database, to go in parallel without mixing.

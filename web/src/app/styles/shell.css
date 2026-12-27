@@ -1,0 +1,68 @@
+/* Shell: phone */
+.shell main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: calc(1rem + env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    calc(6.5rem + env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+}
+.bottom-bar {
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1.35fr auto 1fr 1fr;
+  align-items: center;
+  padding: 0.4rem max(0.4rem, env(safe-area-inset-right)) calc(0.4rem + env(safe-area-inset-bottom))
+    max(0.4rem, env(safe-area-inset-left));
+  border-top: var(--line-width) solid var(--nav-line);
+  border-radius: var(--radius-bar) var(--radius-bar) 0 0;
+  background: var(--nav);
+  backdrop-filter: var(--behind);
+  font-size: 0.875rem;
+}
+.bottom-bar a {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.bottom-bar a[aria-current],
+.sidebar a[aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.bottom-bar a[aria-current] {
+  box-shadow: inset 0 3px 0 -1px var(--ink);
+}
+.bottom-bar .record {
+  min-height: 48px;
+  padding: 0 0.8rem;
+}
+@media (max-width: 359px) {
+  .bottom-bar {
+    padding-inline: 0;
+    font-size: 0.8125rem;
+  }
+  .bottom-bar .record {
+    padding: 0 0.45rem;
+  }
+}
+.bottom-bar + main {
+  position: relative;
+}
+.top-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  margin: -0.4rem 0 0.5rem;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  min-height: 44px;
+  margin-bottom: 0.75rem;
+}

@@ -1,0 +1,216 @@
+/* Charts */
+.chart {
+  margin: 1.5rem 0 0;
+}
+.chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.1rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.chart h3 {
+  margin: 0;
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1rem;
+  font-size: 0.875rem;
+}
+.key::before {
+  content: "";
+  display: inline-block;
+  width: 1rem;
+  height: 2px;
+  margin-right: 0.4rem;
+  vertical-align: 0.25em;
+  background: var(--mark);
+}
+.key.bar::before {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: var(--key-corner);
+  vertical-align: -0.02em;
+}
+.income {
+  --mark: var(--income);
+}
+.spend {
+  --mark: var(--spend);
+}
+.chart .before {
+  --mark: var(--border);
+}
+.worth {
+  --mark: var(--line);
+}
+.plot {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  row-gap: 0.4rem;
+}
+.plot-axis {
+  position: relative;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.plot-axis span {
+  position: absolute;
+  right: 0.6rem;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.plot-area {
+  position: relative;
+  height: 9.5rem;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.grid {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--rule);
+}
+.grid.zero {
+  background: var(--border);
+}
+.plot-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.plot-line path {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: var(--stroke);
+  stroke-dasharray: var(--dash);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.cross {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--muted);
+}
+.dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: 50%;
+  background: var(--mark);
+  box-shadow: 0 0 0 2px var(--block, var(--paper));
+}
+.slots {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.slot {
+  position: relative;
+  flex: 1;
+}
+.slot.now {
+  background: color-mix(in oklab, var(--track) 70%, transparent);
+}
+.slot > span {
+  position: absolute;
+  right: calc(50% + 1px);
+  bottom: var(--zero);
+  width: min(36%, 20px);
+  height: var(--tall);
+  border-radius: var(--bar-corner) var(--bar-corner) var(--bar-start) var(--bar-start);
+  background: var(--mark);
+  mask: var(--bar-mask);
+}
+.slot > .income {
+  mask: var(--ring-mask);
+}
+.slot > .spend {
+  right: auto;
+  left: calc(50% + 1px);
+}
+.slot > .down {
+  top: calc(100% - var(--zero));
+  bottom: auto;
+  border-radius: var(--bar-start) var(--bar-start) var(--bar-corner) var(--bar-corner);
+  mask-position: center top;
+}
+/* Only for the keyboard and screen readers: the pointer chooses on the area itself. */
+.plot-area > input.plot-keys {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.plot-area:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-small);
+}
+.plot-ends {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+}
+.readout {
+  margin: 0.75rem 0 0.25rem;
+}
+.readout > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35ch;
+  min-height: 44px;
+}
+.chart .readout > .muted {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.trends {
+  margin-top: 2.5rem;
+}
+.trends > details {
+  margin-top: 0.5rem;
+}
+.trend .readout {
+  margin-top: 1rem;
+}
+.trend .readout h3 {
+  margin-bottom: 0.35rem;
+}
+.data-frame {
+  overflow-x: auto;
+}
+.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.data th,
+.data td {
+  padding: 0.6rem 0 0.6rem 0.75rem;
+  border-top: var(--line-width) solid var(--rule);
+  text-align: right;
+  font-weight: 400;
+}
+.data thead th {
+  border-top: 0;
+  color: var(--muted);
+}
+.data th:first-child {
+  padding-left: 0;
+  text-align: left;
+  white-space: nowrap;
+}

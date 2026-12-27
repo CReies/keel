@@ -1,0 +1,280 @@
+/* Assistant */
+.to-banker {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 0.5rem;
+}
+.discord {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1.5rem;
+  border-top: var(--line-width) solid var(--rule);
+}
+.discord .steps {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.link-steps {
+  display: grid;
+  margin: 0;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+.link-code {
+  font-size: 1.2em;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+.prices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: calc(100dvh - 7.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.chat h1 {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 1rem;
+}
+/* What arrives is left above the box where one writes. */
+.chat-end {
+  scroll-margin-bottom: 9rem;
+}
+.message {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.message.user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius-sheet) var(--radius-sheet) var(--radius-small) var(--radius-sheet);
+  background: var(--track);
+}
+.said {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.attached {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.failed {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+.thinking {
+  color: var(--muted);
+  animation: appear calc(400ms * var(--pace)) calc(200ms * var(--pace)) backwards;
+}
+.proposal {
+  width: min(100%, 27rem);
+  border: var(--line-width) solid var(--border);
+  border-radius: var(--radius-bubble);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.proposal header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.8rem 1rem 0.5rem;
+}
+.proposal-amount {
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.proposal dl {
+  margin: 0;
+  padding: 0 1rem 0.75rem;
+}
+.proposal dl > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  padding: 0.2rem 0;
+}
+.proposal dt {
+  color: var(--muted);
+}
+.proposal dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.chat .notice {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--alert);
+  background: var(--track);
+  overflow-wrap: anywhere;
+}
+.proposal-change {
+  padding: 0 1rem 0.75rem;
+  color: var(--muted);
+}
+.proposal .notice {
+  margin: 0 1rem 0.75rem;
+}
+.proposal footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border-top: var(--line-width) solid var(--rule);
+}
+.proposal.open footer .strong {
+  flex: 1 1 8rem;
+}
+.proposal:is(.cancelled, .replaced, .expired, .undone) :is(header, dl) {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.composer-place {
+  position: sticky;
+  bottom: calc(3.75rem + env(safe-area-inset-bottom));
+  z-index: 1;
+  margin: 0 -0.5rem -2.5rem;
+  padding: 0.5rem;
+  background: var(--paper);
+}
+.composer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.composer > .error {
+  flex: 1 0 100%;
+}
+.composer textarea {
+  flex: 1 1 0;
+  max-height: 9rem;
+  resize: none;
+}
+.composer.recording {
+  align-items: center;
+}
+.composer.recording p {
+  flex: 1;
+  font-weight: 600;
+}
+.button.icon {
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  flex: none;
+}
+.previews {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.previews li {
+  display: grid;
+  gap: 0.25rem;
+}
+.previews img {
+  width: 5.5rem;
+  height: 5.5rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+.files {
+  display: grid;
+  gap: 0.5rem;
+}
+.files li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.file {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 44px;
+}
+.file :is(img, .file-kind) {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-small);
+}
+.file img {
+  object-fit: cover;
+}
+.file-kind {
+  display: grid;
+  place-items: center;
+  background: var(--track);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.file-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.attachments {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+.attachments > legend {
+  padding: 0;
+}
+.attachments .files {
+  width: 100%;
+}
+.conversations a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 48px;
+  border-top: var(--line-width) solid var(--rule);
+  text-decoration: none;
+}
+.conversations span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conversations span:last-child {
+  flex: none;
+  font-size: 0.9375rem;
+}
+
+/* A notice does not cover the box where one writes. */
+@media (max-width: 1023px) {
+  :root:has(.composer-place) .toasts {
+    margin-bottom: 4rem;
+  }
+}

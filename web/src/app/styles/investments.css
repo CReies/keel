@@ -1,0 +1,57 @@
+/* Investments */
+.invested + .invested {
+  margin-top: 1.5rem;
+}
+.breakdown li:has(> .button) {
+  align-items: center;
+}
+.in-pesos {
+  margin-top: 1.5rem;
+}
+.in-pesos .muted,
+.stale {
+  font-size: 0.9375rem;
+}
+.holding {
+  margin-top: 2.5rem;
+}
+.holding .actions {
+  margin-top: 1rem;
+}
+.gain {
+  font-weight: 550;
+}
+
+.lasts {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.stages .check {
+  min-height: 40px;
+}
+.stages .check + .check {
+  margin: 0;
+}
+.stages,
+.stage-checks {
+  display: grid;
+  gap: 0.5rem;
+}
+.stages > legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.stages > .button {
+  justify-self: start;
+}
+.stage-checks {
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0 0.75rem;
+}
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
