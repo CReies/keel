@@ -105,6 +105,31 @@ kbd {
   }
 }
 
+/* What a row or a card is about opens from any point of it. Its other controls stay above. */
+.agenda-row,
+.card-row,
+.line,
+.breakdown > :is(li, div) {
+  position: relative;
+}
+.agenda-row > :is(div, p) > :is(a, .link)::after,
+.card-row h2 > a::after,
+.line > a::after,
+.line > h2 > a::after,
+.breakdown > div > dt > a::after,
+.breakdown > li .link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.row-actions {
+  position: relative;
+  z-index: 1;
+}
+.table tbody tr {
+  cursor: pointer;
+}
+
 input:not([type="checkbox"], [type="radio"]),
 select,
 textarea {

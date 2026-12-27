@@ -32,13 +32,20 @@ export function Table({ rows, selected, toggle, toggleAll, onOpen }: ListProps &
       </thead>
       <tbody>
         {rows.map(({ m, v }) => (
-          <tr key={m.id} aria-selected={selected.has(m.id)}>
-            <td className="mark">
+          <tr key={m.id} aria-selected={selected.has(m.id)} onClick={() => !getSelection()?.toString() && onOpen(m)}>
+            <td className="mark" onClick={(e) => e.stopPropagation()}>
               <input type="checkbox" aria-label={`Seleccionar ${v.title}`} checked={selected.has(m.id)} onChange={() => toggle(m.id)} />
             </td>
             <td className="date"><Day date={m.date} /></td>
             <td className="description">
-              <button type="button" onClick={() => onOpen(m)} title={v.title}>
+              <button
+                type="button"
+                title={v.title}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpen(m);
+                }}
+              >
                 {v.title}
               </button>
               {m.assistant && <span className="tag">Banker</span>}

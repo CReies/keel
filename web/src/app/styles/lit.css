@@ -1,6 +1,6 @@
 /* Lit: each piece has an edge of a color, with its light around, and its titles are written with it. */
 :root[data-cards="lit"] {
-  :where(.chart, .soon, .simulator, .connection, .card-row, .agenda-row:has(> .track), .sum + .sum),
+  :where(.chart, .soon, .simulator, .connection, .card-row, .platform, .agenda-row:has(> .track), .sum + .sum),
   .proposal,
   .notices {
     --edge: var(--tube-0);
@@ -9,7 +9,7 @@
     --block: var(--sheet);
     box-shadow: 0 0 14px light-dark(color-mix(in srgb, var(--edge) 30%, transparent), color-mix(in srgb, var(--edge) 62%, transparent));
   }
-  :where(.chart, .soon, .simulator, .connection, .card-row, .agenda-row:has(> .track), .sum + .sum) :is(h2, h3) {
+  :where(.chart, .soon, .simulator, .connection, .card-row, .platform, .agenda-row:has(> .track), .sum + .sum) :is(h2, h3) {
     color: var(--edge);
   }
   .month-figures > .chart {

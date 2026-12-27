@@ -1,4 +1,5 @@
 import type { Portfolio } from "../../../api/types/Portfolio";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { inCurrency, investmentPath } from "../model/investments.ts";
@@ -22,12 +23,12 @@ export function PortfolioView({ portfolio, onAdd }: { portfolio: Portfolio; onAd
       ))}
       <AddButtons onAdd={onAdd} />
       {portfolio.accounts.map((a) => (
-        <section key={a.id} className="holding" aria-labelledby={`t-${a.id}`}>
-          <header className="head">
-            <h2 id={`t-${a.id}`}>{a.name}</h2>
-            <Link className="button quiet" href={investmentPath(a.id)} aria-label={`Ver ${a.name}`}>
-              Ver
-            </Link>
+        <section key={a.id} className="platform" aria-labelledby={`t-${a.id}`}>
+          <header className="line">
+            <h2 id={`t-${a.id}`}>
+              <Link href={investmentPath(a.id)}>{a.name}</Link>
+            </h2>
+            <Amount value={a.value} currency={a.currency} />
           </header>
           <Holdings account={a} />
         </section>
