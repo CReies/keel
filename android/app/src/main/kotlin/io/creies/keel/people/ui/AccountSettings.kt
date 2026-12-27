@@ -1,4 +1,4 @@
-package io.creies.keel.settings
+package io.creies.keel.people.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -37,8 +37,8 @@ import io.creies.keel.core.format.dayName
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.network.ApiError
-import io.creies.keel.login.MIN_PASSWORD
-import io.creies.keel.login.PasswordEntry
+import io.creies.keel.login.ui.MIN_PASSWORD
+import io.creies.keel.login.ui.PasswordEntry
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -49,6 +49,7 @@ import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.session.rememberSaving
+import io.creies.keel.settings.ui.Part
 
 /** Who is in: the name, the password and where else the account is open. */
 @Composable

@@ -1,4 +1,4 @@
-package io.creies.keel.settings
+package io.creies.keel.look.ui
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +23,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.api.LookPiece
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.FormPage
@@ -40,15 +39,16 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.design.theme.sceneOf
 import io.creies.keel.core.design.theme.wasAdjusted
 import io.creies.keel.core.format.newId
+import io.creies.keel.look.domain.ACTIVE
+import io.creies.keel.look.domain.LookPiece
+import io.creies.keel.look.domain.MAX_MINE
+import io.creies.keel.look.domain.isAdorned
+import io.creies.keel.look.domain.outfits
+import io.creies.keel.look.domain.piece
+import io.creies.keel.look.domain.worn
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
-import io.creies.keel.shared.ACTIVE
-import io.creies.keel.shared.MAX_MINE
-import io.creies.keel.shared.isAdorned
-import io.creies.keel.shared.outfits
-import io.creies.keel.shared.piece
-import io.creies.keel.shared.worn
 import kotlinx.coroutines.launch
 
 /** Everything is tried here first: nothing changes in Keel until it is used or saved. */

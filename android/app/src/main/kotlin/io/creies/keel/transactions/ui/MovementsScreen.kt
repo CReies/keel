@@ -38,7 +38,7 @@ import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
-import io.creies.keel.settings.rememberDownload
+import io.creies.keel.settings.ui.rememberDownload
 import io.creies.keel.transactions.data.exportPath
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.TransactionKind

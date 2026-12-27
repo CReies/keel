@@ -1,4 +1,4 @@
-package io.creies.keel.login
+package io.creies.keel.login.ui
 
 import android.content.Context
 import android.hardware.biometrics.BiometricManager

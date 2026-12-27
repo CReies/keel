@@ -1,4 +1,4 @@
-package io.creies.keel.settings
+package io.creies.keel.people.ui
 
 import android.content.ClipData
 import android.content.ClipDescription
@@ -62,6 +62,7 @@ import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.session.rememberSaving
+import io.creies.keel.settings.ui.Part
 
 private fun stateOf(u: User) = when {
     u.admin -> "Administra este Keel"

@@ -1,4 +1,4 @@
-package io.creies.keel.settings
+package io.creies.keel.settings.data
 
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.transactions.data.QueuedFile

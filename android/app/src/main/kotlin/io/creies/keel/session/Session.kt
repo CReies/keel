@@ -27,7 +27,7 @@ import io.creies.keel.importing.data.Importing
 import io.creies.keel.investments.data.Investments
 import io.creies.keel.loans.data.Loans
 import io.creies.keel.look.data.Dresser
-import io.creies.keel.offline.Wardrobe
+import io.creies.keel.look.data.Wardrobe
 import io.creies.keel.panel.data.Board
 import io.creies.keel.people.data.Access
 import io.creies.keel.people.domain.Person
@@ -35,8 +35,8 @@ import io.creies.keel.schedules.data.Agenda
 import io.creies.keel.schedules.data.DueReminders
 import io.creies.keel.schedules.stopReminding
 import io.creies.keel.sendLater
-import io.creies.keel.settings.StartOver
-import io.creies.keel.settings.startOverIfReady
+import io.creies.keel.settings.data.StartOver
+import io.creies.keel.settings.data.startOverIfReady
 import io.creies.keel.transactions.data.FileQueue
 import io.creies.keel.transactions.data.NewFile
 import io.creies.keel.transactions.data.Outbox

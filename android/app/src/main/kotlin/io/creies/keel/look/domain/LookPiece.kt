@@ -1,4 +1,4 @@
-package io.creies.keel.api
+package io.creies.keel.look.domain
 
 import kotlinx.serialization.Serializable
 

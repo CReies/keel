@@ -1,12 +1,12 @@
-package io.creies.keel.offline
+package io.creies.keel.look.data
 
-import io.creies.keel.api.LookPiece
-import io.creies.keel.api.LookPieceChange
-import io.creies.keel.shared.LookState
-import io.creies.keel.shared.change
-import io.creies.keel.shared.pending
-import io.creies.keel.shared.receive
-import io.creies.keel.shared.toSend
+import io.creies.keel.look.domain.LookPiece
+import io.creies.keel.look.domain.LookPieceChange
+import io.creies.keel.look.domain.LookState
+import io.creies.keel.look.domain.change
+import io.creies.keel.look.domain.pending
+import io.creies.keel.look.domain.receive
+import io.creies.keel.look.domain.toSend
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex

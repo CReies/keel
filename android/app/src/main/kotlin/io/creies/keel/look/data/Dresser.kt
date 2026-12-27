@@ -1,8 +1,7 @@
 package io.creies.keel.look.data
 
-import io.creies.keel.api.LookPiece
 import io.creies.keel.core.network.ApiError
-import io.creies.keel.offline.Wardrobe
+import io.creies.keel.look.domain.LookPiece
 import io.creies.keel.session.Session
 import io.creies.keel.session.apart
 import kotlinx.coroutines.launch

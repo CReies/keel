@@ -1,4 +1,4 @@
-package io.creies.keel.settings
+package io.creies.keel.look.ui
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,17 +38,19 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.design.theme.sceneOf
 import io.creies.keel.core.design.theme.seasonOf
 import io.creies.keel.core.format.today
+import io.creies.keel.look.domain.ADORNMENTS
+import io.creies.keel.look.domain.Outfit
+import io.creies.keel.look.domain.WITH_ADORNMENTS
+import io.creies.keel.look.domain.gallery
+import io.creies.keel.look.domain.isAdorned
+import io.creies.keel.look.domain.worn
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.ThemeChoice
-import io.creies.keel.shared.ADORNMENTS
-import io.creies.keel.shared.Outfit
-import io.creies.keel.shared.WITH_ADORNMENTS
-import io.creies.keel.shared.gallery
-import io.creies.keel.shared.isAdorned
-import io.creies.keel.shared.worn
+import io.creies.keel.settings.ui.Part
+import io.creies.keel.settings.ui.Way
 
 @Composable
 fun LookSettings() {

@@ -1,4 +1,4 @@
-package io.creies.keel.settings
+package io.creies.keel.settings.ui
 
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
@@ -39,16 +39,18 @@ import io.creies.keel.core.design.components.ends
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.today
 import io.creies.keel.lastColdStart
-import io.creies.keel.login.ChangePin
-import io.creies.keel.login.askFingerprint
-import io.creies.keel.login.hasFingerprint
+import io.creies.keel.login.ui.ChangePin
+import io.creies.keel.login.ui.askFingerprint
+import io.creies.keel.login.ui.hasFingerprint
+import io.creies.keel.look.domain.worn
+import io.creies.keel.look.ui.LookSettings
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
+import io.creies.keel.people.ui.AccountSettings
 import io.creies.keel.schedules.ReminderSettings
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.mismatch
-import io.creies.keel.shared.worn
 import io.creies.keel.transactions.data.exportPath
 import io.creies.keel.transactions.domain.Filter
 import kotlinx.serialization.Serializable

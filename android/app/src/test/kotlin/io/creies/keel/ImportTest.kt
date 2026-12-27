@@ -34,7 +34,7 @@ import io.creies.keel.importing.domain.isCashew
 import io.creies.keel.importing.domain.openingFor
 import io.creies.keel.importing.domain.readingFor
 import io.creies.keel.importing.domain.sort
-import io.creies.keel.settings.megabytes
+import io.creies.keel.settings.ui.megabytes
 import io.creies.keel.transactions.data.exportPath
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.TransactionInput

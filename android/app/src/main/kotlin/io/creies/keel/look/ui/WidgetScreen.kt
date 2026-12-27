@@ -1,4 +1,4 @@
-package io.creies.keel.settings
+package io.creies.keel.look.ui
 
 import android.widget.FrameLayout
 import androidx.compose.foundation.background
@@ -30,7 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import io.creies.keel.WidgetStyle
+import io.creies.keel.look.domain.WidgetStyle
 import io.creies.keel.canPlaceWidget
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Edge

@@ -1,4 +1,4 @@
-package io.creies.keel.settings
+package io.creies.keel.settings.ui
 
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,7 +44,8 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberDoing
-import io.creies.keel.settings.StartOver.Step
+import io.creies.keel.settings.data.StartOver.Step
+import io.creies.keel.settings.data.startOverBlock
 import io.creies.keel.settings.domain.BackupFile
 import java.io.IOException
 

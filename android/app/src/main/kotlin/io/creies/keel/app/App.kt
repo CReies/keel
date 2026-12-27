@@ -31,15 +31,15 @@ import io.creies.keel.core.design.theme.KeelTheme
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.design.theme.sceneOf
 import io.creies.keel.core.format.today
-import io.creies.keel.login.LoginScreen
-import io.creies.keel.login.NewPin
-import io.creies.keel.login.PhoneLock
-import io.creies.keel.login.PinLock
+import io.creies.keel.login.ui.LoginScreen
+import io.creies.keel.login.ui.NewPin
+import io.creies.keel.login.ui.PhoneLock
+import io.creies.keel.login.ui.PinLock
+import io.creies.keel.look.domain.isAdorned
+import io.creies.keel.look.domain.wornOn
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Session
 import io.creies.keel.session.ThemeChoice
-import io.creies.keel.shared.isAdorned
-import io.creies.keel.shared.wornOn
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalComposeUiApi::class)

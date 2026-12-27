@@ -1,4 +1,4 @@
-package io.creies.keel.settings
+package io.creies.keel.look.ui
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background

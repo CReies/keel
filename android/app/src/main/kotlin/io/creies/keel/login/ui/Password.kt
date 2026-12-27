@@ -1,4 +1,4 @@
-package io.creies.keel.login
+package io.creies.keel.login.ui
 
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
