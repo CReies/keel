@@ -26,11 +26,13 @@ use keel_domain::money::Currency;
 use keel_domain::statements::{self, Product, Row, Statement};
 use keel_domain::text::normalize;
 use keel_domain::transactions::{Split, TransactionKind};
+use rusqlite::config::DbConfig;
 use rusqlite::{Connection, MAIN_DB, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{Cursor, Read};
+use std::time::{Duration, Instant};
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -99,6 +101,18 @@ pub struct ActualAccount {
     pub gaps: Vec<(Date, Date)>,
 }
 
+/// Far more than a real budget needs on a small machine.
+const TIME_LIMIT: Duration = Duration::from_secs(60);
+
+/// The file comes from outside, and what its views and triggers do is not known: they get no special
+/// powers, and reading it cannot take for ever.
+fn distrust(c: &mut Connection, limit: Duration) -> rusqlite::Result<()> {
+    c.set_db_config(DbConfig::SQLITE_DBCONFIG_DEFENSIVE, true)?;
+    c.set_db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA, false)?;
+    let started = Instant::now();
+    c.progress_handler(10_000, Some(move || started.elapsed() > limit))
+}
+
 /// What is used from the Actual database.
 struct Ledger {
     accounts: Vec<SourceAccount>,
@@ -131,6 +145,7 @@ impl Ledger {
         let mut c = Connection::open_in_memory()?;
         c.deserialize_read_exact(MAIN_DB, data.as_slice(), data.len(), true).map_err(foreign)?;
         drop(data);
+        distrust(&mut c, TIME_LIMIT).map_err(foreign)?;
         Self::show(&c).map_err(foreign)
     }
 
@@ -756,6 +771,20 @@ fn texts(payee: &str, note: &str) -> (String, String) {
 mod tests {
     use super::*;
     use jiff::civil::date;
+
+    #[test]
+    fn a_file_that_never_finishes_answering_is_cut_off() {
+        let mut c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE VIEW endless AS WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n)
+             SELECT count(*) FROM n",
+        )
+        .unwrap();
+        distrust(&mut c, Duration::from_millis(50)).unwrap();
+        let error = c.query_row("SELECT * FROM endless", [], |f| f.get::<_, i64>(0)).unwrap_err();
+        assert_eq!(error.sqlite_error_code(), Some(rusqlite::ErrorCode::OperationInterrupted));
+        assert!(!c.db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA).unwrap());
+    }
 
     fn tx(id: &str, day: i8, amount: i64) -> Tx {
         Tx {
