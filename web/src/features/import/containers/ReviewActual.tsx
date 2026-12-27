@@ -1,3 +1,4 @@
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useActual } from "../facades/review.ts";
 import { useState } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
@@ -137,7 +138,7 @@ function ActualAccountReview({ x, onChange }: { x: ActualAccount; onChange: (d: 
           <Comparisons list={x.comparisons} />
           {x.gaps.map(([a, b]) => (
             <p key={a} className="muted">
-              Falta un extracto entre el {shortDate(a)} y el {shortDate(b)}.
+              Falta un extracto entre el <Day date={a} /> y el <Day date={b} />.
             </p>
           ))}
           <List title={`Solo en el extracto, entran (${x.statement_only.length})`} items={x.statement_only}>

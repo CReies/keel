@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AccountSheet } from "../../accounts/containers/Accounts.tsx";
+import { AccountSheet } from "../../accounts/containers/AccountSheet.tsx";
 import type { InvestmentAccount } from "../../../api/types/InvestmentAccount";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";

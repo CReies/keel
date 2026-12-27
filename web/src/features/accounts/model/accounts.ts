@@ -1,3 +1,4 @@
+import type { Transaction } from "../../../api/types/Transaction";
 import type { Account } from "../../../api/types/Account";
 import type { AccountKind } from "../../../api/types/AccountKind";
 import type { Currency } from "../../../api/types/Currency";
@@ -57,3 +58,7 @@ export const cashAccounts = (accounts: Account[], currency: Currency) =>
 /** Those that can be chosen for something new: the ones of an account in use and the one it already has. */
 export const currenciesIn = (accounts: Account[], chosen: Currency) =>
   (Object.keys(CURRENCY_NAME) as Currency[]).filter((c) => c === chosen || accounts.some((a) => a.currency === c && !a.archived));
+
+
+export const amountIn = (m: Transaction, account: Account) =>
+  m.entries.reduce((a, p) => (p.account_id === account.id ? a + p.amount : a), 0);

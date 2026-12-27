@@ -1,0 +1,95 @@
+import { Day } from "../../../shared/ui/elements/Day.tsx";
+import { pluralize } from "../../../shared/lib/money.ts";
+import { useId } from "react";
+import type { Transaction } from "../../../api/types/Transaction";
+import { dayName } from "../../../shared/lib/dates.ts";
+import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { type View } from "../model/transactions.ts";
+
+export interface Row {
+  m: Transaction;
+  v: View;
+}
+
+type ListProps = { rows: Row[]; selected: ReadonlySet<string>; toggle: (id: string) => void; onOpen: (m: Transaction) => void };
+
+export function Table({ rows, selected, toggle, toggleAll, onOpen }: ListProps & { toggleAll: () => void }) {
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          <th scope="col" className="mark">
+            <input type="checkbox" aria-label="Seleccionar todos los que se ven" checked={selected.size > 0 && rows.every((f) => selected.has(f.m.id))} onChange={toggleAll} />
+          </th>
+          <th scope="col">Fecha</th>
+          <th scope="col">Descripción</th>
+          <th scope="col">Categoría</th>
+          <th scope="col">Cuenta</th>
+          <th scope="col" className="figure">
+            Monto
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ m, v }) => (
+          <tr key={m.id} aria-selected={selected.has(m.id)}>
+            <td className="mark">
+              <input type="checkbox" aria-label={`Seleccionar ${v.title}`} checked={selected.has(m.id)} onChange={() => toggle(m.id)} />
+            </td>
+            <td className="date"><Day date={m.date} /></td>
+            <td className="description">
+              <button type="button" onClick={() => onOpen(m)} title={v.title}>
+                {v.title}
+              </button>
+              {m.assistant && <span className="tag">Banker</span>}
+              {m.files.length > 0 && <span className="tag">{pluralize(m.files.length, "adjunto")}</span>}
+              {m.tags.map((t) => (
+                <span key={t} className="tag">
+                  {t}
+                </span>
+              ))}
+            </td>
+            <td className="muted">{v.category}</td>
+            <td className="muted">{v.account}</td>
+            <td className={`figure ${v.signed && v.amount > 0 ? "inflow" : ""}`}>
+              <Amount value={v.amount} currency={v.currency} signed={v.signed} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function ByDay({ rows, selected, selecting, toggle, onOpen }: ListProps & { selecting: boolean }) {
+  const days = Map.groupBy(rows, (f) => f.m.date);
+  const base = useId();
+  return [...days].map(([date, ofDay]) => (
+    <section key={date} className="day" aria-labelledby={base + date}>
+      <h2 id={base + date}><Day date={date}>{dayName(date)}</Day></h2>
+      <ul>
+        {ofDay.map(({ m, v }) => (
+          <li key={m.id}>
+            <button
+              type="button"
+              className="row"
+              {...(selecting && { role: "checkbox", "aria-checked": selected.has(m.id) })}
+              onClick={() => (selecting ? toggle(m.id) : onOpen(m))}
+            >
+              <span className="row-text">
+                <span className="row-title">{v.title}</span>
+                <span className="muted">{v.title === v.category ? v.account : `${v.category}, ${v.account}`}
+                  {m.assistant && ", por el Banker"}
+                  {m.files.length > 0 && `, ${pluralize(m.files.length, "adjunto")}`}
+                </span>
+              </span>
+              <span className={v.signed && v.amount > 0 ? "inflow" : ""}>
+                <Amount value={v.amount} currency={v.currency} signed={v.signed} />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ));
+}

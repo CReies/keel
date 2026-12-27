@@ -1,3 +1,4 @@
+import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { discard, isSendable, useConnection, useOutbox, update, useInstalled, useResolveConflict } from "../facades/pending.ts";
 import { useState } from "react";
 import { messageOf, errorText } from "../../../shared/lib/errors.ts";
@@ -82,7 +83,7 @@ function Row({ queued: q }: { queued: Queued }) {
         <span className="row-text">
           <span className="row-title">{v.title}</span>
           <span className="muted">
-            {shortDate(m.date)}, {v.title === v.category ? v.account : `${v.category}, ${v.account}`}
+            <Day date={m.date} />, {v.title === v.category ? v.account : `${v.category}, ${v.account}`}
           </span>
         </span>
         <Amount value={v.amount} currency={v.currency} signed={v.signed} />
@@ -117,7 +118,7 @@ function Conflict({ queued: q, theirs }: { queued: Queued; theirs: Transaction }
         <span>
           {name}
           <span className="status muted">
-            {v.title}, {shortDate(m.date)}, {v.title === v.category ? v.account : `${v.category}, ${v.account}`}
+            {v.title}, <Day date={m.date} />, {v.title === v.category ? v.account : `${v.category}, ${v.account}`}
           </span>
         </span>
         <Amount value={v.amount} currency={v.currency} signed={v.signed} />

@@ -30,27 +30,31 @@ export function decode(data: ArrayBuffer | Uint8Array): string {
 /** The CSV that Cashew exports has its own columns for the categories. */
 export const isCashew = (text: string) => /^\ufeff?[^\n]*\bcategory name,subcategory name\b/.test(text);
 
+async function readArchive(a: File, loaded: LoadedFiles, pdfs: Pdf[]) {
+  const { unzipSync } = await import("fflate");
+  try {
+    const names: string[] = [];
+    const data = new Uint8Array(await a.arrayBuffer());
+    unzipSync(data, { filter: (f) => (names.push(f.name), false) });
+    if (names.includes("db.sqlite")) {
+      loaded.actual = a;
+      return;
+    }
+    const inner = unzipSync(data, { filter: (f) => hasExtension(f.name, ".pdf") && f.originalSize <= MAX_PDF_SIZE });
+    for (const [name, content] of Object.entries(inner)) pdfs.push({ name, data: content });
+    if (!Object.keys(inner).length) loaded.unrecognized.push(a.name);
+  } catch {
+    loaded.unrecognized.push(a.name);
+  }
+}
+
 /** Recognizes each file by its content and extracts the text of the PDFs on this device. */
 export async function readFiles(files: File[], onProgress: (done: number, total: number) => void): Promise<LoadedFiles> {
   const loaded: LoadedFiles = { actual: null, csv: [], texts: [], locked: [], unrecognized: [] };
   const pdfs: Pdf[] = [];
   for (const a of files) {
     if (hasExtension(a.name, ".zip")) {
-      const { unzipSync } = await import("fflate");
-      try {
-        const names: string[] = [];
-        const data = new Uint8Array(await a.arrayBuffer());
-        unzipSync(data, { filter: (f) => (names.push(f.name), false) });
-        if (names.includes("db.sqlite")) {
-          loaded.actual = a;
-          continue;
-        }
-        const inner = unzipSync(data, { filter: (f) => hasExtension(f.name, ".pdf") && f.originalSize <= MAX_PDF_SIZE });
-        for (const [name, content] of Object.entries(inner)) pdfs.push({ name, data: content });
-        if (!Object.keys(inner).length) loaded.unrecognized.push(a.name);
-      } catch {
-        loaded.unrecognized.push(a.name);
-      }
+      await readArchive(a, loaded, pdfs);
     } else if (hasExtension(a.name, ".pdf")) pdfs.push({ name: a.name, data: new Uint8Array(await a.arrayBuffer()) });
     else if (hasExtension(a.name, ".csv") || hasExtension(a.name, ".txt")) loaded.csv.push({ name: a.name, text: decode(await a.arrayBuffer()) });
     else loaded.unrecognized.push(a.name);
@@ -64,15 +68,19 @@ export async function readPdfs(pdfs: Pdf[], loaded: LoadedFiles, password: strin
   if (!pdfs.length) return;
   const { LockedPdf, createReader } = await import("./pdf/pdf.ts");
   const reader = createReader();
+  async function addText(p: Pdf) {
+    try {
+      loaded.texts.push({ file: p.name, lines: await reader.read(p.data, password) });
+    } catch (e) {
+      if (e instanceof LockedPdf) loaded.locked.push(p);
+      else loaded.unrecognized.push(p.name);
+    }
+  }
+
   try {
     for (const [i, p] of pdfs.entries()) {
       onProgress(i, pdfs.length);
-      try {
-        loaded.texts.push({ file: p.name, lines: await reader.read(p.data, password) });
-      } catch (e) {
-        if (e instanceof LockedPdf) loaded.locked.push(p);
-        else loaded.unrecognized.push(p.name);
-      }
+      await addText(p);
     }
   } finally {
     reader.close();

@@ -99,3 +99,17 @@ test("a refund adds to the account", async ({ page }) => {
   await expect(page.getByText("Gasto guardado")).toBeVisible();
   expect(await balance(page, account)).toBe(15_000);
 });
+
+test("the open form stays usable when a delayed account list arrives empty", async ({ page }) => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.route("**/api/accounts", async (route) => {
+    await promise;
+    await route.fulfill({ json: [] });
+  });
+  await page.goto("/movimientos");
+  await page.getByRole("button", { name: /^Registrar/ }).first().click();
+  const form = page.getByRole("dialog", { name: "Registrar" });
+  await expect(form).toBeVisible();
+  resolve();
+  await expect(form.getByRole("link", { name: "Ir a cuentas" })).toBeVisible();
+});
