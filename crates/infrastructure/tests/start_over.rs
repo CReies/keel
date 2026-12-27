@@ -27,24 +27,7 @@ async fn leaves_keel_as_new_and_what_was_imported_can_come_back() {
     // The session goes on, and nothing of before is left.
     assert_eq!(p.ok("GET", "/api/accounts", Value::Null).await, json!([]));
     assert_eq!(p.ok("GET", "/api/categories", Value::Null).await, new_categories);
-    let left =
-        p.db.write(|c| {
-            let tables: Vec<String> = c
-                .prepare("SELECT name FROM sqlite_schema WHERE type = 'table'")?
-                .query_map([], |f| f.get(0))?
-                .collect::<Result<_, _>>()?;
-            let mut left = vec![];
-            for t in tables {
-                let sql = format!("SELECT count(*) FROM \"{t}\"");
-                let rows: i64 = c.query_row(&sql, [], |f| f.get(0))?;
-                if rows > 0 && t != "categories" && !KEPT.contains(&t.as_str()) {
-                    left.push(t);
-                }
-            }
-            Ok(left)
-        })
-        .await
-        .unwrap();
+    let left = p.db.write(tables_with_data).await.unwrap();
     assert_eq!(left, Vec::<String>::new());
 
     let b = p.account("North Bank", "COP", 0).await;
@@ -55,4 +38,22 @@ async fn leaves_keel_as_new_and_what_was_imported_can_come_back() {
     let names: Vec<&str> =
         backups.as_array().unwrap().iter().map(|r| r["name"].as_str().unwrap()).collect();
     assert!(names.iter().any(|n| n.starts_with("before-delete-all")), "{names:?}");
+}
+
+fn tables_with_data(
+    c: &rusqlite::Transaction<'_>,
+) -> keel_infrastructure::error::ApiResult<Vec<String>> {
+    let tables: Vec<String> = c
+        .prepare("SELECT name FROM sqlite_schema WHERE type = 'table'")?
+        .query_map([], |f| f.get(0))?
+        .collect::<Result<_, _>>()?;
+    let mut left = vec![];
+    for t in tables {
+        let sql = format!("SELECT count(*) FROM \"{t}\"");
+        let rows: i64 = c.query_row(&sql, [], |f| f.get(0))?;
+        if rows > 0 && t != "categories" && !KEPT.contains(&t.as_str()) {
+            left.push(t);
+        }
+    }
+    Ok(left)
 }

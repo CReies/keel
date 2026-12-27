@@ -421,13 +421,13 @@ impl State {
         if days <= 0 {
             return;
         }
+        let overdue_total = if self.rolled { &mut self.rolled_daily } else { &mut self.late_daily };
         for p in &mut self.plans {
             if p.bears_interest() {
                 p.daily += i128::from(p.unbilled + p.due) * days;
             }
             if !p.nature.is_cost() || p.nature == CardNature::Fee {
-                let overdue = i128::from(p.overdue) * days;
-                if self.rolled { self.rolled_daily += overdue } else { self.late_daily += overdue }
+                *overdue_total += i128::from(p.overdue) * days;
             }
         }
         self.until = date.yesterday().ok();
@@ -557,10 +557,10 @@ impl State {
         for p in &mut self.plans {
             let own = p.interest_at_cutoff(terms, &mut missing);
             interest += own;
+            if p.unbilled == 0 && own != 0 {
+                plans.push(p.billed_as(0, own));
+            }
             if p.unbilled == 0 {
-                if own != 0 {
-                    plans.push(p.billed_as(0, own));
-                }
                 continue;
             }
             let left = p.installments_left();
@@ -667,9 +667,8 @@ impl State {
             // Interest waiting for the next cutoff is not printed in the statement.
             let mut plans = real.plans.clone();
             for p in &mut plans {
-                if let Some(own) = self.plans.iter().find(|x| x.id == p.id) {
-                    p.deferred = own.deferred;
-                }
+                p.deferred =
+                    self.plans.iter().find(|x| x.id == p.id).map_or(p.deferred, |own| own.deferred);
             }
             self.plans = plans;
             self.credit = 0;
@@ -685,29 +684,7 @@ impl State {
     /// Adds or removes a debt so that the minimum, or what comes after it, matches.
     fn settle(&mut self, terms: &CardTerms, difference: i64, real: &RealBill, billed: bool) {
         if difference > 0 {
-            let mut left = difference;
-            if billed {
-                for (nature, amount) in [
-                    (CardNature::Interest, real.interest),
-                    (CardNature::LateInterest, real.late_interest),
-                ] {
-                    // Without detail, the calculated interest is already among the plans.
-                    let amount = if real.plans.is_empty() { 0 } else { amount.clamp(0, left) };
-                    if amount > 0 {
-                        self.plans.push(Plan::billed_cost(nature, real.cutoff, amount));
-                        left -= amount;
-                    }
-                }
-            }
-            if left > 0 {
-                let mut p = Plan::billed_cost(CardNature::Purchase, real.cutoff, left);
-                p.id = "difference".into();
-                if !billed {
-                    (p.unbilled, p.due, p.installments) = (left, 0, 2);
-                    p.quota = terms.installment(left, 1);
-                }
-                self.plans.push(p);
-            }
+            self.add_difference(terms, difference, real, billed);
             return;
         }
         let mut extra = -difference;
@@ -719,6 +696,36 @@ impl State {
                 Plan::pay(&mut extra, &mut p.unbilled);
             }
         }
+    }
+
+    fn add_difference(&mut self, terms: &CardTerms, mut left: i64, real: &RealBill, billed: bool) {
+        // Without detail, the calculated interest is already among the plans.
+        if billed && !real.plans.is_empty() {
+            left = self.add_charges(real, left);
+        }
+        if left == 0 {
+            return;
+        }
+        let mut plan = Plan::billed_cost(CardNature::Purchase, real.cutoff, left);
+        plan.id = "difference".into();
+        if !billed {
+            (plan.unbilled, plan.due, plan.installments) = (left, 0, 2);
+            plan.quota = terms.installment(left, 1);
+        }
+        self.plans.push(plan);
+    }
+
+    fn add_charges(&mut self, real: &RealBill, mut left: i64) -> i64 {
+        for (nature, amount) in
+            [(CardNature::Interest, real.interest), (CardNature::LateInterest, real.late_interest)]
+        {
+            let amount = amount.clamp(0, left);
+            if amount > 0 {
+                self.plans.push(Plan::billed_cost(nature, real.cutoff, amount));
+                left -= amount;
+            }
+        }
+        left
     }
 }
 
