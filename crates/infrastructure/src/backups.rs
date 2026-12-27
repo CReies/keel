@@ -92,9 +92,14 @@ fn strip(copy: &Connection) -> Result<(), DbError> {
 
 /// Copies, checks that the copy can be read and only then replaces today's backup.
 pub async fn run(db: &Db, folder: &FsPath, today: Date) -> ApiResult<()> {
-    let file = |e: std::io::Error| ApiError::Internal(format!("backup: {e}"));
     let partial = format!("partial-{}", uuid::Uuid::now_v7());
     let path = db.copy(folder.into(), partial).await?;
+    let folder = folder.to_owned();
+    db::in_thread(move || finish(&folder, path, today)).await
+}
+
+fn finish(folder: &FsPath, path: PathBuf, today: Date) -> ApiResult<()> {
+    let file = |e: std::io::Error| ApiError::Internal(format!("backup: {e}"));
     let copy = Connection::open(&path)?;
     let check = strip(&copy).and_then(|()| db::check(&copy));
     drop(copy);
@@ -111,7 +116,10 @@ pub async fn before(e: &AppState, action: &str) -> ApiResult<()> {
     let name =
         format!("{PRIOR_PREFIX}{action}-{}-{}", e.clock.today(), uuid::Uuid::now_v7().simple());
     let path = e.db.copy(e.backups.clone(), name).await?;
-    strip(&Connection::open(path)?).map_err(|x| ApiError::Internal(x.to_string()))
+    db::in_thread(move || {
+        strip(&Connection::open(path)?).map_err(|x| ApiError::Internal(x.to_string()))
+    })
+    .await
 }
 
 /// Makes today's backup as soon as it is missing, even if the machine was off at that time.
@@ -128,7 +136,7 @@ pub async fn daily(h: &Hub) {
     let mut wanted = vec![(h.system.clone(), hub::system_backups(&h.config))];
     wanted.extend(h.people().await.into_iter().map(|e| (e.db, e.backups)));
     for (db, folder) in wanted {
-        if folder.join(format!("{PREFIX}{today}.db")).exists() {
+        if tokio::fs::metadata(folder.join(format!("{PREFIX}{today}.db"))).await.is_ok() {
             continue;
         }
         match run(&db, &folder, today).await {
@@ -139,7 +147,10 @@ pub async fn daily(h: &Hub) {
 }
 
 pub async fn list(e: AppState) -> ApiResult<Json<Vec<BackupFile>>> {
-    read_folder(&e.backups).map(Json).map_err(|x| ApiError::Internal(x.to_string()))
+    db::in_thread(move || {
+        read_folder(&e.backups).map(Json).map_err(|x| ApiError::Internal(x.to_string()))
+    })
+    .await
 }
 
 pub async fn back_up_now(e: AppState) -> ApiResult<Json<Vec<BackupFile>>> {
@@ -149,7 +160,7 @@ pub async fn back_up_now(e: AppState) -> ApiResult<Json<Vec<BackupFile>>> {
 
 pub async fn download(e: AppState, Path(name): Path<String>) -> ApiResult<impl IntoResponse> {
     // Only what is on the list is served: the name is never used as a free path.
-    let list = read_folder(&e.backups).map_err(|x| ApiError::Internal(x.to_string()))?;
+    let Json(list) = list(e.clone()).await?;
     let r = list
         .into_iter()
         .find(|r| r.name == name)
@@ -249,5 +260,24 @@ mod tests {
         assert_eq!(date_of("keel-2027-03-01.db"), Some(date(2027, 3, 1)));
         assert_eq!(date_of("keel-notes.db"), None);
         assert_eq!(date_of("other-2027-03-01.db"), None);
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn checking_a_copy_runs_outside_the_request_thread() {
+        let runtime = std::thread::current().id();
+        let result = db::in_thread(move || {
+            assert_ne!(runtime, std::thread::current().id());
+            let folder = tempfile::tempdir().expect("temporary backups");
+            let day = date(2027, 3, 1);
+            let existing = folder.path().join("keel-2027-03-01.db");
+            let partial = folder.path().join("partial-test");
+            std::fs::write(&existing, b"previous").expect("previous copy");
+            std::fs::write(&partial, b"unreadable").expect("partial copy");
+            assert!(finish(folder.path(), partial, day).is_err());
+            assert_eq!(std::fs::read(existing).expect("kept copy"), b"previous");
+            Ok(())
+        })
+        .await;
+        assert!(result.is_ok());
     }
 }

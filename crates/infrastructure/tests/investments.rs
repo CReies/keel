@@ -544,3 +544,24 @@ async fn brings_the_prices_and_keeps_the_last_ones_if_the_source_fails() {
     assert_eq!(code(&v), "prices_unavailable");
     assert!(prices::sync(std::slice::from_ref(&p.state)).await.unwrap());
 }
+
+#[tokio::test]
+async fn only_committed_foreign_accounts_wake_the_price_watcher() {
+    use std::time::Duration;
+    use tokio::time::timeout;
+
+    let p = TestApp::logged_in().await;
+    let signal = &p.state.price_wanted;
+    let invalid = json!({ "id": id(), "name": "", "kind": "bank", "currency": "USD",
+        "charges_gmf": true, "opening_balance": 0, "opening_date": "2027-01-01" });
+    assert!(p.request("POST", "/api/accounts", invalid).await.0.is_client_error());
+    p.account("Local", "COP", 0).await;
+    assert!(timeout(Duration::from_millis(10), signal.notified()).await.is_err());
+
+    p.account("Dollars", "USD", 0).await;
+    timeout(Duration::from_secs(1), signal.notified()).await.unwrap();
+    let mut cdt = new_cdt(&id(), terms(100_000, "2027-03-15", "2028-03-15", "maturity"), None);
+    cdt["place"]["currency"] = json!("USD");
+    p.ok("POST", "/api/cdts", cdt).await;
+    timeout(Duration::from_secs(1), signal.notified()).await.unwrap();
+}
