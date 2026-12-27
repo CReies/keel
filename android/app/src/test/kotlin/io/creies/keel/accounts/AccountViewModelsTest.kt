@@ -147,6 +147,18 @@ class AccountViewModelsTest {
     }
 
     @Test
+    fun `a new platform goes on to what it holds`() {
+        val model = edit(isNew = true, mutableListOf())
+        model.edit { copy(name = "Broker", kind = AccountKind.Investment) }
+        model.save()
+        assertEquals(Ending.Holdings("new"), model.ending)
+        val old = edit(isNew = false, mutableListOf())
+        old.edit { copy(kind = AccountKind.Investment) }
+        old.save()
+        assertEquals(Ending.Leave, old.ending)
+    }
+
+    @Test
     fun `archiving saves the rest, and the initial balance opens as a transaction`() {
         val sent = mutableListOf<Any>()
         val opening = asTransaction(input("opening"))

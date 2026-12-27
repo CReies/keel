@@ -6,6 +6,7 @@ import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.today
+import io.creies.keel.investments.domain.AssetKind
 import io.creies.keel.investments.domain.OperationKind
 import io.creies.keel.panel.domain.Period
 import io.creies.keel.settings.domain.SettingsPart
@@ -266,9 +267,10 @@ sealed interface Place {
     @SerialName("$NAMED.AssetPage")
     data class AssetPage(val id: String) : Place
 
+    /** `kind` is the one proposed for a new one. */
     @Serializable
     @SerialName("$NAMED.EditAsset")
-    data class EditAsset(val id: String, val isNew: Boolean, val account: String?, override val openedAt: Long) : Form
+    data class EditAsset(val id: String, val isNew: Boolean, val account: String?, override val openedAt: Long, val kind: AssetKind = AssetKind.Fund) : Form
 
     /** A purchase, a sale or a dividend. Without `operation`, a new one. */
     @Serializable

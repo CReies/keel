@@ -41,6 +41,9 @@ sealed interface Ending {
     data object Leave : Ending
     data object Stay : Ending
 
+    /** What a new platform holds is added from its page. */
+    data class Holdings(val account: String) : Ending
+
     /** Its initial balance is corrected as what it is, another transaction. */
     data class Opening(val transaction: Transaction) : Ending
 }
@@ -72,7 +75,7 @@ class EditAccountViewModel(private val place: Place.EditAccount, opened: Account
             val name = form.name.trim()
             if (read.account == null) send.add(NewAccount(place.id, name, form.kind, form.currency, read.gmf, read.opening!!, form.date))
             else send.change(read.account, name, form.kind, read.gmf, read.account.archived)
-            ending = Ending.Leave
+            ending = if (place.isNew && form.kind == AccountKind.Investment) Ending.Holdings(place.id) else Ending.Leave
             notices.say("Cuenta guardada")
         }
     }

@@ -109,6 +109,13 @@ class PlansTest : Phone() {
         tag("portfolio")
         containing("Made Up Bank")
         shot("55-inversiones")
+        tag("platform").click()
+        tag("investment-page")
+        back()
+        // The search of the funds is one tap away.
+        tag("add-fund").click()
+        tag("fund-search")
+        shot("55-buscar-fondo")
     }
 
     @Test

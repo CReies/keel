@@ -39,6 +39,7 @@ import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.percentOf
 import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.investments.domain.AssetKind
 import io.creies.keel.investments.domain.CdtStatus
 import io.creies.keel.investments.domain.InvestmentAccount
 import io.creies.keel.navigation.LocalNavigator
@@ -53,8 +54,9 @@ internal fun AddActions(account: String?, isFirst: Boolean = false) {
     val navigator = LocalNavigator.current
     Column(Modifier.padding(horizontal = Edge)) {
         Buttons {
-            Action("Agregar CDT", Modifier.testTag("add-cdt"), if (isFirst) Look.Strong else Look.Plain) { navigator.open(Place.EditCdt(newId(), null, account, now())) }
-            Action("Agregar fondo o acción", Modifier.testTag("add-asset")) { navigator.open(Place.EditAsset(newId(), isNew = true, account, now())) }
+            Action("Buscar fondo", Modifier.testTag("add-fund"), if (isFirst) Look.Strong else Look.Plain) { navigator.open(Place.EditAsset(newId(), isNew = true, account, now())) }
+            Action("Agregar acción", Modifier.testTag("add-stock")) { navigator.open(Place.EditAsset(newId(), isNew = true, account, now(), AssetKind.Stock)) }
+            Action("Agregar CDT", Modifier.testTag("add-cdt")) { navigator.open(Place.EditCdt(newId(), null, account, now())) }
         }
     }
 }
@@ -106,6 +108,7 @@ internal fun Holdings(a: InvestmentAccount) {
             Holding(x.name, notes, Pictures.Growth, null, { Amount(x.value, a.currency) }) { navigator.open(Place.AssetPage(x.id)) }
         }
         Fact("Efectivo sin invertir", a.currency, a.cash)
+        if (a.value == 0L && a.cash == 0L && a.cdts.isEmpty() && a.assets.isEmpty()) Muted("Todavía no has agregado lo que tienes aquí.", Modifier.padding(horizontal = Edge))
         if (a.cash < 0) Muted("Está en negativo: falta registrar una transferencia hacia esta cuenta, o corregir el efectivo.", Modifier.padding(horizontal = Edge))
         if (closed.size + sold.size > 0) {
             Fold("las terminadas", closed.size + sold.size, showsClosed) { showsClosed = it }

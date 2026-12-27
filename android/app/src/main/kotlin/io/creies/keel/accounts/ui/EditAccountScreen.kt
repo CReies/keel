@@ -24,6 +24,7 @@ import io.creies.keel.core.design.components.Header
 import io.creies.keel.core.design.components.Labelled
 import io.creies.keel.core.design.components.Loading
 import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Option
 import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.TextEntry
@@ -60,6 +61,7 @@ fun EditAccountScreen(place: Place.EditAccount) {
         when (val ending = model.ending) {
             Ending.Leave -> navigator.leave(place)
             Ending.Stay -> Unit
+            is Ending.Holdings -> if (navigator.here == place) navigator.replace(Place.InvestmentPage(ending.account))
             is Ending.Opening -> navigator.replace(Place.Record(formOf(ending.transaction), now()))
         }
     }
@@ -77,6 +79,7 @@ fun EditAccountScreen(place: Place.EditAccount) {
                 AccountKind.entries.filter { it != AccountKind.Loan }.forEach { k -> Chip(k.label, k == form.kind, Modifier.testTag("kind-${k.name}")) { model.edit { copy(kind = k) } } }
             }
         }
+        if (a == null && form.kind == AccountKind.Investment) Muted("Un comisionista o una plataforma. Al guardarla agregas lo que tienes ahí.")
         if (a == null) {
             Pick("Moneda", Currency.entries.map { Option(it, it.label) }, form.currency, { v -> model.edit { copy(currency = v) } }, "currency")
             AmountEntry("Saldo inicial", form.balance, { v -> model.edit { copy(balance = v) } }, "amount", help = "Con signo menos si debes.", error = state.said(read.balanceError), signed = true, large = true)

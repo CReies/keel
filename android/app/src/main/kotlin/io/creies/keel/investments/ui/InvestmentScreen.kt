@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.BigFigure
 import io.creies.keel.core.design.components.Edge
@@ -32,11 +33,13 @@ fun InvestmentScreen(id: String) {
     val accounts by session.accounts.collectAsState(null)
     val asked = rememberAsked { session.investments.refreshPortfolio() }
     val a = portfolio?.accounts?.find { it.id == id }
-    Header(a?.name ?: accounts?.find { it.id == id }?.name.orEmpty(), onBack = navigator::back) {
+    val account = accounts?.find { it.id == id }
+    Header(a?.name ?: account?.name.orEmpty(), onBack = navigator::back) {
         Action("Movimientos", look = Look.Quiet) { navigator.open(Place.AccountPage(id)) }
     }
-    if (portfolio == null) return Unseen(asked)
-    if (a == null) return Empty("Esta cuenta no tiene inversiones activas.")
+    if (account != null && (account.archived || account.kind != AccountKind.Investment)) return Empty("Esta cuenta no tiene inversiones activas.")
+    // One that was just created takes a moment to be in the portfolio.
+    if (a == null) return Unseen(asked)
     Page(Modifier.fillMaxSize().testTag("investment-page"), 32.dp) {
         item("head") {
             Column(Modifier.padding(start = Edge, end = Edge, bottom = 16.dp), Arrangement.spacedBy(8.dp)) {

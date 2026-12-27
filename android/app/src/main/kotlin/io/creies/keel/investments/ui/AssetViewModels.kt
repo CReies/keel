@@ -89,7 +89,7 @@ class EditAssetViewModel(
 }
 
 private fun assetFormOf(place: Place.EditAsset, a: Asset?) =
-    if (place.isNew || a == null) AssetForm(holder = HolderForm(place.account)) else AssetForm(a.kind, a.name, a.fundCode, HolderForm(place.account))
+    if (place.isNew || a == null) AssetForm(place.kind, holder = HolderForm(place.account)) else AssetForm(a.kind, a.name, a.fundCode, HolderForm(place.account))
 
 /** What the form of an operation means, and the official rate of its day. */
 class OperateReading(val read: OperationReading, val rate: ExchangeRate?)

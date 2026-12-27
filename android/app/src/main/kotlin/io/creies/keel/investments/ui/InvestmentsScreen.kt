@@ -2,25 +2,24 @@ package io.creies.keel.investments.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import io.creies.keel.core.design.components.Action
+import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.BigFigure
+import io.creies.keel.core.design.components.Block
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Header
-import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.design.components.LineRow
 import io.creies.keel.core.design.components.Page
 import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.theme.turnOf
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
@@ -51,14 +50,13 @@ fun InvestmentsScreen() {
             }
         }
         item("add") { AddActions(null, isFirst = p.accounts.isEmpty()) }
-        p.accounts.forEach { a ->
+        p.accounts.forEachIndexed { i, a ->
             item(a.id) {
-                Row(Modifier.fillMaxWidth().padding(start = Edge, end = 10.dp, top = 20.dp, bottom = 6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Title(a.name, Modifier.weight(1f))
-                    Action("Ver", Modifier.testTag("see-account"), Look.Quiet) { navigator.open(Place.InvestmentPage(a.id)) }
+                Block(turnOf(i), Modifier.padding(top = 16.dp)) {
+                    LineRow(Modifier.testTag("platform"), onClick = { navigator.open(Place.InvestmentPage(a.id)) }, end = { Amount(a.value, a.currency) }) { Title(a.name) }
+                    Holdings(a)
                 }
             }
-            item("holdings ${a.id}") { Holdings(a) }
         }
         item("prices") { Prices(p, model) }
     }

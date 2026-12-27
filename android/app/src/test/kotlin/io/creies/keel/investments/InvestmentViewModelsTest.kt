@@ -144,6 +144,14 @@ class InvestmentViewModelsTest {
     }
 
     @Test
+    fun `a new one starts as what was asked for`() {
+        val writer = AssetWriter({ _, _, _, _, _ -> }, { _, _, _, _ -> }) {}
+        fun kindOf(place: Place.EditAsset) = EditAssetViewModel(place, MutableStateFlow(emptyMap()), accounts, fake.tools, null, writer).state.value.form.kind
+        assertEquals(AssetKind.Fund, kindOf(Place.EditAsset("n", isNew = true, null, 0)))
+        assertEquals(AssetKind.Stock, kindOf(Place.EditAsset("n", isNew = true, null, 0, AssetKind.Stock)))
+    }
+
+    @Test
     fun `a fund is looked for once the typing stops`() {
         val asked = mutableListOf<String>()
         val model = FundSearchViewModel(null) { text ->
