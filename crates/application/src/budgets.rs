@@ -121,7 +121,7 @@ pub fn month(
     let mut currencies = vec![];
     let main = s.region()?.currency;
     let mut budgeted = s.budget_currencies()?;
-    budgeted.sort_by_key(|c| (*c != main, *c));
+    budgeted.sort_by_key(|c| c.turn(main));
     for currency in budgeted {
         let limits = s.limits(currency, period.from)?;
         if limits.is_empty() {

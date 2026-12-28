@@ -118,6 +118,17 @@ impl Currency {
             other => other.code(),
         }
     }
+
+    /// To put them in order: the main one, the usual ones and then the rest by code.
+    pub fn turn(self, main: Self) -> (u8, Self) {
+        let place = match self {
+            _ if self == main => 0,
+            Self::Usd => 1,
+            Self::Eur => 2,
+            _ => 3,
+        };
+        (place, self)
+    }
 }
 
 #[cfg(test)]
@@ -149,5 +160,12 @@ mod tests {
         assert_eq!(Currency::Usd.sign_beside(Currency::Usd), "$");
         assert_eq!(Currency::Cop.sign_beside(Currency::Usd), "COP");
         assert_eq!(Currency::Sek.sign_beside(Currency::Sek), "SEK");
+    }
+
+    #[test]
+    fn the_main_one_goes_first_and_then_the_usual_ones() {
+        let mut all = [Currency::Ars, Currency::Eur, Currency::Usd, Currency::Mxn, Currency::Cop];
+        all.sort_by_key(|c| c.turn(Currency::Mxn));
+        assert_eq!(all.map(Currency::code), ["MXN", "USD", "EUR", "ARS", "COP"]);
     }
 }

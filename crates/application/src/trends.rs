@@ -72,7 +72,7 @@ pub fn trends(
     let main = s.region()?.currency;
     let mut held: Vec<_> =
         balances.iter().filter_map(|b| Currency::from_code(&b.currency)).collect();
-    held.sort_by_key(|c| (*c != main, *c));
+    held.sort_by_key(|c| c.turn(main));
     held.dedup();
     for currency in held {
         let own: Vec<_> = balances.iter().filter(|b| b.currency == currency.code()).collect();
