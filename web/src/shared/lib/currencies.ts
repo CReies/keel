@@ -17,9 +17,10 @@ const BESIDE: Partial<Record<Currency, string>> = { USD: "US$", EUR: "€", GBP:
 
 export const signOf = (c: Currency) => (c === mainCurrency() ? SIGN : BESIDE)[c] ?? c;
 
-const NAMES = new Intl.DisplayNames(["es-CO"], { type: "currency" });
+/** Read the first time one is written: it takes a while, and most openings do not need them. */
+let names: Intl.DisplayNames | undefined;
 /** `peso colombiano`. */
-export const fullName = (c: Currency) => NAMES.of(c) ?? c;
+export const fullName = (c: Currency) => (names ??= new Intl.DisplayNames(["es-CO"], { type: "currency" })).of(c) ?? c;
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 /** `Peso colombiano (COP)`, to choose it among all. */
 export const optionName = (c: Currency) => `${capitalize(fullName(c))} (${c})`;
