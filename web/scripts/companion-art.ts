@@ -12,7 +12,9 @@ type Look = {
   /** `a` is the coat, `d` the line between two parts and `n` the nose. The rest are of its head. */
   colors: Record<string, Color> & { a: Color; d: Color; n: Color };
   paw: Color; tail: Color; tip: Color; belly: Color;
-  stripes?: Color; patches?: Color; iris?: [Color, Color]; collar?: Color; wing?: Color;
+  stripes?: Color; iris?: [Color, Color]; collar?: Color; wing?: Color;
+  /** Spots on the coat, over its letters in `colors`. */
+  mottle?: string[];
   /** For the closed eyes, over a dark coat. */
   lids?: Color;
 };
@@ -34,9 +36,11 @@ export const LOOKS: Record<CompanionId, Look> = {
     head: ["a..........a", "aa........aa", "aqa......aqa", "aaaasaasaaaa", "aaaasaasaaaa", "saaaaaaaaaas", "aaaaaaaaaaaa", "saaaccccaaas", ".aaaccccaaa.", "..aaccccaa.."],
   },
   calico: {
-    kind: "cat", paw: "#ffffff", tail: "#2f2826", tip: "#2f2826", belly: "#ffffff", patches: "#cf7a35", iris: ["#c9cf6a", "#c9cf6a"], lids: "#f4efe2",
-    colors: { a: "#2f2826", c: "#ffffff", q: "#a57f7a", o: "#cf7a35", d: "#0f0c0b", n: "#0f0c0b" },
-    head: ["a..........a", "aa........aa", "aqa......aoa", "aaaaaoooaaaa", "aaaaacaaooaa", "aaaaaccaaaaa", "aaaaaccaaaaa", "aaaacccccaaa", ".aaacccccaa.", "..cccccccc.."],
+    kind: "cat", paw: "#ffffff", tail: "#1d1715", tip: "#1d1715", belly: "#ffffff", iris: ["#c9cf6a", "#c9cf6a"], lids: "#f4efe2",
+    colors: { a: "#1d1715", c: "#ffffff", q: "#a57f7a", o: "#c06a2b", k: "#70401f", d: "#060404", n: "#f0a9a4" },
+    head: ["a..........a", "aa........aa", "aqa......aka", "aaaaaaaakaaa", "akaaaaaoooaa", "aaaaaacaaaaa", "aaaaaccaaaaa", "akaacccccaaa", ".aaccccccaa.", "..cccccccc.."],
+    // Flecks all over the back and the haunches, as a tortoiseshell has them.
+    mottle: ["....k......o....", ".oo....k..ooo...", "..ok......ko....", "kk....oo........", ".o...ko....k....", "....k...........", "..oo............", ".ko.............", "....o...........", ".k.ok..........."],
   },
   siamese: {
     kind: "cat", paw: "#573d34", tail: "#573d34", tip: "#573d34", belly: "#f3e6cf", iris: ["#3f9fe0", "#3f9fe0"], collar: "#a13468",

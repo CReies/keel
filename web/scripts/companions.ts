@@ -51,11 +51,11 @@ function pictureOf(id: CompanionId, { pose, step = 0, eye = "open", mouth = fals
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (Math.min(i, w - 1 - i) + Math.min(j, h - 1 - j) >= round) cells.push([x + i, y + j, color(i, j)]);
     return cells;
   }
+  const fleck = (i: number, j: number) => c[look.mottle?.[j]?.[i] ?? "."];
   const coat = (w: number, h: number) => (i: number, j: number) => {
     if (look.stripes && j < h - 2 && i % 4 === 1 && i < w - 2) return look.stripes;
-    if (look.patches && ((i > 1 && i < 5 && j < 2) || (i > 7 && i < 10 && j > 1 && j < 4))) return look.patches;
     if (j >= h - 2 || (look.belly === "#ffffff" && i > w - 5 && j > 1)) return look.belly;
-    return c.a;
+    return fleck(i, j) ?? c.a;
   };
   function leg(x: number, y: number, h: number, behind = false) {
     const color = behind ? c.d : c.a;
@@ -91,17 +91,17 @@ function pictureOf(id: CompanionId, { pose, step = 0, eye = "open", mouth = fals
     } else {
       put(5, 7, c.n);
       put(6, 7, c.n);
+      // The black smudge of her pink nose.
+      if (id === "calico") put(5, 6, c.d);
       if (look.kind === "dog") { put(5, 6, c.n); put(6, 6, c.n); }
-      if (id === "calico") { put(4, 8, c.n); put(5, 8, c.n); put(6, 7, "#f0b4ac"); }
     }
     if (mouth) for (const i of [5, 6]) { put(i, 8, "#8d3037"); put(i, 9, "#ee7f86"); }
   }
   const wag = [0, -1, 0, 1][step % 4]!;
   const { belly } = look;
   function chest(i: number, j: number) {
-    if (look.patches && i < 4 && j > 2 && j < 6) return look.patches;
     if (look.stripes && j % 3 === 1 && i < 4) return look.stripes;
-    return i > 5 ? belly : c.a;
+    return i > 5 ? belly : (fleck(i, j) ?? c.a);
   }
   if (pose === "sit") {
     tail(wag > 0 ? [[8, 23], [7, 22], [6, 21], [5, 20]] : [[8, 23], [7, 23], [6, 22], [5, 22]]);
@@ -120,7 +120,7 @@ function pictureOf(id: CompanionId, { pose, step = 0, eye = "open", mouth = fals
     face(15, 14);
   } else if (pose === "held") {
     tail([[12, 18], [11 + wag, 19], [10 + wag, 20], [10 + wag, 21]]);
-    paste(box(12, 10, 8, 11, (i) => (i > 1 && i < 6 ? belly : c.a), 1));
+    paste(box(12, 10, 8, 11, (i, j) => (i > 1 && i < 6 ? belly : (fleck(i, j) ?? c.a)), 1));
     leg(10 - step, 12, 4);
     leg(20 + step, 12, 4);
     leg(12 + step, 20, 4);
