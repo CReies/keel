@@ -30,6 +30,8 @@ import io.creies.keel.look.data.Wardrobe
 import io.creies.keel.panel.data.Board
 import io.creies.keel.people.data.Access
 import io.creies.keel.people.domain.Person
+import io.creies.keel.region.data.RegionShelf
+import io.creies.keel.region.data.Regions
 import io.creies.keel.schedules.data.Agenda
 import io.creies.keel.schedules.data.DueReminders
 import io.creies.keel.schedules.stopReminding

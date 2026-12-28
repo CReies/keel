@@ -63,6 +63,7 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.panel.ui.MonthCard
+import io.creies.keel.region.ui.RegionProposal
 import io.creies.keel.schedules.ui.SoonBlock
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.mismatch
