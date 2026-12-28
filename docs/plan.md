@@ -51,6 +51,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - Solo se consultan los sitios de la ficha, que se aceptan al instalarlo. Una versión que pide otro se vuelve a aceptar. HTTPS, sin redirecciones y sin direcciones de una red privada, para que un plugin no alcance el router ni otros equipos de la casa.
 - La clave de un sitio la pone Keel en la consulta y se guarda cifrada. El plugin no la recibe. Se borra si una versión nueva pregunta a otro sitio.
 - El precio de una inversión sale de un solo sitio: un fondo público, un plugin o la persona.
+- Una mascota también es un `.keel`, pero sin WebAssembly: la ficha y un PNG en tira, con cuadros de 32 × 26. No pasa por Plugins ni está en la lista oficial. Como no ejecuta nada, cada persona agrega la suya sin el administrador.
 
 ## Varios usuarios: decisiones
 
@@ -221,6 +222,10 @@ El método de interés, el primer cobro, el redondeo de las cuotas y el destino 
 - Se le puede poner nombre y mascota, cada persona los suyos. Se llega a eso por un huevo de Pascua escondido en la web y la app: está en una pantalla a la vez, siempre en un espacio vacío, y cambia de sitio cada día y cada vez que alguien lo encuentra. A la quinta vez se puede elegir, y después queda en Ajustes → Banker. El nombre no cambia el del bot de Discord.
 - Los huevos y la elección viajan con las piezas del aspecto (`eggs` y `banker`): ya son de cada persona, funcionan sin conexión y no necesitan otra tabla. Guardar la mascota en un dispositivo es solo de ese dispositivo.
 - La mascota es un adorno: no tapa los formularios, se puede guardar con un toque y se queda quieta si el dispositivo pide menos movimiento. Se carga después de la primera pantalla. Los dibujos salen de `web/scripts/companions.ts` para la web y la app, y las dos comparten el mismo comportamiento (`life.ts` y `Life.kt`).
+- Cada persona puede traer hasta 12 mascotas suyas, y solo ella las ve. Se guardan en su base (`companions`) y por eso van en sus copias. La elegida va en la misma pieza `banker`, como `own-<id>`; si se quita, nadie acompaña al Banker hasta elegir otra.
+- Bastan cuatro cuadros. El servidor deduce los demás y los entrega ya resueltos (`cells`), para que la web y la app muestren lo mismo.
+- Del PNG solo se guarda lo que lo dibuja, no sus datos de autor o lugar, y tiene que medir lo que dice la ficha. El borde claro del tema oscuro lo pone cada cliente.
+- Agregar una mascota solo aparece a quien ya encontró el huevo cinco veces: la opción no cuenta la sorpresa antes de tiempo.
 - Las herramientas del asistente están en su propio módulo (`assistant/tools.rs`). No se usa OpenClaw: sería otro programa siempre encendido con acceso a las finanzas, y no añade nada a este flujo.
 
 ## Apariencia: decisiones

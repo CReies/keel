@@ -190,6 +190,8 @@ keel plugin check mi-banco.keel extracto.txt
 keel plugin check mi-fuente.keel price CODIGO respuesta.txt
 ```
 
+Un `.keel` también puede ser una mascota para el Banker: un dibujo y una ficha, sin código. No la instala el administrador: cada persona agrega las suyas en Ajustes → Banker, hasta 12, y solo ella las ve. En [keel-plugins](https://github.com/CReies/keel-plugins#hacer-una-mascota) está cómo hacer una. La opción aparece cuando descubres las mascotas; eso se deja como sorpresa.
+
 ### Programados e inversiones
 
 Cada programado se registra solo en su fecha o espera tu confirmación. Si Keel estuvo apagado, al arrancar registra lo que faltó con la fecha que le tocaba, una sola vez.
