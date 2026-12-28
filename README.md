@@ -174,11 +174,11 @@ Verás qué entra antes de guardar. Repetir un archivo no duplica y cada importa
 
 Un plugin le enseña a Keel a leer los extractos de un banco. Sin plugins, los CSV, Actual y Cashew entran igual.
 
-El administrador los instala en Ajustes → Plugins, desde la lista oficial o desde un archivo `.keel`, y sirven para todas las personas de ese Keel. Los de la lista se comprueban con su huella antes de instalarse. Los de un archivo no los ha revisado nadie: instala solo los de alguien en quien confíes.
+El administrador los instala en Ajustes → Plugins, desde la [lista oficial](https://github.com/CReies/keel-plugins) o desde un archivo `.keel`, y sirven para todas las personas de ese Keel. Los de la lista se comprueban con su huella antes de instalarse. Los de un archivo no los ha revisado nadie: instala solo los de alguien en quien confíes.
 
 Cada plugin corre aislado dentro del servidor: recibe el texto del extracto y devuelve lo que leyó. No tiene internet ni ve archivos, cuentas o movimientos, y su memoria y su tiempo tienen un límite. Lo que lee se revisa en pantalla antes de entrar.
 
-Si quitas uno, lo importado se queda. Para revisar un plugin que estés haciendo:
+Si quitas uno, lo importado se queda. Para hacer el de tu banco hay una plantilla en [keel-plugins](https://github.com/CReies/keel-plugins). Este comando lo revisa:
 
 ```sh
 keel plugin check mi-banco.keel extracto.txt
