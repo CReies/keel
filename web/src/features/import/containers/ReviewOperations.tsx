@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { PlatformReading } from "../../../api/types/PlatformReading";
 import type { PlatformResult } from "../../../api/types/PlatformResult";
 import type { PlatformStatements } from "../../../api/types/PlatformStatements";
@@ -49,7 +50,7 @@ function Operations({ platform: p, list, onToggle }: { platform: PlatformStateme
     const own = list.map((o, i) => ({ o, i })).filter((x) => x.o.status === status);
     const missing = status === "missing_units";
     return (
-      <div key={status}>
+      <Fragment key={status}>
         {missing && own.length > 0 && <p className="error">Vendes más de lo que Keel sabe que tenías. Importa también los extractos de antes, o registra esas compras.</p>}
         <List title={`${title} (${own.length})`} items={own} open={missing || (status === "new" && own.length <= 20)}>
           {({ o, i }) => (
@@ -59,7 +60,7 @@ function Operations({ platform: p, list, onToggle }: { platform: PlatformStateme
             </li>
           )}
         </List>
-      </div>
+      </Fragment>
     );
   });
 }
