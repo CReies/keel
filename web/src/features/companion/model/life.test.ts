@@ -33,13 +33,14 @@ test("whatever it does, it stays on the screen, does all it knows and always has
   for (const { id } of COMPANIONS) {
     const w = world(luck(id.length * 991 + 7));
     const life = new Life(id, w);
+    const wrong: unknown[] = [];
     live(life, 600, () => {
       seen.add(life.state);
-      expect(life.x).toBeGreaterThanOrEqual(WIDE / 2 - 1);
-      expect(life.x).toBeLessThanOrEqual(390 - WIDE / 2 + 1);
-      expect(life.y).toBeLessThanOrEqual(FLOOR.top);
-      expect(FRAMES).toContain(life.frame());
+      const inside = life.x >= WIDE / 2 - 1 && life.x <= 390 - WIDE / 2 + 1 && life.y <= FLOOR.top;
+      if (!inside || !FRAMES.includes(life.frame())) wrong.push([id, life.x, life.y, life.frame()]);
     });
+    // One check for each companion: one for each step takes seconds.
+    expect(wrong).toEqual([]);
   }
   expect([...seen].sort()).toEqual(["fall", "lie", "run", "sit", "squat", "walk"]);
 });
