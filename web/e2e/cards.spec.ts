@@ -151,7 +151,7 @@ test("imports the rows of card statements once and undoes them", async ({ page }
   await choose();
   await page.getByRole("button", { name: "Crear la cuenta Tarjeta Demo" }).click();
   await expect(page.getByText("Nuevos (7)")).toBeVisible();
-  await expect(page.getByText("Los 2 saldos del banco coinciden.")).toBeVisible();
+  await expect(page.getByText("Los 2 saldos coinciden con el banco.")).toBeVisible();
   await page.getByRole("button", { name: "Importar 7 movimientos" }).click();
   await expect(page.getByRole("heading", { name: "Entraron 7 movimientos" })).toBeVisible();
   expect(await balance(page, "Tarjeta Demo")).toBe(-80_900);

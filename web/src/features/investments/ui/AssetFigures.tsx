@@ -3,7 +3,7 @@ import type { AssetView } from "../../../api/types/AssetView";
 import { formatDecimal } from "../../../shared/lib/decimal.ts";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Line } from "./Line.tsx";
-import { Units } from "./Units.tsx";
+import { Units } from "../../../shared/ui/elements/Units.tsx";
 import { currencyName, signOf, theCurrency } from "../../../shared/lib/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
 

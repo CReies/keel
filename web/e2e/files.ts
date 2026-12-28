@@ -71,6 +71,13 @@ export function plugin(fields: Record<string, unknown> = {}): Buffer {
   return Buffer.from(zipSync({ "plugin.json": Buffer.from(JSON.stringify(pluginCard(fields))), "plugin.wasm": readFileSync(join(PLUGIN, "plugin.wasm")) }));
 }
 
+export const brokerCard = (fields: Record<string, unknown> = {}): Record<string, unknown> => ({ ...JSON.parse(readFileSync(join(PLUGIN, "investment.json"), "utf8")), ...fields });
+
+/** The one of a made-up platform, that reads statements and brings prices. */
+export function broker(fields: Record<string, unknown> = {}): Buffer {
+  return Buffer.from(zipSync({ "plugin.json": Buffer.from(JSON.stringify(brokerCard(fields))), "plugin.wasm": readFileSync(join(PLUGIN, "investment.wasm")) }));
+}
+
 /** The lines of its PDF. A row per field: none is wider than the page. */
 export const statement = (s: object) => ["DEMO BANK", ...JSON.stringify(s, null, 1).split("\n")];
 
@@ -79,6 +86,16 @@ const row = (date: string, description: string, amount: number) => ({ date, desc
 export const DEMO_STATEMENT = statement({
   product: "demo", from: "2026-11-01", to: "2026-11-30", opening_balance: 0,
   account: { final_balance: 181_000_00, rows: [row("2026-11-20", "PAGO UTILITY", -4_000), row("2026-11-15", "COMPRA ALPHA STORE", -15_000), row("2026-11-13", "RECIBISTE DE FIRST BANK", 200_000)] },
+});
+
+const traded = (date: string, kind: string, units: string, amount: number) => ({ asset: "DEMO", date, kind, units, amount: amount * 100, fee: 100 });
+
+/** 1.000 dollars at the beginning, 40 bought and 5 sold. The `units` are those it says there were at the end. */
+export const brokerStatement = (units = "35") => statement({
+  platform: "demo_broker", from: "2026-11-01", to: "2026-11-30", opening_cash: 1_000_00, final_cash: 1_153_00,
+  cash: [{ date: "2026-11-04", description: "Deposit", amount: 500_00, kind: "transfer" }],
+  assets: [{ code: "DEMO", name: "Demo Corp", kind: "stock", units }],
+  operations: [traded("2026-11-05", "buy", "40", 400), traded("2026-11-12", "sell", "5", 55)],
 });
 
 const line = (what: object, nature: string, billed = 0, remaining = 0, installment = 1, installments = 1, monthly_rate: string | null = null) =>

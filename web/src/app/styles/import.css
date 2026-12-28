@@ -103,6 +103,10 @@ progress {
   margin-bottom: 1rem;
   overflow-wrap: anywhere;
 }
+/* What it is compared with matters as much as the name. */
+.read-rows .row-text .muted {
+  white-space: normal;
+}
 .import-foot {
   position: sticky;
   z-index: 1;

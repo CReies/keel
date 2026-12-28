@@ -10,9 +10,10 @@ export const useOffers = (wanted = true) => useQuery({ queryKey: ["plugins", "of
 export const useInstallOffer = () => useWrite(api.installOffer);
 /** One after another. If one fails, those before it stay. */
 export const useInstallOffers = () =>
-  useWrite(async (ids: string[]) => {
-    for (const id of ids) await api.installOffer(id);
+  useWrite(async (offers: { id: string; sites: string[] }[]) => {
+    for (const offer of offers) await api.installOffer(offer);
   });
 export const usePreviewFile = () => useMutation({ mutationFn: api.previewFile });
 export const useInstallFile = () => useWrite(api.installFile);
+export const useSavePluginKey = (id: string) => useWrite((key: string) => api.savePluginKey(id, key));
 export const useRemovePlugin = () => useWrite(api.removePlugin);

@@ -3,7 +3,7 @@ import type { OperationView } from "../../../api/types/OperationView";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { OPERATION_NAME } from "../model/investments.ts";
-import { Units } from "./Units.tsx";
+import { Units } from "../../../shared/ui/elements/Units.tsx";
 
 type Props = { asset: AssetView; list: OperationView[]; onEdit: (o: OperationView) => void };
 

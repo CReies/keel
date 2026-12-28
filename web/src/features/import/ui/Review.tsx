@@ -45,27 +45,27 @@ export function RowLine({ row, currency = "COP", children }: { row: Row; currenc
   );
 }
 
-/** The bank's balances against Keel's, one per statement. */
-export function Comparisons({ list, currency = "COP" }: { list: Comparison[]; currency?: Currency | undefined }) {
+/** The balances of a bank or a platform against Keel's, one per statement. */
+export function Comparisons({ list, currency = "COP", who = "el banco" }: { list: Comparison[]; currency?: Currency | undefined; who?: string }) {
   if (!list.length) return null;
   const mismatched = list.filter((c) => c.bank !== c.keel);
   const n = list.length;
   if (!mismatched.length) {
     return (
       <p className="matches">
-        {n === 1 ? `El saldo al ${shortDate(list[0]!.to)} coincide con el banco.` : `Los ${n} saldos del banco coinciden.`}
+        {n === 1 ? `El saldo al ${shortDate(list[0]!.to)} coincide con ${who}.` : `Los ${n} saldos coinciden con ${who}.`}
       </p>
     );
   }
   return (
     <div className="mismatches">
       <p className="error">
-        {n === 1 ? "El saldo no coincide con el banco." : `${mismatched.length === 1 ? "1 saldo no coincide" : `${mismatched.length} saldos no coinciden`} con el banco, de ${n}.`}
+        {n === 1 ? `El saldo no coincide con ${who}.` : `${mismatched.length === 1 ? "1 saldo no coincide" : `${mismatched.length} saldos no coinciden`} con ${who}, de ${n}.`}
       </p>
       <ul>
         {mismatched.slice(0, 12).map((c) => (
           <li key={c.to}>
-            {shortDate(c.to)}: el banco dice <Amount value={c.bank} currency={currency} /> y Keel, <Amount value={c.keel} currency={currency} />.
+            {shortDate(c.to)}: {who} dice <Amount value={c.bank} currency={currency} /> y Keel, <Amount value={c.keel} currency={currency} />.
           </li>
         ))}
       </ul>
@@ -79,6 +79,9 @@ export interface ImportedAccount {
   kind?: AccountKind | undefined;
   currency?: Currency | undefined;
   comparisons: Comparison[];
+  who?: string;
+  /** What else did not match. */
+  note?: ReactNode;
 }
 
 export function ImportResult({ created, accounts, hasNext, onDone }: { created: number; accounts: ImportedAccount[]; hasNext: boolean; onDone: () => void }) {
@@ -91,7 +94,8 @@ export function ImportResult({ created, accounts, hasNext, onDone }: { created: 
         {accounts.map((c) => (
           <li key={c.account_id} className="imported-account">
             <Link href={accountPath({ id: c.account_id, kind: c.kind })}>{c.name}</Link>
-            <Comparisons list={c.comparisons} currency={c.currency} />
+            <Comparisons list={c.comparisons} currency={c.currency} {...(c.who && { who: c.who })} />
+            {c.note}
           </li>
         ))}
       </ul>

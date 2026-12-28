@@ -24,7 +24,7 @@ import { SchedulePage } from "../features/schedules/containers/SchedulePage.tsx"
 import { Schedules } from "../features/schedules/containers/Schedules.tsx";
 import { useRegionReady } from "../features/region/facades/region.ts";
 import { useSession } from "../features/session/facades/session.ts";
-import { Import } from "../features/import/containers/Import.tsx";
+import { ImportPage } from "../features/import/containers/ImportPage.tsx";
 import { Login } from "../features/session/containers/Login.tsx";
 import { ConnectionNotice } from "../features/transactions/containers/Pending.tsx";
 import { Settings } from "../features/settings/containers/Settings.tsx";
@@ -69,7 +69,7 @@ const INNER_VIEWS = [
   { path: "/sistema", name: "Sistema", View: Settings, parent: "/ajustes" },
   { path: "/pais", name: "País y moneda", View: Settings, parent: "/finanzas" },
   { path: "/usuarios", name: "Usuarios", View: Settings, parent: "/sistema" },
-  { path: "/importar", name: "Importar", View: Import, parent: "/datos" },
+  { path: "/importar", name: "Importar", View: ImportPage, parent: "/datos" },
   BANKER,
   CARDS,
   INVESTMENTS,

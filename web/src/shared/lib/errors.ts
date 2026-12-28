@@ -1,7 +1,7 @@
 import type { ErrorCode } from "../../api/types/ErrorCode";
 import { shortDate } from "./dates.ts";
 
-type PlainCode = Exclude<ErrorCode["code"], "password_too_short" | "too_many_attempts" | "category_mismatch" | "account_without_transactions" | "money_already_recorded" | "not_enough_units" | "goal_over_assigned" | "loan_money_recorded">;
+type PlainCode = Exclude<ErrorCode["code"], "password_too_short" | "too_many_attempts" | "category_mismatch" | "account_without_transactions" | "money_already_recorded" | "not_enough_units" | "goal_over_assigned" | "loan_money_recorded" | "plugin_new_sites" | "quote_currency">;
 
 const TEXTS: Record<PlainCode, string> = {
   admin_only: "Solo quien administra este Keel puede hacer eso.",
@@ -72,13 +72,16 @@ const TEXTS: Record<PlainCode, string> = {
   discord_unavailable: "Discord no respondió. Intenta de nuevo en un momento.",
   proposal_closed: "Esa propuesta ya se resolvió.",
   proposal_expired: "Esa propuesta venció. Vuelve a pedirla.",
-  plugin_asks_for_more: "Ese plugin pide más de lo que Keel permite: solo puede leer el archivo que le das.",
+  plugin_asks_for_more: "Ese plugin pide más de lo que Keel permite.",
   plugin_changed: "El archivo no es el que se revisó, así que no se instaló. Intenta más tarde.",
   plugin_damaged: "Ese archivo no es un plugin de Keel o está dañado.",
+  plugin_key_missing: "A ese plugin le falta su clave. La escribe quien administra este Keel, en Plugins.",
+  plugin_key_rejected: "El sitio no aceptó la clave del plugin. Revísala en Plugins.",
   plugin_list_unavailable: "No se pudo leer la lista oficial de plugins. Revisa la conexión del servidor.",
   plugin_needs_update: "Ese plugin necesita un Keel más nuevo. Actualiza Keel e intenta de nuevo.",
   plugin_not_found: "Ese plugin ya no está.",
   plugin_product_taken: "Ya hay un plugin que lee esos extractos. Quítalo antes de instalar este.",
+  quote_not_found: "Esa fuente no tiene un precio reciente para ese código. Revísalo.",
   proposal_not_found: "Esa propuesta ya no existe.",
   provider_not_allowed: "Esa dirección no está entre los proveedores permitidos.",
   voice_key_missing: "La voz usa otro servicio: escribe también su clave.",
@@ -172,6 +175,10 @@ export function errorText(e: ErrorCode): string {
       return `«${e.account}» no tiene tanto dinero sin objetivo.`;
     case "loan_money_recorded":
       return `En esa cuenta ya hay un movimiento igual del ${shortDate(e.date)}. Si es el mismo, elige que ya está en tus movimientos.`;
+    case "plugin_new_sites":
+      return `Ese plugin ahora pregunta a ${e.sites.join(" y ")}, que no has aceptado. Ciérralo y ábrelo otra vez para revisarlo.`;
+    case "quote_currency":
+      return `Ese precio está en ${e.currency} y la cuenta, en otra moneda.`;
     case "not_enough_units":
       return `No alcanzan las unidades que tenías el ${shortDate(e.date)}.`;
     default:

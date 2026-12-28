@@ -1,5 +1,6 @@
 import type { AccountTarget } from "../../../api/types/AccountTarget";
 import type { CsvOptions } from "../../../api/types/CsvOptions";
+import type { PlatformReading } from "../../../api/types/PlatformReading";
 import type { ProductStatements } from "../../../api/types/ProductStatements";
 import type { Reading } from "../../../api/types/Reading";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,6 +41,12 @@ export const useCsvPreview = (text: string, options: CsvOptions | null) => usePr
 export function useActual(file: File, statements: ProductStatements[], accounts: AccountTarget[]) {
   const q = usePreview(accounts, () => api.sendActual(file, statements, accounts, true));
   const importMutation = useImport(() => api.sendActual(file, statements, accounts, false));
+  return { q, importMutation };
+}
+
+export function usePlatform(body: PlatformReading) {
+  const q = usePreview(body, () => api.sendPlatform(body, true));
+  const importMutation = useImport(() => api.sendPlatform(body, false));
   return { q, importMutation };
 }
 

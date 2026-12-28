@@ -10,9 +10,13 @@ import { available, summaryOf, withUpdates } from "../model/plugins.ts";
 import { PluginRow } from "../ui/PluginRow.tsx";
 import { InstalledPlugin, InstallFile, InstallOffer, type ChosenFile } from "./PluginSheets.tsx";
 
-type Shown = { of: "installed"; plugin: Plugin } | { of: "offer"; offer: OfferedPlugin } | { of: "file"; chosen: ChosenFile };
+type Shown = { of: "installed"; plugin: Plugin } | { of: "offer" | "update"; offer: OfferedPlugin } | { of: "file"; chosen: ChosenFile };
 
-const titleOf = (s: Shown) => (s.of === "installed" ? s.plugin.name : `Instalar «${s.of === "offer" ? s.offer.name : s.chosen.preview.plugin.name}»`);
+function titleOf(s: Shown) {
+  if (s.of === "installed") return s.plugin.name;
+  if (s.of === "update") return `Actualizar «${s.offer.name}»`;
+  return `Instalar «${s.of === "file" ? s.chosen.preview.plugin.name : s.offer.name}»`;
+}
 
 /** Only the administrator gets here. */
 export default function PluginList() {
@@ -31,7 +35,7 @@ export default function PluginList() {
   return (
     <>
       <section>
-        <p className="muted">Enseñan a Keel a leer los extractos de tus bancos. Corren aislados: solo ven el archivo que les das y no tienen internet.</p>
+        <p className="muted">Enseñan a Keel a leer los extractos de tus bancos y plataformas, y a saber cuánto vale lo que tienes. Corren aislados y no tienen internet.</p>
       </section>
       <section>
         <h2>Instalados</h2>
@@ -39,8 +43,8 @@ export default function PluginList() {
         <ul className="item-list">
           {installed.map(({ plugin, update }) =>
             update ? (
-              <PluginRow key={plugin.id} name={plugin.name} about={summaryOf(plugin, update)}>
-                <Update plugin={plugin} version={update} />
+              <PluginRow key={plugin.id} name={plugin.name} about={summaryOf(plugin, update.version)}>
+                <Update offer={update} onAsk={() => show({ of: "update", offer: update })} />
               </PluginRow>
             ) : (
               <PluginRow key={plugin.id} name={plugin.name} about={summaryOf(plugin)} onOpen={() => show({ of: "installed", plugin })} />
@@ -56,19 +60,20 @@ export default function PluginList() {
         <ChooseFile onChosen={(chosen) => show({ of: "file", chosen })} />
       </section>
       <Sheet title={shown ? titleOf(shown) : ""} open={open} onClose={close}>
-        {shown?.of === "installed" && <InstalledPlugin plugin={shown.plugin} onDone={close} />}
-        {shown?.of === "offer" && <InstallOffer offer={shown.offer} onDone={close} />}
+        {shown?.of === "installed" && <InstalledPlugin plugin={plugins.data.installed.find((p) => p.id === shown.plugin.id) ?? shown.plugin} onDone={close} />}
+        {(shown?.of === "offer" || shown?.of === "update") && <InstallOffer offer={shown.offer} onDone={close} />}
         {shown?.of === "file" && <InstallFile chosen={shown.chosen} onDone={close} />}
       </Sheet>
     </>
   );
 }
 
-function Update({ plugin, version }: { plugin: Plugin; version: string }) {
+/** With one touch, unless it wants to ask another site: that is seen first. */
+function Update({ offer, onAsk }: { offer: OfferedPlugin; onAsk: () => void }) {
   const install = useInstallOffer();
-  const update = () => install.mutate(plugin.id, { onSuccess: () => notify(`${plugin.name} quedó en la versión ${version}`), onError: notifyError });
+  const update = () => install.mutate({ id: offer.id, sites: [] }, { onSuccess: () => notify(`${offer.name} quedó en la versión ${offer.version}`), onError: notifyError });
   return (
-    <button type="button" className="button strong" aria-label={`Actualizar ${plugin.name}`} disabled={install.isPending} onClick={update}>
+    <button type="button" className="button strong" aria-label={`Actualizar ${offer.name}`} disabled={install.isPending} onClick={offer.new_sites.length ? onAsk : update}>
       {install.isPending ? "Actualizando…" : "Actualizar"}
     </button>
   );

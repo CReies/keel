@@ -95,7 +95,7 @@ function Menu({ here }: { here: string | undefined }) {
     "/finanzas": "País, moneda y categorías",
     "/asistente": "Proveedor, tope, conversaciones y Discord",
     "/datos": "Importar, exportar y copias",
-    "/plugins": "Los bancos que Keel sabe leer",
+    "/plugins": "Extractos y precios que Keel sabe leer",
     "/sistema": user?.admin ? "Usuarios, versión y uso sin conexión" : "Versión y uso sin conexión",
   };
   return (

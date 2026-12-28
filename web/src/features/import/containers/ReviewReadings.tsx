@@ -1,25 +1,13 @@
 import { useReadings } from "../facades/review.ts";
 import { useMemo, useState } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
-import { useCategories } from "../../categories/facades/categories.ts";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
-import type { RowStatus } from "../../../api/types/RowStatus";
-import type { ReadRow } from "../../../api/types/ReadRow";
 import type { Reading } from "../../../api/types/Reading";
 import type { ReadingResult } from "../../../api/types/ReadingResult";
-import { shortDate } from "../../../shared/lib/dates.ts";
 import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
-import { Amount } from "../../../shared/ui/elements/Amount.tsx";
-import { describe } from "../../transactions/model/transactions.ts";
+import { ROW_GROUPS } from "../model/statements.ts";
+import { MatchedWith } from "./MatchedWith.tsx";
 import { Comparisons, List, ImportFooter, ImportResult, RowLine } from "../ui/Review.tsx";
-
-const GROUPS: { status: RowStatus; title: string }[] = [
-  { status: "new", title: "Nuevos" },
-  { status: "matches", title: "Ya los registraste, se verifican" },
-  { status: "transfer", title: "Se unen como transferencia" },
-  { status: "skipped", title: "No entran" },
-  { status: "already_imported", title: "Ya estaban" },
-];
 
 type Decision = Record<string, { skip: number[]; separate: number[] }>;
 type Props = { file: string; readings: Reading[]; hasNext: boolean; onImport?: () => Promise<unknown>; onDone: () => void };
@@ -66,7 +54,7 @@ export function ReviewReadings({ file, readings, hasNext, onImport, onDone }: Pr
         <section key={l.account_id} className="imported-account">
           <h3>{account(l.account_id)?.name}</h3>
           <Comparisons list={l.comparisons} currency={account(l.account_id)?.currency} />
-          {GROUPS.map(({ status, title }) => {
+          {ROW_GROUPS.map(({ status, title }) => {
             const own = l.rows.map((f, i) => ({ f, i })).filter((x) => x.f.status === status);
             return (
               <List key={status} title={`${title} (${own.length})`} items={own} open={status === "new" && own.length <= 20}>
@@ -104,25 +92,5 @@ export function ReviewReadings({ file, readings, hasNext, onImport, onDone }: Pr
         onImport={() => importMutation.mutate()}
       />
     </div>
-  );
-}
-
-/** Which Keel transaction the row joins. */
-function MatchedWith({ f }: { f: ReadRow }) {
-  const { data: accounts = [] } = useAccounts();
-  const { data: categories = [] } = useCategories();
-  if (!f.transaction || (f.status !== "matches" && f.status !== "transfer")) return null;
-  const v = describe(f.transaction, accounts, categories);
-  return (
-    <>
-      , con {v.title}
-      {f.status === "transfer" && `, ${v.account}`}
-      {f.transaction.date !== f.row.date && ` del ${shortDate(f.transaction.date)}`}
-      {f.status === "matches" && Math.abs(v.amount) !== Math.abs(f.row.amount) && (
-        <>
-          {" "}por <Amount value={v.amount} currency={v.currency} />
-        </>
-      )}
-    </>
   );
 }

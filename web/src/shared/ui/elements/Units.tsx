@@ -1,5 +1,5 @@
-import { useAmountVisibility } from "../../../shared/lib/amounts.ts";
-import { formatDecimal } from "../../../shared/lib/decimal.ts";
+import { useAmountVisibility } from "../../lib/amounts.ts";
+import { formatDecimal } from "../../lib/decimal.ts";
 
 /** With the price next to them they would tell the amount: they are hidden with it. */
 export function Units({ count }: { count: string }) {

@@ -16,7 +16,7 @@ export function Prices({ portfolio }: { portfolio: Portfolio }) {
   const [writing, setWriting] = useState(false);
   const { data: accounts = [] } = useAccounts();
   const foreign = sortCurrencies(accounts.filter((a) => !a.archived && a.currency !== mainCurrency()).map((a) => a.currency));
-  const updates = foreign.length > 0 || portfolio.accounts.some((a) => a.assets.some((x) => x.fund_code));
+  const updates = foreign.length > 0 || portfolio.accounts.some((a) => a.assets.some((x) => x.fund_code ?? x.quote));
   if (!foreign.length && !updates) return null;
   return (
     <section className="holding" aria-labelledby="t-prices">

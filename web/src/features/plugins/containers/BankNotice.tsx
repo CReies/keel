@@ -26,6 +26,7 @@ function Install({ missing }: { missing: boolean }) {
   const install = useInstallOffers();
   const used = (offers.data ?? []).filter((o) => o.used);
   const names = listed(used.map((o) => o.name));
+  const sites = [...new Set(used.flatMap((o) => o.new_sites))];
   if (missing && offers.isPending) return null;
   if (!used.length) {
     return (
@@ -39,6 +40,7 @@ function Install({ missing }: { missing: boolean }) {
       <p>
         <strong>{names}</strong>
       </p>
+      {sites.length > 0 && <p>Keel pedirá precios a {listed(sites)}, sin decir cuánto tienes.</p>}
       {install.isError && (
         <p className="error" role="alert">
           {messageOf(install.error)}
@@ -48,7 +50,7 @@ function Install({ missing }: { missing: boolean }) {
         type="button"
         className="button strong"
         disabled={install.isPending}
-        onClick={() => install.mutate(used.map((o) => o.id), { onSuccess: () => notify(used.length === 1 ? `${names} instalado` : `${names} instalados`) })}
+        onClick={() => install.mutate(used.map((o) => ({ id: o.id, sites: o.new_sites })), { onSuccess: () => notify(used.length === 1 ? `${names} instalado` : `${names} instalados`) })}
       >
         {install.isPending ? "Instalando…" : installAll(used.length)}
       </button>

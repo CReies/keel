@@ -1,0 +1,58 @@
+import { useState, type FormEvent } from "react";
+import type { Plugin } from "../../../api/types/Plugin";
+import type { PluginKey as Key } from "../../../api/types/PluginKey";
+import { messageOf } from "../../../shared/lib/errors.ts";
+import { notify, notifyError } from "../../../shared/lib/toasts.ts";
+import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { useSavePluginKey } from "../facades/plugins.ts";
+
+/** The key that the site of a plugin asks for. Once saved, nobody sees it again. */
+export function PluginKey({ plugin, value }: { plugin: Plugin; value: Key }) {
+  const save = useSavePluginKey(plugin.id);
+  const [writing, setWriting] = useState(false);
+  const [key, setKey] = useState("");
+  const send = (next: string) =>
+    save.mutate(next, {
+      onSuccess() {
+        setWriting(false);
+        setKey("");
+        notify(next ? "Clave guardada" : "Clave borrada");
+      },
+      ...(!next && { onError: notifyError }),
+    });
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (key.trim()) send(key.trim());
+  }
+  if (value.state === "saved" && !writing) {
+    return (
+      <div>
+        <p>{value.label}: guardada y cifrada.</p>
+        <div className="actions">
+          <button type="button" className="button quiet" onClick={() => setWriting(true)}>
+            Cambiar la clave
+          </button>
+          <button type="button" className="button quiet" disabled={save.isPending} onClick={() => send("")}>
+            Borrarla
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={submit}>
+      <Field
+        label={value.label}
+        help={`${value.state === "unreadable" ? "La que había no se puede leer: escríbela otra vez. " : ""}Es la clave que te da el sitio. Se guarda cifrada y el plugin no la ve.`}
+        error={save.isError && save.variables ? messageOf(save.error) : undefined}
+      >
+        {(a) => <input {...a} type="password" autoComplete="off" maxLength={500} value={key} onChange={(e) => setKey(e.target.value)} />}
+      </Field>
+      <div className="actions">
+        <button className="button" disabled={save.isPending || !key.trim()}>
+          {save.isPending ? "Guardando…" : "Guardar la clave"}
+        </button>
+      </div>
+    </form>
+  );
+}
