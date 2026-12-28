@@ -1,5 +1,6 @@
 mod assets;
 mod cdts;
+mod imported;
 use super::Sqlite;
 use jiff::{ToSpan, civil::Date};
 use keel_application::{

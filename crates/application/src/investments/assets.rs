@@ -4,42 +4,17 @@ use crate::input::check_id;
 use crate::{
     Reading, Writing,
     error::{AppError, AppResult, ErrorCode},
-    prices::{self, PriceSource},
+    prices::{self, AssetPrice, AssetQuote, PriceSource, SentQuote},
 };
 use jiff::civil::Date;
 use keel_domain::investments::holding::{
     HoldingError, LocalGain, Operation, OperationKind, position,
 };
+pub use keel_domain::investments::platforms::AssetKind;
 use keel_domain::money::decimal::Decimal;
 use keel_domain::money::{Currency, sum};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "lowercase")]
-#[ts(export)]
-pub enum AssetKind {
-    Fund,
-    Stock,
-}
-
-impl AssetKind {
-    pub fn code(self) -> &'static str {
-        match self {
-            Self::Fund => "fund",
-            Self::Stock => "stock",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
-pub struct AssetPrice {
-    #[ts(type = "string")]
-    pub date: Date,
-    pub price: Decimal,
-    pub source: PriceSource,
-}
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
@@ -51,6 +26,7 @@ pub struct AssetView {
     pub currency: Currency,
     /// If its price arrives by itself.
     pub fund_code: Option<String>,
+    pub quote: Option<AssetQuote>,
     pub version: i64,
     pub units: Decimal,
     /// The last one known. Without one it is worth what it cost.
@@ -104,6 +80,9 @@ pub struct NewAsset {
     pub name: String,
     pub kind: AssetKind,
     pub fund_code: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub quote: Option<AssetQuote>,
 }
 
 #[derive(Debug, Deserialize, TS)]
@@ -113,6 +92,10 @@ pub struct AssetEdit {
     pub name: String,
     pub kind: AssetKind,
     pub fund_code: Option<String>,
+    /// If it is not sent, it stays as it was: an older app does not know about it.
+    #[serde(default)]
+    #[ts(optional = nullable, as = "Option<AssetQuote>")]
+    pub quote: SentQuote,
 }
 
 #[derive(Debug, Deserialize, TS)]
@@ -149,6 +132,7 @@ pub struct Stored {
     pub kind: AssetKind,
     pub currency: Currency,
     pub fund_code: Option<String>,
+    pub quote: Option<AssetQuote>,
     pub version: i64,
     pub stale: bool,
 }
@@ -172,7 +156,13 @@ pub trait AssetWrites {
         now: i64,
     ) -> AppResult<()>;
     fn clear_prices(&self, id: &str) -> AppResult<()>;
-    fn edit_asset(&self, id: &str, name: &str, d: &AssetEdit) -> AppResult<()>;
+    fn edit_asset(
+        &self,
+        id: &str,
+        name: &str,
+        d: &AssetEdit,
+        quote: Option<&AssetQuote>,
+    ) -> AppResult<()>;
     fn remove_asset(&self, id: &str) -> AppResult<()>;
     fn save_operation(
         &self,
@@ -205,7 +195,7 @@ fn load(
     rows.into_iter().map(|s| view(c, s, today)).collect()
 }
 
-fn rules(list: &[OperationView]) -> Vec<Operation> {
+pub(super) fn rules(list: &[OperationView]) -> Vec<Operation> {
     list.iter()
         .map(|o| Operation {
             date: o.date,
@@ -269,6 +259,7 @@ fn view(c: &dyn Reading, s: Stored, today: Date) -> AppResult<AssetView> {
         kind: s.kind,
         currency: s.currency,
         fund_code: s.fund_code,
+        quote: s.quote,
         version: s.version,
         units: p.units,
         price,

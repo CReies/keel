@@ -1,5 +1,6 @@
 //! The file of a plugin: a ZIP with its card and its code.
 
+use super::needs;
 use super::sandbox::{Refused, Sandbox};
 use keel_application::error::{AppError, ErrorCode};
 use keel_application::plugins::Package;
@@ -64,7 +65,7 @@ pub fn open(file: &[u8]) -> Result<Package, Broken> {
     let manifest: Manifest = serde_json::from_slice(&manifest).map_err(read)?;
     manifest.check().map_err(Broken::Manifest)?;
     let code = part(&mut zip, CODE, MAX_SIZE as u64)?;
-    Sandbox::open(&code).map_err(Broken::Code)?;
+    Sandbox::open(&code, &needs(&manifest)).map_err(Broken::Code)?;
     Ok(Package { manifest, code, fingerprint: fingerprint(file) })
 }
 

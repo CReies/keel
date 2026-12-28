@@ -164,14 +164,27 @@ pub enum ErrorCode {
     PluginDamaged,
     /// It is not the one that the official list says.
     PluginChanged,
+    /// The site of its prices wants one and nobody typed it.
+    PluginKeyMissing,
+    PluginKeyRejected,
     PluginListUnavailable,
     /// It was made for a newer Keel.
     PluginNeedsUpdate,
+    /// Whoever installs it has not seen that it asks these.
+    PluginNewSites {
+        sites: Vec<String>,
+    },
     PluginNotFound,
     /// Another one already reads one of its products.
     PluginProductTaken {
         plugin: String,
     },
+    /// The site answers in another one.
+    QuoteCurrency {
+        currency: String,
+    },
+    /// The site does not know that code.
+    QuoteNotFound,
     // Assistant.
     AssistantBusy,
     AssistantInterrupted,

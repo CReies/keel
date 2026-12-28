@@ -1,7 +1,8 @@
-//! Public prices: the official dollar, the other currencies and the unit value of the funds. Only
-//! the public code of a fund, or those of two currencies, is sent. If a source fails, the last value
+//! Public prices: the official dollar, the other currencies, the unit value of the funds and what the
+//! plugins ask for. Only the public code of something, or those of two currencies, is sent. If a source fails, the last value
 //! known stays with its date.
 
+mod quotes;
 mod sources;
 
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -12,6 +13,7 @@ use keel_domain::{
     money::{Currency, decimal::Decimal},
     text::normalize,
 };
+pub use quotes::{AssetQuote, SentQuote};
 use serde::{Deserialize, Serialize};
 pub use sources::{Quotes, Source, Target, Wanted, wanted};
 use ts_rs::TS;
@@ -67,10 +69,23 @@ pub struct Fund {
     pub date: Date,
 }
 
-pub struct FundCheck {
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct AssetPrice {
+    #[ts(type = "string")]
+    pub date: Date,
+    pub price: Decimal,
+    pub source: PriceSource,
+}
+
+/// An asset whose price arrives by itself.
+pub struct AssetCheck {
     pub id: String,
-    pub code: String,
+    pub source: Source,
+    /// The last one that arrived.
     pub last: Option<Date>,
+    /// When the source answered for the last time.
+    pub answered: Option<i64>,
 }
 
 pub trait PriceReads {
@@ -80,7 +95,7 @@ pub trait PriceReads {
     fn rated(&self) -> AppResult<Vec<Currency>>;
     /// The currencies of the accounts, and the day of the last official rate of each.
     fn rate_checks(&self) -> AppResult<Vec<(Currency, Option<Date>)>>;
-    fn fund_checks(&self) -> AppResult<Vec<FundCheck>>;
+    fn asset_checks(&self) -> AppResult<Vec<AssetCheck>>;
 }
 
 pub trait PriceWrites {

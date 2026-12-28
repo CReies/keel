@@ -66,7 +66,8 @@ async fn each_currency_has_its_rate_in_the_main_one() {
     for (name, currency) in [("Uno", "COP"), ("Two", "USD"), ("Drei", "EUR"), ("Yon", "JPY")] {
         p.account(name, currency, 1_000_00).await;
     }
-    let sync = async |p: &TestApp| prices::sync(std::slice::from_ref(&p.state)).await.unwrap();
+    let sync =
+        async |p: &TestApp| prices::sync(std::slice::from_ref(&p.state), true).await.unwrap();
     assert!(sync(&p).await);
     // The dollar is still the official one.
     assert_eq!(

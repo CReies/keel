@@ -395,8 +395,9 @@ async fn no_route_reaches_what_belongs_to_another() {
     w.ok("POST", "/imports/reading", &[], reading).await;
     let v = w.get("/imports", &[]).await;
     w.ok("POST", "/imports/{id}/undo", &[&text(&v[0]["id"])], none.clone()).await;
-    for route in ["/imports/actual/preview", "/imports/actual"] {
-        w.step("POST", route, &[], none.clone(), 422).await;
+    let routes = ["/actual/preview", "/actual", "/investments/preview", "/investments"];
+    for route in routes.map(|r| format!("/imports{r}")) {
+        w.step("POST", &route, &[], none.clone(), 422).await;
     }
     w.step("POST", "/imports/categories/preview", &[], json!({ "text": SECRET }), 422).await;
     let chosen = json!([{ "name": format!("{SECRET} play"), "kind": "expense", "children": [] }]);
@@ -462,6 +463,8 @@ async fn no_route_reaches_what_belongs_to_another() {
     w.step("POST", "/plugins/file", &[], none.clone(), 422).await;
     w.step("POST", "/plugins/file/preview", &[], none.clone(), 422).await;
     w.step("DELETE", "/plugins/installed/{id}", &["demo"], none.clone(), 404).await;
+    w.step("PUT", "/plugins/installed/{id}/key", &["demo"], json!({ "key": "made-up" }), 404).await;
+    w.step("GET", "/prices/quote?plugin=demo&code=A&currency=USD", &[], none.clone(), 404).await;
     w.get("/users", &[]).await;
     let other = w.ok("POST", "/users", &[], json!({ "name": "Third" })).await;
     let third = text(&other["user"]["id"]);
@@ -899,7 +902,7 @@ async fn the_tasks_attend_everyone_and_ask_for_each_price_once() {
         assert_eq!(u.request("POST", "/api/schedules", s).await.0, StatusCode::OK);
     }
     p.ok("PUT", &format!("/api/users/{off_id}"), json!({ "active": false })).await;
-    assert!(prices::sync(&p.hub.people().await).await.unwrap());
+    assert!(prices::sync(&p.hub.people().await, true).await.unwrap());
     assert_eq!(asked.load(Ordering::Relaxed), 1);
 
     p.clock.fetch_add(20 * 24 * 3600, Ordering::Relaxed);

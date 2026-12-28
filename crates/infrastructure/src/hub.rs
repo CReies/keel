@@ -57,11 +57,17 @@ impl Hub {
         let now = clock.seconds();
         let system =
             Db::open_system(&config.data, &system_backups(&config), now).map_err(internal)?;
-        let shelf = plugins::Shelf { system: system.clone(), list: config.plugins.clone() };
+        let secrets = Secrets::new(&config.data);
+        let shelf = plugins::Shelf {
+            system: system.clone(),
+            list: config.plugins.clone(),
+            sites: config.plugin_sites.clone(),
+            secrets: secrets.clone(),
+        };
         let hub = Self {
             system,
             shelf,
-            secrets: Secrets::new(&config.data),
+            secrets,
             clock,
             config: Arc::new(config),
             login_guard: Arc::default(),
@@ -189,6 +195,11 @@ impl Hub {
             }
         }
         people
+    }
+
+    /// Asks for the prices without waiting for the next round.
+    pub fn want_prices(&self) {
+        self.price_wanted.notify_one();
     }
 
     /// Runs the tasks of everyone until Keel stops.

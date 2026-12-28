@@ -1,6 +1,6 @@
 use super::cdts::Version;
 use crate::AppState;
-use crate::error::ApiResult;
+use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::web::JsonBody;
 use axum::{
     Json,
@@ -12,13 +12,26 @@ use keel_application::{
     investments::assets::{
         self, AssetDetail, AssetEdit, AssetPriceInput, NewAsset, OperationInput,
     },
+    prices::AssetQuote,
 };
+
 pub async fn show(e: AppState, Path(id): Path<String>) -> ApiResult<Json<AssetDetail>> {
     let today = e.clock.today();
     Ok(Json(e.finances().read(move |c| assets::show(c, id, today)).await?))
 }
 
+/// Whether the plugin is there is only known by the installation, not by the finances.
+async fn check_plugin(e: &AppState, quote: Option<&AssetQuote>) -> ApiResult<()> {
+    match quote {
+        Some(quote) if !e.shelf.has_prices(&quote.plugin).await? => {
+            Err(ApiError::NotFound(ErrorCode::PluginNotFound))
+        }
+        _ => Ok(()),
+    }
+}
+
 pub async fn create(e: AppState, JsonBody(d): JsonBody<NewAsset>) -> ApiResult<Json<AssetDetail>> {
+    check_plugin(&e, d.quote.as_ref()).await?;
     let (today, now) = (e.clock.today(), e.clock.seconds());
     let result = e.finances().write(move |c| assets::create(c, d, today, now)).await?;
     e.price_wanted.notify_one();

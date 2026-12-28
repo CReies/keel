@@ -1,5 +1,5 @@
-//! Public prices: the official dollar, the other currencies and the unit value of the funds. Only
-//! the public code of a fund, or those of two currencies, is sent. If a source fails, the last value
+//! Public prices: the official dollar, the other currencies, the unit value of the funds and what the
+//! plugins ask for. Only the public code of something, or those of two currencies, is sent. If a source fails, the last value
 //! known stays with its date.
 
 mod frankfurter;
@@ -7,13 +7,15 @@ mod funds;
 mod trm;
 mod watch;
 
+use crate::config::PluginSites;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::outgoing;
+use crate::plugins::Shelf;
 pub use crate::sqlite::{stored_date, stored_decimal};
 use crate::{AppState, sqlite::Sqlite};
 use funds::{fund_list, fund_prices};
 use jiff::civil::Date;
-use keel_application::prices::{self, Fund, PriceFeed, PriceReads, Quotes, Source};
+use keel_application::prices::{self, AssetQuote, Fund, PriceFeed, PriceReads, Quotes, Source};
 pub use keel_application::prices::{ExchangeRate, PriceSource, is_fund_code};
 use keel_domain::money::{Currency, decimal::Decimal};
 use rusqlite::Connection;
@@ -35,20 +37,34 @@ pub fn all_rates(c: &Connection, date: Date) -> ApiResult<Vec<ExchangeRate>> {
 }
 
 /// Each source answers somewhere, or is turned off.
-struct Official {
+struct Feed {
     prices: Option<String>,
     rates: Option<String>,
+    shelf: Shelf,
+    today: Date,
 }
 
-impl Official {
+impl Feed {
+    fn of(e: &AppState) -> Self {
+        Self {
+            prices: e.config.prices.clone(),
+            rates: e.config.rates.clone(),
+            shelf: e.shelf.clone(),
+            today: e.clock.today(),
+        }
+    }
+
     fn place(&self, source: &Source) -> Option<&String> {
         if matches!(source, Source::Pair(..)) { self.rates.as_ref() } else { self.prices.as_ref() }
     }
 }
 
-impl PriceFeed for Official {
+impl PriceFeed for Feed {
     fn has(&self, source: &Source) -> bool {
-        self.place(source).is_some()
+        match source {
+            Source::Quote { .. } => self.shelf.sites != PluginSites::Off,
+            _ => self.place(source).is_some(),
+        }
     }
 
     async fn quotes(
@@ -56,12 +72,16 @@ impl PriceFeed for Official {
         source: Source,
         since: Date,
     ) -> keel_application::error::AppResult<Quotes> {
+        if let Source::Quote { plugin, code, currency } = source {
+            let quote = AssetQuote { plugin, code };
+            return Ok(self.shelf.quotes(quote, currency, (since, self.today)).await?);
+        }
         let base =
             self.place(&source).cloned().ok_or(ApiError::Invalid(ErrorCode::PricesUnavailable))?;
         Ok(in_thread(move || match source {
             Source::Fund(code) => fund_prices(&base, &code, since),
             Source::Pair(currency, main) => frankfurter::rates(&base, currency, main, since),
-            Source::Trm => trm(&base),
+            Source::Trm | Source::Quote { .. } => trm(&base),
         })
         .await?)
     }

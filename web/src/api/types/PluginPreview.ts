@@ -9,4 +9,8 @@ export type PluginPreview = { plugin: Plugin,
 /**
  * The version that would be replaced.
  */
-replaces: Version | null, };
+replaces: Version | null, 
+/**
+ * Keel does not ask these yet.
+ */
+new_sites: Array<string>, };

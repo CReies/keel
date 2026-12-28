@@ -31,15 +31,25 @@ fn main() -> Outcome {
     }
 }
 
+const PLUGIN_USE: &str = "use: plugin check <file.keel> [statement.txt]
+     plugin check <file.keel> price <CODE> [answer.txt]";
+
 /// For whoever makes a plugin. It touches nothing of this Keel.
 fn plugin(args: Vec<std::ffi::OsString>) -> Outcome {
-    let [action, file, example @ ..] = &args[..] else {
-        return Err("use: plugin check <file.keel> [statement.txt]".into());
+    let args: Vec<&std::ffi::OsStr> = args.iter().map(AsRef::as_ref).collect();
+    let said = match &args[..] {
+        [action, file] if *action == "check" => plugins::check::run(file.as_ref(), None)?,
+        [action, file, price, code, answer @ ..]
+            if *action == "check" && *price == "price" && answer.len() < 2 =>
+        {
+            let code = code.to_str().ok_or("the code is not text")?;
+            plugins::check::price(file.as_ref(), code, answer.first().map(|a| a.as_ref()))?
+        }
+        [action, file, example] if *action == "check" => {
+            plugins::check::run(file.as_ref(), Some(example.as_ref()))?
+        }
+        _ => return Err(PLUGIN_USE.into()),
     };
-    if action != "check" || example.len() > 1 {
-        return Err("use: plugin check <file.keel> [statement.txt]".into());
-    }
-    let said = plugins::check::run(file.as_ref(), example.first().map(|e| e.as_ref()))?;
     print!("{said}");
     Ok(())
 }

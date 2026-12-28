@@ -1,0 +1,15 @@
+{
+  "format": 2,
+  "id": "demo-broker",
+  "kind": "investment",
+  "name": "Demo Broker",
+  "version": "1.0.0",
+  "author": "Keel",
+  "description": "La plataforma de las pruebas",
+  "platforms": [{ "code": "demo_broker", "name": "Demo Broker", "currency": "USD" }],
+  "prices": {
+    "sites": ["prices.example.com"],
+    "example": "DEMO",
+    "key": { "label": "API token", "in": "header", "name": "Authorization", "prefix": "Bearer " }
+  }
+}

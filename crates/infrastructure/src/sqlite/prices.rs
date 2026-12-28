@@ -4,8 +4,8 @@ use jiff::civil::Date;
 use keel_application::{
     error::AppResult,
     prices::{
-        ExchangeRate, ExchangeRateInput, FundCheck, PriceReads, PriceSource, PriceWrites, Quotes,
-        Target,
+        AssetCheck, AssetQuote, ExchangeRate, ExchangeRateInput, PriceReads, PriceSource,
+        PriceWrites, Quotes, Source, Target,
     },
     region::RegionReads,
 };
@@ -18,6 +18,12 @@ pub fn stored_date(text: &str) -> ApiResult<Date> {
 
 pub fn stored_decimal(text: &str) -> ApiResult<Decimal> {
     Decimal::parse(text).ok_or_else(|| ApiError::Internal(format!("stored decimal: {text}")))
+}
+
+/// Its two columns, from this one on.
+pub fn stored_quote(f: &rusqlite::Row, at: usize) -> rusqlite::Result<Option<AssetQuote>> {
+    let (plugin, code): (Option<String>, Option<String>) = (f.get(at)?, f.get(at + 1)?);
+    Ok(plugin.zip(code).map(|(plugin, code)| AssetQuote { plugin, code }))
 }
 
 impl PriceReads for Sqlite<'_> {
@@ -74,19 +80,29 @@ impl PriceReads for Sqlite<'_> {
             .collect()
     }
 
-    fn fund_checks(&self) -> AppResult<Vec<FundCheck>> {
-        let rows: Vec<(String, String, Option<String>)> = self.many(
-            "SELECT a.id, a.fund_code,
-                (SELECT max(date) FROM asset_prices WHERE asset_id = a.id AND source = 'official')
-         FROM assets a WHERE a.fund_code IS NOT NULL",
+    fn asset_checks(&self) -> AppResult<Vec<AssetCheck>> {
+        type Row =
+            (String, Option<String>, Option<AssetQuote>, String, Option<String>, Option<i64>);
+        let rows: Vec<Row> = self.many(
+            "SELECT a.id, a.fund_code, a.price_plugin, a.price_code, k.currency,
+                (SELECT max(date) FROM asset_prices WHERE asset_id = a.id AND source = 'official'),
+                (SELECT succeeded_at FROM price_checks WHERE source = a.id)
+             FROM assets a JOIN accounts k ON k.id = a.account_id
+             WHERE a.fund_code IS NOT NULL OR a.price_plugin IS NOT NULL",
             [],
-            |f| Ok((f.get(0)?, f.get(1)?, f.get(2)?)),
+            |f| Ok((f.get(0)?, f.get(1)?, stored_quote(f, 2)?, f.get(4)?, f.get(5)?, f.get(6)?)),
         )?;
-        rows.into_iter()
-            .map(|(id, code, last)| {
-                Ok(FundCheck { id, code, last: last.as_deref().map(stored_date).transpose()? })
-            })
-            .collect()
+        let mut checks = vec![];
+        for (id, fund, quote, currency, last, answered) in rows {
+            let source = match (fund, quote) {
+                (Some(code), _) => Source::Fund(code),
+                (None, Some(quote)) => Source::quote(quote, known_currency(&currency)?),
+                (None, None) => continue,
+            };
+            let last = last.as_deref().map(stored_date).transpose()?;
+            checks.push(AssetCheck { id, source, last, answered });
+        }
+        Ok(checks)
     }
 }
 

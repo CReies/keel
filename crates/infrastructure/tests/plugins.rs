@@ -6,7 +6,7 @@ mod common;
 
 use axum::http::StatusCode;
 use axum::{Router, routing::get};
-use common::{TestApp, bank};
+use common::{TestApp, bank, broker};
 use keel_infrastructure::plugins::{check, package};
 use serde_json::{Value, json};
 
@@ -17,6 +17,8 @@ const FILE: &str = "/api/plugins/file";
 fn the_code_of_the_tests_is_the_one_that_is_read() {
     let compiled = wat::parse_str(include_str!("plugin/plugin.wat")).unwrap();
     assert!(compiled == bank::CODE, "compile plugin.wat again into plugin.wasm");
+    let compiled = wat::parse_str(include_str!("plugin/investment.wat")).unwrap();
+    assert!(compiled == broker::CODE, "compile investment.wat again into investment.wasm");
 }
 
 fn statement() -> Value {
@@ -106,7 +108,7 @@ async fn what_cannot_be_installed_says_why() {
         (b"not a zip".to_vec(), "plugin_damaged"),
         (bank::pack("{}", bank::CODE), "plugin_damaged"),
         (bank::demo(json!({ "id": "../demo" })), "plugin_damaged"),
-        (bank::demo(json!({ "format": 2, "products": "of another shape" })), "plugin_needs_update"),
+        (bank::demo(json!({ "format": 3, "products": "of another shape" })), "plugin_needs_update"),
         (bank::pack(bank::MANIFEST, b"not wasm"), "plugin_damaged"),
         (bank::pack(bank::MANIFEST, &network), "plugin_asks_for_more"),
         // Another one with the products of the first.

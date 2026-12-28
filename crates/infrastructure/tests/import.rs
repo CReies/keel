@@ -427,6 +427,7 @@ async fn a_backup_restores_into_a_clean_installation() {
         https: false,
         prices: None,
         plugins: None,
+        plugin_sites: keel_infrastructure::config::PluginSites::Off,
         rates: None,
         providers: vec![],
         discord: None,

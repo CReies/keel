@@ -1,6 +1,7 @@
 //! Runs the code of a plugin. It receives a text and answers another: there is no network, files,
 //! database nor clock it can ask for, and it is cut off if it takes too much time or memory.
 
+use keel_domain::plugins::quotes::Question;
 use wasmi::{
     Config, EnforcedLimits, Engine, Linker, Module, Store, StoreLimits, StoreLimitsBuilder,
 };
@@ -11,7 +12,11 @@ const FUEL: u64 = 2_000_000_000;
 const MAX_ANSWER: usize = 16 * 1024 * 1024;
 
 const ALLOC: &str = "keel_alloc";
-const READ_STATEMENT: &str = "keel_read_statement";
+/// What each kind of plugin answers.
+pub const READ_STATEMENT: &str = "keel_read_statement";
+pub const READ_INVESTMENTS: &str = "keel_read_investments";
+pub const PRICE_REQUEST: &str = "keel_price_request";
+pub const READ_PRICES: &str = "keel_read_prices";
 
 pub struct Sandbox {
     engine: Engine,
@@ -30,7 +35,8 @@ pub enum Refused {
 }
 
 impl Sandbox {
-    pub fn open(code: &[u8]) -> Result<Self, Refused> {
+    /// `needs` is what its card says it knows how to do.
+    pub fn open(code: &[u8], needs: &[&'static str]) -> Result<Self, Refused> {
         let mut config = Config::default();
         config
             .consume_fuel(true)
@@ -50,10 +56,11 @@ impl Sandbox {
         if instance.get_typed_func::<u32, u32>(&store, ALLOC).is_err() {
             return Err(Refused::Missing(ALLOC));
         }
-        if instance.get_typed_func::<(u32, u32), u64>(&store, READ_STATEMENT).is_err() {
-            return Err(Refused::Missing(READ_STATEMENT));
+        let has = |name| instance.get_typed_func::<(u32, u32), u64>(&store, name).is_ok();
+        match needs.iter().find(|name| !has(name)) {
+            Some(name) => Err(Refused::Missing(name)),
+            None => Ok(sandbox),
         }
-        Ok(sandbox)
     }
 
     /// Everything from the start each time: a plugin remembers nothing from one file to the next.
@@ -74,8 +81,29 @@ impl Sandbox {
 
     /// The text goes in with a line in each row. What comes out is still to be checked.
     pub fn read_statement(&self, lines: &[String]) -> Result<Vec<u8>, String> {
+        self.read(READ_STATEMENT, lines)
+    }
+
+    pub fn read_investments(&self, lines: &[String]) -> Result<Vec<u8>, String> {
+        self.read(READ_INVESTMENTS, lines)
+    }
+
+    pub fn price_request(&self, q: &Question) -> Result<Vec<u8>, String> {
+        let question = serde_json::to_vec(q).map_err(|e| e.to_string())?;
+        self.call(PRICE_REQUEST, &question).map_err(|e| e.to_string())
+    }
+
+    /// The question goes in the first line, and after it what the site answered, as it came.
+    pub fn read_prices(&self, q: &Question, body: &[u8]) -> Result<Vec<u8>, String> {
+        let mut input = serde_json::to_vec(q).map_err(|e| e.to_string())?;
+        input.push(b'\n');
+        input.extend_from_slice(body);
+        self.call(READ_PRICES, &input).map_err(|e| e.to_string())
+    }
+
+    fn read(&self, name: &str, lines: &[String]) -> Result<Vec<u8>, String> {
         let text = lines.iter().map(|l| l.replace(['\n', '\r'], " ")).collect::<Vec<_>>();
-        self.call(READ_STATEMENT, text.join("\n").as_bytes()).map_err(|e| e.to_string())
+        self.call(name, text.join("\n").as_bytes()).map_err(|e| e.to_string())
     }
 
     fn call(&self, name: &str, input: &[u8]) -> Result<Vec<u8>, wasmi::Error> {

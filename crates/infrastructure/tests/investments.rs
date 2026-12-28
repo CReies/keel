@@ -509,7 +509,7 @@ async fn brings_the_prices_and_keeps_the_last_ones_if_the_source_fails() {
         operation("buy", "2027-03-01", "10", 70_000_00, 0),
     )
     .await;
-    assert!(prices::sync(std::slice::from_ref(&p.state)).await.unwrap());
+    assert!(prices::sync(std::slice::from_ref(&p.state), true).await.unwrap());
     let path = format!("/api/assets/{gold}");
     let v = p.ok("GET", &path, Value::Null).await;
     assert_eq!(
@@ -529,7 +529,7 @@ async fn brings_the_prices_and_keeps_the_last_ones_if_the_source_fails() {
 
     // A typed price survives the next round.
     p.ok("PUT", &format!("{path}/prices"), json!({ "date": "2027-03-14", "price": "7000" })).await;
-    assert!(prices::sync(std::slice::from_ref(&p.state)).await.unwrap());
+    assert!(prices::sync(std::slice::from_ref(&p.state), true).await.unwrap());
     assert_eq!(p.ok("GET", &path, Value::Null).await["asset"]["value"], 70_000_00);
 
     works.store(false, Ordering::Relaxed);
@@ -546,7 +546,7 @@ async fn brings_the_prices_and_keeps_the_last_ones_if_the_source_fails() {
     p.restart().await;
     let (_, v) = p.request("GET", "/api/funds?text=metals", Value::Null).await;
     assert_eq!(code(&v), "prices_unavailable");
-    assert!(prices::sync(std::slice::from_ref(&p.state)).await.unwrap());
+    assert!(prices::sync(std::slice::from_ref(&p.state), true).await.unwrap());
 }
 
 #[tokio::test]

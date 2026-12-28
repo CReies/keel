@@ -1,6 +1,6 @@
 //! The official list: what was reviewed and can be installed with one touch.
 
-use super::{Installed, PluginSource};
+use super::{Installed, PluginSource, prices::new_sites};
 use keel_domain::plugins::{FORMAT, Manifest, PluginKind, Version, is_id};
 use keel_domain::statements::Product;
 use serde::{Deserialize, Serialize};
@@ -57,6 +57,12 @@ pub struct OfferedPlugin {
     pub update: bool,
     /// It reads statements like the ones this person already imported, and it is not installed.
     pub used: bool,
+    /// It is given files to read.
+    pub statements: bool,
+    /// Every site it asks for prices.
+    pub sites: Vec<String>,
+    /// Keel does not ask these yet.
+    pub new_sites: Vec<String>,
 }
 
 /// One installed from a file is of whoever made it: the list does not offer to change it.
@@ -78,7 +84,10 @@ pub fn offers(entries: &[Entry], installed: &[Installed], used: &[Product]) -> V
                 description: m.description.clone(),
                 installed: own.map(|p| p.manifest.version),
                 update: own.is_some_and(is_older),
-                used: own.is_none() && m.products.iter().any(|p| used.contains(&p.code)),
+                used: own.is_none() && m.codes().any(|c| used.contains(c)),
+                statements: m.codes().next().is_some(),
+                sites: m.sites().to_vec(),
+                new_sites: new_sites(own, m),
             }
         })
         .collect();

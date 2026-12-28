@@ -1,12 +1,15 @@
 //! The statements of the banks: what the plugins read of them and the account of each one.
 
 use super::entity;
+use super::platforms::{PlatformStatements, suggest};
 use crate::AppState;
 use crate::error::ApiResult;
+use crate::plugins::Found;
 use crate::web::JsonBody;
 use axum::Json;
 use jiff::civil::Date;
 use keel_domain::banks::{Banks, ProductKind};
+use keel_domain::investments::statement::InvestmentStatement;
 use keel_domain::money::Currency;
 use keel_domain::statements::{self, Product, Statement};
 use rusqlite::Connection;
@@ -25,6 +28,7 @@ pub struct StatementText {
 #[ts(export)]
 pub struct ParsedStatements {
     pub products: Vec<ProductStatements>,
+    pub platforms: Vec<PlatformStatements>,
     /// Files that are not a known statement.
     pub unread: Vec<String>,
 }
@@ -51,14 +55,19 @@ pub async fn read_statements(
     e: AppState,
     JsonBody(texts): JsonBody<Vec<StatementText>>,
 ) -> ApiResult<Json<ParsedStatements>> {
-    let banks = e.shelf.banks().await?;
+    let (banks, platforms) = (e.shelf.banks().await?, e.shelf.platforms().await?);
     let (texts, read) = e.shelf.read(texts).await?;
+    let today = e.clock.today();
     e.db.read(move |c| {
         let mut unread = vec![];
         let mut groups: BTreeMap<Product, Vec<Statement>> = BTreeMap::new();
+        let mut invested: BTreeMap<Product, Vec<InvestmentStatement>> = BTreeMap::new();
         for (t, found) in texts.into_iter().zip(read) {
             match found {
-                Some(x) => groups.entry(x.product.clone()).or_default().push(x),
+                Some(Found::Bank(x)) => groups.entry(x.product.clone()).or_default().push(x),
+                Some(Found::Platform(x)) => {
+                    invested.entry(x.platform.clone()).or_default().push(x);
+                }
                 None => unread.push(t.file),
             }
         }
@@ -80,7 +89,12 @@ pub async fn read_statements(
                 })
             })
             .collect::<ApiResult<_>>()?;
-        Ok(Json(ParsedStatements { products, unread }))
+        let platforms = invested
+            .into_iter()
+            .filter_map(|(code, list)| Some((platforms.get(&code)?, list)))
+            .map(|(platform, list)| suggest(c, platform, list, today))
+            .collect::<ApiResult<_>>()?;
+        Ok(Json(ParsedStatements { products, platforms, unread }))
     })
     .await
 }

@@ -1,6 +1,12 @@
 //! The card of a plugin: what it is, what it brings and for which version of Keel it was made.
 
+pub mod prices;
+pub mod quotes;
+
 use crate::banks::{BankProduct, NoticeRules, ProductKind};
+use crate::investments::platforms::Platform;
+use crate::statements::Product;
+use prices::PriceSource;
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 use std::collections::HashSet;
 use std::fmt;
@@ -8,7 +14,9 @@ use std::str::FromStr;
 use ts_rs::TS;
 
 /// How Keel and a plugin talk to each other. It goes up when an older Keel would not understand it.
-pub const FORMAT: u32 = 1;
+pub const FORMAT: u32 = 2;
+/// The one of the plugins of investments. Those of banks still work since the first.
+const INVESTMENTS: u32 = 2;
 
 const MAX_NAME: usize = 40;
 const MAX_LINE: usize = 200;
@@ -59,6 +67,8 @@ impl<'de> Deserialize<'de> for Version {
 pub enum PluginKind {
     /// Reads the statements of a bank.
     Bank,
+    /// Reads the statements of a platform, says where prices are asked for, or both.
+    Investment,
 }
 
 /// `plugin.json`
@@ -77,6 +87,11 @@ pub struct Manifest {
     pub products: Vec<BankProduct>,
     #[serde(default)]
     pub notices: Vec<NoticeRules>,
+    /// Of investments.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub platforms: Vec<Platform>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prices: Option<PriceSource>,
 }
 
 /// Letters, numbers and hyphens: it is also part of an address and of the name of a file.
@@ -96,10 +111,20 @@ impl Manifest {
         if !self.description.is_empty() {
             line("description", &self.description, MAX_LINE)?;
         }
+        match self.kind {
+            PluginKind::Bank => self.bank(),
+            PluginKind::Investment => self.investment(),
+        }
+    }
+
+    fn bank(&self) -> Result<(), String> {
         list("products", self.products.len())?;
         list("notices", self.notices.len())?;
         if self.products.is_empty() {
             return Err("a bank needs at least one product in `products`".into());
+        }
+        if !self.platforms.is_empty() || self.prices.is_some() {
+            return Err("`platforms` and `prices` are only of a plugin of investments".into());
         }
         let mut codes = HashSet::new();
         for p in &self.products {
@@ -109,6 +134,38 @@ impl Manifest {
             product(p)?;
         }
         self.notices.iter().try_for_each(notice)
+    }
+
+    fn investment(&self) -> Result<(), String> {
+        if self.format < INVESTMENTS {
+            return Err(format!("a plugin of investments has `format` {INVESTMENTS}"));
+        }
+        if !self.products.is_empty() || !self.notices.is_empty() {
+            return Err("`products` and `notices` are only of a bank".into());
+        }
+        if self.platforms.is_empty() && self.prices.is_none() {
+            return Err("a plugin of investments needs `platforms`, `prices` or both".into());
+        }
+        list("platforms", self.platforms.len())?;
+        let mut codes = HashSet::new();
+        for p in &self.platforms {
+            line("platforms.name", &p.name, MAX_NAME)?;
+            if !codes.insert(&p.code) {
+                return Err(format!("the platform `{}` is twice", p.code.code()));
+            }
+        }
+        self.prices.as_ref().map_or(Ok(()), PriceSource::check)
+    }
+
+    /// What it reads, of a bank or of a platform. None of them is of two plugins.
+    pub fn codes(&self) -> impl Iterator<Item = &Product> {
+        let platforms = self.platforms.iter().map(|p| &p.code);
+        self.products.iter().map(|p| &p.code).chain(platforms)
+    }
+
+    /// The sites that Keel would ask for it.
+    pub fn sites(&self) -> &[String] {
+        self.prices.as_ref().map_or(&[], |p| &p.sites)
     }
 }
 

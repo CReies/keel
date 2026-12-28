@@ -8,7 +8,7 @@ use jiff::{Span, ToSpan, civil::Date};
 use serde::Deserialize;
 use thiserror::Error;
 
-const MAX_ROWS: usize = 10_000;
+pub(crate) const MAX_ROWS: usize = 10_000;
 /// Longer than any bank writes. The description is part of what tells a row apart from the others.
 const MAX_TEXT: usize = 500;
 const MAX_INSTALLMENTS: u32 = 999;
@@ -81,12 +81,8 @@ impl ReadStatement {
         if matches!(content, Content::Card(_)) != (kind == ProductKind::Card) {
             return Err(Flaw::OtherKind(product.code().into()));
         }
-        let one_year = to >= from && after(from, 366.days()).is_some_and(|end| to <= end);
-        if !one_year || !(2000..=2100).contains(&from.year()) {
-            return Err(Flaw::Period);
-        }
+        let period = check_period(from, to)?;
         amount(opening_balance.unwrap_or_default())?;
-        let period = (from, to);
         let (final_balance, rows, card) = match content {
             Content::Account { final_balance, rows } => (final_balance, rows, None),
             Content::Card(read) => {
@@ -114,22 +110,31 @@ fn after(date: Date, span: Span) -> Option<Date> {
     date.checked_add(span).ok()
 }
 
-fn amount(cents: i64) -> Result<(), Flaw> {
+pub(crate) fn check_period(from: Date, to: Date) -> Result<(Date, Date), Flaw> {
+    let one_year = to >= from && after(from, 366.days()).is_some_and(|end| to <= end);
+    if one_year && (2000..=2100).contains(&from.year()) {
+        Ok((from, to))
+    } else {
+        Err(Flaw::Period)
+    }
+}
+
+pub(crate) fn amount(cents: i64) -> Result<(), Flaw> {
     if (-MAX_AMOUNT..=MAX_AMOUNT).contains(&cents) { Ok(()) } else { Err(Flaw::Amount(cents)) }
 }
 
-fn positive(cents: i64) -> Result<(), Flaw> {
+pub(crate) fn positive(cents: i64) -> Result<(), Flaw> {
     if cents < 0 { Err(Flaw::Amount(cents)) } else { amount(cents) }
 }
 
 /// A bank can write a row a little late, never years away.
-fn within((from, to): (Date, Date), before: Span, date: Date) -> Result<(), Flaw> {
+pub(crate) fn within((from, to): (Date, Date), before: Span, date: Date) -> Result<(), Flaw> {
     let start = after(from, -before).is_some_and(|start| date >= start);
     let end = after(to, 31.days()).is_some_and(|end| date <= end);
     if start && end { Ok(()) } else { Err(Flaw::Date(date)) }
 }
 
-fn clean(text: &str) -> String {
+pub(crate) fn clean(text: &str) -> String {
     let visible = text.trim().chars().map(|c| if c.is_control() { ' ' } else { c });
     visible.take(MAX_TEXT).collect()
 }

@@ -144,7 +144,8 @@ fn opposite(c: &Connection, account_id: &str, f: &Row) -> ApiResult<Option<(Stri
          JOIN accounts a ON a.id = p.account_id
          LEFT JOIN card_details d ON d.transaction_id = m.id
          WHERE m.deleted_at IS NULL
-           AND (m.kind IN ('expense','income') OR (m.kind = 'adjustment' AND d.nature = 'payment'))
+           AND (m.kind IN ('expense','income') OR (m.kind = 'adjustment'
+                  AND (d.nature = 'payment' OR a.role = 'investment')))
            AND coalesce(d.nature, 'payment') IN ('payment','advance')
            AND m.date BETWEEN ?2 AND ?3 AND p.amount = ?4 AND p.category_id IS NULL
            AND a.id <> ?1 AND a.currency = (SELECT currency FROM accounts WHERE id = ?1)

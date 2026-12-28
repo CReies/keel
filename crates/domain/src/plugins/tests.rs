@@ -1,7 +1,6 @@
 use super::*;
 use crate::banks::{CardStyle, NoticeRule};
 use crate::money::Currency;
-use crate::statements::Product;
 
 fn version(text: &str) -> Option<Version> {
     text.parse().ok()
@@ -31,6 +30,8 @@ fn manifest() -> Manifest {
             rules: vec![NoticeRule { says: vec!["card".into()], source: "Demo card".into() }],
             ignores_rest: true,
         }],
+        platforms: vec![],
+        prices: None,
     }
 }
 
@@ -64,6 +65,35 @@ fn says_what_is_wrong() {
     assert!(wrong(|m| m.products.push(m.products[0].clone())).contains("twice"));
     assert!(wrong(|m| m.products[0].card.alternative_percent = Some(0)).contains("`card`"));
     assert!(wrong(|m| m.notices[0].rules[0].says = vec!["x".into(); 31]).contains("more than 30"));
+}
+
+fn investment() -> Manifest {
+    let platform = Platform {
+        code: Product::parse("demo_broker").unwrap(),
+        name: "Demo Broker".into(),
+        currency: Currency::Usd,
+    };
+    let kind = PluginKind::Investment;
+    Manifest { kind, products: vec![], notices: vec![], platforms: vec![platform], ..manifest() }
+}
+
+#[test]
+fn a_plugin_of_investments_brings_platforms_prices_or_both() {
+    let prices =
+        PriceSource { sites: vec!["api.example.com".into()], example: "DEMO".into(), key: None };
+    let both = Manifest { prices: Some(prices), ..investment() };
+    assert_eq!(both.check(), Ok(()));
+    assert_eq!(both.sites(), ["api.example.com"]);
+    assert_eq!(Manifest { platforms: vec![], ..both.clone() }.check(), Ok(()));
+    let wrong = |m: Manifest| m.check().unwrap_err();
+    assert!(wrong(Manifest { platforms: vec![], ..investment() }).contains("or both"));
+    assert!(wrong(Manifest { format: 1, ..investment() }).contains("`format`"));
+    assert!(
+        wrong(Manifest { products: manifest().products, ..investment() }).contains("of a bank")
+    );
+    assert!(wrong(Manifest { prices: both.prices, ..manifest() }).contains("of investments"));
+    let twice = vec![investment().platforms[0].clone(); 2];
+    assert!(wrong(Manifest { platforms: twice, ..investment() }).contains("twice"));
 }
 
 #[test]

@@ -1,10 +1,10 @@
 use super::Sqlite;
-use crate::sqlite::{stored_date, stored_decimal};
+use crate::sqlite::{stored_date, stored_decimal, stored_quote};
 use jiff::civil::Date;
 use keel_application::{
     error::{AppError, AppResult, ErrorCode},
     investments::assets::*,
-    prices::PriceSource,
+    prices::{AssetPrice, AssetQuote, PriceSource},
     region::RegionReads,
 };
 use keel_domain::{
@@ -17,8 +17,9 @@ impl AssetReads for Sqlite<'_> {
     fn assets(&self, account: Option<&str>, id: Option<&str>) -> AppResult<Vec<Stored>> {
         let rows: Vec<Stored> = self.many(
             "SELECT a.id, a.account_id, a.name, a.kind, k.currency, a.fund_code, a.version,
-                    a.fund_code IS NOT NULL
-                      AND coalesce((SELECT failed FROM price_checks WHERE source = a.id), 0)
+                    coalesce(a.fund_code, a.price_plugin) IS NOT NULL
+                      AND coalesce((SELECT failed FROM price_checks WHERE source = a.id), 0),
+                    a.price_plugin, a.price_code
              FROM assets a JOIN accounts k ON k.id = a.account_id
              WHERE (?1 IS NULL OR a.account_id = ?1) AND (?2 IS NULL OR a.id = ?2)
              ORDER BY a.name, a.id",
@@ -36,6 +37,7 @@ impl AssetReads for Sqlite<'_> {
                     currency: Currency::from_code(f.get_ref(4)?.as_str()?)
                         .ok_or(rusqlite::Error::InvalidQuery)?,
                     fund_code: f.get(5)?,
+                    quote: stored_quote(f, 8)?,
                     version: f.get(6)?,
                     stale: f.get(7)?,
                 })
@@ -124,9 +126,19 @@ impl AssetWrites for Sqlite<'_> {
         now: i64,
     ) -> AppResult<()> {
         self.run_unique(
-            "INSERT INTO assets (id, account_id, name, kind, fund_code, created_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![id, account, name, d.kind.code(), d.fund_code, now],
+            "INSERT INTO assets
+               (id, account_id, name, kind, fund_code, price_plugin, price_code, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                id,
+                account,
+                name,
+                d.kind.code(),
+                d.fund_code,
+                d.quote.as_ref().map(|q| &q.plugin),
+                d.quote.as_ref().map(|q| &q.code),
+                now
+            ],
             ErrorCode::AssetNameTaken,
         )?;
 
@@ -140,11 +152,25 @@ impl AssetWrites for Sqlite<'_> {
         Ok(())
     }
 
-    fn edit_asset(&self, id: &str, name: &str, d: &AssetEdit) -> AppResult<()> {
+    fn edit_asset(
+        &self,
+        id: &str,
+        name: &str,
+        d: &AssetEdit,
+        quote: Option<&AssetQuote>,
+    ) -> AppResult<()> {
         self.run_unique(
-            "UPDATE assets SET name = ?2, kind = ?3, fund_code = ?4, version = version + 1
+            "UPDATE assets SET name = ?2, kind = ?3, fund_code = ?4, price_plugin = ?5,
+                    price_code = ?6, version = version + 1
              WHERE id = ?1",
-            params![id, name, d.kind.code(), d.fund_code],
+            params![
+                id,
+                name,
+                d.kind.code(),
+                d.fund_code,
+                quote.map(|q| &q.plugin),
+                quote.map(|q| &q.code)
+            ],
             ErrorCode::AssetNameTaken,
         )?;
 

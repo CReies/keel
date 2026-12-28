@@ -1,6 +1,6 @@
 //! What has to be asked for, to whom and since when.
 
-use super::{FundCheck, PriceReads};
+use super::{AssetCheck, AssetQuote, PriceReads};
 use crate::error::AppResult;
 use crate::region::RegionReads;
 use jiff::{ToSpan, civil::Date};
@@ -17,6 +17,14 @@ pub enum Source {
     Pair(Currency, Currency),
     /// By its public code.
     Fund(String),
+    /// By what a plugin knows, in the currency of the asset.
+    Quote { plugin: String, code: String, currency: Currency },
+}
+
+impl Source {
+    pub fn quote(quote: AssetQuote, currency: Currency) -> Self {
+        Self::Quote { plugin: quote.plugin, code: quote.code, currency }
+    }
 }
 
 /// Where the answer of a source is kept.
@@ -64,6 +72,18 @@ pub struct Wanted {
     pub target: Target,
     pub source: Source,
     pub since: Date,
+    pub answered: Option<i64>,
+}
+
+/// The free sites count how many times they are asked.
+const ENOUGH: i64 = 5 * 3600;
+
+impl Wanted {
+    /// Whether it can wait for the next round.
+    pub fn is_recent(&self, now: i64) -> bool {
+        matches!(self.source, Source::Quote { .. })
+            && self.answered.is_some_and(|at| now - at < ENOUGH)
+    }
 }
 
 /// What a database lacks, and since when.
@@ -75,11 +95,11 @@ pub fn wanted(c: &(impl PriceReads + RegionReads + ?Sized), start: Date) -> AppR
     for (currency, last) in c.rate_checks()?.into_iter().filter(|(k, _)| *k != main) {
         let source = rate_source(currency, main);
         let since = if source == Source::Trm { start } else { again(last) };
-        wanted.push(Wanted { target: Target::Rate { currency, main }, source, since });
+        let target = Target::Rate { currency, main };
+        wanted.push(Wanted { target, source, since, answered: None });
     }
-    for FundCheck { id, code, last } in c.fund_checks()? {
-        let source = Source::Fund(code);
-        wanted.push(Wanted { target: Target::Asset(id), source, since: again(last) });
+    for AssetCheck { id, source, last, answered } in c.asset_checks()? {
+        wanted.push(Wanted { target: Target::Asset(id), source, since: again(last), answered });
     }
     Ok(wanted)
 }
@@ -107,11 +127,12 @@ mod tests {
             let last = Some("2025-02-05".parse().unwrap());
             Ok(vec![(Currency::Cop, last), (Currency::Eur, last), (Currency::Usd, last)])
         }
-        fn fund_checks(&self) -> AppResult<Vec<FundCheck>> {
-            Ok(vec![FundCheck {
+        fn asset_checks(&self) -> AppResult<Vec<AssetCheck>> {
+            Ok(vec![AssetCheck {
                 id: "asset".into(),
-                code: "1-2-3-4-5".into(),
+                source: Source::Fund("1-2-3-4-5".into()),
                 last: Some("2025-02-05".parse().unwrap()),
+                answered: None,
             }])
         }
     }
@@ -135,6 +156,23 @@ mod tests {
                 ("asset".into(), Source::Fund("1-2-3-4-5".into()), "2025-01-29".into())
             ]
         );
+    }
+
+    #[test]
+    fn what_a_plugin_brought_a_while_ago_waits() {
+        let quote = AssetQuote { plugin: "demo".into(), code: "DEMO".into() };
+        let of = |source, answered| Wanted {
+            target: Target::Asset("asset".into()),
+            source,
+            since: "2025-01-01".parse().unwrap(),
+            answered,
+        };
+        let quote = Source::quote(quote, Currency::Usd);
+        let now = 100 * ENOUGH;
+        assert!(of(quote.clone(), Some(now - ENOUGH + 1)).is_recent(now));
+        assert!(!of(quote.clone(), Some(now - ENOUGH)).is_recent(now));
+        assert!(!of(quote, None).is_recent(now));
+        assert!(!of(Source::Fund("1-2-3-4-5".into()), Some(now)).is_recent(now));
     }
 
     #[test]

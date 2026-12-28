@@ -17,4 +17,16 @@ update: boolean,
 /**
  * It reads statements like the ones this person already imported, and it is not installed.
  */
-used: boolean, };
+used: boolean, 
+/**
+ * It is given files to read.
+ */
+statements: boolean, 
+/**
+ * Every site it asks for prices.
+ */
+sites: Array<string>, 
+/**
+ * Keel does not ask these yet.
+ */
+new_sites: Array<string>, };

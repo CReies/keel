@@ -3,6 +3,7 @@
 #![allow(clippy::unwrap_used, dead_code)]
 
 pub mod bank;
+pub mod broker;
 
 use axum::{
     Router,
@@ -10,7 +11,9 @@ use axum::{
     http::{Request, StatusCode, header},
 };
 use http_body_util::BodyExt;
-use keel_infrastructure::{AppState, Hub, clock::Clock, config::Config, db::Db, session, web};
+use keel_infrastructure::{
+    AppState, Hub, clock::Clock, config::Config, config::PluginSites, db::Db, session, web,
+};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::sync::{
@@ -185,6 +188,7 @@ pub fn config(dir: &std::path::Path) -> Config {
         prices: None,
         rates: None,
         plugins: None,
+        plugin_sites: PluginSites::Off,
         providers: vec![],
         discord: None,
     }

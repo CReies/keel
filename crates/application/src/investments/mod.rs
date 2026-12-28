@@ -3,6 +3,8 @@
 
 pub mod assets;
 pub mod cdts;
+mod held;
+pub mod importing;
 
 use crate::accounts::{self, Account, AccountKind, NewAccount};
 use crate::error::{AppError, AppResult, ErrorCode};
@@ -11,6 +13,7 @@ use crate::prices::{self, ExchangeRate};
 use crate::transactions::{self, TransactionInput};
 use assets::AssetView;
 use cdts::CdtView;
+pub use held::revaluations;
 use jiff::civil::Date;
 use keel_domain::money::{Currency, sum};
 use keel_domain::transactions::TransactionKind;
@@ -67,6 +70,17 @@ pub struct Place {
 impl Place {
     /// The identifier of the account, ready to use.
     fn open(&self, c: &dyn Writing, date: Date, today: Date, now: i64) -> AppResult<Account> {
+        self.open_with(c, 0, date, (today, now))
+    }
+
+    /// A new one already had this much cash that day.
+    fn open_with(
+        &self,
+        c: &dyn Writing,
+        opening_balance: i64,
+        date: Date,
+        (today, now): (Date, i64),
+    ) -> AppResult<Account> {
         let id = check_id(&self.account_id)?;
         let exists = c.has_account(&id)?;
         if let (false, Some(name)) = (exists, &self.name) {
@@ -76,7 +90,7 @@ impl Place {
                 kind: AccountKind::Investment,
                 currency: self.currency.map_or_else(|| Ok(c.region()?.currency), AppResult::Ok)?,
                 charges_gmf: false,
-                opening_balance: 0,
+                opening_balance,
                 opening_date: date,
             };
             accounts::insert(c, &account, now)?;
@@ -140,24 +154,6 @@ fn group<T>(list: Vec<T>, key: impl Fn(&T) -> &String) -> HashMap<String, Vec<T>
         groups.entry(key(&x).clone()).or_default().push(x);
     }
     groups
-}
-
-/// How much each account is worth above or below the sum of its entries on a day, today or before.
-pub fn revaluations(
-    c: &dyn Reading,
-    account: Option<&str>,
-    today: Date,
-) -> AppResult<HashMap<String, i64>> {
-    let mut all: HashMap<String, i64> = HashMap::new();
-    let opened = cdts::views(c, account, today)?.into_iter().filter(|x| x.terms.opened <= today);
-    let cdts = opened.map(|x| (x.account_id, x.cash, x.value));
-    let assets =
-        assets::views(c, account, today)?.into_iter().map(|x| (x.account_id, x.cash, x.value));
-    for (id, cash, value) in cdts.chain(assets) {
-        let total = all.entry(id).or_default();
-        *total = sum([*total, cash, value])?;
-    }
-    Ok(all)
 }
 
 /// Money that goes from one account to another because of an investment.
