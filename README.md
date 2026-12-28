@@ -183,7 +183,7 @@ Cada plugin corre aislado dentro del servidor: recibe el texto del extracto y de
 
 El que trae precios tampoco se conecta: dice qué dirección consultar, Keel la consulta y le pasa la respuesta. Antes de instalarlo se ven los sitios a los que pregunta, y no puede usar otros; si una versión nueva quiere uno más, Keel vuelve a pedir permiso. Solo sirven sitios de internet con HTTPS, nunca equipos de tu red. El sitio y el plugin reciben el código y las fechas, no cuánto tienes. Si el sitio pide una clave, el administrador la escribe en Plugins: se guarda cifrada y el plugin no la ve.
 
-Si quitas uno, lo importado se queda. Para hacer el de tu banco hay una plantilla en [keel-plugins](https://github.com/CReies/keel-plugins). Estos comandos lo revisan; el de precios usa una respuesta guardada y no se conecta:
+Si quitas uno, lo importado se queda. En [keel-plugins](https://github.com/CReies/keel-plugins) está cómo hacer el de tu banco, con una plantilla. Estos comandos lo revisan; el de precios usa una respuesta guardada y no se conecta:
 
 ```sh
 keel plugin check mi-banco.keel extracto.txt
@@ -316,6 +316,7 @@ El APK queda en `android/app/build/outputs/apk/preview/`.
 
 - `cargo test` genera los tipos de TypeScript de la API en `web/src/api/types`.
 - Los colores no se escriben en la web ni en la app: se cambian en `themes/` y se generan con `pnpm themes`, en `web`. Una prueba falla si algo quedó sin generar o si un tema no se lee bien.
+- `pnpm --silent pdf-text extracto.pdf`, en `web`, escribe el texto de un PDF como lo recibe un plugin. Sirve para hacer uno; nada sale de tu equipo. La contraseña, si tiene, va en `PDF_PASSWORD`.
 - `node e2e/volume.ts http://127.0.0.1:8080 CÓDIGO`, en `web`, llena un Keel vacío con datos inventados para medir. No lo uses en una instalación real.
 - Cada cambio de la app se compila en GitHub Actions, con sus pruebas unitarias. De ahí sale «Keel prueba», que se instala aparte de la app real.
 - Las pruebas en el emulador tardan más: corren al subir una etiqueta `v*` o al lanzarlas a mano. Cada clase de `android/e2e` es un grupo, con su propio emulador y su propio Keel, y todas corren a la vez. Lo que falla se repite una vez, solo y desde cero, y queda avisado.
