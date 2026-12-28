@@ -18,6 +18,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/010_concepts.sql"),
     include_str!("../../migrations/011_files.sql"),
     include_str!("../../migrations/012_milestones.sql"),
+    include_str!("../../migrations/013_region.sql"),
 ];
 
 /// Of the database with the users, which holds no finances.
@@ -255,83 +256,4 @@ pub fn copy(c: &Connection, folder: &Path, name: &str) -> Result<PathBuf, DbErro
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::Duration;
-
-    #[test]
-    fn migrates_once_and_copies_before_updating() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut c = Connection::open(dir.path().join("x.db")).unwrap();
-        let v1 = "CREATE TABLE a (n INTEGER); INSERT INTO a VALUES (7);";
-        migrate(&mut c, dir.path(), 1, &[v1]).unwrap();
-        migrate(&mut c, dir.path(), 1, &[v1]).unwrap();
-        assert!(!dir.path().join("before-migrate-v1-1.db").exists());
-
-        migrate(&mut c, dir.path(), 2, &[v1, "ALTER TABLE a ADD COLUMN m INTEGER;"]).unwrap();
-        assert!(c.prepare("SELECT m FROM a").is_ok());
-        let copy = Connection::open(dir.path().join("before-migrate-v1-2.db")).unwrap();
-        assert!(copy.prepare("SELECT m FROM a").is_err());
-        let n: i64 = copy.query_row("SELECT n FROM a", [], |f| f.get(0)).unwrap();
-        assert_eq!(n, 7);
-    }
-
-    #[tokio::test]
-    async fn a_read_sees_a_single_moment() {
-        let dir = tempfile::tempdir().unwrap();
-        let db = Db::open(dir.path(), dir.path(), 1).unwrap();
-        let other = Connection::open(dir.path().join(FILE)).unwrap();
-        let count = |c: &Connection| -> i64 {
-            c.query_row("SELECT count(*) FROM settings", [], |f| f.get(0)).unwrap()
-        };
-        let (before, after) = db
-            .read(move |c| {
-                let before = count(c);
-                other.execute("INSERT INTO settings VALUES ('made up', '1')", [])?;
-                Ok((before, count(c)))
-            })
-            .await
-            .unwrap();
-        assert_eq!(before, after);
-        assert_eq!(db.read(move |c| Ok(count(c))).await.unwrap(), before + 1);
-    }
-
-    #[tokio::test]
-    async fn a_slow_read_does_not_hold_up_the_next() {
-        let dir = tempfile::tempdir().unwrap();
-        let db = Db::open(dir.path(), dir.path(), 1).unwrap();
-        let (started, running) = tokio::sync::oneshot::channel();
-        let (answered, waiting) = std::sync::mpsc::channel();
-        let slow = db.read(move |_| {
-            let _ = started.send(());
-            Ok(waiting.recv_timeout(Duration::from_secs(5)).is_ok())
-        });
-        // Only once the slow one holds its reader.
-        let quick = async {
-            running.await.unwrap();
-            db.read(move |_| Ok(answered.send(()).is_ok())).await
-        };
-        let (in_time, _) = tokio::join!(slow, quick);
-        assert!(in_time.unwrap());
-    }
-
-    #[test]
-    fn a_failed_migration_leaves_no_changes() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut c = Connection::open_in_memory().unwrap();
-        assert!(migrate(&mut c, dir.path(), 1, &["CREATE TABLE a (n); BROKEN;"]).is_err());
-        let n: i64 = c.query_row("SELECT count(*) FROM sqlite_master", [], |f| f.get(0)).unwrap();
-        assert_eq!(n, 0);
-    }
-
-    #[test]
-    fn does_not_open_a_newer_database() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut c = Connection::open_in_memory().unwrap();
-        c.pragma_update(None, "user_version", 999).unwrap();
-        assert!(matches!(
-            migrate(&mut c, dir.path(), 1, MIGRATIONS),
-            Err(DbError::FutureVersion { found: 999, .. })
-        ));
-    }
-}
+mod tests;

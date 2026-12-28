@@ -1,5 +1,6 @@
 use crate::accounts::{self, Account, AccountBalances};
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::region::RegionReads;
 use crate::transactions::{self, Transaction, TransactionReads};
 use jiff::{ToSpan, civil::Date};
 use keel_domain::reconciliation::{Explanation, Record, explain};
@@ -73,19 +74,20 @@ pub trait ReconciliationWrites {
 }
 
 pub fn show(
-    s: &(impl AccountBalances + ReconciliationReads + TransactionReads + ?Sized),
+    s: &(impl AccountBalances + ReconciliationReads + TransactionReads + RegionReads + ?Sized),
     id: &str,
     q: ReconciliationQuery,
     today: Date,
 ) -> AppResult<Reconciliation> {
-    accounts::find(s, id, today)?;
+    let account = accounts::find(s, id, today)?;
     let keel_balance = s.balance_at(id, q.date)?;
     let difference = q.balance.map(|s| s - keel_balance);
     let mut explanations = vec![];
     if let Some(d) = difference.filter(|d| *d != 0) {
         let from =
             q.date.checked_sub(60.days()).map_err(|_| AppError::Invalid(ErrorCode::InvalidDate))?;
-        explanations = explain(d, q.date, &s.records(id, from)?);
+        let tax = s.region()?.tax_on(account.currency);
+        explanations = explain(d, q.date, &s.records(id, from)?, tax);
     }
     let ids: BTreeSet<&String> = explanations.iter().flat_map(|e| &e.ids).collect();
     let transactions =

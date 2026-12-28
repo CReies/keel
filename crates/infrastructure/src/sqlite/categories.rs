@@ -21,6 +21,10 @@ impl CategoryReads for Sqlite<'_> {
     fn has_subcategories(&self, id: &str) -> AppResult<bool> {
         self.exists("SELECT 1 FROM categories WHERE parent_id = ?1", [id])
     }
+
+    fn is_used(&self, id: &str) -> AppResult<bool> {
+        self.exists("SELECT 1 FROM entries WHERE category_id = ?1", [id])
+    }
 }
 
 impl CategoryWrites for Sqlite<'_> {

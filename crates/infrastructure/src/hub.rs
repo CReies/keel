@@ -1,10 +1,12 @@
 //! The whole installation: who uses it and where the finances of each one are.
 
 use crate::error::{ApiError, ApiResult};
+use crate::sqlite::Sqlite;
 use crate::{
     AppState, assistant, backups, clock::Clock, config::Config, db::Db, discord, prices,
     secrets::Secrets, session,
 };
+use keel_application::region::RegionReads;
 pub use keel_application::users::FIRST_NAME;
 use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::HashMap;
@@ -141,12 +143,13 @@ impl Hub {
             .await
             .map_err(internal)?
             .map_err(internal)?;
+        let region = db.read(|c| Ok(Sqlite(c).region()?)).await?;
         let e = AppState {
             user: id.into(),
             db,
             backups,
             secrets: Secrets::new(&folder),
-            clock: self.clock.clone(),
+            clock: self.clock.in_zone(&region.zone),
             config: self.config.clone(),
             price_wanted: self.price_wanted.clone(),
             funds: self.funds.clone(),

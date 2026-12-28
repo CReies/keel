@@ -1,6 +1,8 @@
-//! Public prices: the official dollar and the unit value of the funds. Only the public code of a
-//! fund is sent. If a source fails, the last value known stays with its date.
+//! Public prices: the official dollar, the other currencies and the unit value of the funds. Only
+//! the public code of a fund, or those of two currencies, is sent. If a source fails, the last value
+//! known stays with its date.
 
+mod frankfurter;
 mod funds;
 mod trm;
 mod watch;
@@ -32,17 +34,34 @@ pub fn all_rates(c: &Connection, date: Date) -> ApiResult<Vec<ExchangeRate>> {
     Ok(prices::all_rates(&Sqlite(c), date)?)
 }
 
-struct Official(String);
+/// Each source answers somewhere, or is turned off.
+struct Official {
+    prices: Option<String>,
+    rates: Option<String>,
+}
+
+impl Official {
+    fn place(&self, source: &Source) -> Option<&String> {
+        if matches!(source, Source::Pair(..)) { self.rates.as_ref() } else { self.prices.as_ref() }
+    }
+}
+
 impl PriceFeed for Official {
+    fn has(&self, source: &Source) -> bool {
+        self.place(source).is_some()
+    }
+
     async fn quotes(
         &self,
-        code: Source,
+        source: Source,
         since: Date,
     ) -> keel_application::error::AppResult<Quotes> {
-        let base = self.0.clone();
-        Ok(in_thread(move || match code {
-            Some(code) => fund_prices(&base, &code, since),
-            None => trm(&base),
+        let base =
+            self.place(&source).cloned().ok_or(ApiError::Invalid(ErrorCode::PricesUnavailable))?;
+        Ok(in_thread(move || match source {
+            Source::Fund(code) => fund_prices(&base, &code, since),
+            Source::Pair(currency, main) => frankfurter::rates(&base, currency, main, since),
+            Source::Trm => trm(&base),
         })
         .await?)
     }
@@ -89,9 +108,9 @@ static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
         .into()
 });
 
-fn ask<T: DeserializeOwned>(base: &str, set: &str, query: &[(&str, &str)]) -> Result<T, String> {
+fn ask<T: DeserializeOwned>(url: String, query: &[(&str, &str)]) -> Result<T, String> {
     AGENT
-        .get(format!("{base}/{set}.json"))
+        .get(url)
         .query_pairs(query.iter().copied())
         .call()
         .and_then(|mut r| r.body_mut().with_config().limit(8 * 1024 * 1024).read_json())

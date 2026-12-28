@@ -6,7 +6,7 @@ use keel_application::Database;
 use keel_application::categories::{self, Category, CategoryEdit, NewCategory};
 
 pub async fn list(e: AppState) -> ApiResult<Json<Vec<Category>>> {
-    Ok(Json(e.finances().read(|s| s.categories()).await?))
+    Ok(Json(e.finances().read(|s| categories::list(s)).await?))
 }
 
 pub async fn create(e: AppState, JsonBody(d): JsonBody<NewCategory>) -> ApiResult<Json<Category>> {

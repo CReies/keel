@@ -3,6 +3,7 @@
 use crate::categories::{self, Category, CategoryReads};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::input::check_date;
+use crate::region::RegionReads;
 use crate::summary::{self, AverageExpense, DateRange, SummaryReads};
 use jiff::civil::Date;
 use keel_domain::budgets::{Line, fits, plan};
@@ -58,6 +59,8 @@ pub struct BudgetMonth {
 }
 
 pub trait BudgetReads {
+    /// Those that ever had a limit.
+    fn budget_currencies(&self) -> AppResult<Vec<Currency>>;
     /// The limits in force in a month, by category.
     fn limits(&self, currency: Currency, month: Date) -> AppResult<HashMap<String, i64>>;
     /// The months after one in which some limit changes.
@@ -92,7 +95,7 @@ fn lines(
 
 /// From a month on, the subcategories have to fit in the budget of their parent.
 pub fn check_fit(s: &(impl CategoryReads + BudgetReads + ?Sized), from: Date) -> AppResult<()> {
-    for currency in [Currency::Cop, Currency::Usd, Currency::Eur] {
+    for currency in s.budget_currencies()? {
         // A limit changed for later also has to fit.
         let mut months = BTreeSet::from([from]);
         months.extend(s.later_changes(currency, from)?);
@@ -107,7 +110,7 @@ pub fn check_fit(s: &(impl CategoryReads + BudgetReads + ?Sized), from: Date) ->
 }
 
 pub fn month(
-    s: &(impl CategoryReads + BudgetReads + SummaryReads + ?Sized),
+    s: &(impl CategoryReads + BudgetReads + SummaryReads + RegionReads + ?Sized),
     month: Date,
     today: Date,
 ) -> AppResult<BudgetMonth> {
@@ -116,7 +119,10 @@ pub fn month(
         summary::periods(month, today).map_err(|_| AppError::Invalid(ErrorCode::InvalidDate))?;
     let expenses = s.by_currency(&period, &previous)?;
     let mut currencies = vec![];
-    for currency in [Currency::Cop, Currency::Usd, Currency::Eur] {
+    let main = s.region()?.currency;
+    let mut budgeted = s.budget_currencies()?;
+    budgeted.sort_by_key(|c| (*c != main, *c));
+    for currency in budgeted {
         let limits = s.limits(currency, period.from)?;
         if limits.is_empty() {
             continue;
@@ -159,7 +165,7 @@ pub fn month(
 
 /// Saves the limit from a month on. Repeating it changes nothing.
 pub fn set(
-    s: &(impl CategoryReads + BudgetReads + BudgetWrites + SummaryReads + ?Sized),
+    s: &(impl CategoryReads + BudgetReads + BudgetWrites + SummaryReads + RegionReads + ?Sized),
     d: &BudgetInput,
     today: Date,
 ) -> AppResult<BudgetMonth> {

@@ -99,7 +99,7 @@ flowchart LR
     Tasks --> People
     Tasks --> Backups
 
-    Tasks -.->|opcional| Prices["datos.gov.co"]
+    Tasks -.->|opcional| Prices["datos.gov.co<br/>Frankfurter"]
     API -.->|opcional| AI["Proveedor de IA"]
     Tasks -.->|opcional| Discord["Discord"]
 ```
@@ -139,7 +139,8 @@ Las variables van en `compose.yaml`; `KEEL_LOCAL_PORT` y `KEEL_HTTPS` se pueden 
 |---|---|---|
 | `KEEL_LOCAL_PORT` | `8080` | Puerto publicado por Docker Compose |
 | `KEEL_HTTPS` | `0` | `1` cuando Keel está detrás de HTTPS |
-| `KEEL_PRICES` | datos.gov.co | `off` para escribir todos los precios a mano |
+| `KEEL_PRICES` | datos.gov.co | `off` para escribir todos los precios y las tasas a mano |
+| `KEEL_RATES` | Frankfurter | Tasas de las demás monedas. `off` para escribirlas a mano, o la dirección de [uno propio](https://frankfurter.dev) |
 | `KEEL_PROVIDERS` | vacío | Otras direcciones permitidas para el asistente, separadas por espacios |
 | `KEEL_DISCORD` | activado | `off` para no usar Discord |
 | `KEEL_BACKUPS` | `/data/backups` | Carpeta de las copias |
@@ -171,7 +172,11 @@ Verás qué entra antes de guardar. Repetir un archivo no duplica y cada importa
 
 Cada programado se registra solo en su fecha o espera tu confirmación. Si Keel estuvo apagado, al arrancar registra lo que faltó con la fecha que le tocaba, una sola vez.
 
-La tasa oficial del dólar (TRM) y el valor de los fondos se actualizan desde datos.gov.co. Los demás precios se escriben a mano.
+La tasa oficial del dólar en pesos colombianos (TRM) y el valor de los fondos se actualizan desde datos.gov.co; las tasas entre otras monedas, desde Frankfurter. Los demás precios se escriben a mano, y lo que escribas siempre manda.
+
+### País y moneda
+
+En Ajustes → Finanzas → País y moneda, cada persona elige su país, la moneda en la que se suman sus totales, su zona horaria, cómo se escriben los números y el impuesto por transacción. Cambiarlo no toca los movimientos ya registrados.
 
 ### Asistente
 
@@ -216,6 +221,7 @@ Keel no incluye analítica ni publicidad. Solo sale de tu servidor:
 | Qué | A dónde | Cómo evitarlo |
 |---|---|---|
 | Código público de un fondo y consultas de la TRM | datos.gov.co | `KEEL_PRICES=off` |
+| Códigos de tus monedas y fechas, nunca montos | frankfurter.dev | `KEEL_RATES=off` |
 | Mensajes, fotos, audios y cifras consultadas | El proveedor de IA que elijas | No configurar el asistente |
 | Conversaciones con el bot | Discord | No configurar el bot, o `KEEL_DISCORD=off` |
 
@@ -249,6 +255,8 @@ docker compose run --rm keel reset-password
 Cierra las sesiones del administrador y muestra un código para crear otra contraseña. Con un nombre al final sirve para cualquier persona. Los datos no cambian.
 
 ## Desarrollo
+
+Antes de cambiar algo, lee [AGENTS.md](AGENTS.md): dónde va cada archivo y qué comprobar al terminar.
 
 Necesitas Rust (la versión está en `rust-toolchain.toml`), Node 24 y pnpm.
 
@@ -300,4 +308,5 @@ Keel es software libre bajo la [GNU Affero General Public License 3.0 o posterio
 Lo de terceros conserva la suya:
 
 - Las tipografías Keel Sans (a partir de Ancízar Sans) y Keel Dots (a partir de Doto) usan la [SIL Open Font License 1.1](web/src/font/README.md).
-- La tasa de cambio y los valores de los fondos son datos de la Superintendencia Financiera de Colombia publicados en [datos.gov.co](https://www.datos.gov.co) con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es).
+- La TRM y los valores de los fondos son datos de la Superintendencia Financiera de Colombia publicados en [datos.gov.co](https://www.datos.gov.co) con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es).
+- Las tasas entre otras monedas son de los bancos centrales, a través de [Frankfurter](https://frankfurter.dev).

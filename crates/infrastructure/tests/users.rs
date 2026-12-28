@@ -334,6 +334,12 @@ async fn no_route_reaches_what_belongs_to_another() {
     w.ok("POST", "/prices/refresh", &[], none.clone()).await;
     w.step("GET", "/funds?text=made", &[], none.clone(), 422).await;
 
+    let region = json!({ "country": "CO", "currency": "COP", "zone": "America/Bogota", "numbers": "comma",
+        "tax": { "name": format!("{SECRET} tax"), "percent": "0.4" } });
+    w.ok("PUT", "/region", &[], region).await;
+    w.get("/region", &[]).await;
+    w.get("/region/options", &[]).await;
+
     // Goals and loans.
     let goal = id();
     let fields = json!({ "name": format!("{SECRET} trip"), "kind": "saving", "target": 900_000_00,

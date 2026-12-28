@@ -1,5 +1,6 @@
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::input::{check_id, check_name};
+use crate::region::RegionReads;
 use crate::transactions::{self, Recording, TransactionInput};
 use jiff::civil::Date;
 use keel_domain::{
@@ -141,7 +142,7 @@ pub fn insert(
     now: i64,
 ) -> AppResult<()> {
     let name = check_name(&d.name)?;
-    s.add_account(d, &name, d.charges_gmf && d.currency == Currency::Cop)?;
+    s.add_account(d, &name, d.charges_gmf && d.currency == s.region()?.tax_currency())?;
     // The opening shares its identifier with its account: there is only one, even if it is zero.
     let opening = TransactionInput {
         description: "Saldo inicial".into(),
@@ -157,7 +158,7 @@ pub fn insert(
 }
 
 pub fn edit(
-    s: &(impl AccountBalances + AccountWrites + ?Sized),
+    s: &(impl AccountBalances + AccountWrites + RegionReads + ?Sized),
     id: &str,
     d: &AccountEdit,
     today: Date,
@@ -180,7 +181,8 @@ pub fn edit(
     if d.archived && !current.archived && has_money {
         return Err(AppError::Invalid(ErrorCode::AccountHasBalance));
     }
-    s.edit_account(id, d, &name, d.charges_gmf && current.currency == Currency::Cop)?;
+    let charges_gmf = d.charges_gmf && current.currency == s.region()?.tax_currency();
+    s.edit_account(id, d, &name, charges_gmf)?;
     if d.archived || d.kind == AccountKind::Card {
         s.release_shares(id)?;
     }

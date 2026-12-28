@@ -21,8 +21,8 @@ use keel_application::import::actual::{
     likely_kind,
 };
 use keel_application::reconciliation::ReconciliationReads;
+use keel_application::region::RegionReads;
 use keel_application::transactions::{self, TransactionInput, TransactionWrites};
-use keel_domain::money::Currency;
 use keel_domain::statements::{self, Product, Row, Statement};
 use keel_domain::text::normalize;
 use keel_domain::transactions::{Split, TransactionKind};
@@ -426,7 +426,7 @@ fn open_account(
         id: id.clone(),
         name,
         kind,
-        currency: Currency::Cop,
+        currency: Sqlite(r.c).region()?.currency,
         // Actual already brings each 4x1000 as a transaction: it is not calculated again.
         charges_gmf: false,
         opening_balance: crosscheck.opening_balance,

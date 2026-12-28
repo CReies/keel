@@ -27,6 +27,6 @@ cost: number, unrealized: number,
  */
 realized: number, dividends: number, gain: number, 
 /**
- * The same gain in pesos. Only for another currency, if all its rates are known.
+ * The same gain in the main currency. Only for another one, if all its rates are known.
  */
 local: LocalGain | null, };

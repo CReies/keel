@@ -12,10 +12,11 @@ pub use ports::*;
 
 use crate::accounts::{self, Account, AccountBalances, AccountKind};
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::region::RegionReads;
 use crate::summary::{self, SummaryReads};
 use jiff::civil::Date;
 use keel_domain::goals::{Share, hand_out, monthly_saving, months_covered};
-use keel_domain::money::{Currency, divide_rounding, rate::Rate, sum};
+use keel_domain::money::{divide_rounding, rate::Rate, sum};
 
 /// Debts have no money to set aside, and what others owe is not there yet.
 fn holds_money(a: &Account) -> bool {
@@ -23,7 +24,7 @@ fn holds_money(a: &Account) -> bool {
 }
 
 pub fn build(
-    c: &(impl GoalReads + AccountBalances + SummaryReads + ?Sized),
+    c: &(impl GoalReads + AccountBalances + SummaryReads + RegionReads + ?Sized),
     today: Date,
 ) -> AppResult<GoalList> {
     let (open, closed): (Vec<_>, Vec<_>) =
@@ -69,7 +70,8 @@ pub fn build(
             }),
         }
     }
-    totals.sort_by_key(|t| t.currency != Currency::Cop);
+    let main = c.region()?.currency;
+    totals.sort_by_key(|t| t.currency != main);
     let goals = open
         .into_iter()
         .zip(places)
@@ -140,7 +142,7 @@ fn view(
 }
 
 pub fn one(
-    c: &(impl GoalReads + AccountBalances + SummaryReads + ?Sized),
+    c: &(impl GoalReads + AccountBalances + SummaryReads + RegionReads + ?Sized),
     id: &str,
     today: Date,
 ) -> AppResult<Goal> {

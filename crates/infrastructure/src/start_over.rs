@@ -2,12 +2,14 @@
 
 use crate::AppState;
 use crate::error::{ApiError, ApiResult};
+use crate::sqlite::Sqlite;
 use crate::{backups, db};
 use axum::Json;
+use keel_application::region::{self, RegionReads};
 use rusqlite::{Connection, params_from_iter, types::Value};
 use serde_json::json;
 
-/// How they get in, how Keel looks and how the assistant is set up. Every other table is emptied,
+/// How they get in, where they live, how Keel looks and how the assistant is set up. Every other table is emptied,
 /// also one added later.
 pub const KEPT: &[&str] = &["settings", "sessions", "assistant", "assistant_usage", "discord"];
 
@@ -45,5 +47,6 @@ fn clear(c: &Connection) -> ApiResult<()> {
         let values = (0..7).map(|i| row.get::<_, Value>(i)).collect::<Result<Vec<_>, _>>()?;
         insert.execute(params_from_iter(values))?;
     }
+    region::name_tax(&Sqlite(c), &Sqlite(c).region()?)?;
     Ok(())
 }

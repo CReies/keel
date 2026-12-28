@@ -108,7 +108,7 @@ fn expenses(c: &Connection, book: &Book, from: Date, to: Date) -> ApiResult<Valu
 }
 
 fn search(c: &Connection, book: &Book, f: &TransactionFilter) -> ApiResult<Value> {
-    // What each kind added up to, without the 4x1000. A transfer counts what left.
+    // What each kind added up to, without the tax. A transfer counts what left.
     let mut s = c.prepare_cached(&format!(
         "SELECT m.kind, a.currency, count(DISTINCT m.id),
                 sum(CASE WHEN m.kind = 'income' THEN p.amount ELSE -p.amount END)
@@ -123,7 +123,7 @@ fn search(c: &Connection, book: &Book, f: &TransactionFilter) -> ApiResult<Value
     let mut totals = vec![];
     for r in rows {
         let (kind, currency, count, total) = r?;
-        let currency = Currency::from_code(&currency).unwrap_or(Currency::Cop);
+        let currency = Currency::from_code(&currency).unwrap_or(book.region.currency);
         totals.push(json!({ "kind": kind, "count": count, "total": money(total, currency) }));
     }
     let recent: Vec<_> = transactions::list(&Sqlite(c), f)?
@@ -132,7 +132,7 @@ fn search(c: &Connection, book: &Book, f: &TransactionFilter) -> ApiResult<Value
         .map(|t| {
             let first = t.entries.first();
             let account = first.and_then(|p| book.accounts.iter().find(|a| a.id == p.account_id));
-            let currency = account.map_or(Currency::Cop, |a| a.currency);
+            let currency = account.map_or(book.region.currency, |a| a.currency);
             let installments = t.card.as_ref().map(|k| k.installments).filter(|n| *n > 1);
             json!({
                 "date": t.date, "kind": t.kind, "description": t.description, "note": t.note,

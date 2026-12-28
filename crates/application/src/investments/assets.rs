@@ -65,7 +65,7 @@ pub struct AssetView {
     pub realized: i64,
     pub dividends: i64,
     pub gain: i64,
-    /// The same gain in pesos. Only for another currency, if all its rates are known.
+    /// The same gain in the main currency. Only for another one, if all its rates are known.
     pub local: Option<LocalGain>,
     #[serde(skip)]
     #[ts(skip)]
@@ -130,7 +130,7 @@ pub struct OperationInput {
     /// Before the commission.
     pub amount: i64,
     pub fee: i64,
-    /// Pesos for each unit of the currency. Empty takes the one in force that day.
+    /// How much of the main currency each unit is. Empty takes the one in force that day.
     pub fx: Option<Decimal>,
 }
 
@@ -242,6 +242,13 @@ fn view(c: &dyn Reading, s: Stored, today: Date) -> AppResult<AssetView> {
     let mut operations = rules(&c.operations(&s.id)?);
     // On a past day, only what had happened.
     operations.retain(|o| o.date <= today);
+    let foreign = s.currency != c.region()?.currency;
+    if foreign {
+        // The main currency may have changed since it was recorded.
+        for o in operations.iter_mut().filter(|o| o.fx.is_none()) {
+            o.fx = c.rate_on(s.currency, o.date)?.map(|r| r.rate);
+        }
+    }
     let p = position(&operations)?;
     let known = c.known_prices(&s.id, today, 1)?.pop();
     let traded = traded_price(&operations);
@@ -251,7 +258,7 @@ fn view(c: &dyn Reading, s: Stored, today: Date) -> AppResult<AssetView> {
     };
     let value = p.value(price.as_ref().map(|x| x.price))?;
     let local = match c.rate_on(s.currency, today)? {
-        Some(fx) if s.currency != Currency::Cop => p.local_gain(value, fx.rate)?,
+        Some(fx) if foreign => p.local_gain(value, fx.rate)?,
         _ => None,
     };
     let unrealized = value - p.cost;

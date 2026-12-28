@@ -74,7 +74,7 @@ impl Place {
                 id: id.clone(),
                 name: name.clone(),
                 kind: AccountKind::Investment,
-                currency: self.currency.unwrap_or(Currency::Cop),
+                currency: self.currency.map_or_else(|| Ok(c.region()?.currency), AppResult::Ok)?,
                 charges_gmf: false,
                 opening_balance: 0,
                 opening_date: date,
@@ -129,7 +129,8 @@ pub fn portfolio(c: &dyn Reading, today: Date) -> AppResult<Portfolio> {
             assets,
         });
     }
-    totals.sort_by_key(|t| t.currency != Currency::Cop);
+    let main = c.region()?.currency;
+    totals.sort_by_key(|t| t.currency != main);
     Ok(Portfolio { accounts, totals, rates: prices::all_rates(c, today)? })
 }
 

@@ -10,7 +10,6 @@ use keel_application::{
     Database,
     investments::cdts::{self, CdtEdit, CdtReceipt, CdtRenewal, CdtView, NewCdt},
 };
-use keel_domain::money::Currency;
 use serde::Deserialize;
 #[derive(Deserialize)]
 pub struct Version {
@@ -19,9 +18,12 @@ pub struct Version {
 
 pub async fn create(e: AppState, JsonBody(d): JsonBody<NewCdt>) -> ApiResult<Json<CdtView>> {
     let (today, now) = (e.clock.today(), e.clock.seconds());
-    let needs_rate = d.place.currency.is_some_and(|currency| currency != Currency::Cop);
-    let result = e.finances().write(move |c| cdts::create(c, d, today, now)).await?;
-    if needs_rate {
+    let currency = d.place.currency;
+    let (result, main) = e
+        .finances()
+        .write(move |c| Ok((cdts::create(c, d, today, now)?, c.region()?.currency)))
+        .await?;
+    if currency.is_some_and(|currency| currency != main) {
         e.price_wanted.notify_one();
     }
     Ok(Json(result))

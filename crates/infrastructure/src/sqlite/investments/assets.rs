@@ -5,6 +5,7 @@ use keel_application::{
     error::{AppError, AppResult, ErrorCode},
     investments::assets::*,
     prices::PriceSource,
+    region::RegionReads,
 };
 use keel_domain::{
     investments::holding::OperationKind,
@@ -46,9 +47,10 @@ impl AssetReads for Sqlite<'_> {
     fn operations(&self, asset: &str) -> AppResult<Vec<OperationView>> {
         type Row = (String, i64, String, String, String, i64, i64, Option<String>);
         let rows: Vec<Row> = self.many(
-            "SELECT id, version, date, kind, units, amount, fee, fx FROM operations
+            "SELECT id, version, date, kind, units, amount, fee,
+                    CASE WHEN fx_main = ?2 THEN fx END FROM operations
          WHERE asset_id = ?1 ORDER BY date DESC, id DESC",
-            [asset],
+            [asset, self.region()?.currency.code()],
             |f| {
                 Ok((
                     f.get(0)?,
@@ -165,11 +167,11 @@ impl AssetWrites for Sqlite<'_> {
         now: i64,
     ) -> AppResult<()> {
         self.run(
-            "INSERT INTO operations (id, asset_id, date, kind, units, amount, fee, fx, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+            "INSERT INTO operations (id, asset_id, date, kind, units, amount, fee, fx, fx_main, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
              ON CONFLICT DO UPDATE SET date = excluded.date, kind = excluded.kind,
                units = excluded.units, amount = excluded.amount, fee = excluded.fee,
-               fx = excluded.fx, version = version + 1",
+               fx = excluded.fx, fx_main = excluded.fx_main, version = version + 1",
             params![
                 operation,
                 id,
@@ -179,6 +181,7 @@ impl AssetWrites for Sqlite<'_> {
                 d.amount,
                 d.fee,
                 fx.map(|x| x.to_string()),
+                self.region()?.currency.code(),
                 now
             ],
         )?;

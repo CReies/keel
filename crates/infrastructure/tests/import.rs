@@ -433,6 +433,7 @@ async fn a_backup_restores_into_a_clean_installation() {
         port: 0,
         https: false,
         prices: None,
+        rates: None,
         providers: vec![],
         discord: None,
     };

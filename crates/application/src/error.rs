@@ -52,6 +52,7 @@ pub enum ErrorCode {
     InvalidCdtTerms,
     InvalidOperation,
     InvalidPrice,
+    InvalidTax,
     InvestmentChanged,
     MoneyAlreadyRecorded {
         date: String,

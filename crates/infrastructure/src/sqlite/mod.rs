@@ -15,6 +15,7 @@ mod prices;
 pub(crate) mod proposals;
 pub use prices::{stored_date, stored_decimal};
 mod reconciliation;
+mod region;
 mod summary;
 #[cfg(test)]
 mod tests;

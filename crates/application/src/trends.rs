@@ -3,6 +3,7 @@
 use crate::accounts::AccountBalances;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::input::check_date;
+use crate::region::RegionReads;
 use jiff::{ToSpan, civil::Date};
 use keel_domain::money::{Currency, sum};
 use serde::{Deserialize, Serialize};
@@ -53,7 +54,7 @@ pub trait TrendReads {
 }
 
 pub fn trends(
-    s: &(impl TrendReads + AccountBalances + ?Sized),
+    s: &(impl TrendReads + AccountBalances + RegionReads + ?Sized),
     q: TrendQuery,
     today: Date,
 ) -> AppResult<Vec<CurrencyTrend>> {
@@ -68,7 +69,12 @@ pub fn trends(
     let balances = s.balances(end)?;
     let holders = s.holders()?;
     let mut list: Vec<CurrencyTrend> = vec![];
-    for currency in [Currency::Cop, Currency::Usd, Currency::Eur] {
+    let main = s.region()?.currency;
+    let mut held: Vec<_> =
+        balances.iter().filter_map(|b| Currency::from_code(&b.currency)).collect();
+    held.sort_by_key(|c| (*c != main, *c));
+    held.dedup();
+    for currency in held {
         let own: Vec<_> = balances.iter().filter(|b| b.currency == currency.code()).collect();
         let Some(first) = own.first() else { continue };
         list.push(CurrencyTrend { currency, months: vec![] });

@@ -26,6 +26,7 @@ use crate::prices::PriceReads;
 use crate::prices::PriceWrites;
 use crate::reconciliation::ReconciliationReads;
 use crate::reconciliation::ReconciliationWrites;
+use crate::region::{RegionReads, RegionWrites};
 use crate::schedules::ScheduleReads;
 use crate::schedules::ScheduleWrites;
 use crate::schedules::occurrences::OccurrenceReads;
@@ -77,6 +78,7 @@ pub trait Reading:
     + TrendReads
     + ReconciliationReads
     + LookReads
+    + RegionReads
     + ConceptReads
     + AccountReads
     + AccountBalances
@@ -102,6 +104,7 @@ impl<
         + TrendReads
         + ReconciliationReads
         + LookReads
+        + RegionReads
         + ConceptReads
         + AccountReads
         + AccountBalances
@@ -128,6 +131,7 @@ pub trait Writing:
     + GoalWrites
     + ReconciliationWrites
     + LookWrites
+    + RegionWrites
     + ConceptWrites
     + AccountWrites
     + CardWrites
@@ -150,6 +154,7 @@ impl<
         + GoalWrites
         + ReconciliationWrites
         + LookWrites
+        + RegionWrites
         + ConceptWrites
         + AccountWrites
         + CardWrites

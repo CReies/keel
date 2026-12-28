@@ -213,6 +213,20 @@ mod tests {
     }
 
     #[test]
+    fn four_per_thousand_is_exact_to_the_cent() {
+        for (amount, tax) in [
+            (0, 0),
+            (1_24, 0),
+            (1_25, 1),
+            (1_000_00, 4_00),
+            (89_900_50, 359_60),
+            (1_250_000_00, 5_000_00),
+        ] {
+            assert_eq!(rate("0.4").share_of(amount), tax, "{amount}");
+        }
+    }
+
+    #[test]
     fn twelve_months_make_the_year() {
         // 1 % a month is 12.6825 % a year, and back.
         let yearly = Rate::from_monthly(rate("1"));

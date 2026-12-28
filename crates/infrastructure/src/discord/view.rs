@@ -6,7 +6,6 @@ use keel_application::categories::CategoryKind;
 use keel_application::discord;
 use keel_application::transactions::TransactionInput;
 use keel_domain::cards::CardNature;
-use keel_domain::money::Currency;
 use keel_domain::transactions::TransactionKind;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -36,29 +35,6 @@ pub fn limit_reached() -> Value {
     v
 }
 
-/// `$ 25.000`, with cents only if there are any.
-fn amount(cents: i64, currency: Currency) -> String {
-    let symbol = match currency {
-        Currency::Cop => "$",
-        Currency::Usd => "US$",
-        Currency::Eur => "€",
-    };
-    format!("{symbol} {}", plain_amount(cents))
-}
-
-fn plain_amount(cents: i64) -> String {
-    let n = cents.unsigned_abs();
-    let digits = (n / 100).to_string();
-    let mut whole = String::new();
-    for (i, d) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            whole.push('.');
-        }
-        whole.push(d);
-    }
-    if n.is_multiple_of(100) { whole } else { format!("{whole},{:02}", n % 100) }
-}
-
 /// Discord reads some signs as format: what comes from outside is shown as it is.
 fn escape(t: &str) -> String {
     let mut out = String::new();
@@ -73,8 +49,9 @@ fn escape(t: &str) -> String {
 
 pub fn card(book: &Book, p: &ProposalView) -> Value {
     let d = &p.data;
-    let currency =
-        |id: &str| book.accounts.iter().find(|a| a.id == id).map_or(Currency::Cop, |a| a.currency);
+    let currency = |id: &str| {
+        book.accounts.iter().find(|a| a.id == id).map_or(book.region.currency, |a| a.currency)
+    };
     let nature = d.card.as_ref().map(|k| k.nature);
     let kind = match (d.kind, nature) {
         (TransactionKind::Transfer, Some(CardNature::Payment)) => "Pago de tarjeta",
@@ -91,7 +68,8 @@ pub fn card(book: &Book, p: &ProposalView) -> Value {
     let account = book.account_name(&d.account_id);
     if let Some(to) = &d.to_account_id {
         line("Desde", account);
-        let arrives = d.to_amount.map(|a| format!(", llegan {}", amount(a, currency(to))));
+        let arrives =
+            d.to_amount.map(|a| format!(", llegan {}", book.region.money(a, currency(to))));
         line("Hacia", &format!("{}{}", book.account_name(to), arrives.unwrap_or_default()));
     } else {
         line("Cuenta", account);
@@ -110,7 +88,7 @@ pub fn card(book: &Book, p: &ProposalView) -> Value {
         line("Cuotas", &format!("{}{interest}", k.installments));
     }
     if d.charges_gmf {
-        line("4x1000", "se suma");
+        line(book.region.tax.as_ref().map_or("Impuesto", |t| &t.name), "se suma");
     }
     if !d.note.is_empty() {
         line("Nota", &d.note);
@@ -157,7 +135,7 @@ pub fn card(book: &Book, p: &ProposalView) -> Value {
         if buttons.is_empty() { json!([]) } else { json!([{ "type": 1, "components": buttons }]) };
     json!({
         "embeds": [{
-            "title": format!("{kind}: {}", amount(d.amount, currency(&d.account_id))),
+            "title": format!("{kind}: {}", book.region.money(d.amount, currency(&d.account_id))),
             "description": description, "color": color, "footer": { "text": status }
         }],
         "components": rows,
@@ -222,7 +200,7 @@ pub fn form(c: &Connection, book: &Book, p: &ProposalView) -> rusqlite::Result<V
         "custom_id": format!("m:{}", p.id),
         "title": "Editar la propuesta",
         "components": [
-            field("Monto", input("amount", plain_amount(d.amount), true, 20)),
+            field("Monto", input("amount", book.region.number(d.amount), true, 20)),
             field("Descripción", input("description", d.description.clone(), false, 200)),
             field("Fecha (año-mes-día)", input("date", d.date.to_string(), true, 10)),
             field(from, select("account", accounts(book, &d.account_id))),
@@ -251,6 +229,7 @@ pub fn apply(
 mod tests {
     use super::*;
     use keel_application::discord::{read_amount, read_date};
+    use keel_application::region::{NumberStyle, Region};
 
     #[test]
     fn amounts_are_read_as_they_are_written_here() {
@@ -262,13 +241,19 @@ mod tests {
             ("12.50", 12_50),
             ("1.250,05", 1_250_05),
         ] {
-            assert_eq!(read_amount(text), Some(cents), "{text}");
-            assert_eq!(read_amount(&plain_amount(cents)), Some(cents));
+            assert_eq!(read_amount(text, NumberStyle::Comma), Some(cents), "{text}");
         }
         for bad in ["", "0", "-5", "abc", "1,234", "5 mil", "."] {
-            assert_eq!(read_amount(bad), None, "{bad}");
+            assert_eq!(read_amount(bad, NumberStyle::Comma), None, "{bad}");
         }
-        assert_eq!(amount(-1_250_05, Currency::Usd), "US$ 1.250,05");
+        assert_eq!(read_amount("1,250.05", NumberStyle::Point), Some(1_250_05));
+        assert_eq!(read_amount("1.250", NumberStyle::Point), None);
+        for numbers in [NumberStyle::Comma, NumberStyle::Point, NumberStyle::Space] {
+            let region = Region { numbers, ..Region::default() };
+            for cents in [5, 12_50, 25_000_00, 1_250_000_05] {
+                assert_eq!(read_amount(&region.number(cents), numbers), Some(cents));
+            }
+        }
     }
 
     #[test]

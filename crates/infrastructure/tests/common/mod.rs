@@ -76,6 +76,12 @@ impl TestApp {
         self.reopen(Config { prices: Some(url.into()), ..config(self.dir.path()) }).await;
     }
 
+    /// Reads the rates of the other currencies from somewhere else, and the public prices too.
+    pub async fn rates_from(&mut self, url: &str) {
+        let (prices, rates) = (Some(url.into()), Some(url.into()));
+        self.reopen(Config { prices, rates, ..config(self.dir.path()) }).await;
+    }
+
     /// As when Keel is behind a proxy with TLS.
     pub async fn behind_https(&mut self) {
         self.reopen(Config { https: true, ..config(self.dir.path()) }).await;
@@ -170,6 +176,7 @@ pub fn config(dir: &std::path::Path) -> Config {
         port: 0,
         https: false,
         prices: None,
+        rates: None,
         providers: vec![],
         discord: None,
     }

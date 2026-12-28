@@ -1,5 +1,6 @@
 //! Rules for the assistant when it talks through Discord.
 
+use crate::region::NumberStyle;
 use crate::{
     assistant::{
         settings::KeyState,
@@ -92,9 +93,15 @@ pub struct DiscordStatus {
     pub code: Option<String>,
 }
 
-/// From "25.000", "12,50" or "12.5" to cents.
-pub fn read_amount(text: &str) -> Option<i64> {
-    let t: String = text.chars().filter(|c| !c.is_whitespace() && *c != '$').collect();
+/// From "25.000", "12,50" or "12.5" to cents. Where the point is for the decimals, the other way
+/// around.
+pub fn read_amount(text: &str, numbers: NumberStyle) -> Option<i64> {
+    let turned = |c| match c {
+        ',' if numbers == NumberStyle::Point => '.',
+        '.' if numbers == NumberStyle::Point => ',',
+        c => c,
+    };
+    let t: String = text.chars().filter(|c| !c.is_whitespace() && *c != '$').map(turned).collect();
     let (whole, fraction) = match (t.split_once(','), t.rsplit_once('.')) {
         (Some((w, f)), _) => (w.replace('.', ""), f.to_owned()),
         // One or two digits after a point are cents; three are thousands.
@@ -131,7 +138,8 @@ pub fn apply<'a>(
     for (field, value) in fields {
         match field {
             "amount" => {
-                let n = read_amount(value).ok_or(invalid(ErrorCode::AmountNotPositive))?;
+                let n = read_amount(value, book.region.numbers)
+                    .ok_or(invalid(ErrorCode::AmountNotPositive))?;
                 d.amount = if d.amount < 0 { -n } else { n };
             }
             "description" => value.clone_into(&mut d.description),

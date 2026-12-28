@@ -17,7 +17,7 @@ impl SummaryReads for Sqlite<'_> {
          FROM transactions m JOIN entries p ON p.transaction_id = m.id JOIN accounts a ON a.id = p.account_id
          WHERE m.deleted_at IS NULL AND (m.kind IN ('income','expense') OR p.role = 'gmf')
            AND (m.date BETWEEN ?1 AND ?2 OR m.date BETWEEN ?3 AND ?4)
-         GROUP BY 1 ORDER BY a.currency <> 'COP', a.currency";
+         GROUP BY 1 ORDER BY 1";
         let [from, to, before, until] = [p.from, p.to, a.from, a.to].map(|d| d.to_string());
         let rows: Vec<(String, i64, i64, i64, i64)> =
             self.many(sql, [&from, &to, &before, &until], |f| {

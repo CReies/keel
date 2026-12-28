@@ -3,7 +3,8 @@ use crate::error::{AppError, AppResult, ErrorCode};
 use crate::fingerprint::fingerprint;
 use crate::input::{check_date, check_id};
 use crate::{accounts, cards, categories};
-use keel_domain::transactions::{EntryRole, Order, TransactionKind, compose};
+use keel_domain::money::{Currency, divide_rounding, sum};
+use keel_domain::transactions::{Charge, EntryRole, Order, TransactionKind, compose};
 
 /// Saves what a device sent. Repeating the request answers what was saved.
 pub fn create(
@@ -29,7 +30,7 @@ pub fn create(
 pub fn record(s: &(impl Recording + ?Sized), d: &TransactionInput, now: i64) -> AppResult<()> {
     check_texts(d)?;
     s.add_transaction(d, &request_of(d)?, now)?;
-    add_parts(s, d)
+    add_parts(s, d, None)
 }
 
 pub fn edit(
@@ -58,8 +59,9 @@ pub fn change(
     if is_opening != (d.kind == TransactionKind::Opening) || (is_opening && d.account_id != d.id) {
         return Err(AppError::Invalid(ErrorCode::OpeningCannotConvert));
     }
+    let charged = charged(&current, d)?;
     s.rewrite_transaction(d, now)?;
-    add_parts(s, d)
+    add_parts(s, d, charged)
 }
 
 /// What identifies a request, so that repeating it is told apart from changing it.
@@ -79,26 +81,73 @@ fn check_texts(d: &TransactionInput) -> AppResult<()> {
     Ok(())
 }
 
-fn add_parts(s: &(impl Recording + ?Sized), d: &TransactionInput) -> AppResult<()> {
-    add_entries(s, d)?;
+/// The tax a transaction already paid, for the amount it has now. Changing the tax in the settings
+/// does not change what was recorded with the one before.
+fn charged(current: &Transaction, d: &TransactionInput) -> AppResult<Option<Charged>> {
+    let of = |role| {
+        let own = current.entries.iter().filter(move |p| p.role == role);
+        own.filter(|p| p.account_id == d.account_id).map(|p| -p.amount)
+    };
+    let (amount, tax) = (sum(of(EntryRole::Main))?, sum(of(EntryRole::Gmf))?);
+    if !d.charges_gmf || tax <= 0 || amount <= 0 {
+        return Ok(None);
+    }
+    let scaled = divide_rounding(i128::from(tax) * i128::from(d.amount), i128::from(amount));
+    let tax = i64::try_from(scaled).map_err(|_| AppError::Invalid(ErrorCode::AmountTooLarge))?;
+    Ok(Some(Charged { tax, same: amount == d.amount }))
+}
+
+struct Charged {
+    tax: i64,
+    /// Whether the amount did not change.
+    same: bool,
+}
+
+fn charge(
+    s: &(impl Recording + ?Sized),
+    d: &TransactionInput,
+    currency: Currency,
+    before: Option<Charged>,
+) -> AppResult<Charge> {
+    let now = if d.charges_gmf { s.region()?.tax_on(currency) } else { None };
+    Ok(match (before, now) {
+        (Some(before), now) if before.same || now.is_none() => {
+            Charge::Known(currency.round(before.tax))
+        }
+        (_, Some(percent)) => Charge::Percent(percent),
+        _ => Charge::None,
+    })
+}
+
+fn add_parts(
+    s: &(impl Recording + ?Sized),
+    d: &TransactionInput,
+    before: Option<Charged>,
+) -> AppResult<()> {
+    add_entries(s, d, before)?;
     cards::save_detail(s, d)?;
     add_tags(s, &d.id, &d.tags)
 }
 
-fn add_entries(s: &(impl Recording + ?Sized), d: &TransactionInput) -> AppResult<()> {
+fn add_entries(
+    s: &(impl Recording + ?Sized),
+    d: &TransactionInput,
+    before: Option<Charged>,
+) -> AppResult<()> {
     for category in d.splits.iter().filter_map(|p| p.category_id.as_ref()).chain(&d.category_id) {
         categories::validate(s, category, d.kind)?;
     }
     let target = d.to_account_id.as_deref();
+    let source = accounts::for_rules(s, &d.account_id)?;
     let order = Order {
         kind: d.kind,
         amount: d.amount,
         category_id: d.category_id.clone(),
         splits: d.splits.clone(),
-        source: accounts::for_rules(s, &d.account_id)?,
+        charge: charge(s, d, source.currency, before)?,
+        source,
         target: target.map(|id| accounts::for_rules(s, id)).transpose()?,
         to_amount: d.to_amount,
-        charges_gmf: d.charges_gmf,
     };
     for mut p in compose(&order)? {
         if p.role == EntryRole::Gmf {

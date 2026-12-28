@@ -19,12 +19,21 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 
 - El dinero va en enteros de centavos. Tasas, cantidades y precios se guardan como decimal exacto en texto.
 - Un **movimiento** agrupa **partidas** y cada partida afecta una cuenta. Una transferencia son dos partidas del mismo movimiento, así que no puede quedar a medias ni contarse como gasto.
-- La **categoría** pertenece a la partida, para admitir compras divididas entre varias. Los impuestos por transacción (4x1000) son una partida aparte.
+- La **categoría** pertenece a la partida, para admitir compras divididas entre varias. Los impuestos por transacción (el 4x1000 en Colombia) son una partida aparte.
 - Los saldos se calculan desde las partidas. Nunca se guardan.
 - Cada movimiento nace con un identificador creado en el dispositivo. Repetir un envío no lo duplica.
 - Los movimientos se ordenan por fecha, del día más reciente al más antiguo. Dentro del día aparece primero el último registrado en el servidor. Si coinciden en el mismo segundo, desempata el identificador.
 - Cada registro lleva versión. Editar sobre una versión vieja se rechaza en lugar de pisar la nueva.
 - Eliminar marca el movimiento y se puede deshacer.
+
+## País y monedas: decisiones
+
+- Son de cada persona, no del servidor. Quien ya usaba Keel sigue en Colombia sin que se le pregunte; a quien llega nuevo se le propone lo que dice su dispositivo, y no cambia nada hasta que acepta.
+- Todo monto se guarda en centavos, también en las monedas que no los usan: ahí no se muestran ni se piden. Quedan fuera las siete monedas con tres decimales.
+- La moneda principal solo decide en qué se suman los totales. Cada movimiento conserva la de su cuenta.
+- El impuesto por transacción se cobra en las cuentas de la moneda del país. Cambiarlo no toca lo registrado.
+- Una tasa escrita a mano manda sobre la publicada de ese día.
+- Antes de cambiar el formato de la base, Keel guarda una copia. Una versión anterior no abre la base nueva: para volver atrás hay que restaurar esa copia.
 
 ## Varios usuarios: decisiones
 
@@ -46,7 +55,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 ## Decisiones de producto
 
 - **Importación desde Actual Budget.** Lee el zip de exportación (`db.sqlite` y `metadata.json`) en una copia, sin modificarlo. Actual guarda cada transferencia como dos transacciones enlazadas, que aquí se unen en un movimiento. Las compras divididas pasan a ser varias partidas. Las cuentas que solo guardan una valoración (inversiones, CDT, dólares) se importan como saldo y luego pasan a su módulo.
-- **Dólares.** Son una cuenta en USD. Al convertir, la aplicación sugiere la TRM y el usuario decide la tasa o los pesos recibidos.
+- **Otras monedas.** Cada cuenta tiene la suya. Al convertir desde o hacia la moneda principal, la aplicación sugiere la tasa oficial y el usuario decide la tasa o lo que llegó.
 - **Oro.** Es un fondo de inversión basado en oro y se maneja como los demás fondos.
 - **Tarjetas.** Cada una muestra su cupo disponible con una barra que se acorta. Una vista suma los cupos de todas. Ver `maquetas/tarjetas.html`.
 - **Acceso.** Keel sirve HTTP; HTTPS lo pone un proxy inverso delante de él.
@@ -96,7 +105,7 @@ El método de interés, el primer cobro, el redondeo de las cuotas y el destino 
 - Si un extracto ya trajo ese dinero, Keel lo avisa en vez de contarlo dos veces.
 - **Fondos y acciones.** Costo promedio, con comisiones. Ninguna venta puede superar lo que había ese día.
 - El precio es el más reciente entre el publicado, el escrito a mano y el de la última operación. Uno escrito a mano nunca se reemplaza.
-- En otra moneda, la ganancia en pesos se separa entre lo que hizo la inversión y lo que hizo la moneda. Si falta una tasa, no se inventa.
+- En otra moneda, la ganancia en la moneda principal se separa entre lo que hizo la inversión y lo que hizo la moneda. Si falta una tasa, no se inventa.
 
 ## Objetivos, presupuestos y préstamos: decisiones
 
@@ -230,10 +239,11 @@ En un equipo ARM de 8 GB con SSD, con la imagen final, tres años de movimientos
 | Dato | Fuente |
 |---|---|
 | TRM | datos.gov.co, automática |
+| Tasas entre otras monedas | Frankfurter, automática |
 | Fondos | datos.gov.co, automática, eligiendo la participación |
-| Acciones y euro | Manual. No hay fuente gratuita con condiciones claras |
+| Acciones | Manual. No hay fuente gratuita con condiciones claras |
 
-Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el último valor con su fecha. Se consultan al arrancar y cada 6 horas. Solo se envía el código público del fondo: la búsqueda por nombre se hace dentro de Keel. Con `KEEL_PRICES=off` no se consulta nada.
+Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el último valor con su fecha. Se consultan al arrancar y cada 6 horas. Solo se envían el código público del fondo, los códigos de las monedas y las fechas: la búsqueda por nombre se hace dentro de Keel. Con `KEEL_PRICES=off` no se consulta nada; con `KEEL_RATES=off`, tampoco Frankfurter.
 
 ## Etapas
 

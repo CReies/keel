@@ -131,6 +131,8 @@ pub fn create_app(state: Hub) -> Router {
         .route("/look", get(http::look::show).put(http::look::save))
         .route("/prices/refresh", post(http::prices::refresh))
         .route("/rates", get(http::prices::rates).put(http::prices::save_rate))
+        .route("/region", get(http::region::show).put(http::region::save))
+        .route("/region/options", get(http::region::options))
         .route("/schedules", get(schedules::list).post(schedules::create))
         .route(
             "/schedules/{id}",

@@ -70,8 +70,9 @@ pub fn operate(
         None if d.version == 0 => {}
         _ => return Err(AppError::Conflict(ErrorCode::InvestmentChanged)),
     }
+    let main = c.region()?.currency;
     let fx = match (asset.currency, d.fx) {
-        (Currency::Cop, _) => None,
+        (own, _) if own == main => None,
         (_, Some(fx)) if !fx.is_zero() => Some(fx),
         (currency, _) => c.rate_on(currency, d.date)?.map(|r| r.rate),
     };

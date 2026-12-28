@@ -12,6 +12,7 @@ use crate::accounts::AccountReads;
 use crate::cards::{CardReads, CardWrites};
 use crate::categories::CategoryReads;
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::region::RegionReads;
 use jiff::civil::Date;
 use keel_domain::transactions::{Entry, EntryRole, TransactionKind};
 
@@ -64,7 +65,13 @@ pub trait TransactionWrites {
 
 /// All that saving a transaction needs. The modules that record their own ask for this.
 pub trait Recording:
-    TransactionReads + TransactionWrites + AccountReads + CategoryReads + CardReads + CardWrites
+    TransactionReads
+    + TransactionWrites
+    + AccountReads
+    + CategoryReads
+    + CardReads
+    + CardWrites
+    + RegionReads
 {
 }
 impl<S> Recording for S where
@@ -74,6 +81,7 @@ impl<S> Recording for S where
         + CategoryReads
         + CardReads
         + CardWrites
+        + RegionReads
         + ?Sized
 {
 }

@@ -2,6 +2,7 @@ use super::Told;
 use crate::accounts::{self, Account, AccountKind};
 use crate::categories::{Category, CategoryKind};
 use crate::error::AppResult;
+use crate::region::Region;
 use jiff::civil::Date;
 use keel_domain::text::normalize;
 
@@ -10,6 +11,7 @@ pub struct Book {
     pub today: Date,
     pub accounts: Vec<Account>,
     pub categories: Vec<Category>,
+    pub region: Region,
 }
 
 impl Book {
@@ -18,7 +20,7 @@ impl Book {
         accounts.retain(|a| !a.archived);
         let mut categories = c.categories()?;
         categories.retain(|k| !k.archived);
-        Ok(Self { today, accounts, categories })
+        Ok(Self { today, accounts, categories, region: c.region()? })
     }
 
     /// Those one pays with. Investments and loans have their own screens.

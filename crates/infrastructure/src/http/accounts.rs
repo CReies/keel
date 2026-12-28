@@ -4,7 +4,6 @@ use crate::web::JsonBody;
 use axum::{Json, extract::Path};
 use keel_application::Database;
 use keel_application::accounts::{self, Account, AccountEdit, NewAccount};
-use keel_domain::money::Currency;
 
 pub async fn list(e: AppState) -> ApiResult<Json<Vec<Account>>> {
     let today = e.clock.today();
@@ -13,9 +12,12 @@ pub async fn list(e: AppState) -> ApiResult<Json<Vec<Account>>> {
 
 pub async fn create(e: AppState, JsonBody(d): JsonBody<NewAccount>) -> ApiResult<Json<Account>> {
     let (today, now) = (e.clock.today(), e.clock.seconds());
-    let account = e.finances().write(move |s| accounts::create(s, d, today, now)).await?;
+    let (account, main) = e
+        .finances()
+        .write(move |s| Ok((accounts::create(s, d, today, now)?, s.region()?.currency)))
+        .await?;
     // The watcher reads through another connection, so wake it only after commit.
-    if account.currency != Currency::Cop {
+    if account.currency != main {
         e.price_wanted.notify_one();
     }
     Ok(Json(account))

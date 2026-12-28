@@ -1,37 +1,12 @@
+mod currency;
 pub mod decimal;
-pub mod gmf;
 pub mod rate;
 
-use serde::{Deserialize, Serialize};
+pub use currency::Currency;
 use thiserror::Error;
-use ts_rs::TS;
 
 /// Largest integer JavaScript represents without loss. No amount exceeds it.
 pub const MAX_AMOUNT: i64 = 9_007_199_254_740_991;
-
-/// Every supported currency has two decimals: an amount is always in cents.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
-#[serde(rename_all = "UPPERCASE")]
-#[ts(export)]
-pub enum Currency {
-    Cop,
-    Usd,
-    Eur,
-}
-
-impl Currency {
-    pub fn code(self) -> &'static str {
-        match self {
-            Self::Cop => "COP",
-            Self::Usd => "USD",
-            Self::Eur => "EUR",
-        }
-    }
-
-    pub fn from_code(code: &str) -> Option<Self> {
-        [Self::Cop, Self::Usd, Self::Eur].into_iter().find(|m| m.code() == code)
-    }
-}
 
 #[derive(Debug, Error, PartialEq, Eq)]
 #[error("the amount exceeds the maximum")]
@@ -75,11 +50,5 @@ mod tests {
         assert_eq!(sum([MAX_AMOUNT, 1]), Err(AmountOutOfRange));
         assert_eq!(sum([i64::MAX, i64::MAX, i64::MIN]), Err(AmountOutOfRange));
         assert_eq!(sum([]), Ok(0));
-    }
-
-    #[test]
-    fn recognizes_currencies_by_code() {
-        assert_eq!(Currency::from_code("USD"), Some(Currency::Usd));
-        assert_eq!(Currency::from_code("usd"), None);
     }
 }
