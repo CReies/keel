@@ -19,8 +19,8 @@ private const val CLEAN = 90.0
  * What a pet does, without knowing what it is drawn on. It stands on ledges: what there is on the screen, or
  * the floor. In `dp` and seconds. The web has the same life, in `life.ts`.
  */
-class Life(pet: Pet, private val world: World) {
-    private val kind = pet.kind
+class Life(private val friend: Friend, private val world: World) {
+    private val breathesFire = friend.gives == Gift.Fire
     var x = 0.0
         private set
     var y = 0.0
@@ -61,10 +61,10 @@ class Life(pet: Pet, private val world: World) {
     /** Whether it has to be drawn often. */
     val isMoving get() = (state != State.Sit && state != State.Lie) || talks > 0
 
-    val frame get() = frameOf(state, clock, age, kind, mood, isTalking = talks > 0, isStill = still)
+    val frame get() = frameOf(state, clock, age, breathesFire, mood, isTalking = talks > 0, isStill = still)
 
     /** How high it is over where it stands, while it jumps for joy. */
-    val hop get() = if (state == State.Poke && kind != Kind.Dragon) abs(sin(clock * 9)) * 15 else 0.0
+    val hop get() = if (state == State.Poke && !breathesFire) abs(sin(clock * 9)) * 15 else 0.0
 
     /** Without animations it only sits where it is put. */
     fun beStill(value: Boolean) {
@@ -97,7 +97,7 @@ class Life(pet: Pet, private val world: World) {
     }
 
     fun poke() {
-        val words = wordsOf(kind)
+        val words = friend.says
         say(words[if (world.random() < 0.6) 0 else (world.random() * words.size).toInt()], 1.5)
         jump()
     }
@@ -159,7 +159,7 @@ class Life(pet: Pet, private val world: World) {
     private fun jump() {
         if (still || state == State.Fall || state == State.Held) return
         go(State.Poke, 1.05)
-        if (kind == Kind.Dragon) world.puff(Extra.Fire0, 26.0) else world.puff(Extra.Heart, 58.0)
+        friend.gives.let { world.puff(it.drawing, it.up) }
     }
 
     private fun ground() = world.floor().takeIf { it.id == on } ?: world.find(on)
@@ -222,8 +222,7 @@ class Life(pet: Pet, private val world: World) {
         fun anywhere() = ledge.left + world.random() * (ledge.right - ledge.left)
         val n = world.random()
         when {
-            n < 0.36 -> walkTo(anywhere(), ledge, State.Walk)
-            n < 0.44 -> walkTo(anywhere(), ledge, State.Run)
+            n < 0.44 -> walkTo(anywhere(), ledge, if ((n < 0.36) == (friend.pace == Pace.Walks)) State.Walk else State.Run)
             n < 0.7 -> go(State.Sit, 2 + world.random() * 4)
             n < 0.84 -> go(State.Lie, 6 + world.random() * 8)
             n < 0.89 && age - messy > CLEAN -> go(State.Squat, 2.2)

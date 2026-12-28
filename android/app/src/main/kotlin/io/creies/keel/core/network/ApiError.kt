@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
 data class ErrorDetail(
     val code: String,
     val min: Int? = null,
+    val max: Int? = null,
     val seconds: Long? = null,
     val category: String? = null,
     val kind: TransactionKind? = null,
@@ -49,6 +50,7 @@ fun errorText(e: ErrorDetail): String = when (e.code) {
     RECORDED_OTHERWISE -> "${e.name} del ${date(e)} ya estaba registrado por ${e.account}. Si el monto es otro, corrígelo en ese movimiento."
     SIMILAR -> "Ya hay un movimiento parecido del ${date(e)}. Revisa si es el mismo."
     "plugin_new_sites" -> "Ese plugin ahora pregunta a ${e.sites.listed()}, que no has aceptado. Ciérralo y ábrelo otra vez para revisarlo."
+    "too_many_companions" -> "Puedes tener hasta ${e.max} mascotas tuyas. Quita una antes de agregar otra."
     "quote_currency" -> "Ese precio está en ${e.currency} y la cuenta, en otra moneda."
     "not_enough_units" -> "No alcanzan las unidades que tenías el ${date(e)}."
     else -> TEXTS[e.code] ?: "El servidor no respondió bien. Intenta de nuevo."
@@ -178,6 +180,9 @@ private val TEXTS = mapOf(
     "plugin_list_unavailable" to "No se pudo leer la lista oficial de plugins. Revisa la conexión del servidor.",
     "plugin_needs_update" to "Ese plugin necesita un Keel más nuevo. Actualiza Keel e intenta de nuevo.",
     "plugin_not_found" to "Ese plugin ya no está.",
+    "plugin_reads_nothing" to "Ese archivo no es de un banco ni de inversiones.",
+    "companion_expected" to "Ese archivo no es una mascota.",
+    "companion_not_found" to "Esa mascota ya no está.",
     "plugin_product_taken" to "Ya hay un plugin que lee esos extractos. Quítalo antes de instalar este.",
     "price_date_taken" to "Ya hay fechas registradas después de ese día. Elige una posterior.",
     "purchase_not_found" to "Esa compra no existe o fue eliminada.",

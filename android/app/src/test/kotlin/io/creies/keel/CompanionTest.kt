@@ -181,13 +181,13 @@ class CompanionTest {
 
     @Test
     fun `only the name, only the pet or nothing, and none of it is a theme`() {
-        fun after(name: String, pet: Pet?) = LookState().change(chosen(name, pet), 1)
+        fun after(name: String, pet: String?) = LookState().change(chosen(name, pet), 1)
         assertEquals(Company(asked = false), LookState().company)
         assertEquals(Company(asked = true, name = "Nube"), after(" Nube ", null).company)
-        assertEquals(Company(asked = true, pet = Pet.Dragon), after("", Pet.Dragon).company)
+        assertEquals(Company(asked = true, pet = "dragon"), after("", "dragon").company)
         assertEquals(Company(asked = true), after("  ", null).company)
-        assertTrue(after("Nube", Pet.Calico).outfits.none { it.name == "Nube" })
-        assertEquals(LookState().worn, after("Nube", Pet.Calico).worn)
+        assertTrue(after("Nube", "calico").outfits.none { it.name == "Nube" })
+        assertEquals(LookState().worn, after("Nube", "calico").worn)
         val newer = LookState().change(mapOf(EGGS to LookPiece("golden"), BANKER to LookPiece("unicorn", "Nube")), 1)
         assertEquals(0 to Company(asked = true, name = "Nube"), newer.eggs to newer.company)
     }

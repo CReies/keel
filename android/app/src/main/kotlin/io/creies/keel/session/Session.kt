@@ -12,6 +12,7 @@ import io.creies.keel.banker.data.SentFiles
 import io.creies.keel.budgets.data.Budgets
 import io.creies.keel.categories.data.Categories
 import io.creies.keel.categories.data.CategoriesApi
+import io.creies.keel.companion.data.Companions
 import io.creies.keel.core.database.Kept
 import io.creies.keel.core.database.Store
 import io.creies.keel.core.files.forgetAttached
@@ -121,6 +122,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     internal val keptSuggestions = Kept(store, "suggestions", Suggestions.serializer()) { client.transactions.suggestions() }
     internal val keptRecent = Kept(store, "recent", ListSerializer(Transaction.serializer()), ::askRecent)
     val categories = Categories(store, CategoriesApi(http))
+    val companions = Companions(store, http)
 
     val board = Board(store, client.panel)
     val agenda: Agenda = Agenda(store, client.schedules, client.cards, outbox.list, scope)
@@ -162,6 +164,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
             inbox.load()
             keptSuggestions.restore()
             categories.restore()
+            companions.restore()
             keptRecent.restore()
         }
     }
@@ -276,6 +279,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
         scope.cancel()
         keptAccounts.forget()
         categories.forget()
+        companions.forget()
         keptSuggestions.forget()
         keptRecent.forget()
         board.forget()

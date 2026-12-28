@@ -2,9 +2,11 @@ package io.creies.keel.companion.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -36,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.companion.domain.Frame
 import io.creies.keel.companion.domain.LONGEST_NAME
 import io.creies.keel.companion.domain.NOBODY
-import io.creies.keel.companion.domain.Pet
+import io.creies.keel.companion.domain.OwnPet
 import io.creies.keel.companion.domain.chosen
 import io.creies.keel.companion.domain.company
 import io.creies.keel.companion.domain.isUnlocked
@@ -51,6 +53,9 @@ import io.creies.keel.session.LocalSession
 
 private const val IN_A_ROW = 3
 
+/** As tall as one with its picture, in `dp`. */
+private const val TILE = 94
+
 @Composable
 private fun Candidate(name: String, isOn: Boolean, tag: String, modifier: Modifier, onChoose: () -> Unit, picture: @Composable () -> Unit = {}) {
     val shape = finish.control
@@ -64,31 +69,51 @@ private fun Candidate(name: String, isOn: Boolean, tag: String, modifier: Modifi
     }
 }
 
+/** One more, that is not there yet. */
+@Composable
+internal fun AddTile(name: String, modifier: Modifier, isEnabled: Boolean, onClick: () -> Unit, picture: @Composable () -> Unit) {
+    val shape = finish.control
+    Column(
+        modifier.clip(shape).border(1.dp, palette.border, shape).clickable(isEnabled, role = Role.Button, onClick = onClick).heightIn(min = TILE.dp).padding(horizontal = 4.dp, vertical = 10.dp),
+        Arrangement.spacedBy(5.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+    ) {
+        picture()
+        Text(name, color = if (isEnabled) palette.ink else palette.muted, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
 /** Who and how it is called. Both can be left out. */
 @Composable
-private fun CompanyFields(name: String, onName: (String) -> Unit, chosen: String, onChoose: (String) -> Unit, withNobody: Boolean) {
+private fun CompanyFields(
+    name: String, onName: (String) -> Unit, chosen: String, onChoose: (String) -> Unit, withNobody: Boolean,
+    more: (@Composable (Modifier) -> Unit)? = null, about: @Composable (OwnPet) -> Unit = {},
+) {
+    val friends = friends()
+    val tiles: List<@Composable (Modifier) -> Unit> = friends.map { friend ->
+        { place: Modifier ->
+            val isOn = friend.id == chosen
+            Candidate(friend.label, isOn, "pet-${friend.id}", place, { onChoose(friend.id) }) { Mini(friend, if (isOn) Frame.Happy else Frame.Sit0) }
+        }
+    }
     Column(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(10.dp)) {
-        Pet.entries.chunked(IN_A_ROW).forEach { row ->
+        (tiles + listOfNotNull(more)).chunked(IN_A_ROW).forEach { row ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-                row.forEach { pet ->
-                    val isOn = pet.id == chosen
-                    Candidate(pet.label, isOn, "pet-${pet.id}", Modifier.weight(1f), { onChoose(pet.id) }) { Mini(pet, if (isOn) Frame.Happy else Frame.Sit0) }
-                }
+                row.forEach { it(Modifier.weight(1f)) }
+                repeat(IN_A_ROW - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         if (withNobody) Candidate("Ninguna", chosen == NOBODY, "pet-$NOBODY", Modifier.fillMaxWidth(), { onChoose(NOBODY) })
     }
+    (friends.find { it.id == chosen } as? OwnPet)?.let { about(it) }
     TextEntry(
         "Nombre", name, onName, "banker-name", help = "Déjalo vacío para que siga siendo «Banker».", limit = LONGEST_NAME,
         keyboard = KeyboardOptions(KeyboardCapitalization.Words),
     )
 }
 
-private fun petOf(id: String) = Pet.entries.find { it.id == id }
-
 /** Asked once, on entering the Banker. Closing it is also an answer: later it is in the settings. */
 @Composable
-internal fun FirstTime(onAnswer: (name: String, pet: Pet?) -> Unit) {
+internal fun FirstTime(onAnswer: (name: String, pet: String?) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var pet by rememberSaveable { mutableStateOf(NOBODY) }
     AlertDialog(
@@ -99,7 +124,7 @@ internal fun FirstTime(onAnswer: (name: String, pet: Pet?) -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(16.dp)) { CompanyFields(name, { name = it }, pet, { pet = it }, withNobody = false) }
         },
-        confirmButton = { Action("Guardar", Modifier.testTag("save-company"), Look.Strong) { onAnswer(name, petOf(pet)) } },
+        confirmButton = { Action("Guardar", Modifier.testTag("save-company"), Look.Strong) { onAnswer(name, pet.takeIf { it != NOBODY }) } },
         dismissButton = { Action("Ahora no", look = Look.Quiet) { onAnswer("", null) } },
     )
 }
@@ -114,13 +139,18 @@ fun CompanySettings() {
     val company = look.company
     // What arrives from another device is seen here too.
     var name by rememberSaveable(company.name) { mutableStateOf(company.name.orEmpty()) }
-    var pet by rememberSaveable(company.pet) { mutableStateOf(company.pet?.id ?: NOBODY) }
+    var pet by rememberSaveable(company.pet) { mutableStateOf(company.pet ?: NOBODY) }
+    val model = ownPetsModel()
+    val shown by model.shown.collectAsState()
+    // One of their own may be gone.
+    val here = pet.takeIf { id -> friends().any { it.id == id } } ?: NOBODY
     Part("Nombre y mascota") {
-        CompanyFields(name, { name = it }, pet, { pet = it }, withNobody = true)
+        CompanyFields(name, { name = it }, here, { pet = it }, withNobody = true, more = { AddOwn(model, it) }) { AboutOwn(it, model) }
         Action("Guardar", Modifier.testTag("save-company"), Look.Strong) {
-            session.dresser.change(chosen(name, petOf(pet)))
+            session.dresser.change(chosen(name, here.takeIf { it != NOBODY }))
             session.notices.say("Guardado")
         }
-        if (company.pet != null) Check("Que ande por la pantalla en este celular", out, Modifier.testTag("companion-out")) { session.device.setCompanionOut(it) }
+        if (company.pet != null && here != NOBODY) Check("Que ande por la pantalla en este celular", out, Modifier.testTag("companion-out")) { session.device.setCompanionOut(it) }
     }
+    shown?.let { PetDialog(it, model) }
 }

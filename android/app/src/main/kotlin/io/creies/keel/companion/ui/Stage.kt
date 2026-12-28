@@ -8,9 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import io.creies.keel.companion.domain.Extra
+import io.creies.keel.companion.domain.Friend
 import io.creies.keel.companion.domain.Ledge
 import io.creies.keel.companion.domain.Life
-import io.creies.keel.companion.domain.Pet
 import io.creies.keel.companion.domain.State
 import io.creies.keel.companion.domain.World
 import kotlin.math.min
@@ -35,8 +35,8 @@ private const val OFFER = 3500L
 internal class Small(val what: Extra, val x: Double, val y: Double, val direction: Int, val born: Long, val drift: Float = 0f)
 
 /** Puts a life on the page. Only from the main thread. */
-internal class Stage(pet: Pet, private val around: Surroundings, private val drift: Drift) : World {
-    val life = Life(pet, this)
+internal class Stage(friend: Friend, private val around: Surroundings, private val drift: Drift) : World {
+    val life = Life(friend, this)
 
     /** It changes with each picture: whoever draws reads it. */
     var beat by mutableIntStateOf(0)

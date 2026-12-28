@@ -22,6 +22,7 @@ import io.creies.keel.companion.domain.Extra
 import io.creies.keel.companion.domain.FRAME_HEIGHT
 import io.creies.keel.companion.domain.FRAME_WIDTH
 import io.creies.keel.companion.domain.Frame
+import io.creies.keel.companion.domain.Friend
 import io.creies.keel.companion.domain.PIXEL
 import io.creies.keel.companion.domain.Pet
 import io.creies.keel.companion.domain.TALL
@@ -59,7 +60,8 @@ private fun DrawScope.cell(picture: ImageBitmap, column: Int, row: Int, x: Float
         piece(picture, IntOffset(column * FRAME_WIDTH, row * FRAME_HEIGHT), IntSize(FRAME_WIDTH, FRAME_HEIGHT), x, y, alpha)
     }
 
-internal fun DrawScope.drawPet(picture: ImageBitmap, pet: Pet, frame: Frame, x: Float, y: Float, direction: Int = 1) = cell(picture, frame.ordinal, pet.ordinal, x, y, direction, 1f)
+internal fun DrawScope.drawFriend(picture: ImageBitmap, friend: Friend, frame: Frame, x: Float, y: Float, direction: Int = 1) = 
+    cell(picture, friend.column(frame), friend.row, x, y, direction, 1f)
 
 internal fun DrawScope.drawExtra(picture: ImageBitmap, what: Extra, x: Float, y: Float, direction: Int = 1, alpha: Float = 1f) =
     cell(picture, what.ordinal, Pet.entries.size, x, y, direction, alpha)
@@ -69,7 +71,7 @@ internal fun DrawScope.drawEgg(picture: ImageBitmap, which: Int, alpha: Float = 
 
 /** One of them, quiet. */
 @Composable
-internal fun Mini(pet: Pet, frame: Frame) {
-    val picture = rememberPets()
-    Canvas(Modifier.size(WIDE.dp, TALL.dp)) { if (picture != null) drawPet(picture, pet, frame, size.width / 2, size.height) }
+internal fun Mini(friend: Friend, frame: Frame) {
+    val picture = rememberPicture(friend)
+    Canvas(Modifier.size(WIDE.dp, TALL.dp)) { if (picture != null) drawFriend(picture, friend, frame, size.width / 2, size.height) }
 }

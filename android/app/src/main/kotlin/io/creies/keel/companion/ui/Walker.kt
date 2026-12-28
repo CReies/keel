@@ -36,7 +36,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.creies.keel.companion.domain.Extra
-import io.creies.keel.companion.domain.Pet
+import io.creies.keel.companion.domain.Friend
 import io.creies.keel.companion.domain.TALL
 import io.creies.keel.companion.domain.WIDE
 import io.creies.keel.core.design.effects.rememberEffects
@@ -46,9 +46,9 @@ import io.creies.keel.session.LocalSession
 
 /** Who was chosen, on its own around the page. It only decorates: whoever does not see it misses nothing. */
 @Composable
-internal fun Walker(pet: Pet, name: String?, here: Place, around: Surroundings, drift: Drift, isHidden: Boolean) {
+internal fun Walker(friend: Friend, name: String?, here: Place, around: Surroundings, drift: Drift, isHidden: Boolean) {
     val session = LocalSession.current
-    val stage = remember(pet) { Stage(pet, around, drift) }
+    val stage = remember(friend) { Stage(friend, around, drift) }
     val moves by session.device.effects.collectAsState()
     val spares by session.device.effectsSpare.collectAsState()
     val isStill = !rememberEffects(moves, spares, needed = true)
@@ -65,19 +65,21 @@ internal fun Walker(pet: Pet, name: String?, here: Place, around: Surroundings, 
     // What it stands on moves with the page.
     LaunchedEffect(stage) { snapshotFlow { drift.y }.collect { stage.nudge() } }
 
-    val picture = rememberPets() ?: return
+    val picture = rememberPicture(friend) ?: return
+    // What they leave behind is in the one of Keel.
+    val sheet = rememberPets() ?: return
     Canvas(Modifier.fillMaxSize()) {
         stage.beat
         val now = SystemClock.uptimeMillis()
-        stage.messes.forEach { drawExtra(picture, it.what, it.x.dp.toPx(), it.y.dp.toPx() + stage.shiftOf(it)) }
+        stage.messes.forEach { drawExtra(sheet, it.what, it.x.dp.toPx(), it.y.dp.toPx() + stage.shiftOf(it)) }
         val life = stage.life
-        drawPet(picture, pet, life.frame, life.x.dp.toPx(), (life.y - life.hop).dp.toPx(), life.direction)
+        drawFriend(picture, friend, life.frame, life.x.dp.toPx(), (life.y - life.hop).dp.toPx(), life.direction)
         stage.puffs.forEach {
             val t = ((now - it.born) / PUFF.toFloat()).coerceIn(0f, 1f)
             val x = it.x.dp.toPx()
             val y = it.y.dp.toPx()
-            if (it.what == Extra.Fire0) drawExtra(picture, if ((t * 12).toInt() % 2 == 0) Extra.Fire0 else Extra.Fire1, x, y, it.direction)
-            else drawExtra(picture, it.what, x + 8.dp.toPx() * t, y - 30.dp.toPx() * t, alpha = 1 - t)
+            if (it.what == Extra.Fire0) drawExtra(sheet, if ((t * 12).toInt() % 2 == 0) Extra.Fire0 else Extra.Fire1, x, y, it.direction)
+            else drawExtra(sheet, it.what, x + 8.dp.toPx() * t, y - 30.dp.toPx() * t, alpha = 1 - t)
         }
     }
     stage.messes.forEach { mess ->

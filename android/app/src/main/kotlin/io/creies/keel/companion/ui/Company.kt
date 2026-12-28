@@ -17,7 +17,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import io.creies.keel.companion.domain.Friend
 import io.creies.keel.companion.domain.Mood
+import io.creies.keel.companion.domain.Pet
 import io.creies.keel.companion.domain.chosen
 import io.creies.keel.companion.domain.company
 import io.creies.keel.companion.domain.isUnlocked
@@ -50,13 +52,21 @@ fun bankerName(): BankerName {
     return remember(look) { BankerName(look.company.name) }
 }
 
+/** Those there are to choose from: the ones of Keel and those that the person brought. */
+@Composable
+internal fun friends(): List<Friend> {
+    val own by LocalSession.current.companions.all.collectAsState()
+    return remember(own) { Pet.entries + own.orEmpty() }
+}
+
 /** Whether somebody walks around on this phone. */
 @Composable
 fun hasCompany(): Boolean {
     val session = LocalSession.current
     val look by session.wardrobe.look.collectAsState()
     val out by session.device.companionOut.collectAsState()
-    return out && look.isUnlocked && look.company.pet != null
+    val pet = look.company.pet
+    return friends().any { it.id == pet } && out && look.isUnlocked
 }
 
 /** After the first screen: opening Keel never waits for it. */
@@ -93,10 +103,10 @@ fun Company(here: Place, drift: Drift, modifier: Modifier = Modifier) {
     ) {
         if (!isPlaced) return@Box
         val company = look.company
-        val pet = company.pet
+        val friend = friends().find { it.id == company.pet }
         when {
             !look.isUnlocked -> Egg(here, around, drift)
-            pet != null && out -> Walker(pet, company.name, here, around, drift, isHidden = here.isForm)
+            friend != null && out -> Walker(friend, company.name, here, around, drift, isHidden = here.isForm)
         }
     }
     if (look.isUnlocked && !look.company.asked && here is Place.Banker) FirstTime { name, pet -> session.dresser.change(chosen(name, pet)) }

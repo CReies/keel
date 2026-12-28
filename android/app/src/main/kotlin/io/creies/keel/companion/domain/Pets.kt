@@ -2,14 +2,21 @@ package io.creies.keel.companion.domain
 
 enum class Kind { Dog, Cat, Dragon }
 
-/** Who can keep the Banker company. The web has the same ones, in `companions.ts`. */
-enum class Pet(val id: String, val label: String, val kind: Kind) {
+/** Who Keel has to keep the Banker company. The web has the same ones, in `companions.ts`. */
+enum class Pet(override val id: String, override val label: String, kind: Kind) : Friend {
     Mutt("mutt", "Criollo", Kind.Dog),
     Collie("collie", "Border collie", Kind.Dog),
     Tabby("tabby", "Atigrado", Kind.Cat),
     Calico("calico", "Carey", Kind.Cat),
     Siamese("siamese", "Siamés", Kind.Cat),
     Dragon("dragon", "Dragón", Kind.Dragon),
+    ;
+
+    override val says = wordsOf(kind)
+    override val pace = Pace.Walks
+    override val gives = if (kind == Kind.Dragon) Gift.Fire else Gift.Hearts
+    override val row get() = ordinal
+    override fun column(frame: Frame) = frame.ordinal
 }
 
 /** Of a frame, in its pixels. */
@@ -31,7 +38,7 @@ enum class State { Walk, Run, Fall, Sit, Lie, Squat, Poke, Held }
 enum class Mood { Calm, Thinking, Asking, Happy }
 
 /** Which picture it has: `clock` is since it is in that state and `age` since it is there. */
-fun frameOf(state: State, clock: Double, age: Double, kind: Kind, mood: Mood, isTalking: Boolean, isStill: Boolean): Frame {
+fun frameOf(state: State, clock: Double, age: Double, breathesFire: Boolean, mood: Mood, isTalking: Boolean, isStill: Boolean): Frame {
     fun every(rate: Int, vararg frames: Frame) = frames[((clock * rate).toLong() % frames.size).toInt()]
     return when (state) {
         State.Walk -> every(8, Frame.Walk0, Frame.Walk1, Frame.Walk2, Frame.Walk3)
@@ -40,7 +47,7 @@ fun frameOf(state: State, clock: Double, age: Double, kind: Kind, mood: Mood, is
         State.Squat -> Frame.Squat
         State.Held -> every(7, Frame.Held0, Frame.Held1)
         State.Lie -> every(1, Frame.Sleep0, Frame.Sleep1)
-        State.Poke -> if (kind == Kind.Dragon) Frame.Roar else Frame.Happy
+        State.Poke -> if (breathesFire) Frame.Roar else Frame.Happy
         State.Sit -> when {
             isStill -> Frame.Sit0
             mood == Mood.Thinking -> Frame.Think

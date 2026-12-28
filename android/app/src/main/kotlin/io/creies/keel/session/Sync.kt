@@ -1,6 +1,7 @@
 package io.creies.keel.session
 
 import android.content.Context
+import io.creies.keel.companion.domain.isUnlocked
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.closes
@@ -68,6 +69,7 @@ class Sync(private val app: Context, private val session: Session) {
             session.loans.refresh()
             session.budgets.refresh()
             session.investments.refresh()
+            if (session.wardrobe.look.value.isUnlocked) apart(session.companions::refresh)
             apart { session.inbox.sync(session.client.memory::memory) }
             checkSession()
         } catch (e: ApiError) {
