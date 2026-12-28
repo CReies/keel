@@ -6,6 +6,7 @@ use crate::cards::StatementReads;
 use crate::cards::StatementWrites;
 use crate::cards::{CardReads, CardWrites};
 use crate::categories::{CategoryReads, CategoryWrites};
+use crate::companions::{CompanionReads, CompanionWrites};
 use crate::concepts::ConceptReads;
 use crate::concepts::ConceptWrites;
 use crate::error::AppResult;
@@ -78,6 +79,7 @@ pub trait Reading:
     + TrendReads
     + ReconciliationReads
     + LookReads
+    + CompanionReads
     + RegionReads
     + ConceptReads
     + AccountReads
@@ -104,6 +106,7 @@ impl<
         + TrendReads
         + ReconciliationReads
         + LookReads
+        + CompanionReads
         + RegionReads
         + ConceptReads
         + AccountReads
@@ -131,6 +134,7 @@ pub trait Writing:
     + GoalWrites
     + ReconciliationWrites
     + LookWrites
+    + CompanionWrites
     + RegionWrites
     + ConceptWrites
     + AccountWrites
@@ -154,6 +158,7 @@ impl<
         + GoalWrites
         + ReconciliationWrites
         + LookWrites
+        + CompanionWrites
         + RegionWrites
         + ConceptWrites
         + AccountWrites

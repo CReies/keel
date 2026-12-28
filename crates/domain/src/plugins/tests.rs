@@ -32,6 +32,7 @@ fn manifest() -> Manifest {
         }],
         platforms: vec![],
         prices: None,
+        companion: None,
     }
 }
 

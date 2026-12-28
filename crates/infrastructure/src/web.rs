@@ -62,6 +62,9 @@ pub fn create_app(state: Hub) -> Router {
         .route("/plugins/file/preview", post(http::plugins::preview_file))
         .route("/plugins/installed/{id}", delete(http::plugins::remove))
         .route("/plugins/installed/{id}/key", put(http::plugins::save_key))
+        .route("/companions", get(http::companions::list).post(http::companions::add))
+        .route("/companions/preview", post(http::companions::preview))
+        .route("/companions/{id}", delete(http::companions::remove))
         .layer(DefaultBodyLimit::max(MAX_PLUGIN));
     let attachments = Router::new()
         .route("/transactions/{id}/files", post(files::attach))

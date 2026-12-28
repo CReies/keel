@@ -1,11 +1,13 @@
 //! The card of a plugin: what it is, what it brings and for which version of Keel it was made.
 
+pub mod companion;
 pub mod prices;
 pub mod quotes;
 
 use crate::banks::{BankProduct, NoticeRules, ProductKind};
 use crate::investments::platforms::Platform;
 use crate::statements::Product;
+use companion::CompanionCard;
 use prices::PriceSource;
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 use std::collections::HashSet;
@@ -14,9 +16,10 @@ use std::str::FromStr;
 use ts_rs::TS;
 
 /// How Keel and a plugin talk to each other. It goes up when an older Keel would not understand it.
-pub const FORMAT: u32 = 2;
-/// The one of the plugins of investments. Those of banks still work since the first.
+pub const FORMAT: u32 = 3;
+/// The first one of each kind. Those of banks still work since the first.
 const INVESTMENTS: u32 = 2;
+const COMPANIONS: u32 = 3;
 
 const MAX_NAME: usize = 40;
 const MAX_LINE: usize = 200;
@@ -69,6 +72,8 @@ pub enum PluginKind {
     Bank,
     /// Reads the statements of a platform, says where prices are asked for, or both.
     Investment,
+    /// Keeps the Banker company. It has a picture instead of code.
+    Companion,
 }
 
 /// `plugin.json`
@@ -92,6 +97,9 @@ pub struct Manifest {
     pub platforms: Vec<Platform>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prices: Option<PriceSource>,
+    /// Of a companion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub companion: Option<CompanionCard>,
 }
 
 /// Letters, numbers and hyphens: it is also part of an address and of the name of a file.
@@ -114,6 +122,7 @@ impl Manifest {
         match self.kind {
             PluginKind::Bank => self.bank(),
             PluginKind::Investment => self.investment(),
+            PluginKind::Companion => self.company(),
         }
     }
 
@@ -126,6 +135,7 @@ impl Manifest {
         if !self.platforms.is_empty() || self.prices.is_some() {
             return Err("`platforms` and `prices` are only of a plugin of investments".into());
         }
+        self.has_no_company()?;
         let mut codes = HashSet::new();
         for p in &self.products {
             if !codes.insert(&p.code) {
@@ -146,6 +156,7 @@ impl Manifest {
         if self.platforms.is_empty() && self.prices.is_none() {
             return Err("a plugin of investments needs `platforms`, `prices` or both".into());
         }
+        self.has_no_company()?;
         list("platforms", self.platforms.len())?;
         let mut codes = HashSet::new();
         for p in &self.platforms {
@@ -155,6 +166,22 @@ impl Manifest {
             }
         }
         self.prices.as_ref().map_or(Ok(()), PriceSource::check)
+    }
+
+    fn has_no_company(&self) -> Result<(), String> {
+        let is_none = self.companion.is_none();
+        is_none.then_some(()).ok_or_else(|| "`companion` is only of a companion".into())
+    }
+
+    fn company(&self) -> Result<(), String> {
+        if self.format < COMPANIONS {
+            return Err(format!("a companion has `format` {COMPANIONS}"));
+        }
+        if self.codes().next().is_some() || !self.notices.is_empty() || self.prices.is_some() {
+            return Err("a companion only has `companion`: it reads nothing".into());
+        }
+        let card = self.companion.as_ref().ok_or("a companion needs `companion`")?;
+        card.check(&self.id)
     }
 
     /// What it reads, of a bank or of a platform. None of them is of two plugins.

@@ -7,6 +7,7 @@ pub mod assistant;
 pub mod budgets;
 pub mod cards;
 pub mod categories;
+pub mod companions;
 pub mod concepts;
 pub mod error;
 pub mod export;

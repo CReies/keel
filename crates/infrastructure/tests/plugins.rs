@@ -108,7 +108,7 @@ async fn what_cannot_be_installed_says_why() {
         (b"not a zip".to_vec(), "plugin_damaged"),
         (bank::pack("{}", bank::CODE), "plugin_damaged"),
         (bank::demo(json!({ "id": "../demo" })), "plugin_damaged"),
-        (bank::demo(json!({ "format": 3, "products": "of another shape" })), "plugin_needs_update"),
+        (bank::demo(json!({ "format": 4, "products": "of another shape" })), "plugin_needs_update"),
         (bank::pack(bank::MANIFEST, b"not wasm"), "plugin_damaged"),
         (bank::pack(bank::MANIFEST, &network), "plugin_asks_for_more"),
         // Another one with the products of the first.

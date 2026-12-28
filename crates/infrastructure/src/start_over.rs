@@ -9,9 +9,10 @@ use keel_application::region::{self, RegionReads};
 use rusqlite::{Connection, params_from_iter, types::Value};
 use serde_json::json;
 
-/// How they get in, where they live, how Keel looks and how the assistant is set up. Every other table is emptied,
-/// also one added later.
-pub const KEPT: &[&str] = &["settings", "sessions", "assistant", "assistant_usage", "discord"];
+/// How they get in, where they live, how Keel looks, with who keeps the Banker company, and how the assistant is set
+/// up. Every other table is emptied, also one added later.
+pub const KEPT: &[&str] =
+    &["settings", "companions", "sessions", "assistant", "assistant_usage", "discord"];
 
 pub async fn start_over(e: AppState) -> ApiResult<Json<serde_json::Value>> {
     backups::before(&e, "delete-all").await?;

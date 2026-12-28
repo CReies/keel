@@ -162,6 +162,9 @@ pub enum ErrorCode {
     /// It wants something from outside the file it is given.
     PluginAsksForMore,
     PluginDamaged,
+    /// It is opened where files are read, and it reads none. It does not say what it is: whoever has not found
+    /// the companions does not know that there are.
+    PluginReadsNothing,
     /// It is not the one that the official list says.
     PluginChanged,
     /// The site of its prices wants one and nobody typed it.
@@ -178,6 +181,12 @@ pub enum ErrorCode {
     /// Another one already reads one of its products.
     PluginProductTaken {
         plugin: String,
+    },
+    // Companions.
+    CompanionExpected,
+    CompanionNotFound,
+    TooManyCompanions {
+        max: usize,
     },
     /// The site answers in another one.
     QuoteCurrency {

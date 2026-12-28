@@ -1,6 +1,7 @@
 //! The plugins of this installation, ready to be asked.
 
 pub mod check;
+pub mod companion;
 mod official;
 pub mod package;
 mod prices;

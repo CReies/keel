@@ -29,6 +29,8 @@ impl Entry {
         let version = self.manifest.version.to_string();
         let plain = name == format!("{}-{version}", self.manifest.id);
         self.manifest.format <= FORMAT
+            // Each person brings theirs. It would tell the others that there are.
+            && self.manifest.kind != PluginKind::Companion
             && is_id(&self.manifest.id)
             && plain
             && self.manifest.check().is_ok()

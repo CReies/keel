@@ -14,10 +14,14 @@ pub const CODE: &[u8] = include_bytes!("../plugin/plugin.wasm");
 
 /// A `.keel` file.
 pub fn pack(manifest: &str, code: &[u8]) -> Vec<u8> {
+    zipped(&[("plugin.json", manifest.as_bytes()), ("plugin.wasm", code)])
+}
+
+pub fn zipped(files: &[(&str, &[u8])]) -> Vec<u8> {
     let mut z = zip::ZipWriter::new(Cursor::new(vec![]));
     let options = zip::write::SimpleFileOptions::default();
-    for (name, content) in [("plugin.json", manifest.as_bytes()), ("plugin.wasm", code)] {
-        z.start_file(name, options).unwrap();
+    for (name, content) in files {
+        z.start_file(*name, options).unwrap();
         z.write_all(content).unwrap();
     }
     z.finish().unwrap().into_inner()

@@ -1,10 +1,11 @@
 //! The file of a plugin: a ZIP with its card and its code.
 
+use super::companion::PICTURE;
 use super::needs;
 use super::sandbox::{Refused, Sandbox};
 use keel_application::error::{AppError, ErrorCode};
 use keel_application::plugins::Package;
-use keel_domain::plugins::{FORMAT, Manifest};
+use keel_domain::plugins::{FORMAT, Manifest, PluginKind};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::io::{Cursor, Read};
@@ -30,6 +31,12 @@ pub enum Broken {
     Manifest(String),
     #[error("{CODE}: {0}")]
     Code(Refused),
+    #[error("{PICTURE}: {0}")]
+    Picture(String),
+    #[error("it is not a companion")]
+    NotACompanion,
+    #[error("it is a companion, and it reads nothing")]
+    ReadsNothing,
 }
 
 impl From<Broken> for AppError {
@@ -39,6 +46,8 @@ impl From<Broken> for AppError {
             Broken::TooLarge => ErrorCode::FileTooLarge,
             Broken::NeedsUpdate(_) => ErrorCode::PluginNeedsUpdate,
             Broken::Code(Refused::AsksFor(_)) => ErrorCode::PluginAsksForMore,
+            Broken::NotACompanion => ErrorCode::CompanionExpected,
+            Broken::ReadsNothing => ErrorCode::PluginReadsNothing,
             _ => ErrorCode::PluginDamaged,
         })
     }
@@ -54,9 +63,24 @@ pub fn open(file: &[u8]) -> Result<Package, Broken> {
     if file.len() > MAX_SIZE {
         return Err(Broken::TooLarge);
     }
-    let mut zip =
-        ZipArchive::new(Cursor::new(file)).map_err(|e| Broken::NotAPlugin(e.to_string()))?;
-    let manifest = part(&mut zip, MANIFEST, MAX_MANIFEST)?;
+    let mut zip = unzip(file)?;
+    let manifest = card(&mut zip)?;
+    if manifest.kind == PluginKind::Companion {
+        return Err(Broken::ReadsNothing);
+    }
+    let code = part(&mut zip, CODE, MAX_SIZE as u64)?;
+    Sandbox::open(&code, &needs(&manifest)).map_err(Broken::Code)?;
+    Ok(Package { manifest, code, fingerprint: fingerprint(file) })
+}
+
+type Zip<'a> = ZipArchive<Cursor<&'a [u8]>>;
+
+pub(super) fn unzip(file: &[u8]) -> Result<Zip<'_>, Broken> {
+    ZipArchive::new(Cursor::new(file)).map_err(|e| Broken::NotAPlugin(e.to_string()))
+}
+
+pub(super) fn card(zip: &mut Zip) -> Result<Manifest, Broken> {
+    let manifest = part(zip, MANIFEST, MAX_MANIFEST)?;
     let read = |e: serde_json::Error| Broken::Manifest(e.to_string());
     let Format { format } = serde_json::from_slice(&manifest).map_err(read)?;
     if format > FORMAT {
@@ -64,16 +88,14 @@ pub fn open(file: &[u8]) -> Result<Package, Broken> {
     }
     let manifest: Manifest = serde_json::from_slice(&manifest).map_err(read)?;
     manifest.check().map_err(Broken::Manifest)?;
-    let code = part(&mut zip, CODE, MAX_SIZE as u64)?;
-    Sandbox::open(&code, &needs(&manifest)).map_err(Broken::Code)?;
-    Ok(Package { manifest, code, fingerprint: fingerprint(file) })
+    Ok(manifest)
 }
 
 pub fn fingerprint(file: &[u8]) -> String {
     hex::encode(Sha256::digest(file))
 }
 
-fn part(zip: &mut ZipArchive<Cursor<&[u8]>>, name: &str, max: u64) -> Result<Vec<u8>, Broken> {
+pub(super) fn part(zip: &mut Zip, name: &str, max: u64) -> Result<Vec<u8>, Broken> {
     let missing = |e: zip::result::ZipError| Broken::NotAPlugin(format!("{name}: {e}"));
     let entry = zip.by_name(name).map_err(missing)?;
     let mut bytes = vec![];

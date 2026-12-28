@@ -1,9 +1,11 @@
 //! `keel plugin check`: runs a plugin as Keel does and says what it read. For whoever makes one.
 //! It asks nothing to any site.
 
+mod companion;
 mod investments;
 mod prices;
 
+use super::package::Broken;
 use super::{investments as read_investments, needs, package, sandbox::Sandbox, statement};
 use keel_application::plugins::Package;
 use keel_domain::banks::Banks;
@@ -14,6 +16,9 @@ use std::path::Path;
 
 /// Without an example, only whether it could be installed.
 pub fn run(file: &Path, example: Option<&Path>) -> Result<String, String> {
+    if let Some(said) = company(file)? {
+        return Ok(said);
+    }
     let (package, mut out) = open(file)?;
     let m = &package.manifest;
     let Some(example) = example else { return Ok(out) };
@@ -40,6 +45,16 @@ pub fn price(file: &Path, code: &str, answer: Option<&Path>) -> Result<String, S
     let answer = answer.map(read).transpose()?;
     out.push_str(&prices::describe(&package, code, answer.as_deref())?);
     Ok(out)
+}
+
+/// Of one that has no code.
+fn company(file: &Path) -> Result<Option<String>, String> {
+    match super::companion::open(&read(file)?) {
+        Ok(c) => Ok(Some(companion::describe(&c))),
+        // It is another kind of plugin, or it cannot be opened at all.
+        Err(Broken::NotACompanion) => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
 }
 
 fn open(file: &Path) -> Result<(Package, String), String> {

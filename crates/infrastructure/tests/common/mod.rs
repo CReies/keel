@@ -4,6 +4,7 @@
 
 pub mod bank;
 pub mod broker;
+pub mod plum;
 
 use axum::{
     Router,

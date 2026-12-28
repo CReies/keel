@@ -4,6 +4,7 @@
 
 mod common;
 
+use axum::body::Body;
 use axum::http::{Method, StatusCode};
 use common::*;
 use http_body_util::BodyExt;
@@ -28,6 +29,10 @@ fn id() -> String {
 async fn send(p: &TestApp, cookie: &str, r: &Step) -> (StatusCode, String) {
     let request = if r.route.contains("/imports/actual") || r.route.ends_with("/messages") {
         form(&r.path, cookie, b"not a zip", &json!({}))
+    } else if r.route.starts_with("/companions") && r.method == "POST" {
+        let mut request = http_request("POST", &r.path, cookie, &Value::Null);
+        *request.body_mut() = Body::from(plum::demo(r.body.clone()));
+        request
     } else if r.route == "/transactions/{id}/files" && r.method == "POST" {
         let (id, name) = (text(&r.body["id"]), text(&r.body["name"]));
         attachment(&r.path, cookie, &id, &name, name.as_bytes())
@@ -223,6 +228,13 @@ async fn no_route_reaches_what_belongs_to_another() {
     let look = json!({ "changes": [{ "key": "mine", "value": mine, "ago": 0 }] });
     w.ok("PUT", "/look", &[], look).await;
     w.get("/look", &[]).await;
+    let companion = json!({ "name": format!("{SECRET} dragon") });
+    w.ok("POST", "/companions/preview", &[], companion.clone()).await;
+    w.ok("POST", "/companions", &[], companion.clone()).await;
+    w.delete("/companions/{id}", &["own-plum"]).await;
+    w.ok("POST", "/companions", &[], companion).await;
+    let v = w.get("/companions", &[]).await;
+    assert!(v.to_string().contains(SECRET), "the test would not notice a leak");
 
     // Cards.
     let settings = json!({ "version": 0, "credit_limit": 5_000_000_00_i64, "last4": "1234",

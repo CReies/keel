@@ -3,6 +3,7 @@
 pub mod accounts;
 pub mod budgets;
 pub mod categories;
+pub mod companions;
 pub mod concepts;
 pub mod export;
 pub mod goals;

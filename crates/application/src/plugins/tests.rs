@@ -129,12 +129,18 @@ fn offers_what_is_new_and_what_was_used() {
 #[test]
 fn an_entry_it_does_not_understand_does_not_hide_the_others() {
     let mut newer = listed("newer", "1.0.0", "a");
-    newer["format"] = json!(3);
+    newer["format"] = json!(4);
     let mut other = listed("other", "1.0.0", "b");
     other["kind"] = json!("telescope");
     let mut outside = listed("outside", "1.0.0", "c");
     outside["file"] = json!("../../outside-1.0.0.keel");
-    let list = read(&[newer, other, outside, listed("fine", "1.0.0", "d")]);
+    // Whoever has not found the companions would learn here that there are.
+    let mut companion = listed("companion", "1.0.0", "e");
+    let card = json!({ "frames": ["walk0", "walk1", "sit0", "sleep0"], "says": ["Hey"] });
+    let fields = json!({ "format": 3, "kind": "companion", "products": [], "companion": card });
+    companion.as_object_mut().unwrap().extend(fields.as_object().unwrap().clone());
+    assert!(serde_json::from_value::<Manifest>(companion.clone()).unwrap().check().is_ok());
+    let list = read(&[newer, other, outside, companion, listed("fine", "1.0.0", "d")]);
     assert_eq!(list.iter().map(|e| e.manifest.id.as_str()).collect::<Vec<_>>(), ["fine"]);
 }
 
