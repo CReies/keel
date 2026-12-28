@@ -105,7 +105,7 @@ internal fun ReviewPlatform(p: PlatformStatements, left: LazyListScope.() -> Uni
             )
         }
         if (body != null && result == null && preview.error == null) item("reading") { Loading() }
-        if (preview.error != null) item("retry") { Action("Reintentar", Modifier.padding(start = Edge), onClick = preview.retry) }
+        if (preview.error != null) item("retry") { Action("Reintentar", Modifier.padding(horizontal = Edge, vertical = 12.dp), onClick = preview.retry) }
         if (result == null) return@ReviewPage
         item("compared") {
             Column(Modifier.padding(vertical = 12.dp)) {

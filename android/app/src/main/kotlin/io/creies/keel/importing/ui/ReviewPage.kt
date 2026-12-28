@@ -10,12 +10,14 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -146,6 +148,9 @@ class ImportedAccount(
 @Composable
 fun ImportResult(created: Int, accounts: List<ImportedAccount>, hasNext: Boolean, onDone: () -> Unit) {
     val navigator = LocalNavigator.current
+    // Whoever leaves without touching the button has also finished: it is not to be reviewed again.
+    val finish by rememberUpdatedState(onDone)
+    DisposableEffect(Unit) { onDispose { finish() } }
     ReviewPage({ Action(if (hasNext) "Seguir con el próximo archivo" else "Terminar", Modifier.fillMaxWidth().testTag("finish-import"), Look.Strong, onClick = onDone) }) {
         item("result") {
             Column(Modifier.padding(Edge), Arrangement.spacedBy(12.dp)) {
