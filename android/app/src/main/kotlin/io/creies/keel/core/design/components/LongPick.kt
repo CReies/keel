@@ -5,9 +5,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import io.creies.keel.core.design.theme.Strong
@@ -45,10 +48,15 @@ fun <T> LongPick(label: String, name: String, chosen: T, options: () -> List<Opt
     val all = remember { options().map { it to bare(it.name) } }
     var sought by remember { mutableStateOf("") }
     val found = remember(sought) { bare(sought.trim()).let { text -> all.filter { text in it.second }.map { it.first } } }
+    // It opens where the chosen one is, and what is found starts at the top.
+    val list = remember(sought) { LazyListState(if (sought.isBlank()) found.indexOfFirst { it.value == chosen }.coerceAtLeast(0) else 0) }
     Dialog({ open = false }) {
-        Column(Modifier.fillMaxWidth().clip(finish.control).background(palette.sheet).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+        // It is another window: the tests see the names of this one only if it also says so.
+        Column(Modifier.semantics { testTagsAsResourceId = true }.fillMaxWidth().clip(finish.control).background(palette.sheet).padding(16.dp), Arrangement.spacedBy(12.dp)) {
             TextEntry("Buscar", sought, { sought = it }, "$tag-search", limit = 40)
-            LazyColumn(Modifier.heightIn(max = 380.dp).testTag("$tag-options")) {
+            // Always as tall, not to move while typing. With the keyboard there is less room.
+            LazyColumn(Modifier.weight(1f, fill = false).height(380.dp).testTag("$tag-options"), list) {
+                if (found.isEmpty()) item { Muted("Nada coincide.") }
                 items(found) { o ->
                     Text(
                         o.name,
@@ -60,7 +68,6 @@ fun <T> LongPick(label: String, name: String, chosen: T, options: () -> List<Opt
                     )
                 }
             }
-            if (found.isEmpty()) Muted("Nada coincide.")
         }
     }
 }
