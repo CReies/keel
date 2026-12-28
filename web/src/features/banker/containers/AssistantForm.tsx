@@ -1,19 +1,13 @@
-import { PriceFields } from "../ui/PriceFields.tsx";
-import { useSaveAssistant } from "../facades/banker.ts";
-import { useState, type FormEvent } from "react";
+import { PriceFields, VoiceFields } from "../ui/PriceFields.tsx";
+import { LocalServices } from "./LocalServices.tsx";
+import { Permission } from "../ui/Permission.tsx";
+import { useAssistantForm } from "../facades/assistantForm.ts";
 import { messageOf } from "../../../shared/lib/errors.ts";
 import type { AssistantStatus } from "../../../api/types/AssistantStatus";
 import type { KeyState } from "../../../api/types/KeyState";
-import type { ModelPrice } from "../../../api/types/ModelPrice";
-import type { Provider } from "../../../api/types/Provider";
-import { navigate } from "../../../shared/lib/route.ts";
-import { notify } from "../../../shared/lib/toasts.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
-import { chatPath, parseUsd, usdInput } from "../model/banker.ts";
-import { formatDecimal } from "../../../shared/lib/decimal.ts";
+import { CHOICE_NAME, hostOf, type Choice } from "../model/setup.ts";
 
-const PROVIDER_NAME: Record<Provider, string> = { openai: "OpenAI", anthropic: "Anthropic", compatible: "Otro compatible con OpenAI" };
-const LISTENER = { url: "https://api.openai.com/v1", model: "gpt-transcribe", price: 4_500 };
 const KEEP = [
   ["", "Siempre"],
   ["365", "Un año"],
@@ -21,25 +15,15 @@ const KEEP = [
   ["30", "30 días"],
 ] as const;
 
-const originOf = (url: string) => {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return "";
-  }
-};
-const hostOf = (url: string) => originOf(url).replace(/^https?:\/\//, "") || "tu proveedor";
-const pricesOf = (p: ModelPrice) => ({ input: usdInput(p.input), cached: usdInput(p.cached), output: usdInput(p.output) });
-
-export function Form({ s }: { s: AssistantStatus }) {
+export function Form({ s, admin }: { s: AssistantStatus; admin: boolean }) {
   const {
-    provider, url, setUrl, model, key, setKey,
+    choice, local, home, voiceLocal, url, setUrl, model, key, setKey,
     reads, setReads, prices, setPrices, listens, setListens,
     voice, setVoice, voiceKey, setVoiceKey, limit, setLimit,
     keep, setKeep, accepted, setAccepted, save, known,
     choose, chooseModel, keyState, voiceState, sameService, shown,
     onSubmit,
-  } = useSettings(s);
+  } = useAssistantForm(s);
   function saved(state: KeyState) {
     if (state === "saved") return "Ya hay una guardada. Escribe otra solo para cambiarla.";
     if (state === "unreadable") return "La clave se guardó en otra instalación: escríbela de nuevo.";
@@ -49,16 +33,17 @@ export function Form({ s }: { s: AssistantStatus }) {
     <form className="form banker-settings" onSubmit={onSubmit} noValidate>
       <Field label="Proveedor">
         {(a) => (
-          <select {...a} value={provider} onChange={(e) => choose(e.target.value as Provider)}>
-            {(Object.keys(PROVIDER_NAME) as Provider[]).map((p) => (
+          <select {...a} value={choice} onChange={(e) => choose(e.target.value as Choice)}>
+            {(Object.keys(CHOICE_NAME) as Choice[]).map((p) => (
               <option key={p} value={p}>
-                {PROVIDER_NAME[p]}
+                {CHOICE_NAME[p]}
               </option>
             ))}
           </select>
         )}
       </Field>
-      {provider === "compatible" && (
+      {local && <LocalServices urls={s.local} admin={admin} value={url} error={shown.url} onPick={setUrl} />}
+      {choice === "compatible" && (
         <Field label="Dirección del servicio" error={shown.url} help="Solo se admiten los proveedores de la lista. Quien administra Keel puede agregar otros.">
           {(a) => <input {...a} type="url" value={url} list="services" placeholder="https://" autoComplete="off" onChange={(e) => setUrl(e.target.value)} />}
         </Field>
@@ -76,7 +61,11 @@ export function Form({ s }: { s: AssistantStatus }) {
           <option key={m.model} value={m.model}>{m.model}</option>
         ))}
       </datalist>
-      <Field label="Clave" error={shown.key} help={saved(keyState) ?? "La creas en la página de tu proveedor. Se guarda cifrada y no se vuelve a mostrar."}>
+      <Field
+        label={local ? "Clave, si la pide" : "Clave"}
+        error={shown.key}
+        help={saved(keyState) ?? (local ? "La mayoría de los modelos locales no usa clave." : "La creas en la página de tu proveedor. Se guarda cifrada y no se vuelve a mostrar.")}
+      >
         {(a) => <input {...a} {...secret} value={key} onChange={(e) => setKey(e.target.value)} />}
       </Field>
       <label className="check">
@@ -87,15 +76,15 @@ export function Form({ s }: { s: AssistantStatus }) {
         <input type="checkbox" checked={listens} onChange={(e) => setListens(e.target.checked)} />
         Usar notas de voz
       </label>
-      {listens && !sameService && (
+      {listens && !sameService && !voiceLocal && (
         <Field label={`Clave para la voz, de ${hostOf(voice.url)}`} error={shown.voiceKey} help={saved(voiceState) ?? "Este proveedor no convierte audio en texto: eso lo hace otro servicio, con su propia clave."}>
           {(a) => <input {...a} {...secret} value={voiceKey} onChange={(e) => setVoiceKey(e.target.value)} />}
         </Field>
       )}
       <div className="pair">
-        <Field label="Tope al mes, en dólares" error={shown.limit} help="Al llegar, tú decides si sigues.">
+        {!home && <Field label="Tope al mes, en dólares" error={shown.limit} help="Al llegar, tú decides si sigues.">
           {(a) => <input {...a} value={limit} inputMode="decimal" autoComplete="off" onChange={(e) => setLimit(e.target.value)} />}
-        </Field>
+        </Field>}
         <Field label="Guardar las conversaciones">
           {(a) => (
             <select {...a} value={keep} onChange={(e) => setKeep(e.target.value)}>
@@ -109,22 +98,12 @@ export function Form({ s }: { s: AssistantStatus }) {
           )}
         </Field>
       </div>
-      <PriceFields prices={prices} onPrices={setPrices} voice={voice} onVoice={setVoice} listens={listens} error={shown.prices} />
-      <div className="field">
-        <label className="check">
-          <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} {...(shown.accepted && { "aria-invalid": true, "aria-describedby": "e-accepted" })} />
-          <span>
-            Acepto que lo que le escriba, las fotos, las notas de voz y las cifras que consulte salgan de Keel hacia {hostOf(url)}
-            {listens && !sameService && ` y ${hostOf(voice.url)}`}.
-          </span>
-        </label>
-        {shown.accepted && (
-          <p id="e-accepted" className="error">
-            {shown.accepted}
-          </p>
-        )}
-        <p className="help">Keel guarda las fotos en la conversación y en el movimiento que confirmes, y borra los audios apenas los lee. Oculta los números de tarjeta que escribas, pero en una foto no puede ocultarlos.</p>
-      </div>
+      {local ? (
+        listens && <VoiceFields voice={voice} onVoice={setVoice} free={voiceLocal} error={shown.prices} />
+      ) : (
+        <PriceFields prices={prices} onPrices={setPrices} voice={voice} onVoice={setVoice} listens={listens} error={shown.prices} />
+      )}
+      <Permission to={[...(local ? [] : [hostOf(url)]), ...(listens && !sameService && !voiceLocal ? [hostOf(voice.url)] : [])]} onlyVoice={local} accepted={accepted} error={shown.accepted} onAccept={setAccepted} />
       <div className="actions">
         <button className="button strong" disabled={save.isPending}>
           {save.isPending ? "Guardando…" : "Guardar"}
@@ -139,85 +118,3 @@ export function Form({ s }: { s: AssistantStatus }) {
   );
 }
 
-function useSettings(s: AssistantStatus) {
-  const was = s.settings;
-  const first = s.models[0]!;
-  const [provider, setProvider] = useState<Provider>(was?.provider ?? first.provider);
-  const [url, setUrl] = useState(was?.url ?? first.url);
-  const [model, setModel] = useState(was?.model ?? first.model);
-  const [key, setKey] = useState("");
-  const [reads, setReads] = useState(was?.reads_images ?? true);
-  const [prices, setPrices] = useState(pricesOf(was?.price ?? first.price));
-  const [listens, setListens] = useState(was ? was.voice !== null : true);
-  const [voice, setVoice] = useState({ url: was?.voice?.url ?? LISTENER.url, model: was?.voice?.model ?? LISTENER.model, price: usdInput(was?.voice?.price ?? LISTENER.price) });
-  const [voiceKey, setVoiceKey] = useState("");
-  const [limit, setLimit] = useState(usdInput(was?.monthly_limit ?? 5_000_000));
-  const [keep, setKeep] = useState(String(was?.keep_days ?? ""));
-  const [accepted, setAccepted] = useState(was !== null);
-  const [submitted, setSubmitted] = useState(false);
-  const save = useSaveAssistant();
-
-  const known = s.models.filter((m) => m.provider === provider);
-  function choose(next: Provider) {
-    setProvider(next);
-    const m = s.models.find((x) => x.provider === next);
-    if (!m) return setUrl("");
-    setUrl(m.url);
-    chooseModel(m.model);
-  }
-  function chooseModel(name: string) {
-    setModel(name);
-    const m = s.models.find((x) => x.model === name);
-    if (m) setPrices(pricesOf(m.price));
-  }
-
-  const kept = (state: KeyState | undefined, before: string | undefined, now: string) => (before && originOf(before) === originOf(now) ? (state ?? "missing") : "missing");
-  const keyState = kept(was?.key, was?.url, url);
-  const voiceState = kept(was?.voice?.key, was?.voice?.url, voice.url);
-  const sameService = originOf(voice.url) === originOf(url);
-  const price = { input: parseUsd(prices.input), cached: parseUsd(prices.cached), output: parseUsd(prices.output) };
-  const cap = parseUsd(limit);
-  const voicePrice = parseUsd(voice.price);
-  const errors = {
-    url: url.trim() ? undefined : "Escribe la dirección del servicio.",
-    model: model.trim() ? undefined : "Escribe el nombre del modelo.",
-    key: key.trim() || keyState === "saved" ? undefined : "Pega la clave.",
-    voiceKey: !listens || sameService || voiceKey.trim() || voiceState === "saved" ? undefined : `Pega una clave de ${hostOf(voice.url)}.`,
-    limit: cap === null ? "Escribe un monto en dólares, como 5." : undefined,
-    prices: Object.values(price).includes(null) || (listens && voicePrice === null) ? "Escribe los precios en dólares, como " + formatDecimal("0.10") + "." : undefined,
-    accepted: accepted ? undefined : "Hace falta tu permiso para usarlo.",
-  };
-  const shown = submitted ? errors : ({} as Partial<typeof errors>);
-
-  function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    setSubmitted(true);
-    if (Object.values(errors).some(Boolean)) return;
-    save.mutate(
-      {
-        provider, url, model, reads_images: reads, accepted,
-        ...(key.trim() && { key: key.trim() }),
-        price: price as ModelPrice,
-        voice: listens ? { url: voice.url, model: voice.model, price: voicePrice!, ...(voiceKey.trim() && { key: voiceKey.trim() }) } : null,
-        monthly_limit: cap!,
-        keep_days: keep ? Number(keep) : null,
-      },
-      {
-        onSuccess() {
-          notify("Banker configurado");
-          if (!was) navigate(chatPath());
-          setKey("");
-          setVoiceKey("");
-        },
-      },
-    );
-  }
-  return {
-    provider, url, setUrl, model, key, setKey,
-    reads, setReads, prices, setPrices, listens, setListens,
-    voice, setVoice, voiceKey, setVoiceKey, limit, setLimit,
-    keep, setKeep, accepted, setAccepted, save, known,
-    choose, chooseModel, keyState, voiceState, sameService, shown,
-    onSubmit,
-  };
-}

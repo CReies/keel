@@ -129,6 +129,7 @@ private val TEXTS = mapOf(
     "proposal_expired" to "Esa propuesta venció. Vuelve a pedirla.",
     "proposal_not_found" to "Esa propuesta ya no existe.",
     "provider_not_allowed" to "Esa dirección no está entre los proveedores permitidos.",
+    "service_not_local" to "Solo se admiten direcciones de tu propia red, como http://192.168.1.5:11434.",
     "voice_key_missing" to "La voz usa otro servicio: escribe también su clave.",
     "backup_not_found" to "Esa copia no existe.",
     "batch_size" to "Selecciona entre 1 y 500 movimientos.",

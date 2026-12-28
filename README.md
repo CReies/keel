@@ -144,7 +144,7 @@ Las variables van en `compose.yaml`; `KEEL_LOCAL_PORT` y `KEEL_HTTPS` se pueden 
 | `KEEL_RATES` | Frankfurter | Tasas de las demás monedas. `off` para escribirlas a mano, o la dirección de [uno propio](https://frankfurter.dev) |
 | `KEEL_PLUGINS` | la de Keel | Lista oficial de plugins. `off` para no consultarla, o la dirección de una propia |
 | `KEEL_PLUGIN_SITES` | activado | `off` para que ningún plugin traiga precios. También queda en `off` con `KEEL_PRICES=off` |
-| `KEEL_PROVIDERS` | vacío | Otras direcciones permitidas para el asistente, separadas por espacios |
+| `KEEL_PROVIDERS` | vacío | Otras direcciones permitidas para el asistente, separadas por espacios. Las de tu red también se agregan en Ajustes → Banker |
 | `KEEL_DISCORD` | activado | `off` para no usar Discord |
 | `KEEL_BACKUPS` | `/data/backups` | Carpeta de las copias |
 | `KEEL_PORT` | `8080` | Puerto en el que escucha el servidor |
@@ -208,10 +208,23 @@ En Ajustes → Finanzas → País y moneda, cada persona elige su país, la mone
 
 El Banker es opcional. Arma movimientos a partir de texto, fotos o voz, o de una foto explicada con voz, y nada se guarda sin tu confirmación.
 
-1. Crea una clave con un proveedor: OpenAI, Anthropic u otro compatible con OpenAI. El uso lo cobra el proveedor.
+1. Crea una clave con un proveedor: OpenAI, Anthropic u otro compatible con OpenAI. El uso lo cobra el proveedor. Si prefieres uno tuyo, mira [Con un modelo local](#con-un-modelo-local).
 2. En Ajustes → Banker, elige proveedor y modelo, pega la clave y pon un tope mensual.
 
-Lo que escribes, las fotos, los audios y las cifras que consulta se envían a ese proveedor. Keel borra los audios después de leerlos. Guarda las fotos en la conversación y en el movimiento que confirmes. Para usar un proveedor que no está en la lista, por ejemplo un modelo propio, agrégalo a `KEEL_PROVIDERS`.
+Lo que escribes, las fotos, los audios y las cifras que consulta se envían a ese proveedor. Keel borra los audios después de leerlos. Guarda las fotos en la conversación y en el movimiento que confirmes. Para usar un proveedor que no está en la lista, agrégalo a `KEEL_PROVIDERS`.
+
+#### Con un modelo local
+
+También puede usar un modelo que corra en tu red, con Ollama, llama.cpp, LM Studio, vLLM o cualquier programa compatible con la API de OpenAI. No necesita clave, no cuesta nada y lo que le escribes no sale de tu red.
+
+1. Elige un modelo que sepa usar herramientas (en Ollama, los marcados con «tools») y, si quieres mandarle fotos, que las entienda.
+2. Dale al menos 16.000 tokens de contexto. Con 4.096, el valor inicial de muchos programas, las instrucciones y tus cuentas dejan sin espacio a la conversación. Con Ollama, arráncalo con `OLLAMA_CONTEXT_LENGTH=16384` y, si está en otro equipo o fuera del contenedor de Keel, con `OLLAMA_HOST=0.0.0.0:11434`.
+3. En Ajustes → Banker, el administrador elige «Modelo local» y agrega la dirección, por ejemplo `http://192.168.1.5:11434`. Dentro de un contenedor, `localhost` es el propio contenedor: usa la dirección del equipo o el nombre del servicio de Docker.
+4. Cada persona elige esa dirección y escribe el nombre del modelo, como aparece en `ollama list`.
+
+Solo se admiten direcciones privadas. No abras el puerto del modelo a internet: no pide contraseña. Los modelos pequeños se equivocan más: revisa cada movimiento antes de confirmarlo. Keel espera hasta 10 minutos por respuesta.
+
+Para las notas de voz hace falta un servicio que reciba OGG, WebM o M4A en `/audio/transcriptions`. El de Ollama solo recibe WAV, así que no sirve para esto.
 
 Para usarlo desde Discord:
 

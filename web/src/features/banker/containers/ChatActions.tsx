@@ -29,7 +29,7 @@ export function Blocked({ why, status }: { why: "off" | "key" | "limit"; status:
     <div className="empty">
       <p>
         {why === "off"
-          ? "El Banker registra gastos por ti a partir de un mensaje, una foto o una nota de voz, y responde preguntas sobre tus finanzas. Usa un modelo de un proveedor que eliges tú, con tu propia clave."
+          ? "El Banker registra gastos por ti a partir de un mensaje, una foto o una nota de voz, y responde preguntas sobre tus finanzas. Usa un modelo de un proveedor que eliges tú, con tu propia clave, o uno que corra en tu red."
           : "Falta la clave del proveedor, o se guardó en otra instalación y hay que escribirla de nuevo."}
       </p>
       <Link className="button strong" href="/asistente">

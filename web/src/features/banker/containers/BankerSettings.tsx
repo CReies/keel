@@ -4,6 +4,7 @@ import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { CompanySettings } from "../../companion/containers/Company.tsx";
 import { Discord } from "./Discord.tsx";
 import { chatPath, usd } from "../model/banker.ts";
+import { staysHome } from "../model/setup.ts";
 import { useAssistant } from "../facades/banker.ts";
 import { Form } from "./AssistantForm.tsx";
 
@@ -17,7 +18,9 @@ export function BankerSettings() {
       {q.data.settings ? (
         <section>
           <p className="muted">
-            Este mes: {usd(q.data.spent)} de {usd(q.data.settings.monthly_limit)}. Es un cálculo de Keel; el cobro real lo ves en tu proveedor.
+            {staysHome(q.data)
+              ? "Usas un modelo de tu red: no tiene costo y nada de lo que le escribas sale de ahí."
+              : `Este mes: ${usd(q.data.spent)} de ${usd(q.data.settings.monthly_limit)}. Es un cálculo de Keel; el cobro real lo ves en tu proveedor.`}
           </p>
           {q.data.ready && (
             <Link className="button" href={chatPath()}>
@@ -26,10 +29,10 @@ export function BankerSettings() {
           )}
         </section>
       ) : (
-        <p className="muted">El asistente que registra lo que le cuentas y responde sobre tus finanzas. Funciona con tu propia clave, y solo tú la usas.</p>
+        <p className="muted">El asistente que registra lo que le cuentas y responde sobre tus finanzas. Funciona con tu propia clave o con un modelo de tu red.</p>
       )}
       <CompanySettings />
-      <Form s={q.data} />
+      <Form s={q.data} admin={admin ?? false} />
       {/* The bot is of everyone: the administrator sets it up even without using it. */}
       {(q.data.settings || admin) && <Discord admin={admin ?? false} />}
     </>

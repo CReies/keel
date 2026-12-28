@@ -58,7 +58,18 @@ data class AssistantStatus(
     val models: List<KnownModel> = emptyList(),
     /** The services that can be asked. */
     val allowed: List<String> = emptyList(),
-)
+    /** Those that are in the network of Keel: they need no key and nothing goes out. */
+    val local: List<String> = emptyList(),
+) {
+    fun isLocal(url: String) = local.any { originOf(it) == originOf(url) }
+
+    /** What is written and said to it does not leave the network. */
+    val staysHome get() = settings != null && isLocal(settings.url) && (settings.voice == null || isLocal(settings.voice.url))
+}
+
+/** The models of the network that the administrator lets everyone use. */
+@Serializable
+data class LocalServices(val urls: List<String>)
 
 /** Without a key, the one already saved stays. */
 @Serializable

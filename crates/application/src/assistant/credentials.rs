@@ -1,4 +1,5 @@
 use super::model::{Endpoint, Wire};
+use super::services::is_local;
 use super::settings::{ALLOWED, Active, AssistantInput, ModelPrice, Provider};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::vault::Vault;
@@ -23,7 +24,15 @@ pub struct StoredSettings {
 
 impl StoredSettings {
     pub fn stopped(&self, spent: i64, month: &str) -> bool {
-        spent >= self.monthly_limit && self.unlocked_month.as_deref() != Some(month)
+        !self.is_free()
+            && spent >= self.monthly_limit
+            && self.unlocked_month.as_deref() != Some(month)
+    }
+
+    fn is_free(&self) -> bool {
+        let price = self.price;
+        let voice = if self.voice_url.is_some() { self.voice_price } else { 0 };
+        [price.input, price.cached, price.output, voice].iter().all(|p| *p == 0)
     }
 
     pub fn active(&self, vault: &impl Vault) -> AppResult<Option<Active>> {
@@ -31,22 +40,36 @@ impl StoredSettings {
             Some(sealed) => vault.open(purpose, sealed),
             None => Ok(None),
         };
-        let Some(key) = open(MODEL_KEY, &self.key)? else { return Ok(None) };
+        let local = is_local(&self.url);
+        let key = match open(MODEL_KEY, &self.key)? {
+            Some(key) => key,
+            None if local && self.key.is_none() => String::new(),
+            None => return Ok(None),
+        };
         let voice = match (&self.voice_url, &self.voice_model) {
             (Some(url), Some(model)) => {
                 // One that cannot be read is not replaced by the other: it is of another service.
                 let own = open(VOICE_KEY, &self.voice_key)?;
-                let key = if self.voice_key.is_some() { own } else { Some(key.clone()) };
+                let local = is_local(url);
+                // The one of the model is not lent to another service.
+                let lent = if origin(url) == origin(&self.url) { &key } else { "" };
+                let key = if self.voice_key.is_some() { own } else { Some(lent.to_owned()) };
                 key.map(|key| {
                     let (url, model) = (url.clone(), model.clone());
-                    (Endpoint { wire: Wire::Chat, url, model, key }, self.voice_price)
+                    (Endpoint { wire: Wire::Chat, url, model, key, local }, self.voice_price)
                 })
             }
             _ => None,
         };
         let wire = self.provider.wire();
         Ok(Some(Active {
-            endpoint: Endpoint { wire, url: self.url.clone(), model: self.model.clone(), key },
+            endpoint: Endpoint {
+                wire,
+                url: self.url.clone(),
+                model: self.model.clone(),
+                key,
+                local,
+            },
             reads_images: self.reads_images,
             price: self.price,
             voice,

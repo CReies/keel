@@ -4,6 +4,7 @@ import io.creies.keel.banker.data.AssistantApi
 import io.creies.keel.banker.data.DiscordApi
 import io.creies.keel.banker.domain.AssistantStatus
 import io.creies.keel.banker.domain.DiscordStatus
+import io.creies.keel.banker.domain.LocalServices
 import io.creies.keel.banker.domain.SetupReading
 import io.creies.keel.session.Notices
 import io.creies.keel.session.ScreenModel
@@ -17,6 +18,24 @@ class SetupViewModel(private val api: AssistantApi, private val notices: Notices
 
     suspend fun load() {
         if (status.value == null) status.value = api.assistant()
+    }
+
+    private val services = MutableStateFlow<List<String>?>(null)
+
+    /** Those that were added by hand. Empty until they are asked for. */
+    val added: StateFlow<List<String>?> = services
+
+    suspend fun loadServices() {
+        services.value = api.localServices().urls
+    }
+
+    /** Answers the new one, as it was saved. */
+    suspend fun saveServices(urls: List<String>): String? {
+        val before = services.value.orEmpty()
+        val now = api.saveLocalServices(LocalServices(urls)).urls
+        services.value = now
+        status.value = api.assistant()
+        return now.firstOrNull { it !in before }
     }
 
     suspend fun save(read: SetupReading) {

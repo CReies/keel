@@ -13,6 +13,13 @@ use std::time::Duration;
 
 static AGENT: LazyLock<ureq::Agent> =
     LazyLock::new(|| outgoing::private_agent(Duration::from_secs(120)));
+/// For a model in this network: without a graphics card it may take minutes.
+static PATIENT: LazyLock<ureq::Agent> =
+    LazyLock::new(|| outgoing::private_agent(Duration::from_secs(600)));
+
+fn agent(e: &Endpoint) -> &'static ureq::Agent {
+    if e.local { &PATIENT } else { &AGENT }
+}
 
 mod chat;
 mod messages;
@@ -61,7 +68,7 @@ pub fn ask(e: &Endpoint, system: &str, items: &[Item], tools: &[Tool]) -> ApiRes
         Wire::Messages => ("messages", messages_body(e, system, items, tools)),
     };
     let v = send(e, || {
-        let request = authorize(AGENT.post(format!("{}/{path}", e.url)), e);
+        let request = authorize(agent(e).post(format!("{}/{path}", e.url)), e);
         request.send_json(&body)
     })?;
     match e.wire {
@@ -78,7 +85,9 @@ pub fn ask(e: &Endpoint, system: &str, items: &[Item], tools: &[Tool]) -> ApiRes
 type Request = ureq::RequestBuilder<ureq::typestate::WithBody>;
 
 fn authorize(r: Request, e: &Endpoint) -> Request {
-    if e.wire == Wire::Messages {
+    if e.key.is_empty() {
+        r
+    } else if e.wire == Wire::Messages {
         r.header("x-api-key", &e.key).header("anthropic-version", "2026-10-21")
     } else {
         r.header("authorization", format!("Bearer {}", e.key))
@@ -156,7 +165,7 @@ pub fn transcribe(e: &Endpoint, audio: &Media) -> ApiResult<Transcript> {
     body.extend_from_slice(&audio.bytes);
     body.extend_from_slice(format!("\r\n--{mark}--\r\n").as_bytes());
     let v = send(e, || {
-        authorize(AGENT.post(format!("{}/audio/transcriptions", e.url)), e)
+        authorize(agent(e).post(format!("{}/audio/transcriptions", e.url)), e)
             .header("content-type", format!("multipart/form-data; boundary={mark}"))
             .send(&body)
     })?;
@@ -182,6 +191,7 @@ mod tests {
             url: "https://example.com/v1".into(),
             model: model.into(),
             key: "k".into(),
+            local: false,
         }
     }
 

@@ -6,6 +6,7 @@ pub mod mask;
 pub mod model;
 pub mod photos;
 pub mod proposals;
+pub mod services;
 pub mod settings;
 mod suggest;
 pub mod tools;

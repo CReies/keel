@@ -44,6 +44,7 @@ pub struct AppState {
     pub price_wanted: Arc<tokio::sync::Notify>,
     pub funds: Arc<prices::FundList>,
     pub shelf: plugins::Shelf,
+    pub services: assistant::Services,
 }
 
 impl AppState {

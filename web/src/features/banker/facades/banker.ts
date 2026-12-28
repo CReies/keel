@@ -6,6 +6,9 @@ import { sentFiles, type Attached } from "../model/banker.ts";
 
 export const useAssistant = () => useQuery({ queryKey: ["assistant"], queryFn: api.getAssistant });
 
+export const useLocalServices = () => useQuery({ queryKey: ["local-services"], queryFn: api.getLocalServices });
+export const useSaveLocalServices = () => useWrite(api.saveLocalServices);
+
 export const useConversations = () =>
   useQuery({ queryKey: ["conversations"], queryFn: api.listConversations, refetchInterval: 20_000 });
 

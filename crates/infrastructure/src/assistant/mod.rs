@@ -3,6 +3,7 @@
 
 mod proposals;
 mod provider;
+mod services;
 mod settings;
 use keel_application::assistant::tools;
 mod turn;
@@ -12,6 +13,7 @@ pub use proposals::{
     undo, undo_one, view,
 };
 pub use provider::Media;
+pub use services::{Services, list_services, save_services};
 pub use settings::{KeyState, go_past_limit, save, show, unlock};
 pub use tools::{Book, refit};
 pub use turn::{answer, receive};

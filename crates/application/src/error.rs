@@ -218,6 +218,7 @@ pub enum ErrorCode {
     ProposalExpired,
     ProposalNotFound,
     ProviderNotAllowed,
+    ServiceNotLocal,
     VoiceKeyMissing,
     // General.
     BackupNotFound,

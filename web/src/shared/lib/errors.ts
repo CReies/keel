@@ -88,6 +88,7 @@ const TEXTS: Record<PlainCode, string> = {
   quote_not_found: "Esa fuente no tiene un precio reciente para ese código. Revísalo.",
   proposal_not_found: "Esa propuesta ya no existe.",
   provider_not_allowed: "Esa dirección no está entre los proveedores permitidos.",
+  service_not_local: "Solo se admiten direcciones de tu propia red, como http://192.168.1.5:11434.",
   voice_key_missing: "La voz usa otro servicio: escribe también su clave.",
   backup_not_found: "Esa copia no existe.",
   batch_size: "Selecciona entre 1 y 500 movimientos.",

@@ -72,6 +72,7 @@ pub fn create_app(state: Hub) -> Router {
     let private_routes = Router::new()
         .route("/assistant", get(assistant::show).put(assistant::save))
         .route("/assistant/unlock", post(assistant::unlock))
+        .route("/assistant/services", get(assistant::list_services).put(assistant::save_services))
         .route("/devices", get(session::devices))
         .route("/devices/{id}", delete(session::revoke))
         .route("/sessions", get(session::sessions))

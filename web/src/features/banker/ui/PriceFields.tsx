@@ -2,14 +2,34 @@ import { Field } from "../../../shared/ui/blocks/Field.tsx";
 
 type Prices = { input: string; cached: string; output: string };
 type Voice = { url: string; model: string; price: string };
-type Props = {
+type VoiceProps = { voice: Voice; onVoice: (value: Voice) => void; error?: string | undefined; free?: boolean };
+type Props = VoiceProps & {
   prices: Prices;
-  voice: Voice;
   listens: boolean;
-  error: string | undefined;
   onPrices: (value: Prices) => void;
-  onVoice: (value: Voice) => void;
 };
+
+/** Who turns the voice into text. In this network it costs nothing. */
+export function VoiceFields({ voice, onVoice, error, free = false }: VoiceProps) {
+  return (
+    <>
+      <Field label="Servicio de voz">
+        {(a) => <input {...a} type="url" value={voice.url} list="services" autoComplete="off" onChange={(e) => onVoice({ ...voice, url: e.target.value })} />}
+      </Field>
+      <div className="pair">
+        <Field label="Modelo de voz">
+          {(a) => <input {...a} value={voice.model} maxLength={100} autoComplete="off" onChange={(e) => onVoice({ ...voice, model: e.target.value })} />}
+        </Field>
+        {!free && (
+          <Field label="Dólares por minuto">
+            {(a) => <input {...a} value={voice.price} inputMode="decimal" autoComplete="off" onChange={(e) => onVoice({ ...voice, price: e.target.value })} />}
+          </Field>
+        )}
+      </div>
+      {error && <p className="error">{error}</p>}
+    </>
+  );
+}
 
 export function PriceFields({ prices, voice, listens, error, onPrices, onVoice }: Props) {
   return (
@@ -24,21 +44,7 @@ export function PriceFields({ prices, voice, listens, error, onPrices, onVoice }
           </Field>
         ))}
       </fieldset>
-      {listens && (
-        <>
-          <Field label="Servicio de voz">
-            {(a) => <input {...a} type="url" value={voice.url} list="services" autoComplete="off" onChange={(e) => onVoice({ ...voice, url: e.target.value })} />}
-          </Field>
-          <div className="pair">
-            <Field label="Modelo de voz">
-              {(a) => <input {...a} value={voice.model} maxLength={100} autoComplete="off" onChange={(e) => onVoice({ ...voice, model: e.target.value })} />}
-            </Field>
-            <Field label="Dólares por minuto">
-              {(a) => <input {...a} value={voice.price} inputMode="decimal" autoComplete="off" onChange={(e) => onVoice({ ...voice, price: e.target.value })} />}
-            </Field>
-          </div>
-        </>
-      )}
+      {listens && <VoiceFields voice={voice} onVoice={onVoice} />}
       {error && <p className="error">{error}</p>}
     </details>
   );

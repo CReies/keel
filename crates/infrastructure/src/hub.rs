@@ -29,6 +29,7 @@ pub struct Hub {
     /// The one that encrypts the token of the bot.
     pub secrets: Secrets,
     pub shelf: plugins::Shelf,
+    pub services: assistant::Services,
     price_wanted: Arc<tokio::sync::Notify>,
     funds: Arc<prices::FundList>,
     open: Arc<Mutex<HashMap<String, AppState>>>,
@@ -64,9 +65,11 @@ impl Hub {
             sites: config.plugin_sites.clone(),
             secrets: secrets.clone(),
         };
+        let services = assistant::Services::load(&system, &config.providers).await?;
         let hub = Self {
             system,
             shelf,
+            services,
             secrets,
             clock,
             config: Arc::new(config),
@@ -166,6 +169,7 @@ impl Hub {
             price_wanted: self.price_wanted.clone(),
             funds: self.funds.clone(),
             shelf: self.shelf.clone(),
+            services: self.services.clone(),
         };
         assistant::mark_interrupted(&e).await?;
         open.insert(id.to_owned(), e.clone());

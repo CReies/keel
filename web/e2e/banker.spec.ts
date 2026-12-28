@@ -73,6 +73,28 @@ test("sets the assistant up from the settings", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Grabar una nota de voz" })).toHaveCount(0);
 });
 
+test("a model of the network needs neither a key nor a price", async ({ page }) => {
+  await put(page.request, "/assistant/services", { urls: [] });
+  await page.goto("/asistente");
+  await page.getByLabel("Proveedor").selectOption("Modelo local");
+  await page.getByText("Direcciones de modelos locales").click();
+  await page.getByLabel("Nueva dirección").fill("https://example.com/v1");
+  await page.getByRole("button", { name: "Agregar dirección" }).click();
+  await expect(page.getByText(/^Solo se admiten direcciones de tu propia red/)).toBeVisible();
+  await page.getByLabel("Nueva dirección").fill("http://127.0.0.1:9");
+  await page.getByRole("button", { name: "Agregar dirección" }).click();
+  await expect(page.getByLabel("Dirección del modelo")).toHaveValue("http://127.0.0.1:9/v1");
+  await page.getByLabel("Modelo", { exact: true }).fill("small");
+  await expect(page.getByLabel("Tope al mes, en dólares")).toHaveCount(0);
+  await expect(page.getByText(/^Nada sale de tu red/)).toBeVisible();
+  await review(page, "banker-local");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByText(/^Usas un modelo de tu red/)).toBeVisible();
+  await page.getByRole("button", { name: "Quitar 127.0.0.1:9" }).click();
+  await expect(page.getByRole("button", { name: "Quitar 127.0.0.1:9" })).toHaveCount(0);
+  await setUp(page);
+});
+
 test("a message becomes a transaction only when confirmed, and can be corrected", async ({ page }) => {
   const m = unique();
   await setUp(page);

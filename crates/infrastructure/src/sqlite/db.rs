@@ -28,6 +28,7 @@ const SYSTEM_MIGRATIONS: &[&str] = &[
     include_str!("../../migrations/system/001_users.sql"),
     include_str!("../../migrations/system/002_plugins.sql"),
     include_str!("../../migrations/system/003_plugin_keys.sql"),
+    include_str!("../../migrations/system/004_local_services.sql"),
 ];
 
 pub const FILE: &str = "keel.db";
