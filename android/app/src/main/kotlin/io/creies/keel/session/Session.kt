@@ -112,6 +112,9 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     val wardrobe = Wardrobe(device.look(pass), keep = { if (pass != null) device.keepLook(pass, it) }, ask = client.look::look)
     val dresser = Dresser(wardrobe, this)
 
+    /** Also at once: every amount and date is written with it. */
+    val regions = RegionShelf(app, pass?.user).let { Regions(if (pass == null) null else it.read(), it::write, client.region) }
+
     internal val keptAccounts = Kept(store, "accounts", ListSerializer(Account.serializer())) { client.accounts.accounts() }
     internal val keptSuggestions = Kept(store, "suggestions", Suggestions.serializer()) { client.transactions.suggestions() }
     internal val keptRecent = Kept(store, "recent", ListSerializer(Transaction.serializer()), ::askRecent)
@@ -281,6 +284,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
         investments.forget()
         sentFiles.close()
         importing.leave()
+        regions.close()
         stopReminding(app)
         store.close()
         inbox.forgetAll()

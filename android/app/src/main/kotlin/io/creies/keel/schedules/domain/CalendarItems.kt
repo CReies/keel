@@ -6,6 +6,7 @@ import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.dayAndMonth
 import io.creies.keel.core.format.daysBetween
 import io.creies.keel.core.format.monthOffset
+import io.creies.keel.core.format.roundIn
 import io.creies.keel.transactions.domain.Occurrence
 import io.creies.keel.transactions.domain.Queued
 import io.creies.keel.transactions.domain.TransactionInput
@@ -91,8 +92,8 @@ fun recurrenceOf(d: DatesForm, initial: DatesForm, s: Schedule?): Recurrence? {
 /** How much it went up, in whole percent. Never zero. */
 fun percentUp(previous: Long, amount: Long): Int = max(1, ((amount - previous) * 100.0 / previous).roundToInt())
 
-/** An average does not need cents in pesos. */
-fun rounded(value: Long, currency: Currency): Long = if (currency == Currency.COP) (value / 100.0).roundToLong() * 100 else value
+/** An average does not need cents where a unit is worth little. */
+fun rounded(value: Long, currency: Currency): Long = if (currency == Currency.COP) (value / 100.0).roundToLong() * 100 else roundIn(value, currency)
 
 /** The weeks of a month from Monday to Sunday. `null` outside the month. */
 fun weeksOf(month: String): List<List<String?>> {

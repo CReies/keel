@@ -44,6 +44,7 @@ import io.creies.keel.core.design.theme.edgeOf
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.percentOf
@@ -160,7 +161,7 @@ fun PlansLines(month: String, modifier: Modifier = Modifier) {
         }
         if (list.isEmpty()) Action("Presupuestos", Modifier.padding(start = 10.dp), Look.Quiet) { navigator.open(Place.Budgets(month)) }
         val saved = goals?.totals.orEmpty().filter { it.assigned > 0 }
-        saved.forEach { t -> ReadRow(if (t.currency == Currency.COP) "Ahorrado para objetivos" else "Ahorrado para objetivos, aparte", t.assigned, t.currency) { navigator.open(Place.Goals) } }
+        saved.forEach { t -> ReadRow(if (t.currency == mainCurrency()) "Ahorrado para objetivos" else "Ahorrado para objetivos, aparte", t.assigned, t.currency) { navigator.open(Place.Goals) } }
         if (saved.isEmpty()) Action("Objetivos de ahorro", Modifier.padding(start = 10.dp), Look.Quiet) { navigator.open(Place.Goals) }
     }
 }

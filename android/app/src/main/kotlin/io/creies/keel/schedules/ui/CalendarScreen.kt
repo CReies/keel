@@ -65,6 +65,7 @@ import io.creies.keel.core.design.theme.chosenColor
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.onChosen
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.capital
 import io.creies.keel.core.format.dayAndMonth
 import io.creies.keel.core.format.dayName
 import io.creies.keel.core.format.monthName
@@ -73,7 +74,6 @@ import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
-import io.creies.keel.panel.ui.capital
 import io.creies.keel.schedules.domain.CalendarFlow
 import io.creies.keel.schedules.domain.CalendarItem
 import io.creies.keel.schedules.domain.CalendarSource

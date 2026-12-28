@@ -145,6 +145,7 @@ private val TEXTS = mapOf(
     "invalid_page" to "La página solicitada no es válida.",
     "invalid_parent_category" to "Elige una categoría principal del mismo tipo.",
     "invalid_statement" to "Revisa los valores del extracto: el total no puede ser menor que el mínimo y el pago vence después del corte.",
+    "invalid_tax" to "Escribe cómo se llama el impuesto y un porcentaje entre 0 y 100.",
     "invalid_recurrence" to "Revisa cada cuánto se repite y hasta cuándo.",
     "missing_file" to "Falta el archivo.",
     "missing_separator" to "Elige el separador de columnas.",

@@ -84,6 +84,7 @@ private fun Compared(a: Account, r: Reconciliation, state: ReconcileState, model
                 AmountEntry(
                     if (a.owes) "¿Cuánto debes según el banco?" else "¿Cuánto dice el banco?", state.form.text, model::type, "bank-balance", signed = true, large = true,
                     error = "Ese monto no se puede leer.".takeIf { state.form.text.isNotEmpty() && state.question.balance == null },
+                    currency = a.currency,
                 )
                 DateEntry("A la fecha", state.form.date, model::setDate, "date", last = today())
             }

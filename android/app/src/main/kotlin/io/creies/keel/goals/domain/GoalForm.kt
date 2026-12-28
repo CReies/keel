@@ -3,6 +3,8 @@ package io.creies.keel.goals.domain
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.format
 import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.format.localDecimals
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.toInput
@@ -44,7 +46,7 @@ fun readShares(drafts: Map<String, ShareDraft>): List<GoalShare>? {
 
 /** `2,5 meses`, `1 mes`. */
 fun monthsText(tenths: Long): String =
-    if (tenths % 10 != 0L) "${tenths / 10},${tenths % 10} meses" else pluralize((tenths / 10).toInt(), "mes", "meses")
+    if (tenths % 10 != 0L) "${localDecimals("${tenths / 10}.${tenths % 10}")} meses" else pluralize((tenths / 10).toInt(), "mes", "meses")
 
 /** Open or already ended. */
 fun GoalList.find(id: String): Goal? = (goals + closed).find { it.id == id }
@@ -72,7 +74,7 @@ fun Goal.progress(): Float = if (target > 0) (saved.toDouble() / target).toFloat
 data class GoalForm(
     val kind: GoalKind = GoalKind.Saving,
     val name: String = "",
-    val currency: Currency = Currency.COP,
+    val currency: Currency = mainCurrency(),
     val months: Int = 3,
     /** Until something is typed, what those months cost. */
     val target: String? = null,

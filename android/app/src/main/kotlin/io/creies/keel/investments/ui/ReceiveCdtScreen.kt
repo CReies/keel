@@ -35,6 +35,7 @@ fun ReceiveCdtScreen(place: Place.ReceiveCdt) {
         AmountEntry(
             if (place.payment != null) "Recibiste" else "Recibiste, con el capital", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true,
             help = "Es un cálculo, ya descontada la retención. Cámbialo por lo que dice el banco.", error = state.said(read.amountError),
+            currency = a.currency,
         )
         DateEntry("Fecha", form.date, { v -> model.edit { copy(date = v) } }, "date", last = today(), help = "Es antes del vencimiento.".takeIf { place.payment == null && form.date < c.terms.maturity })
         MoneyAccount("El dinero llegó a", "Se quedó en la cuenta de inversión", a.currency, read.to) { v -> model.edit { copy(hasChosen = true, account = v) } }

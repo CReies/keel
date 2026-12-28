@@ -28,6 +28,8 @@ import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.Segment
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.said
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.label
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.goals.domain.Goal
 import io.creies.keel.goals.domain.GoalKind
@@ -77,11 +79,11 @@ fun EditGoalScreen(place: Place.EditGoal) {
             { v -> model.edit { copy(months = v, target = target.takeIf { expenses == null }) } }, "months",
             help = expenses?.let { "Gastas en promedio ${said(it, form.currency)} al mes." } ?: "Todavía no hay un mes completo de gastos para calcularlo.",
         )
-        AmountEntry("Necesito", read.target, { v -> model.edit { copy(target = v) } }, "amount", large = true, error = state.said(read.targetError))
+        AmountEntry("Necesito", read.target, { v -> model.edit { copy(target = v) } }, "amount", large = true, error = state.said(read.targetError), currency = form.currency)
         DateEntry("Para el", form.deadline, { v -> model.edit { copy(deadline = v) } }, "deadline", help = "Déjalo sin elegir si no hay prisa.", onClear = { model.edit { copy(deadline = null) } })
         if (read.isEmergency) {
             if (form.months > 1) MonthStages(form.months, form.stops) { v -> model.edit { copy(stops = v, stagesChanged = true) } }
-        } else AmountStages(form.amounts, state.said(read.stagesError)) { v -> model.edit { copy(amounts = v, stagesChanged = true) } }
+        } else AmountStages(form.amounts, form.currency, state.said(read.stagesError)) { v -> model.edit { copy(amounts = v, stagesChanged = true) } }
     }
 }
 
@@ -97,11 +99,11 @@ private fun MonthStages(before: Int, chosen: List<Int>, onChange: (List<Int>) ->
 }
 
 @Composable
-private fun AmountStages(texts: List<String>, error: String?, onChange: (List<String>) -> Unit) {
+private fun AmountStages(texts: List<String>, currency: Currency, error: String?, onChange: (List<String>) -> Unit) {
     Labelled("Etapas (opcional)", error = error) {
         texts.forEachIndexed { i, text ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-                AmountEntry("Etapa ${i + 1}", text, { v -> onChange(texts.toMutableList().apply { this[i] = v }) }, "stage-$i", Modifier.weight(1f))
+                AmountEntry("Etapa ${i + 1}", text, { v -> onChange(texts.toMutableList().apply { this[i] = v }) }, "stage-$i", Modifier.weight(1f), currency = currency)
                 IconAction(Icons.Close, "Quitar la etapa ${i + 1}") { onChange(texts.toMutableList().apply { removeAt(i) }) }
             }
         }

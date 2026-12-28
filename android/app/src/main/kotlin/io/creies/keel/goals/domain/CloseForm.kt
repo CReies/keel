@@ -2,6 +2,7 @@ package io.creies.keel.goals.domain
 
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
+import io.creies.keel.core.format.inWords
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.toInput
@@ -35,7 +36,7 @@ class CloseReading(private val form: CloseForm, private val goal: Goal, accounts
     private val value = parseAmount(form.amount)?.takeIf { it > 0 }
     val movementError = "Elige la compra.".takeIf { form.movement == null }
     val amountError = "Escribe cuánto costó.".takeIf { value == null }
-    val accountError = "Necesitas una cuenta en ${goal.currency.label.lowercase()}.".takeIf { from == null }
+    val accountError = "Necesitas una cuenta en ${goal.currency.inWords}.".takeIf { from == null }
     val isReady = when (form.how) {
         How.New -> amountError == null && accountError == null
         How.Existing -> movementError == null

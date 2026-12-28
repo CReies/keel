@@ -38,6 +38,7 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.usd
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver

@@ -12,12 +12,16 @@ import io.creies.keel.core.design.components.DateEntry
 import io.creies.keel.core.design.components.FormPage
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.said
-import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.format
 import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.format.inWords
+import io.creies.keel.core.format.label
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.priceOf
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.symbol
 import io.creies.keel.core.format.today
+import io.creies.keel.core.format.unit
 import io.creies.keel.investments.domain.OperationKind
 import io.creies.keel.investments.domain.nameOf
 import io.creies.keel.navigation.LocalNavigator
@@ -46,20 +50,20 @@ fun OperateScreen(place: Place.Operate) {
         "${if (o != null) "Editar" else "Registrar"} ${nameOf(place.kind, a.kind).lowercase()}", "Guardar", navigator::back, model::save,
         state.attempt.busy, state.attempt.error, isIncomplete = state.attempt.submitted && !read.isReady, isOffline = !state.isOnline,
     ) {
-        AmountEntry("Monto en ${a.currency.label.lowercase()}", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, help = "Sin la comisión.".takeIf { place.kind == OperationKind.Buy }, error = state.said(read.amountError))
+        AmountEntry("Monto en ${a.currency.inWords}", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, help = "Sin la comisión.".takeIf { place.kind == OperationKind.Buy }, error = state.said(read.amountError), currency = a.currency)
         DateEntry("Fecha", form.date, model::setDate, "date", last = today())
         if (place.kind != OperationKind.Dividend) {
             val count = read.count
             val value = read.value
             DecimalEntry(
                 "Unidades", form.units, { v -> model.edit { copy(units = v) } }, "units", error = state.said(read.unitsError),
-                help = if (form.units.isBlank() && read.computed != null) "Si lo dejas vacío, ${formatDecimal(read.computed)}: la unidad valía $\u00a0${formatDecimal(read.known!!.price)} el ${shortDate(read.known.date)}."
+                help = if (form.units.isBlank() && read.computed != null) "Si lo dejas vacío, ${formatDecimal(read.computed)}: la unidad valía ${a.currency.symbol}\u00a0${formatDecimal(read.known!!.price)} el ${shortDate(read.known.date)}."
                 else if (value != null && value > 0 && count != null && count != "0") "Cada una a ${format(priceOf(value, count), a.currency)}." else null,
             )
         }
-        AmountEntry(if (place.kind == OperationKind.Dividend) "Retención" else "Comisión", form.fee, { v -> model.edit { copy(fee = v) } }, "fee", error = state.said(read.feeError))
-        if (a.currency != Currency.COP) DecimalEntry(
-            "Pesos por ${if (a.currency == Currency.USD) "dólar" else "euro"}", form.fx, { v -> model.edit { copy(fx = v) } }, "fx", error = state.said(read.fxError),
+        AmountEntry(if (place.kind == OperationKind.Dividend) "Retención" else "Comisión", form.fee, { v -> model.edit { copy(fee = v) } }, "fee", error = state.said(read.feeError), currency = a.currency)
+        if (a.currency != mainCurrency()) DecimalEntry(
+            "${mainCurrency().label} por ${a.currency.unit}", form.fx, { v -> model.edit { copy(fx = v) } }, "fx", error = state.said(read.fxError),
             help = state.read.rate?.let { "Si lo dejas vacío, ${formatDecimal(it.rate)} del ${shortDate(it.date)}." } ?: "Sin ella no se puede separar lo que ganó la moneda.",
         )
         if (o != null) Action("Eliminar", Modifier.testTag("delete"), Look.Danger, !state.attempt.busy && state.isOnline) { model.delete(o) }

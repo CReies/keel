@@ -3,6 +3,8 @@ package io.creies.keel.loans.domain
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.cashAccounts
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.inWords
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.pluralize
@@ -40,7 +42,7 @@ data class LoanGroup(val title: String, val currency: Currency, val loans: List<
 /** What is lent first and, inside, each currency on its own. */
 fun groupsOf(loans: List<Loan>): List<LoanGroup> = loans.filter { !it.archived }
     .groupBy { it.direction to it.currency }.toList().sortedBy { (k, _) -> k.first }
-    .map { (k, list) -> LoanGroup(k.first.label + if (k.second == Currency.COP) "" else " en ${k.second.label.lowercase()}", k.second, list) }
+    .map { (k, list) -> LoanGroup(k.first.label + if (k.second == mainCurrency()) "" else " en ${k.second.inWords}", k.second, list) }
 
 @Serializable
 enum class Source { Account, Existing, None }

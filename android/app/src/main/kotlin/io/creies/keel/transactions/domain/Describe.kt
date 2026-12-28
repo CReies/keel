@@ -3,6 +3,8 @@ package io.creies.keel.transactions.domain
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.mainCurrency
+import io.creies.keel.core.format.taxName
 import kotlin.math.abs
 
 /** How a transaction is read in a list. */
@@ -25,12 +27,12 @@ fun describe(m: Transaction, accounts: Map<String, Account>, categories: Map<Str
     val main = m.entries.filter { it.role == EntryRole.Main }
     val first = main.firstOrNull()
     val source = accounts[first?.accountId]
-    val currency = source?.currency ?: Currency.COP
+    val currency = source?.currency ?: mainCurrency()
     if (m.kind == TransactionKind.Transfer) {
         val target = accounts[main.getOrNull(1)?.accountId]
         return Line(
             title = m.description.ifEmpty { "Transferencia" },
-            category = if (m.entries.any { it.role == EntryRole.Gmf }) "Transferencia con 4x1000" else "Transferencia",
+            category = if (m.entries.any { it.role == EntryRole.Gmf }) "Transferencia con ${taxName()}" else "Transferencia",
             account = "${source?.name ?: "?"} a ${target?.name ?: "?"}",
             amount = abs(first?.amount ?: 0),
             currency = currency,

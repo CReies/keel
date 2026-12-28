@@ -56,6 +56,7 @@ import io.creies.keel.people.ui.ChangePasswordScreen
 import io.creies.keel.people.ui.InviteScreen
 import io.creies.keel.people.ui.UserScreen
 import io.creies.keel.people.ui.UsersScreen
+import io.creies.keel.region.ui.RegionScreen
 import io.creies.keel.schedules.ui.CalendarScreen
 import io.creies.keel.schedules.ui.ConfirmScreen
 import io.creies.keel.schedules.ui.EditScheduleScreen
@@ -100,6 +101,7 @@ internal fun Screen(place: Place) {
             Place.Learned -> LearnedScreen()
             Place.Banks -> BanksScreen()
             is Place.EditBank -> EditBankScreen(place)
+            is Place.EditRegion -> RegionScreen(place)
             is Place.Record -> RecordScreen(place.form, place.openedAt)
             Place.Cards -> CardsScreen()
             Place.Installments -> InstallmentsScreen()

@@ -60,11 +60,11 @@ fun StatementScreen(place: Place.Statement) {
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
     ) {
-        AmountEntry("Pago mínimo", minimum, { minimum = it }, "minimum", large = true, error = saving.said(wrong(minimum)))
-        AmountEntry("Pago total", total, { total = it }, "total", help = "Con signo menos si es saldo a favor.", signed = true, error = saving.said(wrong(total)))
+        AmountEntry("Pago mínimo", minimum, { minimum = it }, "minimum", large = true, error = saving.said(wrong(minimum)), currency = card.currency)
+        AmountEntry("Pago total", total, { total = it }, "total", help = "Con signo menos si es saldo a favor.", signed = true, error = saving.said(wrong(total)), currency = card.currency)
         DateEntry("Fecha límite de pago", due, { due = it }, "due")
-        AmountEntry("Intereses corrientes", interest, { interest = it }, "interest", error = wrong(interest).takeIf { interest.isNotEmpty() })
-        AmountEntry("Intereses de mora", late, { late = it }, "late", error = wrong(late).takeIf { late.isNotEmpty() })
+        AmountEntry("Intereses corrientes", interest, { interest = it }, "interest", error = wrong(interest).takeIf { interest.isNotEmpty() }, currency = card.currency)
+        AmountEntry("Intereses de mora", late, { late = it }, "late", error = wrong(late).takeIf { late.isNotEmpty() }, currency = card.currency)
         if (real != null && !real.imported) Action("Quitar estos valores", Modifier.testTag("remove-statement"), Look.Danger, !saving.busy && connection.online) {
             model.remove()
         }

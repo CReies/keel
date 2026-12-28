@@ -54,9 +54,9 @@ class FormatTest {
 
     @Test
     fun `converts at an official rate`() {
-        assertEquals(400_000_00L, toPesos(100_00, "4000"))
-        assertEquals(100_00L, fromPesos(400_000_00, "4000"))
-        assertEquals(0L, fromPesos(400_000_00, "0"))
+        assertEquals(400_000_00L, toMain(100_00, "4000"))
+        assertEquals(100_00L, fromMain(400_000_00, "4000"))
+        assertEquals(0L, fromMain(400_000_00, "0"))
     }
 
     @Test

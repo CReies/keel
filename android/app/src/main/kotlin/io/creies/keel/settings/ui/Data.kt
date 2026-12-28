@@ -36,6 +36,7 @@ import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayOf
+import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.timeOf
 import io.creies.keel.core.network.ApiError
@@ -52,7 +53,7 @@ import java.io.IOException
 /** `12,3 MB` */
 fun megabytes(bytes: Long): String {
     val tenths = (bytes + 50_000) / 100_000
-    return "${tenths / 10}${if (tenths % 10 == 0L) "" else ",${tenths % 10}"} MB"
+    return "${tenths / 10}${if (tenths % 10 == 0L) "" else localDecimals(".${tenths % 10}")} MB"
 }
 
 private fun whenOf(b: BackupFile) = "${shortDate(dayOf(b.createdAt))}, ${timeOf(b.createdAt)}"

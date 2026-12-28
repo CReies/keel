@@ -31,9 +31,12 @@ import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
-import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.format.inWords
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.symbol
+import io.creies.keel.core.format.theUnit
 import io.creies.keel.investments.domain.Asset
 import io.creies.keel.investments.domain.AssetDetail
 import io.creies.keel.investments.domain.AssetKind
@@ -138,10 +141,10 @@ private fun Gains(a: Asset) {
         if (a.dividends != 0L) Fact(if (isFund) "Rendimientos" else "Dividendos", a.currency, a.dividends, signed = true)
         Fact("En total", a.currency, a.gain, signed = true)
         a.local?.let {
-            Text("En pesos", Modifier.padding(start = Edge, end = Edge, top = 16.dp, bottom = 8.dp), fontWeight = Strong)
-            Fact("Por la inversión", Currency.COP, it.asset, signed = true)
-            Fact(if (a.currency == Currency.USD) "Por el dólar" else "Por el euro", Currency.COP, it.currency, signed = true)
-            Fact("En total", Currency.COP, it.asset + it.currency, signed = true)
+            Text("En ${mainCurrency().inWords}", Modifier.padding(start = Edge, end = Edge, top = 16.dp, bottom = 8.dp), fontWeight = Strong)
+            Fact("Por la inversión", mainCurrency(), it.asset, signed = true)
+            Fact("Por ${a.currency.theUnit}", mainCurrency(), it.currency, signed = true)
+            Fact("En total", mainCurrency(), it.asset + it.currency, signed = true)
         }
     }
 }

@@ -20,7 +20,7 @@ enum class PriceSource(val label: String) {
 @Serializable
 data class AssetPrice(val date: String, val price: String, val source: PriceSource)
 
-/** A gain in pesos, split between what the asset did and what the currency did. */
+/** A gain in the main currency, split between what the asset did and what the currency did. */
 @Serializable
 data class LocalGain(val asset: Long, val currency: Long)
 
@@ -47,7 +47,7 @@ data class Asset(
     val realized: Long,
     val dividends: Long,
     val gain: Long,
-    /** The same gain in pesos. Only for another currency, if all its rates are known. */
+    /** The same gain in the main currency. Only for another currency, if all its rates are known. */
     val local: LocalGain? = null,
 ) {
     val isHeld get() = units != "0"

@@ -28,6 +28,8 @@ import io.creies.keel.core.design.components.Option
 import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.format.inWords
+import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
@@ -49,7 +51,7 @@ fun ConfigureScreen(place: Place.Configure) {
     val (form, read, attempt) = state
     WhenSaved(model.submit) { navigator.leave(place) }
     FormPage("Configurar tarjeta", "Guardar tarjeta", navigator::back, model::save, attempt.busy, attempt.error, isIncomplete = attempt.submitted && !read.isReady, isOffline = !state.isOnline) {
-        AmountEntry("Cupo en ${view.summary.currency.label.lowercase()}", form.limit, { value -> model.edit { copy(limit = value) } }, "limit", error = state.said(read.limitError))
+        AmountEntry("Cupo en ${view.summary.currency.inWords}", form.limit, { value -> model.edit { copy(limit = value) } }, "limit", error = state.said(read.limitError), currency = view.summary.currency)
         TextEntry("Últimos 4 dígitos", form.last4, { value -> model.edit { copy(last4 = value.filter(Char::isDigit)) } }, "last4", error = state.said(read.last4Error), limit = 4, keyboard = NUMBER)
         TextEntry("Día de corte", form.cutoff, { value -> model.edit { copy(cutoff = value.filter(Char::isDigit)) } }, "cutoff-day", error = state.said(read.cutoffError), limit = 2, keyboard = NUMBER)
         Pick(
@@ -60,7 +62,7 @@ fun ConfigureScreen(place: Place.Configure) {
             if (form.rule == DueRule.DayOfMonth) "Día de pago" else "Cuántos días", form.payment, { value -> model.edit { copy(payment = value.filter(Char::isDigit)) } }, "payment-day",
             error = state.said(read.paymentError), limit = 2, keyboard = NUMBER,
         )
-        AmountEntry("Cuota de manejo mensual", form.fee, { value -> model.edit { copy(fee = value) } }, "fee", help = "Vacía si no cobra.")
+        AmountEntry("Cuota de manejo mensual", form.fee, { value -> model.edit { copy(fee = value) } }, "fee", help = "Vacía si no cobra.", currency = view.summary.currency)
         Rates("Tasa de compras", form.purchase, { value -> model.edit { copy(purchase = value) } }, "purchase-rate") { state.said(read.rateError(it)) }
         Rates("Tasa de mora", form.late, { value -> model.edit { copy(late = value) } }, "late-rate") { state.said(read.rateError(it)) }
         Muted("Las demás reglas del banco se cambian en la web. Aquí se conservan.")
@@ -77,7 +79,7 @@ private fun Rates(name: String, list: List<RateForm>, onChange: (List<RateForm>)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 TextEntry(
                     "Tasa ${i + 1}", r.annual, { v -> update(r.key) { it.copy(annual = v) } }, "$tag-$i", Modifier.weight(1f),
-                    error = errorOf(r), placeholder = "25,5", limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    error = errorOf(r), placeholder = localDecimals("25.5"), limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 DateEntry("Desde", r.from, { v -> update(r.key) { it.copy(from = v) } }, "$tag-from-$i", Modifier.weight(1.3f))
                 IconAction(Icons.Close, "Quitar ${name.lowercase()} ${i + 1}") { onChange(list - r) }

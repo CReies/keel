@@ -42,6 +42,7 @@ import io.creies.keel.core.files.nameOf
 import io.creies.keel.core.files.rememberCamera
 import io.creies.keel.core.files.shrink
 import io.creies.keel.core.files.uriOf
+import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
@@ -67,7 +68,7 @@ private val PHOTOS = setOf("image/jpeg", "image/png", "image/webp")
 fun sizeOf(bytes: Long): String {
     if (bytes < 1024 * 1024) return "${maxOf(1L, (bytes + 512) / 1024)} KB"
     val tenths = (bytes * 10 + 512 * 1024) / (1024 * 1024)
-    return "${tenths / 10},${tenths % 10} MB"
+    return "${localDecimals("${tenths / 10}.${tenths % 10}")} MB"
 }
 
 /** What a form shows: those of Keel, those to be sent and those just chosen. One that leaves meanwhile is in two places for a moment. */

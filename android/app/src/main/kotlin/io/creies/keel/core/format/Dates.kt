@@ -4,16 +4,18 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 
-/** Dates travel as `YYYY-MM-DD` text, always of Colombia, whatever the phone says. */
-private val ZONE = ZoneId.of("America/Bogota")
+/** Dates travel as `YYYY-MM-DD` text, always of where the person lives, whatever the phone says. A phone may not know a new zone. */
+private fun zone(): ZoneId = runCatching { ZoneId.of(here.region.zone) }.getOrDefault(ZoneId.systemDefault())
+
 private val DAYS = listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 private val MONTHS = listOf(
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
     "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 )
 
-fun today(): String = LocalDate.now(ZONE).toString()
+fun today(): String = LocalDate.now(zone()).toString()
 
 fun addDays(date: String, days: Long): String = LocalDate.parse(date).plusDays(days).toString()
 
@@ -37,10 +39,11 @@ fun relativeDay(date: String, today: String = today()): String = when (val n = d
     else -> if (n > 0) "en $n días" else "hace ${-n} días"
 }
 
-/** Until the next time it is that hour in Colombia, and the day it will be. */
+/** Until the next time it is that hour there, and the day it will be. */
 fun untilHour(hour: Int): Pair<String, Long> {
-    val now = LocalDateTime.now(ZONE)
-    val next = now.toLocalDate().atTime(hour, 0).let { if (it > now) it else it.plusDays(1) }
+    val now = ZonedDateTime.now(zone())
+    // The day a zone changes its hour is not 24 hours long.
+    val next = now.toLocalDate().atTime(hour, 0).atZone(now.zone).let { if (it > now) it else it.plusDays(1) }
     return next.toLocalDate().toString() to java.time.Duration.between(now, next).toMillis()
 }
 
@@ -64,9 +67,9 @@ fun monthName(date: String): String = "${monthOnly(date)} de ${date.take(4)}"
 /** `dic 26` */
 fun shortMonth(date: String): String = "${monthOnly(date).take(3)} ${date.substring(2, 4)}"
 
-private fun local(seconds: Long): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochSecond(seconds), ZONE)
+private fun local(seconds: Long): LocalDateTime = LocalDateTime.ofInstant(Instant.ofEpochSecond(seconds), zone())
 
-/** Day in Colombia of an instant in seconds. */
+/** Day there of an instant in seconds. */
 fun dayOf(seconds: Long): String = local(seconds).toLocalDate().toString()
 
 /** `3:05 p. m.` */

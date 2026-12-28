@@ -49,7 +49,7 @@ import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.card
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
-import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.today
@@ -68,7 +68,7 @@ fun BudgetsScreen(month: String) {
     val months by session.budgets.months.collectAsState()
     val asked = rememberAsked(month) { session.budgets.refresh(month) }
     val b = months[month]
-    fun add() = navigator.open(Place.EditBudget(month, null, Currency.COP, now()))
+    fun add() = navigator.open(Place.EditBudget(month, null, mainCurrency(), now()))
     Header("Presupuestos", onBack = navigator::back) {
         if (b != null) IconAction(Pictures.Plus, "Agregar presupuesto", Modifier.testTag("add-budget")) { add() }
     }

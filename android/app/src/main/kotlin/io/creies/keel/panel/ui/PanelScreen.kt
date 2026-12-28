@@ -39,6 +39,8 @@ import io.creies.keel.core.design.components.Segment
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.format.capital
+import io.creies.keel.core.format.inWords
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.goals.ui.PlansLines
@@ -137,7 +139,7 @@ fun PanelScreen(period: Period) {
 private fun Folded(t: CurrencyTrend) {
     var open by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.padding(top = 16.dp).animateContentSize()) {
-        Action("${if (open) "Ocultar" else "Ver"} en ${t.currency.label.lowercase()}", Modifier.padding(start = 10.dp), Look.Quiet) { open = !open }
+        Action("${if (open) "Ocultar" else "Ver"} en ${t.currency.inWords}", Modifier.padding(start = 10.dp), Look.Quiet) { open = !open }
         if (open) Trend(t)
     }
 }

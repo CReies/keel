@@ -37,13 +37,16 @@ import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Segment
 import io.creies.keel.core.design.components.TextEntry
-import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.format
-import io.creies.keel.core.format.fromPesos
+import io.creies.keel.core.format.fromMain
+import io.creies.keel.core.format.inWords
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.newId
+import io.creies.keel.core.format.roundIn
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.taxName
 import io.creies.keel.core.format.toInput
-import io.creies.keel.core.format.toPesos
+import io.creies.keel.core.format.toMain
 import io.creies.keel.investments.domain.ExchangeRate
 import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.domain.CardNature
@@ -66,8 +69,9 @@ internal fun ColumnScope.Fields(form: Form, onChange: (Form) -> Unit, read: Read
         Segment(listOf(TransactionKind.Expense, TransactionKind.Income, TransactionKind.Transfer).map { it to it.label }, kind, { onChange(form.ofKind(it)) })
     }
     AmountEntry(
-        "${if (read.changesCurrency) "Sale" else "Monto"} en ${read.currency.label.lowercase()}", form.amount, { onChange(form.copy(amount = it)) }, "amount",
+        "${if (read.changesCurrency) "Sale" else "Monto"} en ${read.currency.inWords}", form.amount, { onChange(form.copy(amount = it)) }, "amount",
         field = Modifier.focusRequester(amount), error = said(read.amountError), signed = kind.isSigned, large = true,
+        currency = read.currency,
     )
     if (read.isSplit) Splits(form.splits, { onChange(form.copy(splits = it)) }, read, said(read.splitsError))
     if (kind.hasCategory && !read.isSplit) {
@@ -89,7 +93,7 @@ internal fun ColumnScope.Fields(form: Form, onChange: (Form) -> Unit, read: Read
         "${list.joinToString(" y ") { it.name }}: cuadrada hasta el ${shortDate(list.first().closedUntil!!)}. Guardar aquí puede cambiar ese saldo."
     }
     DateEntry("Fecha", form.date, { onChange(form.copy(date = it)) }, "date", help = closed)
-    if (read.paysGmf) Check("Sumar el 4x1000", read.gmf) { onChange(form.copy(gmf = it)) }
+    if (read.paysGmf) Check("Sumar el ${taxName()}", read.gmf) { onChange(form.copy(gmf = it)) }
     Description(form, onChange, suggestions)
     attachments()
     More(form, onChange, read, submitted)
@@ -111,18 +115,18 @@ private fun Description(form: Form, onChange: (Form) -> Unit, suggestions: Sugge
     }
 }
 
-/** With pesos on one side, the official rate suggests the other. What really arrived is typed. */
+/** With the main currency on one side, the official rate suggests the other. What really arrived is typed. */
 @Composable
 private fun Arrival(form: Form, onChange: (Form) -> Unit, read: Reading, rates: List<ExchangeRate>, error: String?) {
     val target = read.target ?: return
-    AmountEntry("Llega en ${target.currency.label.lowercase()}", form.toAmount, { onChange(form.copy(toAmount = it)) }, "to-amount", error = error)
-    val pesosLeave = read.currency == Currency.COP
-    if (!pesosLeave && target.currency != Currency.COP) return
-    val official = rates.find { it.currency == if (pesosLeave) target.currency else read.currency } ?: return
+    AmountEntry("Llega en ${target.currency.inWords}", form.toAmount, { onChange(form.copy(toAmount = it)) }, "to-amount", error = error, currency = target.currency)
+    val mainLeaves = read.currency == mainCurrency()
+    if (!mainLeaves && target.currency != mainCurrency()) return
+    val official = rates.find { it.currency == if (mainLeaves) target.currency else read.currency } ?: return
     val value = read.value ?: return
-    val suggested = if (pesosLeave) fromPesos(value, official.rate) else toPesos(value, official.rate)
+    val suggested = if (mainLeaves) fromMain(value, official.rate) else toMain(value, official.rate)
     if (suggested > 0 && suggested != read.toValue) {
-        Action("Usar la tasa del ${shortDate(official.date)}: ${format(suggested, target.currency)}") { onChange(form.copy(toAmount = toInput(suggested))) }
+        Action("Usar la tasa del ${shortDate(official.date)}: ${format(suggested, target.currency)}") { onChange(form.copy(toAmount = toInput(roundIn(suggested, target.currency)))) }
     }
 }
 
@@ -195,7 +199,7 @@ private fun Splits(splits: List<SplitForm>, onChange: (List<SplitForm>) -> Unit,
     splits.forEachIndexed { i, s ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.Bottom) {
             Pick("Parte ${i + 1}", options, s.category, { c -> update(s.key) { it.copy(category = c) } }, "split-category-$i", Modifier.weight(1.2f))
-            AmountEntry("Monto", s.amount, { a -> update(s.key) { it.copy(amount = a) } }, "split-amount-$i", Modifier.weight(1f), signed = true)
+            AmountEntry("Monto", s.amount, { a -> update(s.key) { it.copy(amount = a) } }, "split-amount-$i", Modifier.weight(1f), signed = true, currency = read.currency)
         }
         // With a single part there is no split anymore.
         Action("Quitar la parte ${i + 1}", look = Look.Quiet) { onChange(if (splits.size > 2) splits.filter { it.key != s.key } else emptyList()) }

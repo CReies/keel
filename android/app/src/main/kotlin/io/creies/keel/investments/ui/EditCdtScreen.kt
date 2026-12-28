@@ -25,6 +25,7 @@ import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.format.addDays
+import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.today
 import io.creies.keel.investments.domain.Payout
@@ -49,6 +50,7 @@ fun EditCdtScreen(place: Place.EditCdt) {
     val form = state.form
     val read = state.read.read
     val holder = state.read.holder
+    val currency = place.before?.let { portfolio?.find(it)?.first?.currency } ?: holder.currency
     FormPage(
         title, if (renewing) "Renovar" else "Guardar CDT", navigator::back, model::save,
         state.attempt.busy, state.attempt.error, isIncomplete = state.attempt.submitted && !read.isReady, isOffline = !state.isOnline,
@@ -56,11 +58,12 @@ fun EditCdtScreen(place: Place.EditCdt) {
         if (renewing) AmountEntry(
             "Recibiste, con el capital", form.received, { v -> model.edit { copy(received = v) } }, "received", large = true,
             help = "Lo que dice el banco, ya descontada la retención.", error = state.said(read.receivedError),
+            currency = currency,
         )
         TextEntry("Nombre", form.name, { v -> model.edit { copy(name = v) } }, "name", error = state.said(read.nameError), placeholder = "CDT 180 días", limit = 80, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences))
         if (c == null) HolderFields(holder, { v -> model.edit { copy(holder = v) } }, state.said(holder.error))
-        AmountEntry(if (renewing) "Capital del nuevo" else "Capital", form.principal, { v -> model.edit { copy(principal = v) } }, "amount", error = state.said(read.capitalError))
-        TextEntry("Tasa E.A. (%)", form.annual, { v -> model.edit { copy(annual = v) } }, "rate", error = state.said(read.annualError), placeholder = "9,5", limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        AmountEntry(if (renewing) "Capital del nuevo" else "Capital", form.principal, { v -> model.edit { copy(principal = v) } }, "amount", error = state.said(read.capitalError), currency = currency)
+        TextEntry("Tasa E.A. (%)", form.annual, { v -> model.edit { copy(annual = v) } }, "rate", error = state.said(read.annualError), placeholder = localDecimals("9.5"), limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         DateEntry(if (renewing) "Renovado el" else "Abierto el", form.opened, { v -> model.edit { copy(opened = v) } }, "opened", last = today())
         DateEntry("Vence el", form.maturity, { v -> model.edit { copy(maturity = v) } }, "maturity", help = if (read.days > 0) pluralize(read.days, "día") else null, error = state.said(read.maturityError))
         if (form.maturity == null) Chips { listOf(90, 180, 360).forEach { n -> Chip("$n días", on = false, Modifier.testTag("days-$n")) { model.edit { copy(maturity = addDays(opened, n.toLong())) } } } }

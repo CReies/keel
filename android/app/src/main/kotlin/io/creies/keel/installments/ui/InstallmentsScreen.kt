@@ -32,6 +32,8 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.inWords
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.installments.domain.currentViews
@@ -70,7 +72,7 @@ fun InstallmentsScreen() {
             val currency = group.currency
             item("total $currency") {
                 Column(Modifier.padding(horizontal = Edge, vertical = 12.dp), Arrangement.spacedBy(8.dp)) {
-                    if (currency != Currency.COP) Title("En ${currency.label.lowercase()}")
+                    if (currency != mainCurrency()) Title("En ${currency.inWords}")
                     BigFigure(group.monthly, currency, first = index == 0)
                     Text("Suman tus próximas cuotas, sin los intereses de las tarjetas. En total te falta pagar ${said(group.pending, currency)}.")
                 }

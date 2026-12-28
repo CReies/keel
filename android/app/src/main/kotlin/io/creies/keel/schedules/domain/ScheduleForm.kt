@@ -5,7 +5,8 @@ import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.categories.domain.inOrder
-import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.isTaxed
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.today
 import io.creies.keel.transactions.domain.Suggestions
@@ -52,14 +53,14 @@ class ScheduleReading(private val form: ScheduleForm, private val before: Schedu
     val account: Account? = accounts.find { it.id == (form.account ?: suggestions?.accountId) } ?: accounts.firstOrNull()
     val targets = accounts.filter { it.id != account?.id && it.currency == account?.currency }
     val target: Account? = if (isTransfer) targets.find { it.id == form.target } ?: targets.firstOrNull() else null
-    val currency = account?.currency ?: Currency.COP
+    val currency = account?.currency ?: mainCurrency()
     val categories = inOrder(
         categories.filter {
             it.kind == (if (form.kind == TransactionKind.Income) CategoryKind.Income else CategoryKind.Expense) && !it.system && (!it.archived || it.id == form.category)
         },
     )
 
-    val paysGmf = form.kind != TransactionKind.Income && account?.currency == Currency.COP && (account.kind != AccountKind.Card || account.chargesGmf)
+    val paysGmf = form.kind != TransactionKind.Income && isTaxed(account?.currency) && (account?.kind != AccountKind.Card || account.chargesGmf)
     val gmf = paysGmf && (form.gmf ?: account?.chargesGmf ?: false)
     val question = monthEndQuestion(form.dates.unit, form.dates.start)
     val everyLabel = everyLabel(form.dates.unit)

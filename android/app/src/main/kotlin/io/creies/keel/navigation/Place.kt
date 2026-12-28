@@ -142,6 +142,11 @@ sealed interface Place {
     @SerialName("$NAMED.EditBank")
     data class EditBank(val id: String, override val openedAt: Long) : Form
 
+    /** The country of the person, its currency and what depends on them. */
+    @Serializable
+    @SerialName("$NAMED.EditRegion")
+    data class EditRegion(override val openedAt: Long) : Form
+
     /** What Keel learned about them. */
     @Serializable
     @SerialName("$NAMED.Learned")

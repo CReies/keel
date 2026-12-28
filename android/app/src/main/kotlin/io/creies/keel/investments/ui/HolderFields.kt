@@ -6,10 +6,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import io.creies.keel.accounts.domain.cashAccounts
-import io.creies.keel.core.design.components.AmountEntry
+import io.creies.keel.core.design.components.CurrencyPick
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Header
 import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.design.components.NumberEntry
 import io.creies.keel.core.design.components.Option
 import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.TextEntry
@@ -40,7 +41,7 @@ fun HolderFields(read: HolderReading, onChange: (HolderForm) -> Unit, error: Str
         "Banco o plataforma", form.name, { onChange(form.copy(name = it)) }, "holder-name", help = "Keel le crea su cuenta de inversión.", error = error,
         limit = 60, keyboard = KeyboardOptions(KeyboardCapitalization.Words),
     )
-    if (foreign) Pick("Moneda", Currency.entries.map { Option(it, it.label) }, form.currency, { onChange(form.copy(currency = it)) }, "currency")
+    if (foreign) CurrencyPick(form.currency) { onChange(form.copy(currency = it)) }
 }
 
 /** Which account the money leaves from or arrives at. Empty: it is in the investment account. */
@@ -53,4 +54,4 @@ fun MoneyAccount(label: String, stays: String, currency: Currency, chosen: Strin
 /** With up to eight decimals. */
 @Composable
 fun DecimalEntry(label: String, value: String, onChange: (String) -> Unit, tag: String, help: String? = null, error: String? = null, large: Boolean = false) =
-    AmountEntry(label, value, onChange, tag, help = help, error = error, large = large, places = PLACES)
+    NumberEntry(label, value, onChange, tag, help = help, error = error, large = large, places = PLACES)

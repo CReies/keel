@@ -17,6 +17,7 @@ import io.creies.keel.core.design.components.AmountEntry
 import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Check
 import io.creies.keel.core.design.components.Chip
+import io.creies.keel.core.design.components.CurrencyPick
 import io.creies.keel.core.design.components.DateEntry
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.FormPage
@@ -25,11 +26,10 @@ import io.creies.keel.core.design.components.Labelled
 import io.creies.keel.core.design.components.Loading
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
-import io.creies.keel.core.design.components.Option
-import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.said
-import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.isTaxed
+import io.creies.keel.core.format.taxName
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -81,11 +81,11 @@ fun EditAccountScreen(place: Place.EditAccount) {
         }
         if (a == null && form.kind == AccountKind.Investment) Muted("Un comisionista o una plataforma. Al guardarla agregas lo que tienes ahí.")
         if (a == null) {
-            Pick("Moneda", Currency.entries.map { Option(it, it.label) }, form.currency, { v -> model.edit { copy(currency = v) } }, "currency")
-            AmountEntry("Saldo inicial", form.balance, { v -> model.edit { copy(balance = v) } }, "amount", help = "Con signo menos si debes.", error = state.said(read.balanceError), signed = true, large = true)
+            CurrencyPick(form.currency) { v -> model.edit { copy(currency = v) } }
+            AmountEntry("Saldo inicial", form.balance, { v -> model.edit { copy(balance = v) } }, "amount", help = "Con signo menos si debes.", error = state.said(read.balanceError), signed = true, large = true, currency = form.currency)
             DateEntry("Saldo a la fecha", form.date, { v -> model.edit { copy(date = v) } }, "date")
         }
-        if (form.currency == Currency.COP) Check("Cobra 4x1000", form.chargesGmf, Modifier.testTag("gmf")) { v -> model.edit { copy(chargesGmf = v) } }
+        if (isTaxed(form.currency)) Check("Cobra ${taxName()}", form.chargesGmf, Modifier.testTag("gmf")) { v -> model.edit { copy(chargesGmf = v) } }
         if (a != null) Buttons {
             if (!a.archived) Action("Corregir saldo inicial", Modifier.testTag("fix-opening"), enabled = enabled) { model.fixOpening(a) }
             Action(if (a.archived) "Reactivar cuenta" else "Archivar cuenta", Modifier.testTag("archive"), Look.Quiet, enabled) { model.archive(a) }

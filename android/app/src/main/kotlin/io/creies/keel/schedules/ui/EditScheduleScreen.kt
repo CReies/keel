@@ -33,8 +33,10 @@ import io.creies.keel.core.design.components.Segment
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.format.inWords
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.taxName
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
@@ -117,8 +119,9 @@ fun ConfirmScreen(place: Place.Confirm) {
             }
         }
         AmountEntry(
-            "Monto en ${s.currency.label.lowercase()}", amount, { amount = it }, "amount", large = true, error = saving.said("Escribe el monto.".takeIf { value == null }),
+            "Monto en ${s.currency.inWords}", amount, { amount = it }, "amount", large = true, error = saving.said("Escribe el monto.".takeIf { value == null }),
             help = if (difference != 0L) "Son ${said(abs(difference), s.currency)} ${if (difference > 0) "más" else "menos"} que lo previsto." else null,
+            currency = s.currency,
         )
         if (difference != 0L) Check("Usar este monto de ahora en adelante", update, Modifier.testTag("update-price")) { update = it }
         DateEntry("Fecha", date, { date = it }, "date", help = closed?.let { "${it.name}: cuadrada hasta el ${shortDate(it.closedUntil!!)}. Guardar aquí puede cambiar ese saldo." })
@@ -150,7 +153,7 @@ fun NewPriceScreen(place: Place.NewPrice) {
         { model.save(s, value, from) },
         saving.busy, saving.error, isIncomplete = saving.submitted && value == null, isOffline = !connection.online,
     ) {
-        AmountEntry("Nuevo monto en ${s.currency.label.lowercase()}", amount, { amount = it }, "amount", large = true, error = saving.said("Escribe el monto.".takeIf { value == null }))
+        AmountEntry("Nuevo monto en ${s.currency.inWords}", amount, { amount = it }, "amount", large = true, error = saving.said("Escribe el monto.".takeIf { value == null }), currency = s.currency)
         DateEntry("Desde", from, { from = it }, "from", help = "Lo que ya está registrado no cambia.")
     }
 }
@@ -190,7 +193,7 @@ private fun ColumnScope.ScheduleFields(form: ScheduleForm, onChange: ((ScheduleF
         "Nombre", form.name, { v -> onChange { it.copy(name = v) } }, "name", help = "Como aparece en el banco, para reconocerlo.", error = said(read.nameError),
         limit = 60, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences),
     )
-    if (s == null) AmountEntry("Monto en ${read.currency.label.lowercase()}", form.amount, { v -> onChange { it.copy(amount = v) } }, "amount", large = true, error = said(read.amountError))
+    if (s == null) AmountEntry("Monto en ${read.currency.inWords}", form.amount, { v -> onChange { it.copy(amount = v) } }, "amount", large = true, error = said(read.amountError), currency = read.currency)
     Pick(if (read.isTransfer) "Desde" else "Cuenta", read.accounts.map { Option<String?>(it.id, it.name) }, read.account?.id, { v -> onChange { it.copy(account = v) } }, "account")
     if (read.isTransfer) {
         Pick("Hacia", read.targets.map { Option<String?>(it.id, it.name) }, read.target?.id, { v -> onChange { it.copy(target = v) } }, "target", error = read.targetError, enabled = read.target != null)
@@ -216,7 +219,7 @@ private fun ColumnScope.ScheduleFields(form: ScheduleForm, onChange: ((ScheduleF
         Segment(listOf(false to "Preguntarme", true to "Registrarlo solo"), form.automatic, { v -> onChange { it.copy(automatic = v) } })
     }
     if (form.kind == TransactionKind.Expense) Check("Es una suscripción", form.subscription, Modifier.testTag("subscription")) { v -> onChange { it.copy(subscription = v) } }
-    if (read.paysGmf) Check("Sumar el 4x1000", read.gmf) { v -> onChange { it.copy(gmf = v) } }
+    if (read.paysGmf) Check("Sumar el ${taxName()}", read.gmf) { v -> onChange { it.copy(gmf = v) } }
     if (dates.unit != FrequencyUnit.Once) {
         DateEntry("Último día", dates.until, { v -> change { it.copy(until = v) } }, "until", help = said(read.untilError) ?: "Déjalo sin elegir si no termina.", onClear = { change { it.copy(until = null) } })
     }

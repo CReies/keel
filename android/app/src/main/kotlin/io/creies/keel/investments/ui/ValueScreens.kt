@@ -8,7 +8,11 @@ import io.creies.keel.core.design.components.DateEntry
 import io.creies.keel.core.design.components.FormPage
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.inWords
+import io.creies.keel.core.format.label
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.today
+import io.creies.keel.core.format.unit
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
@@ -37,7 +41,7 @@ fun WritePriceScreen(place: Place.WritePrice) {
     val session = LocalSession.current
     val assets by session.investments.assets.collectAsState()
     val asset = assets[place.asset]?.asset ?: return MissingForm("Escribir precio", isKnown = false)
-    ValuePage("Escribir precio", "Valor de la unidad en ${asset.currency.label.lowercase()}", "Vale desde esa fecha, hasta que haya uno más nuevo.", place) { date, price ->
+    ValuePage("Escribir precio", "Valor de la unidad en ${asset.currency.inWords}", "Vale desde esa fecha, hasta que haya uno más nuevo.", place) { date, price ->
         session.investments.setPrice(asset.id, date, price)
     }
 }
@@ -45,8 +49,8 @@ fun WritePriceScreen(place: Place.WritePrice) {
 @Composable
 fun WriteRateScreen(place: Place.WriteRate) {
     val session = LocalSession.current
-    val isDollar = place.currency == Currency.USD
-    ValuePage("Escribir tasa", "Pesos por ${if (isDollar) "dólar" else "euro"}", if (isDollar) "Reemplaza la TRM de ese día." else null, place) { date, rate ->
+    val isOfficial = place.currency == Currency.USD && mainCurrency() == Currency.COP
+    ValuePage("Escribir tasa", "${mainCurrency().label} por ${place.currency.unit}", if (isOfficial) "Reemplaza la TRM de ese día." else null, place) { date, rate ->
         session.investments.setRate(place.currency, date, rate)
     }
 }

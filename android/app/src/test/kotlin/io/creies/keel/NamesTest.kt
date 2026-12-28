@@ -48,7 +48,7 @@ class NamesTest {
             NewPrice EditSchedule Calendar Goals GoalPage EditGoal ShareGoal CloseGoal
             Budgets EditBudget Loans LoanPage EditLoan PayLoan LoanInterest Investments
             InvestmentPage CdtPage EditCdt ReceiveCdt AssetPage EditAsset Operate WritePrice
-            WriteRate CorrectCash
+            WriteRate CorrectCash EditRegion
         """.trim().split(Regex("\\s+"))
         val screens = Place.serializer().descriptor.getElementDescriptor(1)
         assertEquals(names.map { "io.creies.keel.Place.$it" }.sorted(), (0 until screens.elementsCount).map(screens::getElementName).sorted())

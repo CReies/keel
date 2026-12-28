@@ -40,6 +40,7 @@ fun PayLoanScreen(place: Place.PayLoan) {
     ) {
         if (!read.money.isExisting) AmountEntry(
             if (borrowed) "Pagaste en total" else "Te pagaron en total", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, error = state.said(read.amountError),
+            currency = l.currency,
         )
         MoneyFields(
             read.money, { v -> model.edit { copy(money = v) } }, if (borrowed) "Pagaste desde" else "Te pagaron en", l.currency,
@@ -56,6 +57,7 @@ private fun InterestEntry(l: Loan, value: String, onChange: (String) -> Unit, su
     AmountEntry(
         "De eso, intereses", value, onChange, "interest-amount", error = "Ese monto no se puede leer.".takeIf { value.isNotEmpty() && parseAmount(value) == null },
         help = if (l.direction == LoanDirection.Borrowed) "Solo esta parte cuenta como gasto. El resto baja la deuda." else "Solo esta parte cuenta como ingreso. El resto baja lo que te deben.",
+        currency = l.currency,
     )
     if (suggested != null && suggested > 0 && value.isEmpty()) Action("Usar ${said(suggested, l.currency)}, según la tasa") { onChange(toInput(suggested)) }
 }

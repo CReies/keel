@@ -1,7 +1,10 @@
 package io.creies.keel.transactions.domain
 
+import io.creies.keel.core.format.here
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.schedules.domain.Candidate
+import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlinx.serialization.Serializable
 
 /** The date of a schedule that a transaction answers. Keel keeps a single answer for each date. */
@@ -43,8 +46,11 @@ data class Queued(
     val isWaiting get() = !discarded && theirs == null && occurrence?.similar == null
 }
 
-/** 4 for every 1,000, rounded to the cent. The server calculates it again when it arrives. */
-fun gmfOf(amount: Long): Long = (maxOf(0, amount) * 4 + 500) / 1000
+/** What the banks charge on an amount, rounded to the cent. The server calculates it again when it arrives. */
+fun taxOf(amount: Long): Long {
+    val percent = here.region.tax?.percent ?: return 0
+    return BigDecimal(maxOf(0, amount)).multiply(BigDecimal(percent)).movePointLeft(2).setScale(0, RoundingMode.HALF_UP).toLong()
+}
 
 /** The entries it will have in Keel. Only to show it meanwhile: the form already validated it. */
 fun entriesOf(d: TransactionInput): List<Entry> {
@@ -58,7 +64,7 @@ fun entriesOf(d: TransactionInput): List<Entry> {
         else -> listOf(Entry(d.accountId, sign * d.amount, categoryId = d.categoryId))
     }
     val pays = d.chargesGmf && (d.kind == TransactionKind.Expense || d.kind == TransactionKind.Transfer)
-    val gmf = if (pays) gmfOf(d.amount) else 0
+    val gmf = if (pays) taxOf(d.amount) else 0
     return if (gmf > 0) main + Entry(d.accountId, -gmf, EntryRole.Gmf, "gmf") else main
 }
 

@@ -1,8 +1,11 @@
 package io.creies.keel.investments.domain
 
-import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.capital
 import io.creies.keel.core.format.daysBetween
 import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.format.mainCurrency
+import io.creies.keel.core.format.symbol
+import io.creies.keel.core.format.unit
 
 /** The same rules as `web/src/investments/model.ts`. */
 
@@ -10,7 +13,7 @@ import io.creies.keel.core.format.formatDecimal
 fun priceOn(prices: List<AssetPrice>, date: String): AssetPrice? = prices.find { it.date <= date && daysBetween(it.date, date) <= 7 }
 
 /** `Dólar a $ 4.012,34` */
-fun rateName(r: ExchangeRate) = "${if (r.currency == Currency.USD) "Dólar" else "Euro"} a $\u00a0${formatDecimal(r.rate)}"
+fun rateName(r: ExchangeRate) = "${r.currency.unit.capital()} a ${mainCurrency().symbol}\u00a0${formatDecimal(r.rate)}"
 
 fun nameOf(kind: OperationKind, asset: AssetKind): String = when (kind) {
     OperationKind.Buy -> if (asset == AssetKind.Fund) "Aporte" else "Compra"

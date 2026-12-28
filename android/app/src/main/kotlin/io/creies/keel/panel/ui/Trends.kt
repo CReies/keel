@@ -43,6 +43,7 @@ import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.groove
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.capital
 import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.shortMonth
 import io.creies.keel.navigation.LocalNavigator
@@ -52,8 +53,6 @@ import io.creies.keel.panel.domain.MonthTrend
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.TransactionKind
 import kotlin.math.abs
-
-fun String.capital() = replaceFirstChar { it.uppercase() }
 
 private const val WORTH = 1
 

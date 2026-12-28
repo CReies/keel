@@ -33,6 +33,8 @@ import io.creies.keel.core.design.components.Part
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.Way
 import io.creies.keel.core.design.components.ends
+import io.creies.keel.core.format.here
+import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.today
 import io.creies.keel.lastColdStart
 import io.creies.keel.login.ui.ChangePin
@@ -44,6 +46,7 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.people.ui.AccountSettings
+import io.creies.keel.region.domain.summaryOf
 import io.creies.keel.schedules.ReminderSettings
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.mismatch
@@ -73,7 +76,7 @@ fun SettingsScreen() {
     fun about(part: SettingsPart) = when (part) {
         SettingsPart.Account -> person?.name ?: "Usuario, contraseña y sesiones"
         SettingsPart.Look -> "Tema ${look.worn.name}, modo ${mode.label.lowercase()}, montos y widget"
-        SettingsPart.Money -> "Categorías y lo aprendido de tus bancos"
+        SettingsPart.Money -> "Categorías, país y moneda, y lo aprendido de tus bancos"
         SettingsPart.Banker -> "Proveedor, tope, conversaciones y Discord"
         SettingsPart.Alerts -> "Avisos del banco, recordatorios, PIN y huella"
         SettingsPart.Data -> "Importar, exportar y copias"
@@ -122,6 +125,7 @@ private fun MoneySettings() {
     val navigator = LocalNavigator.current
     Column {
         Way("Categorías", "Agrega, ordena y archiva", Pictures.Tag, "categories") { navigator.open(Place.Categories) }
+        Way("País y moneda", summaryOf(here.region), Pictures.Place, "region") { navigator.open(Place.EditRegion(now())) }
         Way("Lo aprendido de tus bancos", "Qué es cada comercio y cuáles se guardan solos", Pictures.Receipt, "learned") { navigator.open(Place.Learned) }
     }
 }
@@ -168,7 +172,7 @@ private fun DataSettings() {
 }
 
 /** `6,2 s` */
-private fun seconds(millis: Long) = "${(millis + 50) / 1000},${(millis + 50) % 1000 / 100} s"
+private fun seconds(millis: Long) = "${localDecimals("${(millis + 50) / 1000}.${(millis + 50) % 1000 / 100}")} s"
 
 @Composable
 private fun SystemSettings() {

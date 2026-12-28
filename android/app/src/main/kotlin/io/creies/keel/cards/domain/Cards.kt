@@ -1,6 +1,7 @@
 package io.creies.keel.cards.domain
 
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.toInput
@@ -66,7 +67,7 @@ fun missingText(missing: List<MissingRate>): String? {
 }
 
 /** `25.5` to `25,5 %`. */
-fun rateText(annual: String) = "${annual.replace('.', ',')}\u00a0% EA"
+fun rateText(annual: String) = "${localDecimals(annual)}\u00a0% EA"
 
 /** One bar of the chart: a cutoff that closed, the one in progress or one to come. */
 class Cut(val cutoff: String, val minimum: Long, val closed: CardCutoff? = null, val next: Bill? = null, val later: LaterCutoff? = null)
@@ -97,7 +98,7 @@ data class SettingsForm(
     val late: List<RateForm> = emptyList(),
 )
 
-private fun typed(list: List<DatedRate>) = list.sortedBy { it.from }.map { RateForm(it.from, it.annual.replace('.', ',')) }
+private fun typed(list: List<DatedRate>) = list.sortedBy { it.from }.map { RateForm(it.from, localDecimals(it.annual)) }
 
 fun formOf(s: CardSettings?): SettingsForm = if (s == null) SettingsForm() else SettingsForm(
     limit = toInput(s.limit),
@@ -123,7 +124,7 @@ class SettingsReading(private val form: SettingsForm, private val before: CardSe
     val last4Error = "Solo los últimos 4 dígitos.".takeIf { form.last4.isNotEmpty() && form.last4.length != 4 }
     val cutoffError = "Un día entre 1 y 31.".takeIf { cutoff == null }
     val paymentError = (if (form.rule == DueRule.DayOfMonth) "Un día entre 1 y 31." else "Entre 1 y 60 días.").takeIf { payment == null }
-    fun rateError(r: RateForm) = "Escribe un porcentaje, como 25,5.".takeIf { parseRate(r.annual) == null }
+    fun rateError(r: RateForm) = "Escribe un porcentaje, como ${localDecimals("25.5")}.".takeIf { parseRate(r.annual) == null }
     val isReady = listOfNotNull(limitError, last4Error, cutoffError, paymentError).isEmpty() && (form.purchase + form.late).all { rateError(it) == null }
 
     private fun whole(text: String, max: Int) = text.trim().toIntOrNull()?.takeIf { it in 1..max }

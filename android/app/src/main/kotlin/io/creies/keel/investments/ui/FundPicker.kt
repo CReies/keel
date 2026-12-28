@@ -27,8 +27,10 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.formatDecimal
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.symbol
 import io.creies.keel.investments.domain.tidy
 
 /** The participation is recognized by the value of its unit, which the platform also shows. */
@@ -55,7 +57,7 @@ internal fun FundPicker(value: String?, model: FundSearchViewModel, onChange: (S
                         Badge(if (on) Icons.Check else Pictures.Growth, if (on) palette.accent else palette.muted)
                         Column(Modifier.weight(1f)) {
                             Text(tidy(f.name), fontWeight = if (on) Strong else null)
-                            Muted("${f.entity}. Participación ${f.participation}, unidad a $\u00a0${formatDecimal(f.price)} el ${shortDate(f.date)}")
+                            Muted("${f.entity}. Participación ${f.participation}, unidad a ${Currency.COP.symbol}\u00a0${formatDecimal(f.price)} el ${shortDate(f.date)}")
                         }
                     }
                 }

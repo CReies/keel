@@ -1,5 +1,6 @@
 package io.creies.keel.banker.domain
 
+import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.parseUsd
 import io.creies.keel.core.format.usdInput
 import kotlinx.serialization.Serializable
@@ -82,7 +83,7 @@ class SetupReading(val form: SetupForm, private val key: String, private val voi
     val keyError = "Pega la clave.".takeIf { key.isBlank() && keyState != KeyState.Saved }
     val voiceKeyError = "Pega una clave de ${hostOf(form.voiceUrl)}.".takeIf { form.listens && !sameService && voiceKey.isBlank() && voiceState != KeyState.Saved }
     val limitError = "Escribe un monto en dólares, como 5.".takeIf { limit == null }
-    val pricesError = "Escribe los precios en dólares, como 0,10.".takeIf { prices.any { it == null } || (form.listens && voicePrice == null) }
+    val pricesError = "Escribe los precios en dólares, como ${localDecimals("0.10")}.".takeIf { prices.any { it == null } || (form.listens && voicePrice == null) }
     val acceptedError = "Hace falta tu permiso para usarlo.".takeIf { !form.accepted }
     val isReady = listOfNotNull(urlError, modelError, keyError, voiceKeyError, limitError, pricesError, acceptedError).isEmpty()
 

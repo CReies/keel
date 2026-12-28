@@ -3,6 +3,7 @@ package io.creies.keel.investments.ui
 import androidx.lifecycle.viewModelScope
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.investments.domain.Asset
@@ -126,7 +127,7 @@ class OperateViewModel(
     private fun askRate(date: String) {
         asking?.cancel()
         val currency = opened.asset.currency
-        if (currency == Currency.COP) return
+        if (currency == mainCurrency()) return
         asking = viewModelScope.launch {
             rate.value = try {
                 send.rate(currency, date)

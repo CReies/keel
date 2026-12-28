@@ -45,11 +45,15 @@ class Sync(private val app: Context, private val session: Session) {
         try {
             val sent = session.outbox.flush()
             if (sent > 0) session.notices.say(if (sent == 1) "1 movimiento enviado" else "${pluralize(sent, "movimiento")} enviados")
+            // With nothing kept, the first amounts would be written as in another place.
+            val isNew = !session.regions.isKnown
+            if (isNew) apart(session.regions::refresh)
             session.connection.seen(session.keptAccounts.refresh())
             trouble.value = null
             // Before the rest: nobody pays again what was just sent.
             session.agenda.refreshFirst()
             round.value++
+            if (!isNew) apart(session.regions::refresh)
             untellPaid(app, session.agenda.reminders())
             session.dresser.dress()
             // After the amounts: a photo may take a while.

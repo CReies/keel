@@ -60,14 +60,9 @@ import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** Millionths of a dollar, as the user reads them. */
-fun usd(micros: Long) =
-    if (micros in 1..9_999) "menos de 0,01 USD" else "${String.format(Locale.forLanguageTag("es-CO"), "%,.2f", micros / 1e6)} USD"
 
 @Composable
 fun BankerScreen(conversation: String?, notice: String? = null) {

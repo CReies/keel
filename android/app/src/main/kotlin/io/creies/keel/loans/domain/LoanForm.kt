@@ -3,6 +3,9 @@ package io.creies.keel.loans.domain
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.format.inWords
+import io.creies.keel.core.format.localDecimals
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.toInput
@@ -14,7 +17,7 @@ import kotlinx.serialization.Serializable
 data class LoanForm(
     val direction: LoanDirection = LoanDirection.Borrowed,
     val name: String = "",
-    val currency: Currency = Currency.COP,
+    val currency: Currency = mainCurrency(),
     val amount: String = "",
     val date: String = today(),
     val annual: String = "",
@@ -35,7 +38,7 @@ class LoanReading(private val form: LoanForm, val loan: Loan?, isNew: Boolean, a
     val isBorrowed = form.direction == LoanDirection.Borrowed
     val isBefore = form.money.source == Source.None
     val nameError = (if (!isNew) "Escribe un nombre." else if (isBorrowed) "Escribe a quién le debes." else "Escribe quién te debe.").takeIf { form.name.isBlank() }
-    val rateError = "Escribe la tasa, como 9,5.".takeIf { form.annual.isNotBlank() && parseRate(form.annual) == null }
+    val rateError = "Escribe la tasa, como ${localDecimals("9.5")}.".takeIf { form.annual.isNotBlank() && parseRate(form.annual) == null }
     private val installment = readInstallment(form.installment, editing = !isNew)
     val installmentError = "Ese monto no se puede leer.".takeIf { !form.installment.isNullOrEmpty() && installment == null }
     val amountError = "Escribe cuánto.".takeIf { isNew && !money.isExisting && value == null }
@@ -68,7 +71,7 @@ class PayReading(private val form: PayForm, loan: Loan, accounts: List<Account>)
     private val value = if (money.isExisting) money.moved else parseAmount(form.amount)?.takeIf { it > 0 }
     private val cost = if (form.interest.isEmpty()) 0L else parseAmount(form.interest)
     val amountError = "Escribe cuánto.".takeIf { !money.isExisting && value == null }
-    val moneyError = money.error ?: "Necesitas una cuenta en ${loan.currency.label.lowercase()}.".takeIf { money.money == null }
+    val moneyError = money.error ?: "Necesitas una cuenta en ${loan.currency.inWords}.".takeIf { money.money == null }
     val isReady = amountError == null && moneyError == null && cost != null
 
     /** What will be owed after it. */

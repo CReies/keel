@@ -39,6 +39,7 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.taxName
 import io.creies.keel.core.format.toInput
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
@@ -68,7 +69,7 @@ private fun titleOf(e: Explanation) = when (e.reason) {
     ExplanationReason.Pending -> if (e.ids.size > 1) "El banco quizá no los muestra todavía" else "El banco quizá no lo muestra todavía"
     ExplanationReason.InvertedSign -> "Tiene el signo al revés"
     ExplanationReason.AfterCutoff -> "El banco ya lo contó y aquí tiene una fecha posterior"
-    ExplanationReason.MissingGmf -> "Le falta el 4x1000"
+    ExplanationReason.MissingGmf -> "Le falta el ${taxName()}"
     ExplanationReason.MissingRecurring -> "El mes pasado hubo uno igual y este no está"
 }
 
@@ -95,7 +96,7 @@ internal fun Hint(e: Explanation, transactions: List<Transaction>, a: Account, d
             ExplanationReason.Pending -> Unit
             ExplanationReason.InvertedSign -> Action("Corregir", onClick = ::open)
             ExplanationReason.AfterCutoff -> Action("Cambiar la fecha", onClick = ::open)
-            ExplanationReason.MissingGmf -> Action("Agregar el 4x1000", onClick = ::open)
+            ExplanationReason.MissingGmf -> Action("Agregar el ${taxName()}", onClick = ::open)
             ExplanationReason.MissingRecurring -> Action("Registrarlo") {
                 navigator.open(Place.Record(missing(a, amountIn(last, a.id), date, last.description, last.entries.firstOrNull()?.categoryId), now()))
             }

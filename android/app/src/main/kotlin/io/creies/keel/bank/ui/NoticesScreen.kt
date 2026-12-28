@@ -69,6 +69,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayName
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.format
+import io.creies.keel.core.format.inWords
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.timeOf
@@ -172,7 +173,7 @@ private fun Clear(n: Notice, m: Movement, accounts: List<Account>, memory: Memor
         Fact("Cuenta", account?.name ?: "Elígela en «Revisar»")
         Fact("Categoría", category?.name ?: "Sin categoría")
         Fact("Aviso", "${m.source}, ${dayName(form.date).replaceFirstChar(Char::lowercase)} a las ${timeOf(n.at / 1000)}")
-        if (account != null && account.currency != m.currency) Muted("El aviso está en ${m.currency.label.lowercase()} y la cuenta en ${account.currency.label.lowercase()}. Escribe lo que te cobraron.")
+        if (account != null && account.currency != m.currency) Muted("El aviso está en ${m.currency.inWords} y la cuenta en ${account.currency.inWords}. Escribe lo que te cobraron.")
         if (same.isNotEmpty()) {
             Text("Puede estar repetido. Mismo monto y misma cuenta:", Modifier.padding(top = 6.dp), fontWeight = Strong)
             same.take(3).forEach { Muted("${it.description.ifEmpty { "Sin descripción" }}, ${shortDate(it.date)}") }

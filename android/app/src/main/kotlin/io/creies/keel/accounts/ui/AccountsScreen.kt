@@ -114,6 +114,7 @@ fun AccountsScreen() {
         item("month") { MonthCard(Modifier.padding(top = 4.dp, bottom = 24.dp)) }
         item("notices") { NoticesLine(Modifier.padding(bottom = 24.dp)) }
         if (groups.isEmpty()) item { Empty("Agrega tus bancos, billeteras y efectivo con el saldo que tienen hoy, o importa tus extractos.", action = "Agregar cuenta", look = Look.Strong) { add() } }
+        if (groups.isEmpty()) item("region") { RegionProposal() }
         groups.forEachIndexed { i, g ->
             val cards = sectionOf(g.accounts.first()) == Section.Cards
             item(g.title) {

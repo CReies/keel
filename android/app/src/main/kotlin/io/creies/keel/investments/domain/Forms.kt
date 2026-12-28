@@ -6,6 +6,8 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.daysBetween
 import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.format.localDecimals
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.parseDecimal
@@ -24,7 +26,7 @@ data class HolderForm(
     /** The one it is created with, so repeating it does not create two. */
     val newId: String = newId(),
     val name: String = "",
-    val currency: Currency = Currency.COP,
+    val currency: Currency = mainCurrency(),
 )
 
 /** The investment account chosen, the first one or a new one. */
@@ -71,12 +73,12 @@ fun formOf(c: Cdt?, renewing: Boolean, account: String?, today: String): CdtForm
         name = c.name,
         received = toInput(c.atMaturity),
         principal = toInput(if (renewing) c.atMaturity else t.principal),
-        annual = t.annual.replace('.', ','),
+        annual = localDecimals(t.annual),
         opened = start,
         maturity = if (renewing) addDays(start, daysBetween(t.opened, t.maturity).toLong()) else t.maturity,
         dayCount = t.dayCount,
         payout = t.payout,
-        withholding = t.withholding.replace('.', ','),
+        withholding = localDecimals(t.withholding),
     )
 }
 
@@ -92,7 +94,7 @@ class CdtReading(val form: CdtForm, isNew: Boolean, renewing: Boolean, val holde
         renewing && got != null && capital > got -> "No puede ser más de lo que recibiste."
         else -> null
     }
-    val annualError = "Escribe la tasa, como 9,5.".takeIf { annual == null }
+    val annualError = "Escribe la tasa, como ${localDecimals("9.5")}.".takeIf { annual == null }
     val withholdingError = "Escribe un porcentaje.".takeIf { withholding == null }
     val maturityError = "Debe ser después de la apertura.".takeIf { days <= 0 }
     val receivedError = "Escribe cuánto recibiste.".takeIf { renewing && got == null }

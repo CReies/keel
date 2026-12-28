@@ -17,6 +17,8 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Option
 import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.said
+import io.creies.keel.core.format.inWords
+import io.creies.keel.core.format.label
 import io.creies.keel.core.format.monthName
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
@@ -44,8 +46,9 @@ fun EditBudgetScreen(place: Place.EditBudget) {
             if (currencies.size > 1) Pick("Moneda", currencies.map { Option(it, it.label) }, form.currency, { v -> model.edit { copy(currency = v) } }, "currency")
         }
         AmountEntry(
-            "Al mes en ${form.currency.label.lowercase()}", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, error = state.said(read.amountError),
+            "Al mes en ${form.currency.inWords}", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, error = state.said(read.amountError),
             help = if (read.average > 0) "Gastas en promedio ${said(read.average, form.currency)} al mes." else null,
+            currency = form.currency,
         )
         if (read.average > 0 && read.value == null) Action("Usar el promedio", Modifier.testTag("use-average"), onClick = model::useAverage)
         Muted("Vale desde ${monthName(place.month)}. Los meses anteriores no cambian.")

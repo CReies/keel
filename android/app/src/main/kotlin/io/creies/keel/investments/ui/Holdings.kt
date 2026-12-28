@@ -35,6 +35,7 @@ import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.percentOf
 import io.creies.keel.core.format.relativeDay
@@ -99,7 +100,7 @@ internal fun Holdings(a: InvestmentAccount) {
     Column {
         open.forEach { c ->
             Holding(
-                c.name, listOf("CDT al ${c.terms.annual.replace('.', ',')}\u00a0%. ${if (c.status == CdtStatus.Matured) "Venció" else "Vence"} el ${shortDate(c.terms.maturity)}, ${relativeDay(c.terms.maturity)}"),
+                c.name, listOf("CDT al ${localDecimals(c.terms.annual)}\u00a0%. ${if (c.status == CdtStatus.Matured) "Venció" else "Vence"} el ${shortDate(c.terms.maturity)}, ${relativeDay(c.terms.maturity)}"),
                 Pictures.Bank, if (c.pending.isNotEmpty()) "Tiene intereses por registrar" else null, { Amount(c.value, a.currency) },
             ) { navigator.open(Place.CdtPage(c.id)) }
         }

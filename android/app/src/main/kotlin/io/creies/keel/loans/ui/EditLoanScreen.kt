@@ -15,6 +15,8 @@ import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.Segment
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.said
+import io.creies.keel.core.format.label
+import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.today
 import io.creies.keel.loans.domain.LoanDirection
 import io.creies.keel.loans.domain.LoanForm
@@ -52,10 +54,11 @@ fun EditLoanScreen(place: Place.EditLoan) {
             "Cuota de cada mes (opcional)", form.installment ?: l?.writtenInstallment().orEmpty(), { v -> model.edit { copy(installment = v) } }, "installment", error = state.said(read.installmentError),
             help = if (l != null && l.installmentGuessed && l.installment != null) "Según tus abonos es de ${said(l.installment, l.currency)}."
             else "Con ella Keel dice cuántas cuotas faltan.",
+            currency = l?.currency ?: form.currency,
         )
         TextEntry(
             "Tasa E.A. %", form.annual, { v -> model.edit { copy(annual = v) } }, "rate", help = "Vacía si no cobra intereses.", error = state.said(read.rateError),
-            placeholder = "9,5", limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            placeholder = localDecimals("9.5"), limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
         DateEntry("Se termina de pagar", form.due, { v -> model.edit { copy(due = v) } }, "due", help = "Déjalo sin elegir si no tiene fecha.", onClear = { model.edit { copy(due = null) } })
     }
@@ -74,6 +77,6 @@ private fun NewLoanFields(state: FormState<LoanForm, LoanReading>, model: EditLo
         if (read.isBorrowed) TransactionKind.Income else TransactionKind.Expense, state.said(read.moneyError), form.isRepeated, none = "Es de antes: anotar solo lo que falta",
     )
     if (read.money.isExisting) return
-    AmountEntry(if (read.isBefore) "Falta por pagar" else "Monto", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, error = state.said(read.amountError))
+    AmountEntry(if (read.isBefore) "Falta por pagar" else "Monto", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, error = state.said(read.amountError), currency = form.currency)
     DateEntry(if (read.isBefore) "A la fecha" else "Fecha", form.date, { v -> model.edit { copy(date = v) } }, "date", last = today())
 }

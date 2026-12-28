@@ -43,6 +43,7 @@ import io.creies.keel.core.design.effects.breathing
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.usd
 import io.creies.keel.core.network.errorText
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place

@@ -32,10 +32,12 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
-import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.capital
 import io.creies.keel.core.format.dayName
 import io.creies.keel.core.format.format
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.taxName
 import io.creies.keel.core.format.today
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
@@ -83,7 +85,7 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
     ) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(kind, fontWeight = Strong)
-            Amount(abs(d.amount), account?.currency ?: Currency.COP, style = MaterialTheme.typography.titleLarge)
+            Amount(abs(d.amount), account?.currency ?: mainCurrency(), style = MaterialTheme.typography.titleLarge)
         }
         if (d.description.isNotEmpty()) Fact("Descripción", d.description)
         Fact(if (target != null) "Desde" else "Cuenta", account?.name ?: "Cuenta archivada")
@@ -97,7 +99,7 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
         if (card != null && (card.nature == CardNature.Purchase || card.nature == CardNature.Advance)) {
             Fact("Cuotas", "${card.installments}${if (card.installments > 1) (if (card.withInterest) ", con interés" else ", sin interés") else ""}")
         }
-        if (d.chargesGmf) Fact("4x1000", "Se suma")
+        if (d.chargesGmf) Fact(taxName().capital(), "Se suma")
         if (d.note.isNotEmpty()) Fact("Nota", d.note)
         if (p.files.isNotEmpty()) {
             Muted("Adjuntos")

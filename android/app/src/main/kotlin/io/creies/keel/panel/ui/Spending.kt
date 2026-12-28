@@ -51,6 +51,7 @@ import io.creies.keel.core.design.theme.cardColor
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.addDays
+import io.creies.keel.core.format.capital
 import io.creies.keel.core.format.daysBetween
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.navigation.LocalNavigator

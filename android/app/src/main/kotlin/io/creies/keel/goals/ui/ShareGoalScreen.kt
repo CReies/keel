@@ -44,7 +44,7 @@ fun ShareGoalScreen(place: Place.ShareGoal) {
                 if (d.byPart) TextEntry(
                     a.name, d.text, { model.change(a.accountId, d.copy(text = it)) }, "share-$i", Modifier.weight(1.6f), help, "Escribe un porcentaje hasta 100.".takeIf { isUnreadable },
                     placeholder = "0", limit = 8, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                ) else AmountEntry(a.name, d.text, { model.change(a.accountId, d.copy(text = it)) }, "share-$i", Modifier.weight(1.6f), help = help, error = "Ese monto no se puede leer.".takeIf { isUnreadable })
+                ) else AmountEntry(a.name, d.text, { model.change(a.accountId, d.copy(text = it)) }, "share-$i", Modifier.weight(1.6f), help = help, error = "Ese monto no se puede leer.".takeIf { isUnreadable }, currency = a.currency)
                 Labelled("Cómo", Modifier.weight(1f)) { Segment(listOf(false to "$", true to "%"), d.byPart, { if (it != d.byPart) model.change(a.accountId, ShareDraft(byPart = it)) }) }
             }
         }

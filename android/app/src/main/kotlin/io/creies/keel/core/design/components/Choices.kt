@@ -50,9 +50,28 @@ import io.creies.keel.core.design.theme.edgeOf
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.onChosen
 import io.creies.keel.core.design.theme.palette
+import java.text.Collator
+import java.util.Locale
 
 /** An option of a list. The indented ones belong to the one above. */
 data class Option<out T>(val value: T, val name: String, val indent: Boolean = false)
+
+/** As a dictionary would, accents aside. */
+fun <T> List<Option<T>>.byName(): List<Option<T>> {
+    val order = Collator.getInstance(Locale.forLanguageTag("es"))
+    return sortedWith { a, b -> order.compare(a.name, b.name) }
+}
+
+/** What is chosen, to touch it and choose another. */
+@Composable
+internal fun PickBox(label: String, name: String, open: Boolean, tag: String, enabled: Boolean = true, isWrong: Boolean = false, onOpen: () -> Unit) = Row(
+    Modifier.clip(finish.control).clickable(enabled, onClickLabel = "Elegir", role = Role.DropdownList, onClick = onOpen)
+        .boxed(open, isWrong).testTag(tag).semantics { contentDescription = "$label: $name" },
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(name, Modifier.weight(1f), color = if (enabled) palette.ink else palette.muted, maxLines = 2)
+    Icon(Icons.Down, null, tint = palette.muted)
+}
 
 @Composable
 fun <T> Pick(label: String, options: List<Option<T>>, chosen: T, onPick: (T) -> Unit, tag: String, modifier: Modifier = Modifier, help: String? = null, error: String? = null, enabled: Boolean = true) {
@@ -60,14 +79,7 @@ fun <T> Pick(label: String, options: List<Option<T>>, chosen: T, onPick: (T) -> 
     val name = options.firstOrNull { it.value == chosen }?.name.orEmpty()
     Labelled(label, modifier, help, error) {
         Box {
-            Row(
-                Modifier.clip(finish.control).clickable(enabled, onClickLabel = "Elegir", role = Role.DropdownList) { open = true }
-                    .boxed(open, error != null).testTag(tag).semantics { contentDescription = "$label: $name" },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(name, Modifier.weight(1f), color = if (enabled) palette.ink else palette.muted, maxLines = 2)
-                Icon(Icons.Down, null, tint = palette.muted)
-            }
+            PickBox(label, name, open, tag, enabled, error != null) { open = true }
             DropdownMenu(open, { open = false }, Modifier.heightIn(max = 420.dp), containerColor = palette.sheet) {
                 options.forEach { o ->
                     DropdownMenuItem(

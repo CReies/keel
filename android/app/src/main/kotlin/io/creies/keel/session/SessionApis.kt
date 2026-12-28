@@ -36,6 +36,7 @@ class SessionApis(val http: Http) {
     val panel = PanelApi(http)
     val memory = BankMemoryApi(http)
     val look = LookApi(http)
+    val region = RegionApi(http)
     val assistant = AssistantApi(http)
     val discord = DiscordApi(http)
     val imports = ImportsApi(http)

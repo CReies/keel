@@ -41,7 +41,7 @@ fun CloseGoalScreen(place: Place.CloseGoal) {
         Pick("¿Compraste algo con este ahorro?", How.entries.map { Option(it, it.label) }, form.how, { v -> model.edit { copy(how = v) } }, "how")
         if (form.how == How.Existing) MovementPicker(TransactionKind.Expense, g.currency, form.movement, { m -> model.edit { copy(movement = m.id) } }, state.said(read.movementError), cards = true)
         if (form.how == How.New) {
-            AmountEntry("Costó", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, error = state.said(read.amountError))
+            AmountEntry("Costó", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, error = state.said(read.amountError), currency = g.currency)
             Pick("Pagaste con", read.payable.map { Option<String?>(it.id, it.name) }, read.from?.id, { v -> model.edit { copy(account = v) } }, "account", error = state.said(read.accountError))
             val spending = inOrder(categories.orEmpty().filter { it.kind == CategoryKind.Expense && !it.system && !it.archived })
             Pick("Categoría", listOf(Option<String?>(null, "Sin categoría")) + categoryOptions(spending), form.category, { v -> model.edit { copy(category = v) } }, "category")

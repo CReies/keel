@@ -71,7 +71,7 @@ fun Simulator(id: String, currency: Currency, detail: CardProgress, minimum: Lon
         OnCard(1) {
             Title("Simular un pago")
             if (!connection.online) return@OnCard Muted("Para simular necesitas conexión con Keel.")
-            AmountEntry("Si pago", text, { text = it }, "simulate")
+            AmountEntry("Si pago", text, { text = it }, "simulate", currency = currency)
             Buttons {
                 if (minimum > 0) Chip("El mínimo", amount == minimum) { text = toInput(minimum) }
                 if (debt > minimum) Chip("Toda la deuda", amount == debt) { text = toInput(debt) }

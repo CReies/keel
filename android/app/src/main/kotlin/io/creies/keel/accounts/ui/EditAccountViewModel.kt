@@ -4,6 +4,8 @@ import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.accounts.domain.NewAccount
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.isTaxed
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.today
 import io.creies.keel.navigation.Place
@@ -17,7 +19,7 @@ import kotlinx.serialization.Serializable
 data class AccountForm(
     val kind: AccountKind,
     val name: String = "",
-    val currency: Currency = Currency.COP,
+    val currency: Currency = mainCurrency(),
     val chargesGmf: Boolean = false,
     /** Only for a new one. */
     val balance: String = "",
@@ -32,8 +34,8 @@ class AccountFormReading(form: AccountForm, val account: Account?) {
     val balanceError = "Ese monto no se puede leer.".takeIf { opening == null }
     val isReady = nameError == null && balanceError == null
 
-    /** Only pesos pay it. */
-    val gmf = form.chargesGmf && form.currency == Currency.COP
+    /** Only the currency of the tax pays it. */
+    val gmf = form.chargesGmf && isTaxed(form.currency)
 }
 
 /** Where the form goes once it did what was asked. */

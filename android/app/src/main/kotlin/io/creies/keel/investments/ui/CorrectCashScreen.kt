@@ -31,6 +31,7 @@ fun CorrectCashScreen(place: Place.CorrectCash) {
         AmountEntry(
             "Efectivo que muestra la plataforma", state.form.text, { v -> model.edit { copy(text = v) } }, "amount", signed = true, large = true, error = "Ese monto no se puede leer.".takeIf { value == null },
             help = if (difference == 0L) "Es lo que no está invertido." else "Se guarda un ajuste de ${if (LocalHidden.current) "monto oculto" else format(difference, a.currency, signed = true)}. No cuenta como ganancia, gasto ni ingreso.",
+            currency = a.currency,
         )
     }
 }

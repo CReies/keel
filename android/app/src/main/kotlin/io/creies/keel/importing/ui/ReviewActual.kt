@@ -25,7 +25,7 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Option
 import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.Title
-import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.importing.domain.AccountTarget
@@ -50,7 +50,7 @@ fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNex
     val preview = rememberPreview(targets) { model.preview(part, ActualOptions(statements, targets)) }
     var done by remember { mutableStateOf<ActualImport?>(null) }
     done?.let { d ->
-        return ImportResult(d.created, d.accounts.mapNotNull { x -> (x.target.target as? Target.Use)?.let { ImportedAccount(x.name, Place.AccountPage(it.accountId), Currency.COP, x.comparisons) } }, hasNext, onDone)
+        return ImportResult(d.created, d.accounts.mapNotNull { x -> (x.target.target as? Target.Use)?.let { ImportedAccount(x.name, Place.AccountPage(it.accountId), mainCurrency(), x.comparisons) } }, hasNext, onDone)
     }
     val d = preview.value
     if (d == null) return preview.error?.let { Empty(it.message.orEmpty(), action = "Reintentar", onClick = preview.retry) } ?: Loading()
@@ -81,9 +81,9 @@ fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNex
             val skipped = x.target.target == Target.Skip
             item(key) { AccountReview(x, all.orEmpty(), ::change) }
             if (!skipped) {
-                group("$key only", "Solo en el extracto, entran", x.statementOnly, open) { RowLine(it, Currency.COP) }
-                group("$key left", "Solo en Actual, quedan por fuera", x.actualOnly, open) { RowLine(it, Currency.COP) }
-                group("$key balance", "El extracto no los detalla, pero su saldo los confirma", x.confirmedByBalance, open) { RowLine(it, Currency.COP) }
+                group("$key only", "Solo en el extracto, entran", x.statementOnly, open) { RowLine(it, mainCurrency()) }
+                group("$key left", "Solo en Actual, quedan por fuera", x.actualOnly, open) { RowLine(it, mainCurrency()) }
+                group("$key balance", "El extracto no los detalla, pero su saldo los confirma", x.confirmedByBalance, open) { RowLine(it, mainCurrency()) }
             }
         }
     }
@@ -98,7 +98,7 @@ private fun AccountReview(x: ActualAccount, accounts: List<Account>, onChange: (
         Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Title(x.name, Modifier.weight(1f))
-                if (!skipped) Amount(x.keelBalance, Currency.COP)
+                if (!skipped) Amount(x.keelBalance, mainCurrency())
             }
             // An account of its own keeps the kind that was chosen.
             val create = target as? Target.Create ?: Target.Create(x.name, AccountKind.Bank)
@@ -116,7 +116,7 @@ private fun AccountReview(x: ActualAccount, accounts: List<Account>, onChange: (
             )
         }
         if (!skipped) {
-            Comparisons(x.comparisons, Currency.COP)
+            Comparisons(x.comparisons, mainCurrency())
             x.gaps.forEach { (a, b) -> Muted("Falta un extracto entre el ${shortDate(a)} y el ${shortDate(b)}.", Modifier.padding(horizontal = Edge)) }
         }
     }
