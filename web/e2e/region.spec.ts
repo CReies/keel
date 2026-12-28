@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type PlaywrightWorkerArgs } from "@playwright/test";
+import { addDays, today } from "../src/shared/lib/dates.ts";
 import { addPerson, createAccount, createExpense, put } from "./data.ts";
 
 type Device = { timezoneId: string; locale: string };
@@ -46,7 +47,8 @@ test("someone in Colombia is not asked for anything", async ({ page }) => {
 test("changing the country changes how everything is written, at once and when it opens again", async ({ page: admin, playwright, browser, baseURL }, info) => {
   const { api, page } = await newcomer(admin.request, playwright, browser, baseURL!, { timezoneId: "America/Bogota", locale: "es-CO" });
   const account = await createAccount(api, "Banco de prueba", 1_250_000.5);
-  await createExpense(api, account, 1_000, "Pan");
+  // Of yesterday: it may still be that day in Mexico.
+  await createExpense(api, account, 1_000, "Pan", { date: addDays(today(), -1) });
   await page.goto("/finanzas");
   await page.getByRole("link", { name: /País y moneda/ }).click();
   await page.waitForTimeout(450);
