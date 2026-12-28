@@ -3,6 +3,7 @@ package io.creies.keel.importing.data
 import android.content.Context
 import android.net.Uri
 import io.creies.keel.core.files.nameOf
+import io.creies.keel.core.files.readUpTo
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.network.ApiError
@@ -14,7 +15,6 @@ import io.creies.keel.importing.domain.ParsedStatements
 import io.creies.keel.importing.domain.StatementText
 import io.creies.keel.importing.domain.Step
 import io.creies.keel.importing.domain.isCashew
-import io.creies.keel.importing.domain.readUpTo
 import io.creies.keel.importing.domain.sort
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val NOTHING = "Ninguno de esos archivos se reconoce. Sirven extractos de Nequi, Nu, Rappi y Davivienda, el ZIP de Actual y archivos CSV."
+private const val NOTHING = "Ninguno de esos archivos se reconoce. Sirven extractos de los bancos que tengas en Plugins, el ZIP de Actual y archivos CSV."
 
 /** An import under way. It outlives the screen, not the app: the files are never kept in the phone. */
 class Importing(private val api: ImportsApi, private val scope: CoroutineScope) {

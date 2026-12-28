@@ -46,6 +46,7 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.people.ui.AccountSettings
+import io.creies.keel.plugins.ui.PluginSettings
 import io.creies.keel.region.domain.summaryOf
 import io.creies.keel.schedules.ReminderSettings
 import io.creies.keel.session.LocalSession
@@ -62,6 +63,7 @@ private fun iconOf(part: SettingsPart): ImageVector = when (part) {
     SettingsPart.Banker -> Pictures.Chat
     SettingsPart.Alerts -> Pictures.Bell
     SettingsPart.Data -> Icons.Disks
+    SettingsPart.Plugins -> Icons.Plug
     SettingsPart.System -> Icons.Server
 }
 
@@ -80,11 +82,12 @@ fun SettingsScreen() {
         SettingsPart.Banker -> "Proveedor, tope, conversaciones y Discord"
         SettingsPart.Alerts -> "Avisos del banco, recordatorios, PIN y huella"
         SettingsPart.Data -> "Importar, exportar y copias"
+        SettingsPart.Plugins -> "Los bancos que Keel sabe leer"
         SettingsPart.System -> if (person?.admin == true) "Usuarios, versión y tiempos" else "Versión y tiempos"
     }
     Header("Ajustes", onBack = navigator::back)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).ends(32.dp)) {
-        SettingsPart.entries.forEach { part ->
+        SettingsPart.entries.filter { it != SettingsPart.Plugins || person?.admin == true }.forEach { part ->
             Way(part.label, about(part), iconOf(part), "settings-${part.name}") { navigator.open(Place.SettingsPage(part)) }
         }
     }
@@ -115,6 +118,7 @@ fun SettingsPageScreen(part: SettingsPart) {
                 Part("Abrir la app") { LockSettings { proving = it } }
             }
             SettingsPart.Data -> DataSettings()
+            SettingsPart.Plugins -> PluginSettings()
             SettingsPart.System -> SystemSettings()
         }
     }

@@ -54,6 +54,7 @@ import io.creies.keel.importing.domain.ImportPart
 import io.creies.keel.importing.domain.ImportRecord
 import io.creies.keel.importing.domain.Step
 import io.creies.keel.navigation.LocalNavigator
+import io.creies.keel.plugins.ui.BankNotice
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Unseen
 import io.creies.keel.session.rememberAsked
@@ -110,8 +111,9 @@ private fun Choose(error: String?) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { session.importing.choose(context, it) }
     Page(Modifier.fillMaxSize().testTag("imports"), 32.dp) {
         item("choose") {
+            if (connection.online) BankNotice()
             Column(Modifier.padding(start = Edge, end = Edge, bottom = 20.dp), Arrangement.spacedBy(12.dp)) {
-                Text("Extractos en PDF, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y archivos CSV. Del CSV de Cashew entran las categorías.")
+                Text("Extractos en PDF de los bancos que tengas en Plugins, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y el CSV de cualquier banco: tú dices qué es cada columna. Del CSV de Cashew entran las categorías.")
                 if (error != null) Problem(error)
                 // By name: each app calls the type of a CSV in its own way.
                 Action("Elegir archivos", Modifier.testTag("choose-files"), Look.Strong, connection.online) { picker.launch(arrayOf("*/*")) }

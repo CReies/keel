@@ -65,6 +65,7 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.WhenSaved
+import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.screenModel
 
 private val ICON = 40.dp
@@ -75,7 +76,8 @@ fun BanksScreen() {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val context = LocalContext.current.applicationContext
-    val model = screenModel { BanksViewModel(device) { installedApps(context) } }
+    val model = screenModel { BanksViewModel(device, client.plugins) { installedApps(context) } }
+    rememberAsked { model.learn() }
     val apps by model.apps.collectAsState()
     val banks by model.banks.collectAsState()
     val accounts by session.accounts.collectAsState(null)

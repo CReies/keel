@@ -1,6 +1,7 @@
 package io.creies.keel.bank.domain
 
 import io.creies.keel.accounts.domain.Account
+import io.creies.keel.plugins.domain.NoticeRules
 import kotlinx.serialization.Serializable
 
 /** The words go together, separated by commas. */
@@ -34,9 +35,13 @@ fun BankForm.on(app: BankApp, others: List<BankApp>): BankApp {
     )
 }
 
-/** Two apps may be called the same, and each one has its account. */
-fun newBank(id: String, name: String, others: List<BankApp>): BankApp {
+/** Two apps may be called the same, and each one has its account. What a plugin says of its notifications comes with it, unless another app already has those names. */
+fun newBank(id: String, name: String, others: List<BankApp>, said: List<NoticeRules> = emptyList()): BankApp {
     val label = name.trim().take(60).ifEmpty { id }
     val taken = others.flatMap { a -> a.rules.map { it.source } + a.label }.map { it.lowercase() }
+    val rules = said.find { it.app == id }
+    if (rules != null && (rules.rules.map { it.source } + rules.label).none { it.lowercase() in taken }) {
+        return BankApp(id, rules.label, rules.rules.map { Rule(it.says, it.source) }, rules.ignoresRest)
+    }
     return BankApp(id, generateSequence(1) { it + 1 }.map { if (it == 1) label else "$label $it" }.first { it.lowercase() !in taken })
 }

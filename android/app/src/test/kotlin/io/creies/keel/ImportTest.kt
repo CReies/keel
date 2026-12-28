@@ -24,7 +24,6 @@ import io.creies.keel.importing.domain.FoundCategory
 import io.creies.keel.importing.domain.FoundChild
 import io.creies.keel.importing.domain.NamedFile
 import io.creies.keel.importing.domain.ParsedCsv
-import io.creies.keel.importing.domain.Product
 import io.creies.keel.importing.domain.Statement
 import io.creies.keel.importing.domain.StatementRow
 import io.creies.keel.importing.domain.Target
@@ -98,7 +97,7 @@ class ImportTest {
 
     @Test
     fun `a new account starts so that its first statement matches`() {
-        val s = Statement(Product.Nequi, "2026-11-01", "2026-11-30", 50_000, listOf(StatementRow("2026-11-05", "Shop", -20_000), StatementRow("2026-11-09", "Pay", 30_000)), 5_000)
+        val s = Statement("demo", "2026-11-01", "2026-11-30", 50_000, listOf(StatementRow("2026-11-05", "Shop", -20_000), StatementRow("2026-11-09", "Pay", 30_000)), 5_000)
         assertEquals(35_000L to "2026-10-31", openingFor(s))
         assertEquals(45_000L to "2026-11-30", openingFor(s.copy(rows = emptyList())))
     }

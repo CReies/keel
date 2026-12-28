@@ -28,7 +28,7 @@ class SettingsTest : Phone() {
             tap(By.text("Ajustes"))
             tag("settings-System")
             shot("80-ajustes-$look")
-            for (part in listOf("Account", "Look", "Money", "Banker", "Alerts", "Data", "System")) {
+            for (part in listOf("Account", "Look", "Money", "Banker", "Alerts", "Data", "Plugins", "System")) {
                 settings(part)
                 if (part == "Account") tag("session")
                 shot("81-$part-$look")
@@ -116,20 +116,6 @@ class SettingsTest : Phone() {
         shot("65-discord")
     }
 
-    /** In the screen of Android that chooses files. */
-    private fun chooseFile(name: String) {
-        val file = By.text(name)
-        if (device.wait(Until.findObject(file), 8_000) == null) {
-            find(By.desc("Show roots")).click()
-            // The drawer and the list have to stop moving.
-            Thread.sleep(1_500)
-            find(By.text("Downloads")).click()
-        }
-        find(file)
-        Thread.sleep(1_500)
-        find(file).click()
-    }
-
     @Test
     fun c_aStatementWithAPasswordIsReadInThePhone() {
         open()
@@ -145,7 +131,7 @@ class SettingsTest : Phone() {
         shot("67-contrasena")
         tag("pdf-password").text = "123456"
         tag("open-pdf").click()
-        tag("create-Nequi").click()
+        tag("create-demo").click()
         text("Importar 3 movimientos")
         shot("68-revisar")
         tag("import-now").click()

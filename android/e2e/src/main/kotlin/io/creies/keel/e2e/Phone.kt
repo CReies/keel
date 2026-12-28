@@ -198,6 +198,20 @@ abstract class Phone {
         Thread.sleep(600)
     }
 
+    /** In the screen of Android that chooses files. */
+    protected fun chooseFile(name: String) {
+        val file = By.text(name)
+        if (device.wait(Until.findObject(file), 8_000) == null) {
+            find(By.desc("Show roots")).click()
+            // The drawer and the list have to stop moving.
+            Thread.sleep(1_500)
+            find(By.text("Downloads")).click()
+        }
+        find(file)
+        Thread.sleep(1_500)
+        find(file).click()
+    }
+
     /** The emulator is slower than a phone: it only warns of a big step back. */
     protected fun startsFast(name: String) {
         val times = List(7) {

@@ -153,11 +153,11 @@ fun ReviewStatements(part: ImportPart.Statements, left: LazyListScope.() -> Unit
             val account = targets[p.product]
             Column(Modifier.padding(start = Edge, end = Edge, bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
                 Pick(
-                    p.product.label, listOf(Option<String?>(null, "No importar")) + options.map { Option<String?>(it.id, it.name) }, account, { targets = targets + (p.product to it) }, "target-${p.product.name}",
+                    p.name, listOf(Option<String?>(null, "No importar")) + options.map { Option<String?>(it.id, it.name) }, account, { targets = targets + (p.product to it) }, "target-${p.product}",
                     help = "${pluralize(p.statements.size, "extracto")}, del ${shortDate(p.statements.first().from)} al ${shortDate(p.statements.last().to)}." +
                         if (p.duplicates == 0) "" else " ${pluralize(p.duplicates, "repetido")} no ${if (p.duplicates == 1) "se usa" else "se usan"}.",
                 )
-                if (account == null) Action("Crear la cuenta ${p.product.label}", Modifier.testTag("create-${p.product.name}"), enabled = !doing.busy) {
+                if (account == null) Action("Crear la cuenta ${p.name}", Modifier.testTag("create-${p.product}"), enabled = !doing.busy) {
                     doing.run {
                         val id = model.createAccount(p)
                         targets = targets + (p.product to id)

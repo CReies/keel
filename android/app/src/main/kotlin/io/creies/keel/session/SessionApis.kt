@@ -16,6 +16,7 @@ import io.creies.keel.look.data.LookApi
 import io.creies.keel.panel.data.PanelApi
 import io.creies.keel.people.data.PeopleApi
 import io.creies.keel.people.data.SessionApi
+import io.creies.keel.plugins.data.PluginsApi
 import io.creies.keel.region.data.RegionApi
 import io.creies.keel.schedules.data.SchedulesClient
 import io.creies.keel.settings.data.BackupsApi
@@ -41,5 +42,6 @@ class SessionApis(val http: Http) {
     val assistant = AssistantApi(http)
     val discord = DiscordApi(http)
     val imports = ImportsApi(http)
+    val plugins = PluginsApi(http)
     val backups = BackupsApi(http)
 }

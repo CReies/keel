@@ -1,7 +1,7 @@
 package io.creies.keel.importing.domain
 
+import io.creies.keel.core.files.readUpTo
 import java.io.IOException
-import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
@@ -49,9 +49,6 @@ private val CASHEW = Regex("""^[^\n]*\bcategory name,subcategory name\b""")
 fun isCashew(text: String): Boolean = CASHEW.find(text) != null
 
 private fun String.isA(vararg extensions: String) = extensions.any { endsWith(it, ignoreCase = true) }
-
-/** Up to a limit. `null` if there is more. */
-fun InputStream.readUpTo(limit: Int): ByteArray? = readNBytes(limit + 1).takeIf { it.size <= limit }
 
 /** The PDFs inside a ZIP. `null` if it is the one of Actual. */
 private fun pdfsIn(data: ByteArray): List<NamedFile>? {

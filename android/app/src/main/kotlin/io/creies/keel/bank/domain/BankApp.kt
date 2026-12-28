@@ -1,6 +1,7 @@
 package io.creies.keel.bank.domain
 
 import io.creies.keel.BuildConfig
+import io.creies.keel.core.format.listed
 import java.text.Normalizer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -70,8 +71,7 @@ fun List<BankApp>.names(): String {
     val names = filter { it.reads }.map { it.label }
     if (names.size < 2) return names.firstOrNull() ?: "tus bancos"
     if (names.size > 3) return "tus ${names.size} bancos"
-    val and = if (Regex("h?i(?!e)", RegexOption.IGNORE_CASE).matchesAt(names.last(), 0)) "e" else "y"
-    return "${names.dropLast(1).joinToString(", ")} $and ${names.last()}"
+    return names.listed()
 }
 
 /** Before the apps could be chosen, a notification only kept the name of one of the two there were. */

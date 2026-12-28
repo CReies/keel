@@ -3,7 +3,6 @@ package io.creies.keel.importing.ui
 import androidx.compose.runtime.Composable
 import io.creies.keel.accounts.data.AccountsApi
 import io.creies.keel.accounts.domain.NewAccount
-import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.importing.data.ImportsApi
@@ -56,7 +55,7 @@ class ImportViewModel(
 
     suspend fun createAccount(p: ProductStatements): String {
         val (balance, date) = openingFor(p.statements.first())
-        val a = accounts.addAccount(NewAccount(newId(), p.product.label, p.product.kind, Currency.COP, chargesGmf = false, balance, date))
+        val a = accounts.addAccount(NewAccount(newId(), p.name, p.kind, p.currency, chargesGmf = false, balance, date))
         notices.say("Cuenta ${a.name} creada")
         return a.id
     }
