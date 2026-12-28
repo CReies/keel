@@ -23,6 +23,7 @@ Para personas y agentes. La arquitectura y sus motivos están en [README.md](REA
 | `crates/infrastructure/src/http` | Leer la petición y llamar al caso de uso | Reglas |
 | `crates/infrastructure/src/sqlite` | Los puertos, sobre SQLite | Reglas |
 | `crates/infrastructure/migrations` | Un archivo por cambio. Los publicados no se editan | |
+| `crates/infrastructure/src/plugins` | Abrir, comprobar y ejecutar plugins | Nada de un banco en particular: eso va en su plugin |
 
 **Web.** `web/src/features/<funcionalidad>`; `pnpm lint` revisa lo que cada capa puede importar.
 

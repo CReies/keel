@@ -35,6 +35,17 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - Una tasa escrita a mano manda sobre la publicada de ese día.
 - Antes de cambiar el formato de la base, Keel guarda una copia. Una versión anterior no abre la base nueva: para volver atrás hay que restaurar esa copia.
 
+## Plugins: decisiones
+
+- Los bancos no van en el núcleo. Un `.keel` es un ZIP con una ficha (`plugin.json`: productos, reglas de la tarjeta y de los avisos) y un WebAssembly que recibe el texto y devuelve el extracto en JSON.
+- WebAssembly y no un programa aparte ni un guion: corre igual en cualquier equipo y no puede hacer nada que Keel no le dé. No se le da nada: sin importaciones, 64 MB de memoria y un tope de instrucciones. Se ejecuta con `wasmi`, un intérprete, que es más pequeño que un compilador y alcanza para leer texto.
+- El servidor revisa lo que responde: fechas, montos, y que el producto sea de los que declara la ficha. Dos plugins no pueden leer el mismo producto.
+- Los instala el administrador para todo el servidor. Viven en `system.db`, con su huella, y por eso van en las copias.
+- La lista oficial es un `index.json` con la ficha y la huella de cada archivo. Solo se consulta cuando el administrador abre Plugins o el aviso de Importar.
+- Uno propio se instala desde un archivo y no hace falta publicarlo.
+- Los códigos de los productos no cambian: lo importado antes de que existieran los plugins sigue enlazado, y quien usaba un banco ve en Importar cuál le falta.
+- Un plugin también trae cómo distinguir los avisos de su aplicación. La app los usa al marcarla, y desde ahí las reglas son de la persona.
+
 ## Varios usuarios: decisiones
 
 - Cada persona tiene su propia base de datos, con el mismo formato de siempre. Se comparó con una columna `user_id`: habría que agregarla a cada consulta, y un solo olvido mostraría lo ajeno; además obligaba a rehacer las tablas pensadas para una persona. Con bases separadas, copiar, restaurar o desactivar a alguien no toca a los demás. El costo es algo de memoria por persona.
@@ -82,7 +93,7 @@ Cada tarjeta guarda sus propias reglas. Una tarjeta nueva empieza con estas:
 - Una compra a cuotas nunca se oculta. Si el extracto siguiente no encuentra su movimiento porque la fecha es otra, usa el que ya enlazó un extracto anterior. Sin movimiento, sale con el nombre del extracto.
 - Los intereses y cargos calculados no son gasto hasta registrarlos. Los del extracto entran con la importación.
 
-El método de interés, el primer cobro, el redondeo de las cuotas y el destino de los excedentes cambian según el emisor. Los lectores de extractos configuran esas reglas al importar el primero. Las tarjetas sin lector se configuran a mano y sus movimientos entran por CSV.
+El método de interés, el primer cobro, el redondeo de las cuotas y el destino de los excedentes cambian según el emisor. Los plugins de los bancos configuran esas reglas al importar el primero. Las tarjetas sin plugin se configuran a mano y sus movimientos entran por CSV.
 
 ## Programados: decisiones
 
@@ -160,7 +171,7 @@ El método de interés, el primer cobro, el redondeo de las cuotas y el destino 
 - Al abrir pide un PIN propio de cuatro números, y otra vez tras un minuto fuera. La huella o el rostro son opcionales y se activan en los ajustes; el PIN también se puede quitar. Se guarda cifrado con el chip seguro. Tras 10 errores seguidos, o si se olvida, se cierra la sesión en ese celular y se entra con la contraseña; lo que está por enviar se conserva. Es una puerta de la app: los datos los protege el bloqueo del celular.
 - El panel de la app muestra las mismas cifras y gráficos que el de la web, por mes o por año contra el anterior. Las fechas sueltas y la comparación con un año antes siguen en la web.
 - Las animaciones dicen de dónde viene cada cosa o qué cambió, y duran menos de un segundo. Si el celular tiene quitadas las animaciones, no hay.
-- Las notificaciones de pagos se leen en el celular, con reglas y sin IA. Al Banker solo le llega lo que se le explica: comercio, monto, fecha y cuenta, o el texto del aviso si no se entendió. Android entrega todas las notificaciones: las que no son de una aplicación elegida se descartan sin leerlas. En Ajustes → Avisos se eligen las aplicaciones y, con palabras, a qué cuenta va cada aviso; Nu y Rappi ya vienen con las suyas. Para mostrar la lista, Android solo le deja ver a Keel las aplicaciones que se pueden abrir. La lista y las reglas no salen del celular; el servidor recuerda el nombre de cada producto y su cuenta. La primera vez que aparece un comercio, la persona le explica al Banker qué fue o lo llena a mano; eso se recuerda en el servidor y los siguientes se guardan solos, siempre con un aviso que permite deshacer.
+- Las notificaciones de pagos se leen en el celular, con reglas y sin IA. Al Banker solo le llega lo que se le explica: comercio, monto, fecha y cuenta, o el texto del aviso si no se entendió. Android entrega todas las notificaciones: las que no son de una aplicación elegida se descartan sin leerlas. En Ajustes → Avisos se eligen las aplicaciones y, con palabras, a qué cuenta va cada aviso; Nu y Rappi ya vienen con las suyas, y un plugin puede traer las de su banco. Para mostrar la lista, Android solo le deja ver a Keel las aplicaciones que se pueden abrir. La lista y las reglas no salen del celular; el servidor recuerda el nombre de cada producto y su cuenta. La primera vez que aparece un comercio, la persona le explica al Banker qué fue o lo llena a mano; eso se recuerda en el servidor y los siguientes se guardan solos, siempre con un aviso que permite deshacer.
 - Solo se guarda sin preguntar lo que no deja dudas: comercio explicado, cuenta ya usada con ese producto, misma moneda y nada igual ese día. Sin permiso para avisar no se guarda nada solo. Deshacer olvida lo aprendido y vuelve a preguntar.
 - Lo que no ocurrió (rechazos, códigos, ofertas) no se propone. Lo que habla de dinero y no se entiende se muestra con sus palabras, para decidir.
 - El widget solo tiene botones: la pantalla de inicio la ve cualquiera, sin PIN. Al tocarlos se pide el PIN como siempre. No usa biblioteca ni despierta la app.

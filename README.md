@@ -15,6 +15,7 @@ Finanzas personales en tu propio servidor. Keel es un servicio autoalojable: un 
 - **Cuotas.** Cuántas faltan y de cuánto es cada una, en compras con tarjeta y préstamos.
 - **Panel.** Cuánto tienes, qué debes pagar pronto y cómo vas frente al periodo anterior.
 - **Importación y cuadre.** Extractos en PDF, CSV, Actual Budget y categorías de Cashew.
+- **Plugins.** Cada banco se instala aparte. Puedes hacer el del tuyo y usarlo sin publicarlo.
 - **Sin conexión.** Registras sin red y se envía solo, una vez.
 - **Varios usuarios.** Cada persona con sus propias finanzas, en una base de datos aparte.
 - **Apariencia.** Modo claro u oscuro y seis temas: Keel, Pastel, Puntos, Neón, Cristal y Estaciones, que cambia con la fecha, cada uno con sus formas, gráficos, cifras y vibraciones. Los adornos de temporada se pueden poner sobre cualquiera. Sobre cualquiera guardas los tuyos, con tu acento, tu fondo y el color de tus gráficos, iguales en todos tus dispositivos si quieres.
@@ -141,6 +142,7 @@ Las variables van en `compose.yaml`; `KEEL_LOCAL_PORT` y `KEEL_HTTPS` se pueden 
 | `KEEL_HTTPS` | `0` | `1` cuando Keel está detrás de HTTPS |
 | `KEEL_PRICES` | datos.gov.co | `off` para escribir todos los precios y las tasas a mano |
 | `KEEL_RATES` | Frankfurter | Tasas de las demás monedas. `off` para escribirlas a mano, o la dirección de [uno propio](https://frankfurter.dev) |
+| `KEEL_PLUGINS` | la de Keel | Lista oficial de plugins. `off` para no consultarla, o la dirección de una propia |
 | `KEEL_PROVIDERS` | vacío | Otras direcciones permitidas para el asistente, separadas por espacios |
 | `KEEL_DISCORD` | activado | `off` para no usar Discord |
 | `KEEL_BACKUPS` | `/data/backups` | Carpeta de las copias |
@@ -161,12 +163,26 @@ Cada quien cambia su nombre y contraseña y cierra sus sesiones en «Mi cuenta»
 
 En Ajustes → Datos, «Importar movimientos» recibe:
 
-- Extractos en PDF, sueltos o en un ZIP, de los formatos que tienen lector. Se leen en el dispositivo: el archivo y su contraseña no salen de él; al servidor llega el texto.
+- Extractos en PDF, sueltos o en un ZIP, de los bancos que tengan su [plugin](#plugins) instalado. Se leen en el dispositivo: el archivo y su contraseña no salen de él; al servidor llega el texto.
 - CSV de cualquier origen. Puedes guardar las columnas como plantilla.
 - El ZIP que exporta Actual Budget.
 - El CSV de Cashew, solo para traer categorías y subcategorías.
 
 Verás qué entra antes de guardar. Repetir un archivo no duplica y cada importación se puede deshacer completa.
+
+### Plugins
+
+Un plugin le enseña a Keel a leer los extractos de un banco. Sin plugins, los CSV, Actual y Cashew entran igual.
+
+El administrador los instala en Ajustes → Plugins, desde la lista oficial o desde un archivo `.keel`, y sirven para todas las personas de ese Keel. Los de la lista se comprueban con su huella antes de instalarse. Los de un archivo no los ha revisado nadie: instala solo los de alguien en quien confíes.
+
+Cada plugin corre aislado dentro del servidor: recibe el texto del extracto y devuelve lo que leyó. No tiene internet ni ve archivos, cuentas o movimientos, y su memoria y su tiempo tienen un límite. Lo que lee se revisa en pantalla antes de entrar.
+
+Si quitas uno, lo importado se queda. Para revisar un plugin que estés haciendo:
+
+```sh
+keel plugin check mi-banco.keel extracto.txt
+```
 
 ### Programados e inversiones
 
