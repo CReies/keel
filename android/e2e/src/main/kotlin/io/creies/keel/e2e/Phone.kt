@@ -201,7 +201,10 @@ abstract class Phone {
     /** In the screen of Android that chooses files. */
     protected fun chooseFile(name: String) {
         val file = By.text(name)
-        if (device.wait(Until.findObject(file), 8_000) == null) {
+        val isRecent = device.wait(Until.findObject(file), 8_000) != null
+        // Among the recent ones it may be seen for a moment, until newer ones push it down.
+        Thread.sleep(1_500)
+        if (!isRecent || !device.hasObject(file)) {
             find(By.desc("Show roots")).click()
             // The drawer and the list have to stop moving.
             Thread.sleep(1_500)

@@ -83,6 +83,9 @@ fun ScheduleScreen(id: String) {
             session.forgetIfClosed(e)
         }
     }
+    val model = screenModel { ScheduleViewModel(tools, agenda::delete) { schedule, status -> setStatus(session, schedule, status) } }
+    // Once deleted, the rest of the page is gone before it is told.
+    WhenEnded(model.tasks) { if (it == DELETE) navigator.leave(Place.SchedulePage(id)) }
     val s = list?.schedules?.find { it.id == id }
     Header(s?.name.orEmpty(), onBack = navigator::back) {
         if (s != null) Action("Editar", Modifier.testTag("edit-schedule"), Look.Quiet) { navigator.open(Place.EditSchedule(s.id, isNew = false, SystemClock.elapsedRealtime())) }
@@ -107,7 +110,7 @@ fun ScheduleScreen(id: String) {
         }
         item("next") { Next(s, Modifier.padding(top = 20.dp)) }
         // Without its history it is not known whether it can be deleted.
-        item("actions") { Actions(s, canDelete = detail != null && history.none { it.transactionId != null || it.status == OccurrenceStatus.Deleted }) }
+        item("actions") { Actions(s, model, canDelete = detail != null && history.none { it.transactionId != null || it.status == OccurrenceStatus.Deleted }) }
         val prices = detail?.prices.orEmpty()
         if (prices.size > 1) {
             item("prices") {
@@ -160,13 +163,9 @@ private fun Next(s: Schedule, modifier: Modifier) {
 
 /** Pausing, cancelling and deleting change what will be charged: only with Keel answering. */
 @Composable
-private fun Actions(s: Schedule, canDelete: Boolean) {
-    val session = LocalSession.current
-    val navigator = LocalNavigator.current
-    val connection by session.connection.state.collectAsState()
-    val model = screenModel { ScheduleViewModel(tools, agenda::delete) { schedule, status -> setStatus(session, schedule, status) } }
+private fun Actions(s: Schedule, model: ScheduleViewModel, canDelete: Boolean) {
+    val connection by LocalSession.current.connection.state.collectAsState()
     val state by model.state.collectAsState()
-    WhenEnded(model.tasks) { if (it == DELETE) navigator.leave(Place.SchedulePage(s.id)) }
     val enabled = state.busy.isEmpty() && connection.online
     val active = s.status == ScheduleStatus.Active
     fun set(status: ScheduleStatus) = model.setStatus(s, status)

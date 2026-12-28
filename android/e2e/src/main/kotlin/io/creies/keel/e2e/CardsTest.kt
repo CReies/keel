@@ -166,11 +166,12 @@ class CardsTest : Phone() {
         gone(By.text("Books"))
         find(By.desc("Calendario")).click()
         tag("calendar-page")
-        containing("Por pagar:")
         shot("40-calendario")
         down("calendar-page", By.text("Internet"))
         shot("41-calendario-lista")
         find(By.desc("Mes siguiente")).click()
+        // At the end of a month there may be nothing left to pay in it.
+        containing("Por pagar:")
         down("calendar-page", By.text("Gym"))
         shot("42-mes-siguiente")
     }
