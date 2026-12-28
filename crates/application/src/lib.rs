@@ -7,6 +7,7 @@ pub mod assistant;
 pub mod budgets;
 pub mod cards;
 pub mod categories;
+pub mod chats;
 pub mod companions;
 pub mod concepts;
 pub mod error;
@@ -37,6 +38,5 @@ pub mod calendar;
 
 pub mod import;
 
-pub mod discord;
 pub mod session;
 pub mod users;

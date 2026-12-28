@@ -35,18 +35,8 @@ export function useSend(conversation: string) {
   };
 }
 
-export const useDiscord = () => useQuery({
-    queryKey: ["discord"],
-    queryFn: api.getDiscord,
-    // What happens in Discord is seen here without reloading.
-    refetchInterval: (x) => (x.state.data && x.state.data.token !== "missing" ? 4000 : false),
-  });
 export const useUnlockAssistant = () => useWrite(api.unlockAssistant);
 export const useDeleteConversation = (id: string) => useWrite(() => api.deleteConversation(id));
-export const useCreateCode = () => useWrite(api.createCode);
-export const useRemoveDiscord = () => useWrite(api.removeDiscord);
-export const useUnlinkDiscord = () => useWrite(api.unlinkDiscord);
-export const useSaveDiscord = () => useWrite(api.saveDiscord);
 export const useSaveAssistant = () => useWrite(api.saveAssistant);
 export const useUndoProposal = (id: string) => useWrite(() => api.undoProposal(id));
 export const useConfirmProposal = (id: string) => useWrite(() => api.confirmProposal(id));

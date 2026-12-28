@@ -2,7 +2,7 @@ use crate::error::{ApiError, ErrorCode};
 use crate::http::{cards, investments};
 use crate::plugins::package::MAX_SIZE as MAX_PLUGIN;
 use crate::{
-    Hub, assistant, backups, discord, files, http, import, schedules, session, start_over, users,
+    Hub, assistant, backups, chats, files, http, import, schedules, session, start_over, users,
 };
 use axum::{
     Json, Router,
@@ -82,9 +82,6 @@ pub fn create_app(state: Hub) -> Router {
         .route("/users", get(users::list).post(users::invite))
         .route("/users/{id}", put(users::set_status))
         .route("/users/{id}/code", post(users::renew_code))
-        .route("/discord", get(discord::show).put(discord::save).delete(discord::remove))
-        .route("/discord/code", post(discord::new_code))
-        .route("/discord/link", delete(discord::unlink))
         .route("/conversations", get(assistant::list))
         .route("/conversations/{id}", get(assistant::show_conversation).delete(assistant::delete))
         .route("/proposals/{id}/confirm", post(assistant::confirm))
@@ -179,6 +176,8 @@ pub fn create_app(state: Hub) -> Router {
         .merge(imports)
         .merge(messages)
         .merge(attachments)
+        .merge(chats::routes(chats::Service::Discord))
+        .merge(chats::routes(chats::Service::Telegram))
         .merge(plugins)
         .route_layer(from_fn_with_state(state.clone(), session::require));
     let api = Router::new()

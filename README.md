@@ -19,7 +19,7 @@ Finanzas personales en tu propio servidor. Keel es un servicio autoalojable: un 
 - **Sin conexión.** Registras sin red y se envía solo, una vez.
 - **Varios usuarios.** Cada persona con sus propias finanzas, en una base de datos aparte.
 - **Apariencia.** Modo claro u oscuro y seis temas: Keel, Pastel, Puntos, Neón, Cristal y Estaciones, que cambia con la fecha, cada uno con sus formas, gráficos, cifras y vibraciones. Los adornos de temporada se pueden poner sobre cualquiera. Sobre cualquiera guardas los tuyos, con tu acento, tu fondo y el color de tus gráficos, iguales en todos tus dispositivos si quieres.
-- **Asistente opcional.** El Banker arma movimientos a partir de texto, fotos o notas de voz, en Keel o en Discord. La foto queda adjunta al movimiento que confirmes.
+- **Asistente opcional.** El Banker arma movimientos a partir de texto, fotos o notas de voz, en Keel, en Discord o en Telegram, con un proveedor o con un modelo de tu red. La foto queda adjunta al movimiento que confirmes.
 - **Tus datos.** Exportación a CSV y copias de seguridad automáticas.
 
 La interfaz está en español y la moneda principal es el peso colombiano.
@@ -79,7 +79,7 @@ flowchart LR
 
     subgraph Servidor["keel: un solo proceso"]
         API["API HTTP (Axum)<br/>sesiones y archivos de la web"]
-        Tasks["Tareas<br/>programados · precios · copias<br/>asistente · Discord"]
+        Tasks["Tareas<br/>programados · precios · copias<br/>asistente · Discord · Telegram"]
         Uses["keel-application<br/>casos de uso y puertos"]
         Core["keel-domain<br/>reglas financieras puras"]
     end
@@ -102,7 +102,7 @@ flowchart LR
 
     Tasks -.->|opcional| Prices["datos.gov.co<br/>Frankfurter"]
     API -.->|opcional| AI["Proveedor de IA"]
-    Tasks -.->|opcional| Discord["Discord"]
+    Tasks -.->|opcional| Discord["Discord<br/>Telegram"]
 ```
 
 | Parte | Carpeta | Tecnología | Responsabilidad |
@@ -146,6 +146,7 @@ Las variables van en `compose.yaml`; `KEEL_LOCAL_PORT` y `KEEL_HTTPS` se pueden 
 | `KEEL_PLUGIN_SITES` | activado | `off` para que ningún plugin traiga precios. También queda en `off` con `KEEL_PRICES=off` |
 | `KEEL_PROVIDERS` | vacío | Otras direcciones permitidas para el asistente, separadas por espacios. Las de tu red también se agregan en Ajustes → Banker |
 | `KEEL_DISCORD` | activado | `off` para no usar Discord |
+| `KEEL_TELEGRAM` | activado | `off` para no usar Telegram |
 | `KEEL_BACKUPS` | `/data/backups` | Carpeta de las copias |
 | `KEEL_PORT` | `8080` | Puerto en el que escucha el servidor |
 | `KEEL_DATA` | `/data` en la imagen, `data` al desarrollar | Carpeta de los datos |
@@ -231,7 +232,12 @@ Para usarlo desde Discord:
 1. El administrador crea una aplicación en el [portal de desarrolladores de Discord](https://discord.com/developers/applications), genera el token del bot (sin «Privileged Gateway Intents») y lo pega en Ajustes → Banker.
 2. Cada persona agrega el bot a un servidor de Discord, pide su código con «Vincular mi cuenta» y se lo envía por mensaje privado.
 
-El bot responde a cada quien solo sobre sus finanzas. Lo que hables con él queda también en Discord.
+Para usarlo desde Telegram:
+
+1. El administrador crea un bot con [@BotFather](https://t.me/BotFather) (`/newbot`) y pega su token en Ajustes → Banker. Usa ese bot solo para Keel.
+2. Cada persona toca «Vincular mi cuenta», abre el bot con el botón que aparece y toca «Iniciar».
+
+Los bots responden solo por mensaje privado, y a cada quien solo sobre sus finanzas. Keel es quien se conecta a Discord y a Telegram: no hay que abrir puertos. Lo que hables con un bot, las fotos y los audios quedan también en ese servicio, aunque uses un modelo local. Los chats con bots de Telegram no van cifrados de extremo a extremo.
 
 ### Web sin conexión
 
@@ -262,8 +268,8 @@ Keel no incluye analítica ni publicidad. Solo sale de tu servidor:
 | Código público de un fondo y consultas de la TRM | datos.gov.co | `KEEL_PRICES=off` |
 | Códigos de tus monedas y fechas, nunca montos | frankfurter.dev | `KEEL_RATES=off` |
 | Códigos de lo que tienes y fechas, nunca cuánto | Los sitios que muestre cada plugin de precios | No instalarlo, o `KEEL_PLUGIN_SITES=off` |
-| Mensajes, fotos, audios y cifras consultadas | El proveedor de IA que elijas | No configurar el asistente |
-| Conversaciones con el bot | Discord | No configurar el bot, o `KEEL_DISCORD=off` |
+| Mensajes, fotos, audios y cifras consultadas | El proveedor de IA que elijas | No configurar el asistente, o usar un modelo local |
+| Conversaciones con los bots | Discord o Telegram | No configurar el bot, o `KEEL_DISCORD=off` y `KEEL_TELEGRAM=off` |
 
 Si das acceso a otras personas, tú operas el servicio y respondes por sus datos ante las leyes que te apliquen.
 

@@ -18,6 +18,8 @@ services:
       # KEEL_PROVIDERS: "http://model-host:11434/v1"
       # Without Discord, not even if a bot is saved:
       # KEEL_DISCORD: "off"
+      # The same for Telegram:
+      # KEEL_TELEGRAM: "off"
       # Backups on another disk: enable this line and the one in the volume.
       # KEEL_BACKUPS: /backups
     volumes:

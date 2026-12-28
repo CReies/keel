@@ -79,7 +79,7 @@ fun SettingsScreen() {
         SettingsPart.Account -> person?.name ?: "Usuario, contraseña y sesiones"
         SettingsPart.Look -> "Tema ${look.worn.name}, modo ${mode.label.lowercase()}, montos y widget"
         SettingsPart.Money -> "Categorías, país y moneda, y lo aprendido de tus bancos"
-        SettingsPart.Banker -> "Proveedor, tope, conversaciones y Discord"
+        SettingsPart.Banker -> "Proveedor, tope, conversaciones, Discord y Telegram"
         SettingsPart.Alerts -> "Avisos del banco, recordatorios, PIN y huella"
         SettingsPart.Data -> "Importar, exportar y copias"
         SettingsPart.Plugins -> "Extractos y precios que Keel sabe leer"
@@ -140,6 +140,7 @@ private fun BankerWays() {
     Column {
         Way("Proveedor, clave y tope", "El asistente que registra lo que le cuentas, y cuánto tiempo guarda tus conversaciones", Pictures.Chat, "banker-settings") { navigator.open(Place.SetUpBanker(now())) }
         Way("Discord", "Háblale por mensaje privado", Pictures.People, "discord") { navigator.open(Place.Discord) }
+        Way("Telegram", "Háblale por mensaje privado", Pictures.People, "telegram") { navigator.open(Place.Telegram) }
     }
     CompanySettings()
 }

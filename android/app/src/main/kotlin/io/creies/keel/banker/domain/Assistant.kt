@@ -89,18 +89,3 @@ data class AssistantInput(
     /** What is written, photographed or said goes out to the provider. */
     val accepted: Boolean,
 )
-
-@Serializable
-data class DiscordStatus(
-    val token: KeyState,
-    val connected: Boolean,
-    /** Discord did not accept the token: it has to be written again. */
-    val rejected: Boolean,
-    @SerialName("bot_name") val botName: String? = null,
-    /** Where the bot is added to a server. */
-    val invite: String? = null,
-    /** The account of Discord it answers about these finances. */
-    val linked: String? = null,
-    /** What that person has to write to it, while it lasts. */
-    val code: String? = null,
-)

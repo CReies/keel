@@ -56,7 +56,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 ## Varios usuarios: decisiones
 
 - Cada persona tiene su propia base de datos, con el mismo formato de siempre. Se comparó con una columna `user_id`: habría que agregarla a cada consulta, y un solo olvido mostraría lo ajeno; además obligaba a rehacer las tablas pensadas para una persona. Con bases separadas, copiar, restaurar o desactivar a alguien no toca a los demás. El costo es algo de memoria por persona.
-- `system.db` guarda los usuarios, sus contraseñas, las sesiones y el bot de Discord. Nunca finanzas.
+- `system.db` guarda los usuarios, sus contraseñas, las sesiones, los bots y las direcciones de los modelos locales. Nunca finanzas.
 - Una ruta no puede elegir la base: la recibe de la sesión. Sin sesión no hay base. Una prueba recorre todas las rutas declaradas con dos usuarios que usan los mismos identificadores, y falla si aparece una ruta nueva sin probar.
 - La base del primer usuario se queda donde estaba y no cambia de formato, así que la versión anterior la puede volver a abrir.
 - No hay registro abierto. El administrador invita con un código, y es uno solo.
@@ -66,7 +66,7 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - En el navegador, cada persona tiene su propia base sin conexión. Una página muestra a una sola persona en toda su vida: si entra otra, empieza de cero, y las demás pestañas también. Lo pendiente de cada quien espera a que vuelva. Lo que había de cuando Keel tenía un solo usuario solo lo toma el administrador.
 - Cerrar sesión con movimientos por enviar ya no se bloquea: se avisa cuántos quedan esperando.
 - Los precios públicos se consultan una vez para todos.
-- Un solo bot de Discord. Cada cuenta de Discord queda unida a un solo usuario.
+- Un solo bot de Discord y uno de Telegram. Cada cuenta de esos servicios queda unida a un solo usuario.
 - Los ajustes van por categorías, cada una en su página. En el computador se ven la lista y la categoría a la vez.
 - En ventanas anchas las páginas van centradas. Desde 1600 px, Movimientos y el Banker tienen el formulario fijo al lado: muestra lo que se elige y, si no hay nada elegido, sirve para registrar. Antes de perder algo sin guardar, pregunta.
 
@@ -219,6 +219,8 @@ El método de interés, el primer cobro, el redondeo de las cuotas y el destino 
 - Solo se envía a una lista de direcciones, para que nadie use Keel para alcanzar otros equipos.
 - El tope mensual es un cálculo de Keel con los precios configurados. El cobro real es el del proveedor.
 - El bot de Discord se conecta hacia afuera, sin abrir puertos ni pedir permisos especiales. Responde solo a la cuenta vinculada con un código de 15 minutos. Tras 6 horas de silencio empieza otra conversación, para no pagar por releer la anterior.
+- El bot de Telegram hace lo mismo: Keel le pregunta a Telegram qué hay de nuevo y espera ahí la respuesta. Se vincula abriendo un enlace. No tiene formularios: una propuesta se corrige escribiendo.
+- Un modelo local es para Keel otro servicio compatible con OpenAI. Lo reconoce porque su dirección es de la red: no pide clave, no cuesta y se le espera más tiempo. Solo el administrador agrega direcciones.
 - Se le puede poner nombre y mascota, cada persona los suyos. Se llega a eso por un huevo de Pascua escondido en la web y la app: está en una pantalla a la vez, siempre en un espacio vacío, y cambia de sitio cada día y cada vez que alguien lo encuentra. A la quinta vez se puede elegir, y después queda en Ajustes → Banker. El nombre no cambia el del bot de Discord.
 - Los huevos y la elección viajan con las piezas del aspecto (`eggs` y `banker`): ya son de cada persona, funcionan sin conexión y no necesitan otra tabla. Guardar la mascota en un dispositivo es solo de ese dispositivo.
 - La mascota es un adorno: no tapa los formularios, se puede guardar con un toque y se queda quieta si el dispositivo pide menos movimiento. Se carga después de la primera pantalla. Los dibujos salen de `web/scripts/companions.ts` para la web y la app, y las dos comparten el mismo comportamiento (`life.ts` y `Life.kt`).

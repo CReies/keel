@@ -80,6 +80,10 @@ sealed interface Place {
     @SerialName("$NAMED.Discord")
     data object Discord : Place
 
+    @Serializable
+    @SerialName("$NAMED.Telegram")
+    data object Telegram : Place
+
     /** What the bank charged in a cutoff of a card. */
     @Serializable
     @SerialName("$NAMED.Statement")

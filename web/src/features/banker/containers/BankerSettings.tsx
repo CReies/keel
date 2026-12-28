@@ -2,7 +2,8 @@ import { useSession } from "../../session/facades/session.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { CompanySettings } from "../../companion/containers/Company.tsx";
-import { Discord } from "./Discord.tsx";
+import { SERVICES } from "../model/bots.ts";
+import { Bot } from "./Bot.tsx";
 import { chatPath, usd } from "../model/banker.ts";
 import { staysHome } from "../model/setup.ts";
 import { useAssistant } from "../facades/banker.ts";
@@ -33,8 +34,8 @@ export function BankerSettings() {
       )}
       <CompanySettings />
       <Form s={q.data} admin={admin ?? false} />
-      {/* The bot is of everyone: the administrator sets it up even without using it. */}
-      {(q.data.settings || admin) && <Discord admin={admin ?? false} />}
+      {/* The bots are of everyone: the administrator sets them up even without using them. */}
+      {(q.data.settings || admin) && SERVICES.map((s) => <Bot key={s} service={s} admin={admin ?? false} />)}
     </>
   );
 }

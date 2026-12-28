@@ -1,4 +1,4 @@
-//! Rules for the assistant when it talks through Discord.
+//! Rules for the assistant when it talks through a chat of someone else, like Discord or Telegram.
 
 use crate::region::NumberStyle;
 use crate::{
@@ -24,25 +24,26 @@ pub const MAX_FILE: u64 = 20 * 1024 * 1024;
 
 #[derive(Deserialize, TS)]
 #[ts(export)]
-pub struct DiscordInput {
+pub struct BotInput {
     pub token: String,
 }
 
-pub fn check_token(value: &str) -> AppResult<String> {
+/// It travels in a header or in an address. `None` if it cannot be one.
+pub fn check_token(value: &str) -> Option<String> {
     let token = value.trim();
-    if token.is_empty() || token.len() > 200 || !token.bytes().all(|b| b.is_ascii_graphic()) {
-        return Err(AppError::Invalid(ErrorCode::DiscordTokenRejected));
-    }
-    Ok(token.to_owned())
+    let clean = |b: u8| b.is_ascii_alphanumeric() || b"-_.:".contains(&b);
+    (!token.is_empty() && token.len() <= 200 && token.bytes().all(clean)).then(|| token.to_owned())
+}
+
+/// What may be the code to link someone. Telegram puts a word before it when its link is opened.
+pub fn code_in(content: &str) -> String {
+    let content = content.trim();
+    content.strip_prefix("/start").unwrap_or(content).trim().to_lowercase()
 }
 
 pub fn starts_conversation(content: &str) -> bool {
     let command = content.trim_start_matches('/').to_lowercase();
     ["nueva", "nuevo", "nueva conversación", "nueva conversacion"].contains(&command.as_str())
-}
-
-pub fn is_private(in_guild: bool, bot: bool, identified: bool) -> bool {
-    !in_guild && !bot && identified
 }
 
 pub fn check_attachment(kind: &str, size: u64) -> AppResult<bool> {
@@ -78,14 +79,14 @@ pub fn proposal_action(value: &str) -> AppResult<(Action, String)> {
 
 #[derive(Debug, Serialize, TS)]
 #[ts(export)]
-pub struct DiscordStatus {
+pub struct BotStatus {
     /// Of the bot, which only the administrator can change.
     pub token: KeyState,
     pub connected: bool,
-    /// Discord did not accept the token: it has to be written again.
+    /// The service did not accept the token: it has to be written again.
     pub rejected: bool,
     pub bot_name: Option<String>,
-    /// Where the bot is added to a server.
+    /// Where the bot is found: to add it to a server, or to talk to it with the code already written.
     pub invite: Option<String>,
     /// Who it answers about the finances of this user.
     pub linked: Option<String>,

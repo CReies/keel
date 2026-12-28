@@ -2,6 +2,7 @@
 
 pub mod assistant;
 pub mod backups;
+pub mod chats;
 pub mod clock;
 pub mod config;
 pub mod discord;
@@ -19,6 +20,7 @@ pub mod secrets;
 pub mod session;
 pub mod sqlite;
 pub mod start_over;
+pub mod telegram;
 pub mod users;
 pub mod web;
 

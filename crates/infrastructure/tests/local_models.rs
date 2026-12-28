@@ -1,6 +1,6 @@
 //! The assistant with a model of this network: without a key, without a cost.
 
-#![allow(clippy::unwrap_used)]
+#![allow(clippy::unwrap_used, clippy::inconsistent_digit_grouping)]
 
 mod common;
 

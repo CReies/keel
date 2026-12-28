@@ -1,11 +1,11 @@
 //! How a proposal looks in Discord, and the form to correct it.
 
 use crate::assistant::{Book, ProposalStatus, ProposalView};
+use crate::chats::{cards, talk};
 use crate::error::ApiError;
 use keel_application::categories::CategoryKind;
-use keel_application::discord;
+use keel_application::chats;
 use keel_application::transactions::TransactionInput;
-use keel_domain::cards::CardNature;
 use keel_domain::transactions::TransactionKind;
 use rusqlite::Connection;
 use serde_json::{Value, json};
@@ -28,10 +28,8 @@ pub fn text(content: &str) -> Value {
 }
 
 pub fn limit_reached() -> Value {
-    let mut v = text(
-        "Llegaste al tope del mes que pusiste en Keel. Si quieres, sigue y vuelve a enviarme el mensaje.",
-    );
-    let go_on = button(PRIMARY, "Seguir usándolo este mes", "unlock".into());
+    let mut v = text(talk::LIMIT);
+    let go_on = button(PRIMARY, talk::LIMIT_BUTTON, talk::UNLOCK.into());
     v["components"] = json!([{ "type": 1, "components": [go_on] }]);
     v
 }
@@ -49,95 +47,26 @@ fn escape(t: &str) -> String {
 }
 
 pub fn card(book: &Book, p: &ProposalView) -> Value {
-    let d = &p.data;
-    let currency = |id: &str| {
-        book.accounts.iter().find(|a| a.id == id).map_or(book.region.currency, |a| a.currency)
-    };
-    let nature = d.card.as_ref().map(|k| k.nature);
-    let kind = match (d.kind, nature) {
-        (TransactionKind::Transfer, Some(CardNature::Payment)) => "Pago de tarjeta",
-        (TransactionKind::Transfer, _) => "Transferencia",
-        _ if d.amount < 0 => "Devolución",
-        (TransactionKind::Income, _) => "Ingreso",
-        _ => "Gasto",
-    };
-    let mut lines = vec![];
-    let mut line = |name: &str, value: &str| lines.push(format!("**{name}:** {}", escape(value)));
-    if !d.description.is_empty() {
-        line("Descripción", &d.description);
+    let card = cards::card(book, p);
+    let mut lines: Vec<String> =
+        card.lines.iter().map(|(name, value)| format!("**{name}:** {}", escape(value))).collect();
+    if !card.similar.is_empty() {
+        lines.push(format!("\n**{}** {}", cards::REPEATED, cards::REPEATED_WHY));
+        lines.extend(card.similar.iter().map(|s| escape(s)));
     }
-    let account = book.account_name(&d.account_id);
-    if let Some(to) = &d.to_account_id {
-        line("Desde", account);
-        let arrives =
-            d.to_amount.map(|a| format!(", llegan {}", book.region.money(a, currency(to))));
-        line("Hacia", &format!("{}{}", book.account_name(to), arrives.unwrap_or_default()));
-    } else {
-        line("Cuenta", account);
-        line("Categoría", &book.category_path(d.category_id.as_deref()));
-    }
-    let today = if d.date == book.today { " (hoy)" } else { "" };
-    line("Fecha", &format!("{}{today}", d.date.strftime("%d/%m/%Y")));
-    if let Some(k) = &d.card
-        && matches!(k.nature, CardNature::Purchase | CardNature::Advance)
-    {
-        let interest = match (k.installments, k.with_interest) {
-            (1, _) => "",
-            (_, true) => ", con interés",
-            _ => ", sin interés",
-        };
-        line("Cuotas", &format!("{}{interest}", k.installments));
-    }
-    if d.charges_gmf {
-        line(book.region.tax.as_ref().map_or("Impuesto", |t| &t.name), "se suma");
-    }
-    if !d.note.is_empty() {
-        line("Nota", &d.note);
-    }
-    match p.files.len() {
-        0 => {}
-        1 => line("Adjuntos", "1 foto"),
-        n => line("Adjuntos", &format!("{n} fotos")),
-    }
-    if !p.similar.is_empty() {
-        lines.push("\n**Puede estar repetido.** Mismo monto y misma cuenta:".into());
-        for s in &p.similar {
-            let name = if s.description.is_empty() { "Sin descripción" } else { &s.description };
-            let waiting = if s.waiting { " (propuesto antes, sin confirmar)" } else { "" };
-            lines.push(format!("{}, {}{waiting}", escape(name), escape(&s.date)));
-        }
-    }
-    let id = |action: &str| format!("{action}:{}", p.id);
-    let (status, color, buttons) = match p.status {
-        ProposalStatus::Open => (
-            if p.changes_saved {
-                "Al confirmar, cambia el que ya guardaste"
-            } else {
-                "Nada se guarda hasta que lo confirmes"
-            },
-            0x003A_3CA6,
-            vec![
-                button(PRIMARY, "Confirmar", id("c")),
-                button(NORMAL, "Editar", id("e")),
-                button(NORMAL, "Cancelar", id("x")),
-            ],
-        ),
-        ProposalStatus::Confirmed => {
-            let undo = if p.changes_saved { "Dejarlo como estaba" } else { "Deshacer" };
-            ("Guardado", 0x001C_7A52, vec![button(NORMAL, undo, id("u"))])
-        }
-        ProposalStatus::Cancelled => ("Cancelado", 0x0074_877C, vec![]),
-        ProposalStatus::Replaced => ("Corregido más abajo", 0x0074_877C, vec![]),
-        ProposalStatus::Expired => ("Venció sin confirmar", 0x0074_877C, vec![]),
-        ProposalStatus::Undone => ("Eliminado", 0x0074_877C, vec![]),
-    };
     let description: String = lines.join("\n").chars().take(4000).collect();
+    let is_open = p.status == ProposalStatus::Open;
+    let buttons =
+        card.buttons.into_iter().enumerate().map(|(i, b)| {
+            button(if is_open && i == 0 { PRIMARY } else { NORMAL }, b.label, b.data)
+        });
+    let buttons: Vec<_> = buttons.collect();
     let rows =
         if buttons.is_empty() { json!([]) } else { json!([{ "type": 1, "components": buttons }]) };
     json!({
         "embeds": [{
-            "title": format!("{kind}: {}", book.region.money(d.amount, currency(&d.account_id))),
-            "description": description, "color": color, "footer": { "text": status }
+            "title": card.title, "description": description, "color": card.color,
+            "footer": { "text": card.status }
         }],
         "components": rows,
         "allowed_mentions": { "parse": [] }
@@ -222,14 +151,14 @@ pub fn apply(
         let value = k["value"].as_str().or(k["values"][0].as_str()).unwrap_or_default().trim();
         Some((field, value))
     });
-    Ok(discord::apply(book, d, fields)?)
+    Ok(chats::apply(book, d, fields)?)
 }
 
 #[cfg(test)]
 #[allow(clippy::inconsistent_digit_grouping)]
 mod tests {
     use super::*;
-    use keel_application::discord::{read_amount, read_date};
+    use keel_application::chats::{read_amount, read_date};
     use keel_application::region::{NumberStyle, Region};
 
     #[test]

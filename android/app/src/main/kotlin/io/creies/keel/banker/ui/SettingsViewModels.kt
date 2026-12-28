@@ -1,9 +1,10 @@
 package io.creies.keel.banker.ui
 
 import io.creies.keel.banker.data.AssistantApi
-import io.creies.keel.banker.data.DiscordApi
+import io.creies.keel.banker.data.BotApi
 import io.creies.keel.banker.domain.AssistantStatus
-import io.creies.keel.banker.domain.DiscordStatus
+import io.creies.keel.banker.domain.BotService
+import io.creies.keel.banker.domain.BotStatus
 import io.creies.keel.banker.domain.LocalServices
 import io.creies.keel.banker.domain.SetupReading
 import io.creies.keel.session.Notices
@@ -44,29 +45,29 @@ class SetupViewModel(private val api: AssistantApi, private val notices: Notices
     }
 }
 
-class DiscordViewModel(private val api: DiscordApi, private val notices: Notices) : ScreenModel() {
-    private val status = MutableStateFlow<DiscordStatus?>(null)
-    val state: StateFlow<DiscordStatus?> = status
+class BotViewModel(private val api: BotApi, private val service: BotService, private val notices: Notices) : ScreenModel() {
+    private val status = MutableStateFlow<BotStatus?>(null)
+    val state: StateFlow<BotStatus?> = status
 
     suspend fun refresh() {
-        status.value = api.discord()
+        status.value = api.status()
     }
 
     suspend fun connect(token: String) {
-        status.value = api.connectDiscord(token.trim())
+        status.value = api.connect(token.trim())
     }
 
     suspend fun link() {
-        status.value = api.discordCode()
+        status.value = api.newCode()
     }
 
     suspend fun unlink() {
-        status.value = api.unlinkDiscord()
+        status.value = api.unlink()
         notices.say("El bot ya no te responde")
     }
 
     suspend fun disconnect() {
-        status.value = api.disconnectDiscord()
-        notices.say("Discord desconectado")
+        status.value = api.disconnect()
+        notices.say("${service.label} desconectado")
     }
 }

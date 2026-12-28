@@ -113,6 +113,16 @@ impl TestApp {
         .await;
     }
 
+    /// The assistant and the Telegram bot, both somewhere else.
+    pub async fn telegram_at(&mut self, provider: &str, telegram: &str) {
+        self.reopen(Config {
+            providers: vec![provider.into()],
+            telegram: Some(telegram.into()),
+            ..config(self.dir.path())
+        })
+        .await;
+    }
+
     /// Invites someone, who creates the password from the app. Answers their session and their
     /// identifier.
     pub async fn guest(&self, name: &str) -> (String, String) {
@@ -192,6 +202,7 @@ pub fn config(dir: &std::path::Path) -> Config {
         plugin_sites: PluginSites::Off,
         providers: vec![],
         discord: None,
+        telegram: None,
     }
 }
 

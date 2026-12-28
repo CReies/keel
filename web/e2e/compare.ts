@@ -123,7 +123,7 @@ function firstChange(a: string, b: string) {
 }
 
 const outside = { prices: await startPrices(), model: await startModel() };
-const env = { KEEL_PRICES: outside.prices.url, KEEL_RATES: "off", KEEL_PROVIDERS: outside.model.url, KEEL_DISCORD: outside.model.url };
+const env = { KEEL_PRICES: outside.prices.url, KEEL_RATES: "off", KEEL_PROVIDERS: outside.model.url, KEEL_DISCORD: outside.model.url, KEEL_TELEGRAM: outside.model.url };
 const folders = { seed: join(OUT, "data-seed"), before: join(OUT, "data-before"), after: join(OUT, "data-after") };
 rmSync(join(OUT, "changed"), { recursive: true, force: true });
 for (const f of Object.values(folders)) rmSync(f, { recursive: true, force: true });

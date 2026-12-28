@@ -6,8 +6,8 @@ use self::old::Old;
 use crate::error::{ApiError, ApiResult};
 use crate::sqlite::Sqlite;
 use crate::{
-    AppState, assistant, backups, clock::Clock, config::Config, db::Db, discord, plugins, prices,
-    secrets::Secrets, session,
+    AppState, assistant, backups, chats, clock::Clock, config::Config, db::Db, discord, plugins,
+    prices, secrets::Secrets, session, telegram,
 };
 use keel_application::region::RegionReads;
 pub use keel_application::users::FIRST_NAME;
@@ -25,7 +25,8 @@ pub struct Hub {
     pub clock: Clock,
     pub config: Arc<Config>,
     pub login_guard: Arc<session::LoginGuard>,
-    pub discord: Arc<discord::Link>,
+    pub discord: Arc<chats::Link>,
+    pub telegram: Arc<chats::Link>,
     /// The one that encrypts the token of the bot.
     pub secrets: Secrets,
     pub shelf: plugins::Shelf,
@@ -75,6 +76,7 @@ impl Hub {
             config: Arc::new(config),
             login_guard: Arc::default(),
             discord: Arc::default(),
+            telegram: Arc::default(),
             price_wanted: Arc::default(),
             funds: Arc::default(),
             open: Arc::default(),
@@ -213,5 +215,6 @@ impl Hub {
         tokio::spawn(prices::watch(self.clone(), self.price_wanted.clone()));
         tokio::spawn(assistant::watch(self.clone()));
         tokio::spawn(discord::watch(self.clone()));
+        tokio::spawn(telegram::watch(self.clone()));
     }
 }

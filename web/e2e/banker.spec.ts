@@ -272,6 +272,25 @@ test("the Discord bot is set up from the settings", async ({ page }) => {
   await expect(discord.getByLabel("Token del bot")).toBeVisible();
 });
 
+test("the Telegram bot is found with its link", async ({ page }) => {
+  await setUp(page);
+  await page.goto("/asistente");
+  const telegram = page.getByRole("region", { name: "Telegram" });
+  await telegram.getByLabel("Token del bot").fill("901:other");
+  await telegram.getByRole("button", { name: "Guardar el bot" }).click();
+  await expect(telegram.getByRole("alert")).toHaveText("Telegram no aceptó ese token. Cópialo de nuevo.");
+  await telegram.getByLabel("Token del bot").fill("900:made-up");
+  await telegram.getByRole("button", { name: "Guardar el bot" }).click();
+  await expect(telegram.getByRole("status")).toContainText("Falta que te reconozca.");
+  const code = await telegram.locator(".link-code").textContent();
+  await expect(telegram.getByRole("link", { name: "Abrir el bot en Telegram" })).toHaveAttribute("href", `https://t.me/made_up_bot?start=${code}`);
+  await telegram.scrollIntoViewIfNeeded();
+  await review(page, "banker-telegram");
+  await telegram.getByRole("button", { name: "Quitar Telegram" }).click();
+  await page.getByRole("button", { name: "Quitar el bot" }).click();
+  await expect(telegram.getByLabel("Token del bot")).toBeVisible();
+});
+
 test("everyone links their own Discord, and only the administrator changes the bot", async ({ page, browser, playwright, baseURL }) => {
   await setUp(page);
   const person = await addPerson(page.request, playwright, baseURL!);

@@ -466,6 +466,7 @@ async fn a_backup_restores_into_a_clean_installation() {
         rates: None,
         providers: vec![],
         discord: None,
+        telegram: None,
     };
     let clock = Clock::system().unwrap();
     backups::restore(&config, &file, &clock, None).unwrap();

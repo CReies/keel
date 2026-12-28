@@ -3,7 +3,8 @@ package io.creies.keel.session
 import io.creies.keel.accounts.data.AccountsApi
 import io.creies.keel.bank.data.BankMemoryApi
 import io.creies.keel.banker.data.AssistantApi
-import io.creies.keel.banker.data.DiscordApi
+import io.creies.keel.banker.data.BotApi
+import io.creies.keel.banker.domain.BotService
 import io.creies.keel.budgets.data.BudgetsApi
 import io.creies.keel.cards.data.CardsApi
 import io.creies.keel.core.network.Http
@@ -40,8 +41,9 @@ class SessionApis(val http: Http) {
     val look = LookApi(http)
     val region = RegionApi(http)
     val assistant = AssistantApi(http)
-    val discord = DiscordApi(http)
     val imports = ImportsApi(http)
     val plugins = PluginsApi(http)
     val backups = BackupsApi(http)
+
+    fun bot(service: BotService) = BotApi(http, service)
 }

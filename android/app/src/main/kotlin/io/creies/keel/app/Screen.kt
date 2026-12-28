@@ -12,8 +12,9 @@ import io.creies.keel.bank.ui.BanksScreen
 import io.creies.keel.bank.ui.EditBankScreen
 import io.creies.keel.bank.ui.LearnedScreen
 import io.creies.keel.bank.ui.NoticesScreen
+import io.creies.keel.banker.domain.BotService
 import io.creies.keel.banker.ui.BankerScreen
-import io.creies.keel.banker.ui.DiscordScreen
+import io.creies.keel.banker.ui.BotScreen
 import io.creies.keel.banker.ui.SetUpBankerScreen
 import io.creies.keel.budgets.ui.BudgetsScreen
 import io.creies.keel.budgets.ui.EditBudgetScreen
@@ -85,7 +86,8 @@ internal fun Screen(place: Place) {
             is Place.EditLook -> EditLookScreen(place)
             Place.Import -> ImportScreen()
             is Place.SetUpBanker -> SetUpBankerScreen(place)
-            Place.Discord -> DiscordScreen()
+            Place.Discord -> BotScreen(BotService.Discord)
+            Place.Telegram -> BotScreen(BotService.Telegram)
             is Place.Statement -> StatementScreen(place)
             is Place.Movements -> MovementsScreen(place.filter)
             is Place.Panel -> PanelScreen(place.period)
