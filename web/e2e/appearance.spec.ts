@@ -4,7 +4,7 @@ import { addDays, monthOffset, today } from "../src/shared/lib/dates.ts";
 import { newId } from "../src/shared/lib/id.ts";
 import { THEMES } from "../src/features/appearance/model/themes.ts";
 import { createAccount, createCard, createCdt, createGoal, createLoan, createSchedule, createStock, payLoan, post, put, setBudget } from "./data.ts";
-import { NEQUI_STATEMENT, pdf } from "./files.ts";
+import { DEMO_STATEMENT, pdf } from "./files.ts";
 
 const lookOf = (info: TestInfo) => info.config.metadata.look as string;
 const folderOf = (info: TestInfo) => (lookOf(info) === THEMES[0].id ? "screenshots" : `screenshots/${lookOf(info)}`);
@@ -45,7 +45,7 @@ for (const theme of ["light", "dark"] as const) {
   test(`settings in ${theme} theme: accessible and without overflow`, async ({ page }, info) => {
     const check = await prepare(page, info, theme);
     await page.request.post("/api/users", { data: { name: `sam-${theme}` } });
-    for (const [path, name, text] of [["/mi-cuenta", "account", "Esta sesión"], ["/apariencia", "appearance", "Ocultar los montos"], ["/finanzas", "categories", "Mascotas"], ["/asistente", "banker", "Proveedor"], ["/datos", "data", "Copiar ahora"], ["/sistema", "system", "Versión"], ["/usuarios", "users", `sam-${theme}`]] as const) {
+    for (const [path, name, text] of [["/mi-cuenta", "account", "Esta sesión"], ["/apariencia", "appearance", "Ocultar los montos"], ["/finanzas", "categories", "Mascotas"], ["/asistente", "banker", "Proveedor"], ["/datos", "data", "Copiar ahora"], ["/plugins", "plugins", "Disponibles"], ["/sistema", "system", "Versión"], ["/usuarios", "users", `sam-${theme}`]] as const) {
       await page.goto(path);
       await expect(page.locator(".setting").getByText(text).first()).toBeVisible();
       await check(`settings-${name}`);
@@ -186,8 +186,8 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/importar");
     await expect(page.getByLabel("Archivos", { exact: true })).toBeVisible();
     await check("import");
-    await page.getByLabel("Archivos", { exact: true }).setInputFiles({ name: "november.pdf", mimeType: "application/pdf", buffer: pdf(NEQUI_STATEMENT) });
-    await page.getByLabel("Nequi", { exact: true }).selectOption({ label: "Cash box" });
+    await page.getByLabel("Archivos", { exact: true }).setInputFiles({ name: "november.pdf", mimeType: "application/pdf", buffer: pdf(DEMO_STATEMENT) });
+    await page.getByLabel("Demo", { exact: true }).selectOption({ label: "Cash box" });
     await expect(page.getByText("Nuevos (3)")).toBeVisible();
     await check("import-review");
     await page.goto("/");

@@ -31,3 +31,13 @@ unwrap_used = "warn"
 lto = true
 codegen-units = 1
 strip = true
+
+# The tests also run plugins. Without optimizing, an interpreter is dozens of times slower.
+[profile.dev.package.wasmi]
+opt-level = 3
+[profile.dev.package.wasmi_core]
+opt-level = 3
+[profile.dev.package.wasmi_ir]
+opt-level = 3
+[profile.dev.package.wasmi_collections]
+opt-level = 3

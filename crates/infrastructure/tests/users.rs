@@ -456,6 +456,12 @@ async fn no_route_reaches_what_belongs_to_another() {
     w.step("POST", "/discord/code", &[], none.clone(), 422).await;
     w.delete("/discord/link", &[]).await;
     w.delete("/discord", &[]).await;
+    w.get("/plugins", &[]).await;
+    w.step("GET", "/plugins/official", &[], none.clone(), 409).await;
+    w.step("POST", "/plugins/official/{id}", &["demo"], none.clone(), 409).await;
+    w.step("POST", "/plugins/file", &[], none.clone(), 422).await;
+    w.step("POST", "/plugins/file/preview", &[], none.clone(), 422).await;
+    w.step("DELETE", "/plugins/installed/{id}", &["demo"], none.clone(), 404).await;
     w.get("/users", &[]).await;
     let other = w.ok("POST", "/users", &[], json!({ "name": "Third" })).await;
     let third = text(&other["user"]["id"]);
@@ -486,7 +492,11 @@ async fn no_route_reaches_what_belongs_to_another() {
     for r in steps.iter().filter(|r| r.route != "/setup") {
         let (status, text) = send(&w.p, &late, r).await;
         Walk::check("late", r, status, &text, SECRET);
-        if admin_only.contains(&r.route.as_str()) || (r.route == "/discord" && r.method != "GET") {
+        let is_plugin = r.route.starts_with("/plugins/");
+        if is_plugin
+            || admin_only.contains(&r.route.as_str())
+            || (r.route == "/discord" && r.method != "GET")
+        {
             assert_eq!(status, StatusCode::FORBIDDEN, "{} {}", r.method, r.path);
         }
     }

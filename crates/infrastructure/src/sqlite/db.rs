@@ -22,7 +22,10 @@ const MIGRATIONS: &[&str] = &[
 ];
 
 /// Of the database with the users, which holds no finances.
-const SYSTEM_MIGRATIONS: &[&str] = &[include_str!("../../migrations/system/001_users.sql")];
+const SYSTEM_MIGRATIONS: &[&str] = &[
+    include_str!("../../migrations/system/001_users.sql"),
+    include_str!("../../migrations/system/002_plugins.sql"),
+];
 
 pub const FILE: &str = "keel.db";
 pub const SYSTEM_FILE: &str = "system.db";

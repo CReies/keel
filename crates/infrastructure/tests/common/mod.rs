@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used, dead_code)]
 
+pub mod bank;
+
 use axum::{
     Router,
     body::Body,
@@ -80,6 +82,11 @@ impl TestApp {
     pub async fn rates_from(&mut self, url: &str) {
         let (prices, rates) = (Some(url.into()), Some(url.into()));
         self.reopen(Config { prices, rates, ..config(self.dir.path()) }).await;
+    }
+
+    /// Brings the official list of plugins from somewhere else.
+    pub async fn plugins_from(&mut self, url: &str) {
+        self.reopen(Config { plugins: Some(url.into()), ..config(self.dir.path()) }).await;
     }
 
     /// As when Keel is behind a proxy with TLS.
@@ -177,6 +184,7 @@ pub fn config(dir: &std::path::Path) -> Config {
         https: false,
         prices: None,
         rates: None,
+        plugins: None,
         providers: vec![],
         discord: None,
     }

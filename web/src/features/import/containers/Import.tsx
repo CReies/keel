@@ -1,5 +1,5 @@
 import { Day } from "../../../shared/ui/elements/Day.tsx";
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
 import { useImports } from "../facades/imports.ts";
 import type { ParsedStatements } from "../../../api/types/ParsedStatements";
@@ -8,6 +8,8 @@ import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { pluralize } from "../../../shared/lib/money.ts";
 import { dayOf } from "../../../shared/lib/dates.ts";
 import { newId } from "../../../shared/lib/id.ts";
+import { useSession } from "../../session/facades/session.ts";
+import { later } from "../../../shared/ui/blocks/later.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
@@ -16,6 +18,8 @@ import { ReviewActual } from "./ReviewActual.tsx";
 import { ReviewCategories } from "./ReviewCategories.tsx";
 import { ReviewCsv } from "./ReviewCsv.tsx";
 import { ReviewStatements } from "./ReviewStatements.tsx";
+
+const BankNotice = later(() => import("../../plugins/containers/BankNotice.tsx"));
 
 /** What is left to review, in order. */
 type ImportPart =
@@ -32,6 +36,7 @@ type Step =
 
 export function Import() {
   const [step, setStep] = useState<Step>({ at: "start" });
+  const admin = useSession().data?.user?.admin ?? false;
   const onProgress = (done: number, total: number) => setStep({ at: "reading", done, total });
   const fail = (e: unknown) => setStep({ at: "start", error: messageOf(e) });
 
@@ -46,7 +51,7 @@ export function Import() {
     }
     const unrecognized = [...loaded.unrecognized, ...statements.unread, ...loaded.locked.map((b) => b.name)];
     if (parts.length) setStep({ at: "review", parts, unrecognized });
-    else setStep({ at: "start", error: "Ninguno de esos archivos se reconoce. Sirven extractos de Nequi, Nu, Rappi y Davivienda, el ZIP de Actual y archivos CSV." });
+    else setStep({ at: "start", error: "Ninguno de esos archivos se reconoce. Sirven extractos de los bancos que tengas en Plugins, el ZIP de Actual y archivos CSV." });
   }
 
   async function choose(files: File[]) {
@@ -95,6 +100,9 @@ export function Import() {
       </header>
       {step.at === "start" && (
         <>
+          <Suspense>
+            <BankNotice admin={admin} />
+          </Suspense>
           <ChooseFiles error={step.error} onChoose={(a) => void choose(a)} />
           <ImportHistory />
         </>
@@ -142,7 +150,7 @@ function Review({ part, remaining, unrecognized, onDone }: { part: ImportPart; r
 function ChooseFiles({ error, onChoose }: { error: string | undefined; onChoose: (a: File[]) => void }) {
   return (
     <div className="choose">
-      <Field label="Archivos" error={error} help="Extractos en PDF, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y archivos CSV. Del CSV de Cashew entran las categorías.">
+      <Field label="Archivos" error={error} help="Extractos en PDF de los bancos que tengas en Plugins, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y el CSV de cualquier banco: tú dices qué es cada columna. Del CSV de Cashew entran las categorías.">
         {(a) => <input {...a} type="file" multiple accept=".pdf,.zip,.csv,.txt" onChange={(e) => onChoose([...(e.target.files ?? [])])} />}
       </Field>
       <p className="muted">Verás qué entra antes de guardar nada. Los PDF se abren en este dispositivo.</p>

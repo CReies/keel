@@ -14,7 +14,7 @@ export function Data() {
     <>
       <section>
         <h2>Importar</h2>
-        <p className="muted">Extractos en PDF, tu historial de Actual o el CSV de un banco.</p>
+        <p className="muted">Extractos en PDF, tu historial de Actual o el CSV de cualquier banco.</p>
         <Link className="button" href="/importar">
           Importar movimientos
         </Link>

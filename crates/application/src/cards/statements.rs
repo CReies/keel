@@ -9,12 +9,11 @@ use crate::input::check_date;
 use crate::transactions::{self, TransactionInput};
 use crate::{Reading, Writing, import::RowKeys};
 use jiff::{ToSpan, civil::Date};
-use keel_domain::cards::{
-    CardNature, CardRates, CardTerms, ExcessPolicy, InterestMethod, PaymentRule,
-};
+use keel_domain::banks::CardStyle;
+use keel_domain::cards::{CardNature, CardRates, CardTerms};
 use keel_domain::money::MAX_AMOUNT;
 use keel_domain::money::rate::Rate;
-use keel_domain::statements::{CardLine, CardStatement, Product};
+use keel_domain::statements::{CardLine, CardStatement};
 use keel_domain::transactions::TransactionKind;
 use serde::Deserialize;
 use std::collections::HashSet;

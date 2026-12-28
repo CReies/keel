@@ -149,33 +149,33 @@ test("imports the rows of card statements once and undoes them", async ({ page }
   const choose = () => page.getByLabel("Archivos", { exact: true }).setInputFiles(files);
   await page.goto("/importar");
   await choose();
-  await page.getByRole("button", { name: "Crear la cuenta RappiCard" }).click();
+  await page.getByRole("button", { name: "Crear la cuenta Tarjeta Demo" }).click();
   await expect(page.getByText("Nuevos (7)")).toBeVisible();
   await expect(page.getByText("Los 2 saldos del banco coinciden.")).toBeVisible();
   await page.getByRole("button", { name: "Importar 7 movimientos" }).click();
   await expect(page.getByRole("heading", { name: "Entraron 7 movimientos" })).toBeVisible();
-  expect(await balance(page, "RappiCard")).toBe(-80_900);
+  expect(await balance(page, "Tarjeta Demo")).toBe(-80_900);
 
-  await page.getByRole("link", { name: "RappiCard" }).click();
-  await expect(page.getByRole("heading", { name: /RappiCard 2222/ })).toBeVisible();
+  await page.getByRole("link", { name: "Tarjeta Demo" }).click();
+  await expect(page.getByRole("heading", { name: /Tarjeta Demo 2222/ })).toBeVisible();
   await expect(page.getByText(money("2.919.100")).first()).toBeVisible();
   await expect(page.getByRole("region", { name: "Cortes anteriores" })).toContainText(money("50.900"));
   await expect(page.getByRole("region", { name: "Compras a cuotas" }).getByRole("listitem").filter({ hasText: "FURNITURE" })).toHaveCount(1);
 
   await page.goto("/importar");
   await choose();
-  await page.getByLabel("RappiCard", { exact: true }).selectOption({ label: "RappiCard" });
+  await page.getByLabel("Tarjeta Demo", { exact: true }).selectOption({ label: "Tarjeta Demo" });
   await expect(page.getByText("Ya estaban (7)")).toBeVisible();
   await page.getByRole("button", { name: "Confirmar" }).click();
   await expect(page.getByRole("heading", { name: "No había movimientos nuevos" })).toBeVisible();
-  expect(await balance(page, "RappiCard")).toBe(-80_900);
+  expect(await balance(page, "Tarjeta Demo")).toBe(-80_900);
   await page.getByRole("button", { name: "Terminar" }).click();
 
   const row = page.getByRole("listitem").filter({ hasText: "Creó 7 movimientos" }).first();
   await row.getByRole("button", { name: /^Deshacer la importación/ }).click();
   await row.getByRole("button", { name: "Deshacer importación" }).click();
   await expect(page.getByText("Importación deshecha")).toBeVisible();
-  expect(await balance(page, "RappiCard")).toBe(0);
+  expect(await balance(page, "Tarjeta Demo")).toBe(0);
 });
 
 test("editing a purchase keeps its installments", async ({ page }) => {

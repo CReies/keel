@@ -158,6 +158,20 @@ pub enum ErrorCode {
     NotCsv,
     SeparatorNotSupported,
     UploadFailed,
+    // Plugins.
+    /// It wants something from outside the file it is given.
+    PluginAsksForMore,
+    PluginDamaged,
+    /// It is not the one that the official list says.
+    PluginChanged,
+    PluginListUnavailable,
+    /// It was made for a newer Keel.
+    PluginNeedsUpdate,
+    PluginNotFound,
+    /// Another one already reads one of its products.
+    PluginProductTaken {
+        plugin: String,
+    },
     // Assistant.
     AssistantBusy,
     AssistantInterrupted,

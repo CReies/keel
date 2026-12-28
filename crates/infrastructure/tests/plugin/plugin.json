@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "demo",
+  "kind": "bank",
+  "name": "Demo",
+  "version": "1.0.0",
+  "author": "Keel",
+  "description": "El banco de las pruebas",
+  "products": [
+    { "code": "demo", "name": "Demo", "kind": "wallet", "currency": "COP", "known_as": ["demo"] },
+    {
+      "code": "demo_card",
+      "name": "Tarjeta Demo",
+      "kind": "card",
+      "currency": "COP",
+      "known_as": ["tarjeta demo"],
+      "card": {
+        "excess": "oldest_purchase",
+        "truncates_installments": true,
+        "charges_payment_day": true,
+        "alternative_percent": 30
+      }
+    }
+  ],
+  "notices": [
+    {
+      "app": "com.demo.bank",
+      "label": "Demo",
+      "rules": [{ "says": ["tarjeta"], "source": "Demo crédito" }]
+    }
+  ]
+}

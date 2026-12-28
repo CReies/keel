@@ -1,11 +1,11 @@
-import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { later } from "../../../shared/ui/blocks/later.tsx";
 import { useCompany, useOut } from "../facades/company.ts";
 
 /**
  * Only this little is there from the start: the drawings, the life of the companion and what hides the egg are read
  * once the browser has nothing else to do. If they cannot be read, nothing is missing.
  */
-const later = <P extends object>(read: () => Promise<{ default: ComponentType<P> }>) => lazy(() => read().catch((): { default: ComponentType<P> } => ({ default: () => null })));
 const Egg = later(() => import("./Egg.tsx"));
 const Companion = later(() => import("./Companion.tsx"));
 const FirstTime = later(() => import("./FirstTime.tsx"));

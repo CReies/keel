@@ -5,6 +5,7 @@
 mod common;
 
 use axum::http::StatusCode;
+use common::bank::{self, february, january};
 use common::*;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -210,43 +211,9 @@ async fn a_statement_typed_by_hand_rules_over_the_calculation() {
     assert_eq!(p.request("DELETE", &path, Value::Null).await.0, StatusCode::NOT_FOUND);
 }
 
-/// Two statements in a row: the purchase in installments appears in both.
-const JANUARY: &str = "Extracto de tarjeta de crédito app de Rappi
-Número de tarjeta Física 2222
-Desde 31 dic 2026 10 feb 2027
-Hasta 30 ene 2027 *
-Cupo total: $3.000.000,00
-Pago total $140.600,00
-Saldo periodo anterior $0,00
-+ Consumos del mes $140.000,00
-+ Intereses corrientes $600,00
-+ Intereses corrientes del mes $600,00
-Pago mínimo $80.600,00
-Virtual 2027-01-19 FURNITURE $90.000,00 $30.000,00 1 de 3 $60.000,00 1,6667% 21,94%
-Fisica 2027-01-20 MERCADO $50.000,00 $50.000,00 1 de 1 $0,00 0,0000% 0,00%";
-
-const FEBRUARY: &str = "Extracto de tarjeta de crédito app de Rappi
-Número de tarjeta Física 2222
-Desde 31 ene 2027 10 mar 2027
-Hasta 27 feb 2027 *
-Cupo total: $3.000.000,00
-Pago total $80.900,00
-Saldo periodo anterior $140.600,00
-+ Consumos del mes $25.000,00
-+ Intereses corrientes $900,00
-+ Intereses corrientes del mes $900,00
-Pago mínimo $50.900,00
-Virtual 2027-01-19 FURNITURE $90.000,00 $30.000,00 2 de 3 $30.000,00 1,6667% 21,94%
-- 2027-02-03 PAGOS POR PSE $-80.600,00 N/A N/A N/A 0% 0,00%
-- 2027-02-10 DEVOLUCION $-5.000,00 N/A N/A N/A 0% 0,00%
-Fisica 2027-02-12 CAFE $25.000,00 $20.000,00 1 de 1 $0,00 0,0000% 0,00%";
-
 /// What the web sends after reading the files.
-async fn reading(p: &TestApp, account: &str, texts: &[&str]) -> Value {
-    let files: Vec<_> = texts
-        .iter()
-        .map(|t| json!({ "file": "x.pdf", "lines": t.lines().collect::<Vec<_>>() }))
-        .collect();
+async fn reading(p: &TestApp, account: &str, statements: &[Value]) -> Value {
+    let files: Vec<_> = statements.iter().map(|s| bank::file("x.pdf", s)).collect();
     let parsed = p.ok("POST", "/api/imports/statements", json!(files)).await;
     let product = &parsed["products"][0];
     let statements = product["statements"].as_array().unwrap();
@@ -267,9 +234,9 @@ fn statuses(v: &Value) -> Vec<&str> {
 
 #[tokio::test]
 async fn imports_the_rows_of_a_card_once() {
-    let p = TestApp::logged_in().await;
+    let p = TestApp::with_bank().await;
     let id = card(&p, "Tarjeta").await;
-    let d = reading(&p, &id, &[FEBRUARY, JANUARY]).await;
+    let d = reading(&p, &id, &[february(), january()]).await;
     let v = p.ok("POST", "/api/imports/reading/preview", d.clone()).await;
     assert_eq!(statuses(&v), ["new"; 7]);
     // The preview leaves nothing behind.
@@ -317,9 +284,9 @@ async fn imports_the_rows_of_a_card_once() {
 async fn a_purchase_in_installments_is_never_hidden() {
     // Its transaction has another date than the one the bank gives it: the next statement does not
     // find it by its date.
-    let p = TestApp::logged_in().await;
+    let p = TestApp::with_bank().await;
     let id = card(&p, "Tarjeta").await;
-    p.ok("POST", "/api/imports/reading", reading(&p, &id, &[JANUARY]).await).await;
+    p.ok("POST", "/api/imports/reading", reading(&p, &id, &[january()]).await).await;
     let t = p.ok("GET", "/api/transactions?text=furniture", Value::Null).await;
     let t = &t["transactions"][0];
     let path = format!("/api/transactions/{}", t["id"].as_str().unwrap());
@@ -328,7 +295,7 @@ async fn a_purchase_in_installments_is_never_hidden() {
         json!({ "id": t["id"], "version": t["version"], "description": "New sofa" }),
     );
     p.ok("PUT", &path, edit).await;
-    p.ok("POST", "/api/imports/reading", reading(&p, &id, &[FEBRUARY]).await).await;
+    p.ok("POST", "/api/imports/reading", reading(&p, &id, &[february()]).await).await;
     let v = view(&p, &id).await;
     let sofa = &v["detail"]["purchases"][0];
     assert_eq!((&sofa["transaction_id"], &sofa["description"]), (&t["id"], &json!("New sofa")));
@@ -340,9 +307,9 @@ async fn a_purchase_in_installments_is_never_hidden() {
     assert_eq!(v["summary"]["debt"], 80_900_00);
 
     // Without any transaction, it says what the statement says.
-    let p = TestApp::logged_in().await;
+    let p = TestApp::with_bank().await;
     let id = card(&p, "Tarjeta").await;
-    p.ok("POST", "/api/imports/reading", reading(&p, &id, &[FEBRUARY]).await).await;
+    p.ok("POST", "/api/imports/reading", reading(&p, &id, &[february()]).await).await;
     let v = view(&p, &id).await;
     let list = v["detail"]["purchases"].as_array().unwrap();
     let found = list.iter().find(|x| x["description"] == "FURNITURE").unwrap();
@@ -351,12 +318,12 @@ async fn a_purchase_in_installments_is_never_hidden() {
 
 #[tokio::test]
 async fn undoing_an_import_leaves_the_card_as_it_was() {
-    let p = TestApp::logged_in().await;
+    let p = TestApp::with_bank().await;
     let id = card(&p, "Tarjeta").await;
     // Recorded by hand before: it is recognized, and stays when undoing.
     let mine = buy(&id, 90_000_00, "2027-01-18", 6, false);
     p.ok("POST", "/api/transactions", mine.clone()).await;
-    let d = reading(&p, &id, &[JANUARY]).await;
+    let d = reading(&p, &id, &[january()]).await;
     let v = p.ok("POST", "/api/imports/reading", d).await;
     assert_eq!(statuses(&v), ["matches", "new", "new"]);
     let purchases = view(&p, &id).await["detail"]["purchases"].clone();
@@ -375,9 +342,9 @@ async fn undoing_an_import_leaves_the_card_as_it_was() {
 #[tokio::test]
 async fn a_payment_joins_its_other_half_in_any_order() {
     for card_first in [true, false] {
-        let p = TestApp::logged_in().await;
+        let p = TestApp::with_bank().await;
         let (bank, id) = (p.account("Bank", "COP", 500_000_00).await, card(&p, "Tarjeta").await);
-        let from_card = reading(&p, &id, &[JANUARY, FEBRUARY]).await;
+        let from_card = reading(&p, &id, &[january(), february()]).await;
         let from_bank = json!({ "file": "bank.csv", "readings": [{ "account_id": bank,
             "product": null, "cutoffs": [], "rows": [
                 { "date": "2027-02-02", "amount": -80_600_00, "description": "PAGO TARJETA" },

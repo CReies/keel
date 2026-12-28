@@ -1,10 +1,11 @@
 //! Import, reconciliation and backups end to end. All data is made up.
 
-#![allow(clippy::unwrap_used)]
+#![allow(clippy::unwrap_used, clippy::inconsistent_digit_grouping)]
 
 mod common;
 
 use axum::http::StatusCode;
+use common::bank;
 use common::*;
 use http_body_util::BodyExt;
 use keel_infrastructure::{backups, clock::Clock, config::Config};
@@ -22,7 +23,7 @@ CREATE TABLE v_payees (id TEXT, name TEXT);
 CREATE TABLE v_transactions (id TEXT, account TEXT, category TEXT, amount INT, payee TEXT,
   imported_payee TEXT, notes TEXT, date INT, transfer_id TEXT, cleared INT,
   starting_balance_flag INT, is_child INT DEFAULT 0, parent_id TEXT, sort_order REAL);
-INSERT INTO accounts VALUES ('n','Nequi',0,1,0),('b','First Bank',0,2,0),('t','Tarjeta One',0,3,0),
+INSERT INTO accounts VALUES ('n','Demo',0,1,0),('b','First Bank',0,2,0),('t','Tarjeta One',0,3,0),
   ('f','Fondo',1,4,0),('x','Deleted',0,5,1);
 INSERT INTO category_groups VALUES ('g','Daily costs'),('i','Income');
 INSERT INTO categories VALUES ('merc','Mercado','g',0,0),('ferr','Hardware','g',0,0),
@@ -58,18 +59,18 @@ fn actual_zip() -> Vec<u8> {
     z.finish().unwrap().into_inner()
 }
 
-const STATEMENT: &str = "NEQUI S.A.
-Estado de cuenta para el período de: 2027/01/01 a 2027/01/31
-Saldo anterior $0.00
-Saldo actual $181,000.00
-20/01/2027 PAGO UTILITY $-4,000.00 $181,000.00
-15/01/2027 COMPRA ALPHA STORE $-15,000.00 $185,000.00
-13/01/2027 RECIBISTE DE FIRST BANK $200,000.00 $200,000.00";
+fn statement() -> Value {
+    json!({ "product": "demo", "from": "2027-01-01", "to": "2027-01-31", "opening_balance": 0,
+        "account": { "final_balance": 181_000_00, "rows": [
+            bank::row("2027-01-20", "PAGO UTILITY", -4_000_00),
+            bank::row("2027-01-15", "COMPRA ALPHA STORE", -15_000_00),
+            bank::row("2027-01-13", "RECIBISTE DE FIRST BANK", 200_000_00) ] } })
+}
 
 async fn read_statement(p: &TestApp) -> Value {
     let texts = json!([
-        { "file": "enero.pdf", "lines": STATEMENT.lines().collect::<Vec<_>>() },
-        { "file": "enero (1).pdf", "lines": STATEMENT.lines().collect::<Vec<_>>() },
+        bank::file("enero.pdf", &statement()),
+        bank::file("enero (1).pdf", &statement()),
         { "file": "other.pdf", "lines": ["Receipt"] }
     ]);
     p.ok("POST", "/api/imports/statements", texts).await
@@ -109,17 +110,17 @@ fn account<'a>(v: &'a Value, name: &str) -> &'a Value {
 
 #[tokio::test]
 async fn imports_actual_up_to_where_statements_reach() {
-    let p = TestApp::logged_in().await;
+    let p = TestApp::with_bank().await;
     let parsed = read_statement(&p).await;
     assert_eq!(parsed["unread"], json!(["other.pdf"]));
-    let nequi = &parsed["products"][0];
-    assert_eq!((nequi["duplicates"].as_u64(), nequi["account_id"].is_null()), (Some(1), true));
-    let options = json!({ "statements": nequi["statements"], "accounts": [] });
+    let demo = &parsed["products"][0];
+    assert_eq!((demo["duplicates"].as_u64(), demo["account_id"].is_null()), (Some(1), true));
+    let options = json!({ "statements": demo["statements"], "accounts": [] });
 
     // The preview shows the result and saves nothing.
     let (_, v) = actual(&p, "/preview", &options).await;
     assert_eq!(accounts(&p).await, []);
-    let n = account(&v, "Nequi");
+    let n = account(&v, "Demo");
     assert_eq!(
         n["comparisons"],
         json!([{ "to": "2027-01-31", "bank": 18_100_000, "keel": 18_100_000 }])
@@ -135,10 +136,10 @@ async fn imports_actual_up_to_where_statements_reach() {
     assert_eq!(done["created"], 8);
     let mut balances = accounts(&p).await;
     balances.sort();
-    assert_eq!(balances[1], ("Nequi".into(), 18_100_000));
+    assert_eq!(balances[0], ("Demo".into(), 18_100_000));
     assert_eq!(balances[2], ("Tarjeta One".into(), 0));
     // 100.000 + 3.000.000 − 50.000 + 4.000 − 200.000 − 80.000
-    assert_eq!(balances[0], ("First Bank".into(), 277_400_000));
+    assert_eq!(balances[1], ("First Bank".into(), 277_400_000));
 
     // Repeating it does not duplicate.
     let before = count(&p).await;
@@ -149,28 +150,20 @@ async fn imports_actual_up_to_where_statements_reach() {
 
 #[tokio::test]
 async fn a_card_payment_finds_the_money_that_left_the_bank() {
-    let p = TestApp::logged_in().await;
+    let p = TestApp::with_bank().await;
+    let line = json!({ "is_new": true, "billed": 0, "remaining": 0, "installment": 1,
+        "installments": 1, "monthly_rate": null });
+    let of = |row: Value, nature: &str| with(with(row, line.clone()), json!({ "nature": nature }));
     let texts = [
-        "Made-up street • • • • 3333 • • • • 4444
-Fecha límite de pago Fecha de corte Periodo facturado
-13 OCT 2027 20 SEP 2027 21 AGO 2027 - 19 SEP
-Tu cupo definido $8.000.000,00 Intereses + $0,00
-Comisiones de avances + $0,00
-Cargos por conversión + $0,00
-PAGO MÍNIMO $150.000,00
-DEUDA TOTAL HASTA EL 19 SEPTIEMBRE $150.000,00
-12 SEP 2027 Shop $150.000,00 1 de 1 $150.000,00 2.00% $0,00 $150.000,00 $0,00
-28 AGO Pago $90.000,00 $0,00 $0,00",
-        "NEQUI S.A.
-Estado de cuenta para el período de: 2027/08/01 a 2027/08/31
-Saldo anterior $100,000.00
-Saldo actual $10,000.00
-28/08/2027 PAGO PSE $-90,000.00 $10,000.00",
+        json!({ "product": "demo_card", "from": "2027-08-21", "to": "2027-09-19",
+            "card": { "due": "2027-10-13", "minimum": 150_000_00, "total": 150_000_00, "lines": [
+                of(bank::row("2027-09-12", "Shop", -150_000_00), "purchase"),
+                of(bank::row("2027-08-28", "Pago", 90_000_00), "payment") ] } }),
+        json!({ "product": "demo", "from": "2027-08-01", "to": "2027-08-31",
+            "opening_balance": 100_000_00, "account": { "final_balance": 10_000_00,
+                "rows": [bank::row("2027-08-28", "PAGO PSE", -90_000_00)] } }),
     ];
-    let texts: Vec<_> = texts
-        .iter()
-        .map(|t| json!({ "file": "x.pdf", "lines": t.lines().collect::<Vec<_>>() }))
-        .collect();
+    let texts: Vec<_> = texts.iter().map(|s| bank::file("x.pdf", s)).collect();
     let parsed = p.ok("POST", "/api/imports/statements", json!(texts)).await;
     assert_eq!(parsed["unread"], json!([]));
     let statements: Vec<_> = parsed["products"]
@@ -184,7 +177,7 @@ Saldo actual $10,000.00
         json!({ "key": key, "product": product, "to": null,
                 "target": { "action": "create", "name": product, "kind": kind } })
     };
-    let accounts = [target("n", "nu_card", "card"), target("t", "nequi", "wallet")];
+    let accounts = [target("n", "demo_card", "card"), target("t", "demo", "wallet")];
     let options = json!({ "statements": statements, "accounts": accounts });
     let (status, v) = actual(&p, "", &options).await;
     assert_eq!(status, StatusCode::OK, "{v}");
@@ -216,12 +209,12 @@ async fn keeps_splits_refunds_and_dates_of_each_side() {
 
 #[tokio::test]
 async fn undo_leaves_everything_as_it_was() {
-    let p = TestApp::logged_in().await;
+    let p = TestApp::with_bank().await;
     let mine = p.account("Cash box", "COP", 5_000).await;
     p.ok("POST", "/api/transactions", tx("expense", &mine, 1_000, "2027-01-15")).await;
     let categories = p.ok("GET", "/api/categories", Value::Null).await;
-    let nequi = read_statement(&p).await["products"][0]["statements"].clone();
-    actual(&p, "", &json!({ "statements": nequi, "accounts": [] })).await;
+    let demo = read_statement(&p).await["products"][0]["statements"].clone();
+    actual(&p, "", &json!({ "statements": demo, "accounts": [] })).await;
 
     let list = p.ok("GET", "/api/imports", Value::Null).await;
     assert_eq!(list[0]["transactions"], 8);
@@ -241,12 +234,12 @@ async fn undo_leaves_everything_as_it_was() {
 async fn undo_keeps_the_account_the_user_already_used() {
     let p = TestApp::logged_in().await;
     actual(&p, "", &json!({ "statements": [], "accounts": [] })).await;
-    let id = id_of(&p, "Nequi").await;
+    let id = id_of(&p, "Demo").await;
     p.ok("POST", "/api/transactions", tx("expense", &id, 1_000, "2027-03-01")).await;
     let list = p.ok("GET", "/api/imports", Value::Null).await;
     let path = format!("/api/imports/{}/undo", list[0]["id"].as_str().unwrap());
-    assert_eq!(p.ok("POST", &path, Value::Null).await["kept"], json!(["Nequi"]));
-    assert_eq!(accounts(&p).await, [("Nequi".into(), -1_000)]);
+    assert_eq!(p.ok("POST", &path, Value::Null).await["kept"], json!(["Demo"]));
+    assert_eq!(accounts(&p).await, [("Demo".into(), -1_000)]);
 }
 
 fn reading(account: &str, rows: Value, cutoffs: Value) -> Value {
@@ -433,6 +426,7 @@ async fn a_backup_restores_into_a_clean_installation() {
         port: 0,
         https: false,
         prices: None,
+        plugins: None,
         rates: None,
         providers: vec![],
         discord: None,

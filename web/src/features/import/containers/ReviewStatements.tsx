@@ -6,7 +6,7 @@ import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { pluralize } from "../../../shared/lib/money.ts";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
-import { PRODUCTS, readingFor } from "../model/statements.ts";
+import { readingFor } from "../model/statements.ts";
 import { ReviewReadings } from "./ReviewReadings.tsx";
 
 type Props = { name: string; products: ProductStatements[]; hasNext: boolean; onDone: () => void };
@@ -30,7 +30,7 @@ export function ReviewStatements({ name, products, hasNext, onDone }: Props) {
             return (
               <li key={p.product} className="imported-account">
                 <Field
-                  label={PRODUCTS[p.product].name}
+                  label={p.name}
                   help={`${pluralize(p.statements.length, "extracto")}, del ${shortDate(p.statements[0]!.from)} al ${shortDate(last.to)}.${
                     p.duplicates ? ` ${pluralize(p.duplicates, "repetido")} no ${p.duplicates === 1 ? "se usa" : "se usan"}.` : ""
                   }`}
@@ -61,7 +61,7 @@ export function ReviewStatements({ name, products, hasNext, onDone }: Props) {
                       })
                     }
                   >
-                    Crear la cuenta {PRODUCTS[p.product].name}
+                    Crear la cuenta {p.name}
                   </button>
                 )}
                 {p.gaps.map(([a, b]) => (

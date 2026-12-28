@@ -15,7 +15,7 @@ function outOfReach() {
 export async function request<T>(method: string, path: string, body?: unknown, patience?: number): Promise<T> {
   let r: Response;
   let data: unknown;
-  const isForm = body instanceof FormData;
+  const isFile = body instanceof FormData || body instanceof Blob;
   const user = ownerId();
   try {
     r = await fetch(`/api${path}`, {
@@ -23,10 +23,10 @@ export async function request<T>(method: string, path: string, body?: unknown, p
       headers: {
         // If the session is of someone else, Keel does nothing.
         ...(user && { "X-Keel-User": user }),
-        ...(body !== undefined && !isForm && { "Content-Type": "application/json" }),
+        ...(body !== undefined && !isFile && { "Content-Type": "application/json" }),
       },
       ...(patience && { signal: AbortSignal.timeout(patience) }),
-      ...(body !== undefined && { body: isForm ? body : JSON.stringify(body) }),
+      ...(body !== undefined && { body: isFile ? body : JSON.stringify(body) }),
     });
     const isJson = r.headers.get("Content-Type")?.includes("json");
     // Something else answered: a proxy with Keel stopped, or the login page of a public network.

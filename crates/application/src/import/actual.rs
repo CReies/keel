@@ -38,7 +38,7 @@ pub type ByProduct = HashMap<Product, Vec<Statement>>;
 pub fn group(statements: Vec<Statement>) -> ByProduct {
     let mut groups = ByProduct::new();
     for e in statements {
-        groups.entry(e.product).or_default().push(e);
+        groups.entry(e.product.clone()).or_default().push(e);
     }
     groups.into_iter().map(|(p, l)| (p, statements::sort(l))).collect()
 }
@@ -60,7 +60,7 @@ pub fn common_date(statements: &ByProduct) -> Option<Date> {
 pub fn likely_kind(a: &SourceAccount) -> AccountKind {
     let n = normalize(&a.name);
     let has = |words: &[&str]| words.iter().any(|p| n.contains(p));
-    if has(&["cdt", "trii", "fondo", "inversion"]) {
+    if has(&["cdt", "fondo", "inversion"]) {
         AccountKind::Investment
     } else if has(&["tarjeta", "card", "credito"]) {
         AccountKind::Card

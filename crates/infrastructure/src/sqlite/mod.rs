@@ -11,6 +11,7 @@ mod export;
 mod goals;
 mod loans;
 mod look;
+mod plugins;
 mod prices;
 pub(crate) mod proposals;
 pub use prices::{stored_date, stored_decimal};

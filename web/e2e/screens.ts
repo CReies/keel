@@ -169,6 +169,7 @@ export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | 
   { name: "appearance", path: "/apariencia" },
   { name: "assistant", path: "/asistente" },
   { name: "data", path: "/datos" },
+  { name: "plugins", path: "/plugins" },
   { name: "system", path: "/sistema" },
   { name: "users", path: "/usuarios" },
 ];

@@ -1,5 +1,6 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::http::{cards, investments};
+use crate::plugins::package::MAX_SIZE as MAX_PLUGIN;
 use crate::{
     Hub, assistant, backups, discord, files, http, import, schedules, session, start_over, users,
 };
@@ -38,7 +39,7 @@ pub fn create_app(state: Hub) -> Router {
     let imports = Router::new()
         .route("/imports", get(import::list))
         .route("/imports/{id}/undo", post(import::undo))
-        .route("/imports/statements", post(import::reading::read_statements))
+        .route("/imports/statements", post(import::statements::read_statements))
         .route("/imports/csv", post(import::columns::read))
         .route("/imports/reading", post(import::reading::confirm))
         .route("/imports/reading/preview", post(import::reading::preview))
@@ -51,6 +52,14 @@ pub fn create_app(state: Hub) -> Router {
     let messages = Router::new()
         .route("/conversations/{id}/messages", post(assistant::send))
         .layer(DefaultBodyLimit::max(assistant::MAX_SIZE));
+    let plugins = Router::new()
+        .route("/plugins", get(http::plugins::list))
+        .route("/plugins/official", get(http::plugins::official))
+        .route("/plugins/official/{id}", post(http::plugins::install_official))
+        .route("/plugins/file", post(http::plugins::install_file))
+        .route("/plugins/file/preview", post(http::plugins::preview_file))
+        .route("/plugins/installed/{id}", delete(http::plugins::remove))
+        .layer(DefaultBodyLimit::max(MAX_PLUGIN));
     let attachments = Router::new()
         .route("/transactions/{id}/files", post(files::attach))
         .layer(DefaultBodyLimit::max(files::MAX_SIZE));
@@ -162,6 +171,7 @@ pub fn create_app(state: Hub) -> Router {
         .merge(imports)
         .merge(messages)
         .merge(attachments)
+        .merge(plugins)
         .route_layer(from_fn_with_state(state.clone(), session::require));
     let api = Router::new()
         .route("/health", get(|| async { "ok" }))

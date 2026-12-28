@@ -1,0 +1,30 @@
+.plugin-reach {
+  display: grid;
+  gap: 0.75rem;
+}
+.plugin-reach li {
+  display: flex;
+  gap: 0.75rem;
+}
+.plugin-reach svg {
+  flex: none;
+  margin-top: 0.2rem;
+  color: var(--muted);
+}
+.plugin-notice {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 34rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem 1.25rem;
+  border: var(--line-width) solid var(--rule);
+  border-radius: var(--radius);
+}
+.plugin-notice h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.plugin-notice .button {
+  justify-self: start;
+}

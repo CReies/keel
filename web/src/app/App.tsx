@@ -65,6 +65,7 @@ const INNER_VIEWS = [
   { path: "/finanzas", name: "Finanzas", View: Settings, parent: "/ajustes" },
   { path: "/asistente", name: "Ajustes del Banker", View: Settings, parent: "/ajustes" },
   { path: "/datos", name: "Datos", View: Settings, parent: "/ajustes" },
+  { path: "/plugins", name: "Plugins", View: Settings, parent: "/ajustes" },
   { path: "/sistema", name: "Sistema", View: Settings, parent: "/ajustes" },
   { path: "/pais", name: "País y moneda", View: Settings, parent: "/finanzas" },
   { path: "/usuarios", name: "Usuarios", View: Settings, parent: "/sistema" },

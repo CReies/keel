@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+const PLUGINS: &str = "https://raw.githubusercontent.com/CReies/keel-plugins/published";
+
 #[derive(Debug, Clone)]
 pub struct Config {
     pub data: PathBuf,
@@ -13,6 +15,8 @@ pub struct Config {
     pub prices: Option<String>,
     /// Where the rates of the other currencies come from. Empty if they are only typed by hand.
     pub rates: Option<String>,
+    /// Where the official list of plugins is. Empty if they are only installed from a file.
+    pub plugins: Option<String>,
     /// Other addresses to which the assistant may send its requests.
     pub providers: Vec<String>,
     /// Where Discord answers. Empty if its bot is not used.
@@ -36,6 +40,9 @@ impl Config {
             port: port.parse().map_err(|_| format!("KEEL_PORT is not a valid port: {port}"))?,
             prices,
             rates: Some(read("KEEL_RATES", rates))
+                .filter(|url| url.starts_with("http"))
+                .map(|url| url.trim_end_matches('/').to_owned()),
+            plugins: Some(read("KEEL_PLUGINS", PLUGINS))
                 .filter(|url| url.starts_with("http"))
                 .map(|url| url.trim_end_matches('/').to_owned()),
             providers: read("KEEL_PROVIDERS", "")

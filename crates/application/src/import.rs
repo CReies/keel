@@ -5,6 +5,7 @@ use crate::{
 };
 use jiff::{ToSpan, civil::Date};
 use keel_domain::{
+    banks::{Banks, CardStyle},
     cards::CardNature,
     statements::{CardStatement, Product, Row},
     text::normalize,
@@ -15,6 +16,7 @@ use std::collections::HashMap;
 use ts_rs::TS;
 
 pub mod actual;
+pub mod undo;
 
 /// Identity of each row. Two identical purchases on the same day are told apart by their order.
 #[derive(Default)]
@@ -212,23 +214,27 @@ pub struct ReadingResult {
 
 pub trait ReadingImport: RowRegistration {
     fn check_account(&self, account_id: &str) -> AppResult<()>;
-    fn remember_product(&self, product: Product, account_id: &str) -> AppResult<()>;
+    fn remember_product(&self, product: &Product, account_id: &str) -> AppResult<()>;
     fn transaction(&self, id: &str) -> AppResult<Transaction>;
     fn save_cards(
         &self,
         account_id: &str,
-        product: Product,
+        style: &CardStyle,
         cards: &[&CardStatement],
     ) -> AppResult<()>;
     fn compare(&self, account_id: &str, to: Date, bank: i64) -> AppResult<Comparison>;
 }
 
-pub fn import_readings(log: &impl ReadingImport, d: &Readings) -> AppResult<Vec<ReadingResult>> {
+pub fn import_readings(
+    log: &impl ReadingImport,
+    banks: &Banks,
+    d: &Readings,
+) -> AppResult<Vec<ReadingResult>> {
     d.readings
         .iter()
         .map(|l| {
             log.check_account(&l.account_id)?;
-            if let Some(p) = l.product {
+            if let Some(p) = &l.product {
                 log.remember_product(p, &l.account_id)?;
             }
             let mut keys = RowKeys::default();
@@ -250,9 +256,9 @@ pub fn import_readings(log: &impl ReadingImport, d: &Readings) -> AppResult<Vec<
                 };
                 rows.push(ReadRow { row: row.clone(), status, transaction });
             }
-            if let Some(p) = l.product {
+            if let Some(p) = &l.product {
                 let list: Vec<&CardStatement> = l.cards.iter().collect();
-                log.save_cards(&l.account_id, p, &list)?;
+                log.save_cards(&l.account_id, &banks.style(p), &list)?;
             }
             let comparisons = l
                 .cutoffs
@@ -262,42 +268,4 @@ pub fn import_readings(log: &impl ReadingImport, d: &Readings) -> AppResult<Vec<
             Ok(ReadingResult { account_id: l.account_id.clone(), rows, comparisons })
         })
         .collect()
-}
-
-pub struct LogEntry {
-    pub kind: String,
-    pub key: String,
-    pub entity: String,
-    pub effect: String,
-    pub detail: Option<String>,
-}
-
-pub enum UndoTransaction<'a> {
-    Delete,
-    Separate,
-    Unverify(&'a str),
-    Keep,
-}
-
-impl LogEntry {
-    pub fn undo_transaction(&self) -> UndoTransaction<'_> {
-        match self.effect.as_str() {
-            "created" => UndoTransaction::Delete,
-            "converted" => UndoTransaction::Separate,
-            "verified" => UndoTransaction::Unverify(self.account()),
-            _ => UndoTransaction::Keep,
-        }
-    }
-
-    pub fn account(&self) -> &str {
-        self.key.split('|').next().unwrap_or_default()
-    }
-
-    pub fn closing(&self) -> Option<(&str, &str)> {
-        self.key.split_once('|')
-    }
-
-    pub fn was_created(&self) -> bool {
-        self.effect == "created"
-    }
 }

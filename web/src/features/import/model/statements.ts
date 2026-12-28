@@ -1,18 +1,7 @@
 import type { Statement } from "../../../api/types/Statement";
 import type { ProductStatements } from "../../../api/types/ProductStatements";
 import type { Reading } from "../../../api/types/Reading";
-import type { Product } from "../../../api/types/Product";
-import type { AccountKind } from "../../../api/types/AccountKind";
 import { addDays } from "../../../shared/lib/dates.ts";
-
-export const PRODUCTS: Record<Product, { name: string; kind: AccountKind }> = {
-  nequi: { name: "Nequi", kind: "wallet" },
-  nu_account: { name: "Nu Cuenta", kind: "bank" },
-  nu_card: { name: "Tarjeta Nu", kind: "card" },
-  rappi_cuenta: { name: "RappiCuenta", kind: "wallet" },
-  rappi_card: { name: "RappiCard", kind: "card" },
-  davivienda_savings: { name: "Davivienda", kind: "bank" },
-};
 
 export const readingFor = (p: ProductStatements, account_id: string): Reading => ({
   account_id,

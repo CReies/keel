@@ -16,6 +16,7 @@ pub mod goals;
 pub mod input;
 pub mod loans;
 pub mod look;
+pub mod plugins;
 pub mod prices;
 pub mod reconciliation;
 pub mod region;

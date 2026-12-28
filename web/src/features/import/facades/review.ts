@@ -7,7 +7,7 @@ import { useState } from "react";
 import { createAccount } from "../../accounts/services/accounts.ts";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import { newId } from "../../../shared/lib/id.ts";
-import { openingFor, PRODUCTS } from "../model/statements.ts";
+import { openingFor } from "../model/statements.ts";
 import * as api from "../services/review.ts";
 
 export { readStatements, saveTemplate } from "../services/review.ts";
@@ -17,7 +17,7 @@ const preview = { staleTime: Infinity, gcTime: 0, retry: false } as const;
 export const useUndoImport = (id: string) => useWrite(() => api.undoImport(id));
 export const useSaveCategories = () => useWrite(api.saveCategories);
 export const useStatementAccount = () => useWrite((p: ProductStatements) =>
-  createAccount({ id: newId(), ...PRODUCTS[p.product], currency: "COP", charges_gmf: false, ...openingFor(p.statements[0]!) }),
+  createAccount({ id: newId(), name: p.name, kind: p.kind, currency: p.currency, charges_gmf: false, ...openingFor(p.statements[0]!) }),
 );
 
 export function useCategoryPreview(text: string) {

@@ -4,7 +4,8 @@
 //! dates they cover, whatever is missing from them is left out and shown.
 
 use super::reading::{self, RowKeys};
-use super::{Comparison, Effect, MAX_SIZE, Record, reading::account_for};
+use super::statements::account_for;
+use super::{Comparison, Effect, MAX_SIZE, Record};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
 use crate::{AppState, backups};
@@ -23,6 +24,7 @@ use keel_application::import::actual::{
 use keel_application::reconciliation::ReconciliationReads;
 use keel_application::region::RegionReads;
 use keel_application::transactions::{self, TransactionInput, TransactionWrites};
+use keel_domain::banks::Banks;
 use keel_domain::statements::{self, Product, Row, Statement};
 use keel_domain::text::normalize;
 use keel_domain::transactions::{Split, TransactionKind};
@@ -237,6 +239,7 @@ impl Ledger {
 fn propose(
     c: &Connection,
     ledger: &Ledger,
+    banks: &Banks,
     statements: &ByProduct,
 ) -> ApiResult<Vec<AccountTarget>> {
     let common = common_date(statements);
@@ -244,8 +247,8 @@ fn propose(
         .accounts
         .iter()
         .map(|a| {
-            let product = Product::by_name(&a.name);
-            let last = product.and_then(|p| statements.get(&p)?.last()).map(|e| e.to);
+            let product = banks.by_name(&a.name).map(|p| p.code.clone());
+            let last = product.as_ref().and_then(|p| statements.get(p)?.last()).map(|e| e.to);
             let to = last.or(common);
             let prior = super::entity(c, "actual", "account", &a.id)?;
             let by_name = || -> ApiResult<Option<String>> {
@@ -260,7 +263,10 @@ fn propose(
                 Some(id) => Some(id),
                 None => match by_name()? {
                     Some(id) => Some(id),
-                    None => product.map(|p| account_for(c, p)).transpose()?.flatten(),
+                    None => {
+                        let known = product.as_ref().map(|p| account_for(c, banks, p));
+                        known.transpose()?.flatten()
+                    }
                 },
             };
             let is_empty_account = !ledger.of(&a.id).any(|t| to.is_none_or(|h| t.date <= h));
@@ -300,15 +306,15 @@ async fn read_form(mut m: Multipart) -> ApiResult<(String, Vec<u8>, ActualOption
 
 pub async fn preview(e: AppState, form: Multipart) -> ApiResult<Json<ActualImport>> {
     let (name, data, options) = read_form(form).await?;
-    let now = e.clock.seconds();
-    e.db.preview(move |c| Ok(Json(import(c, &name, &data, options, now)?))).await
+    let (now, banks) = (e.clock.seconds(), e.shelf.banks().await?);
+    e.db.preview(move |c| Ok(Json(import(c, &name, &data, &banks, options, now)?))).await
 }
 
 pub async fn confirm(e: AppState, form: Multipart) -> ApiResult<Json<ActualImport>> {
     let (name, data, options) = read_form(form).await?;
     backups::before(&e, "import").await?;
-    let now = e.clock.seconds();
-    e.db.write(move |c| Ok(Json(import(c, &name, &data, options, now)?))).await
+    let (now, banks) = (e.clock.seconds(), e.shelf.banks().await?);
+    e.db.write(move |c| Ok(Json(import(c, &name, &data, &banks, options, now)?))).await
 }
 
 /// An account ready to receive transactions.
@@ -336,6 +342,7 @@ impl Prepared<'_> {
 struct Job<'a> {
     r: Record<'a>,
     ledger: &'a Ledger,
+    banks: &'a Banks,
     prepared: HashMap<&'a str, Prepared<'a>>,
     categories: RefCell<HashMap<String, String>>,
     created: RefCell<BTreeSet<String>>,
@@ -345,13 +352,14 @@ pub fn import(
     c: &Connection,
     file: &str,
     data: &[u8],
+    banks: &Banks,
     options: ActualOptions,
     now: i64,
 ) -> ApiResult<ActualImport> {
     let ledger = Ledger::read(data)?;
     let statements = group(options.statements);
     let targets = if options.accounts.is_empty() {
-        propose(c, &ledger, &statements)?
+        propose(c, &ledger, banks, &statements)?
     } else {
         options.accounts
     };
@@ -363,7 +371,7 @@ pub fn import(
             continue;
         };
         let own_statements: &[Statement] =
-            target.product.and_then(|p| statements.get(&p)).map_or(&[], Vec::as_slice);
+            target.product.as_ref().and_then(|p| statements.get(p)).map_or(&[], Vec::as_slice);
         if let Some(last) = own_statements.last() {
             target.to = Some(last.to);
         }
@@ -371,7 +379,8 @@ pub fn import(
         let txs: Vec<&Tx> = ledger.of(&a.id).filter(|t| to.is_none_or(|h| t.date <= h)).collect();
         let crosscheck = crosscheck(own_statements, &txs);
         let account_id = open_account(&r, a, &target, own_statements, &crosscheck, &txs)?;
-        if let (Some(p), Some(id), false) = (target.product, &account_id, own_statements.is_empty())
+        if let (Some(p), Some(id), false) =
+            (&target.product, &account_id, own_statements.is_empty())
         {
             reading::remember_product(&r, p, id)?;
         }
@@ -384,6 +393,7 @@ pub fn import(
     let t = Job {
         r,
         ledger: &ledger,
+        banks,
         prepared,
         categories: RefCell::default(),
         created: RefCell::default(),
@@ -682,13 +692,13 @@ impl<'a> Job<'a> {
 
     fn save_cards(&self) -> ApiResult<()> {
         for p in self.prepared.values() {
-            if let (Some(id), Some(product)) = (&p.account_id, p.target.product) {
+            if let (Some(id), Some(product)) = (&p.account_id, &p.target.product) {
                 let list: Vec<_> = p.statements.iter().filter_map(|e| e.card.as_ref()).collect();
                 cards::statements::save_imported(
                     &Sqlite(self.r.c),
                     &self.r.id,
                     id,
-                    product,
+                    &self.banks.style(product),
                     &list,
                 )?;
             }
@@ -768,102 +778,4 @@ fn texts(payee: &str, note: &str) -> (String, String) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use jiff::civil::date;
-
-    #[test]
-    fn a_file_that_never_finishes_answering_is_cut_off() {
-        let mut c = Connection::open_in_memory().unwrap();
-        c.execute_batch(
-            "CREATE VIEW endless AS WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n)
-             SELECT count(*) FROM n",
-        )
-        .unwrap();
-        distrust(&mut c, Duration::from_millis(50)).unwrap();
-        let error = c.query_row("SELECT * FROM endless", [], |f| f.get::<_, i64>(0)).unwrap_err();
-        assert_eq!(error.sqlite_error_code(), Some(rusqlite::ErrorCode::OperationInterrupted));
-        assert!(!c.db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA).unwrap());
-    }
-
-    fn tx(id: &str, day: i8, amount: i64) -> Tx {
-        Tx {
-            id: id.into(),
-            account: "a".into(),
-            category: None,
-            amount,
-            payee: String::new(),
-            note: String::new(),
-            date: date(2027, 3, day),
-            pair: None,
-            cleared: false,
-            initial: false,
-            splits: vec![],
-        }
-    }
-
-    fn statement(initial: i64, amounts: &[(i8, i64)], unexplained: i64) -> Statement {
-        let rows: Vec<Row> = amounts
-            .iter()
-            .map(|(d, m)| Row {
-                date: date(2027, 3, *d),
-                description: "x".into(),
-                amount: *m,
-                nature: None,
-            })
-            .collect();
-        Statement {
-            product: Product::Nequi,
-            from: date(2027, 3, 1),
-            to: date(2027, 3, 31),
-            final_balance: initial + rows.iter().map(|f| f.amount).sum::<i64>() + unexplained,
-            rows,
-            unexplained,
-            card: None,
-        }
-    }
-
-    fn ids(l: &[&Tx]) -> Vec<String> {
-        l.iter().map(|t| t.id.clone()).collect()
-    }
-
-    #[test]
-    fn the_statement_rules_over_actual() {
-        let e = [statement(0, &[(5, -10), (5, -10), (20, 70)], 0)];
-        let t = [tx("a", 5, -10), tx("b", 6, -10), tx("c", 9, 33)];
-        let c = crosscheck(&e, &t.iter().collect::<Vec<_>>());
-        assert_eq!(c.pairs.len(), 2);
-        assert_eq!(c.statement_only.iter().map(|f| f.amount).collect::<Vec<_>>(), [70]);
-        assert_eq!(ids(&c.actual_only), ["c"]);
-    }
-
-    #[test]
-    fn keeps_what_explains_the_statement_balance() {
-        let e = [statement(0, &[(5, -10)], -66)];
-        let t = [tx("a", 5, -10), tx("b", 30, -66)];
-        let c = crosscheck(&e, &t.iter().collect::<Vec<_>>());
-        assert_eq!((ids(&c.by_balance), c.actual_only.len()), (vec!["b".to_owned()], 0));
-        let t = [tx("a", 5, -10), tx("b", 30, -66), tx("c", 30, 4)];
-        let c = crosscheck(&e, &t.iter().collect::<Vec<_>>());
-        assert_eq!((ids(&c.by_balance), ids(&c.actual_only)), (vec!["b".into()], vec!["c".into()]));
-    }
-
-    #[test]
-    fn the_statement_opening_balance_is_not_counted_as_income() {
-        let e = [statement(500, &[(5, -10)], 0)];
-        let t = [tx("a", 1, 500), tx("b", 5, -10)];
-        let c = crosscheck(&e, &t.iter().collect::<Vec<_>>());
-        assert_eq!((ids(&c.openings), c.opening_balance), (vec!["a".to_owned()], 500));
-        assert!(c.actual_only.is_empty());
-    }
-
-    #[test]
-    fn shortens_long_notes_without_losing_them() {
-        assert_eq!(texts("", "Corta"), ("Corta".into(), String::new()));
-        assert_eq!(texts("Store", "Corta"), ("Store".into(), "Corta".into()));
-        let long = "palabra ".repeat(20);
-        let (d, n) = texts("", &long);
-        assert!(d.ends_with("palabra…") && d.chars().count() <= 80);
-        assert_eq!(n, long.trim());
-    }
-}
+mod tests;

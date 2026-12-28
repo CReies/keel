@@ -1,5 +1,5 @@
 use keel_infrastructure::{
-    Hub, backups, clock::Clock, config::Config, db::Db, hub, session, users, web,
+    Hub, backups, clock::Clock, config::Config, db::Db, hub, plugins, session, users, web,
 };
 use std::error::Error;
 use std::io::{Read, Write};
@@ -15,6 +15,7 @@ fn main() -> Outcome {
         None => serve(config),
         Some("health") => health(config.port),
         Some("reset-password") => reset(config, std::env::args().nth(2)),
+        Some("plugin") => plugin(std::env::args_os().skip(2).collect()),
         Some("restore") => {
             let copy = std::env::args_os().nth(2).ok_or("the backup file is missing")?;
             let name = std::env::args().nth(3);
@@ -24,10 +25,23 @@ fn main() -> Outcome {
         }
         Some(other) => Err(format!(
             "unknown command: {other}. Use: health | reset-password [user] | \
-                          restore <file> [user]"
+                          restore <file> [user] | plugin check <file.keel> [statement.txt]"
         )
         .into()),
     }
+}
+
+/// For whoever makes a plugin. It touches nothing of this Keel.
+fn plugin(args: Vec<std::ffi::OsString>) -> Outcome {
+    let [action, file, example @ ..] = &args[..] else {
+        return Err("use: plugin check <file.keel> [statement.txt]".into());
+    };
+    if action != "check" || example.len() > 1 {
+        return Err("use: plugin check <file.keel> [statement.txt]".into());
+    }
+    let said = plugins::check::run(file.as_ref(), example.first().map(|e| e.as_ref()))?;
+    print!("{said}");
+    Ok(())
 }
 
 #[tokio::main(worker_threads = 2)]

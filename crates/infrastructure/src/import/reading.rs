@@ -1,6 +1,6 @@
 //! Rows read from a statement or a CSV.
 
-use super::{Comparison, Effect, Record, entity};
+use super::{Comparison, Effect, Record};
 use crate::error::ApiResult;
 use crate::sqlite::Sqlite;
 use crate::web::JsonBody;
@@ -13,94 +13,17 @@ use keel_application::{
     error::AppResult,
     import::{self as application, RowRegistration},
 };
-use keel_domain::statements::{self, CardStatement, Product, Row, Statement};
+use keel_domain::banks::{Banks, CardStyle};
+use keel_domain::statements::{CardStatement, Product, Row};
 use rusqlite::{Connection, OptionalExtension, params};
-use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
-use ts_rs::TS;
 use uuid::Uuid;
-
-#[derive(Deserialize, TS)]
-#[ts(export)]
-pub struct StatementText {
-    file: String,
-    lines: Vec<String>,
-}
-
-#[derive(Serialize, TS)]
-#[ts(export)]
-pub struct ParsedStatements {
-    pub products: Vec<ProductStatements>,
-    /// Files that are not a known statement.
-    pub unread: Vec<String>,
-}
-
-#[derive(Serialize, TS)]
-#[ts(export)]
-pub struct ProductStatements {
-    pub product: Product,
-    /// The Keel account it belongs to, if recognized.
-    pub account_id: Option<String>,
-    /// One per period, from oldest to newest.
-    pub statements: Vec<Statement>,
-    pub duplicates: usize,
-    /// A statement is missing between these dates.
-    #[ts(type = "Array<[string, string]>")]
-    pub gaps: Vec<(Date, Date)>,
-}
-
-/// Recognizes the statements among the texts sent. Saves nothing.
-pub async fn read_statements(
-    e: AppState,
-    JsonBody(texts): JsonBody<Vec<StatementText>>,
-) -> ApiResult<Json<ParsedStatements>> {
-    e.db.read(move |c| {
-        let mut unread = vec![];
-        let mut groups: BTreeMap<&str, Vec<Statement>> = BTreeMap::new();
-        for t in texts {
-            match statements::read(&t.lines) {
-                Some(x) => groups.entry(x.product.code()).or_default().push(x),
-                None => unread.push(t.file),
-            }
-        }
-        let products = groups
-            .into_values()
-            .map(|list| {
-                let (product, total) = (list[0].product, list.len());
-                let statements = statements::sort(list);
-                Ok(ProductStatements {
-                    product,
-                    account_id: account_for(c, product)?,
-                    duplicates: total - statements.len(),
-                    gaps: statements::gaps(&statements),
-                    statements,
-                })
-            })
-            .collect::<ApiResult<_>>()?;
-        Ok(Json(ParsedStatements { products, unread }))
-    })
-    .await
-}
-
-/// The account used last time or, failing that, the one named after the product.
-pub fn account_for(c: &Connection, product: Product) -> ApiResult<Option<String>> {
-    if let Some(id) = entity(c, "reading", "product", product.code())? {
-        return Ok(Some(id));
-    }
-    let mut s = c.prepare_cached("SELECT id, name FROM accounts WHERE archived = 0")?;
-    let accounts: Vec<(String, String)> =
-        s.query_map([], |f| Ok((f.get(0)?, f.get(1)?)))?.collect::<Result<_, _>>()?;
-    let mut equal = accounts.into_iter().filter(|(_, n)| Product::by_name(n) == Some(product));
-    let first = equal.next();
-    Ok(if equal.next().is_none() { first.map(|(id, _)| id) } else { None })
-}
 
 pub async fn preview(
     e: AppState,
     JsonBody(d): JsonBody<Readings>,
 ) -> ApiResult<Json<Vec<ReadingResult>>> {
-    let now = e.clock.seconds();
-    e.db.preview(move |c| Ok(Json(import(c, &d, now)?))).await
+    let (now, banks) = (e.clock.seconds(), e.shelf.banks().await?);
+    e.db.preview(move |c| Ok(Json(import(c, &banks, &d, now)?))).await
 }
 
 pub async fn confirm(
@@ -108,13 +31,13 @@ pub async fn confirm(
     JsonBody(d): JsonBody<Readings>,
 ) -> ApiResult<Json<Vec<ReadingResult>>> {
     backups::before(&e, "import").await?;
-    let now = e.clock.seconds();
-    e.db.write(move |c| Ok(Json(import(c, &d, now)?))).await
+    let (now, banks) = (e.clock.seconds(), e.shelf.banks().await?);
+    e.db.write(move |c| Ok(Json(import(c, &banks, &d, now)?))).await
 }
 
-fn import(c: &Connection, d: &Readings, now: i64) -> ApiResult<Vec<ReadingResult>> {
+fn import(c: &Connection, banks: &Banks, d: &Readings, now: i64) -> ApiResult<Vec<ReadingResult>> {
     let log = Record::open(c, "reading", &d.file, now)?;
-    Ok(application::import_readings(&log, d)?)
+    Ok(application::import_readings(&log, banks, d)?)
 }
 
 impl application::ReadingImport for Record<'_> {
@@ -123,7 +46,7 @@ impl application::ReadingImport for Record<'_> {
         Ok(())
     }
 
-    fn remember_product(&self, product: Product, account_id: &str) -> AppResult<()> {
+    fn remember_product(&self, product: &Product, account_id: &str) -> AppResult<()> {
         Ok(remember_product(self, product, account_id)?)
     }
 
@@ -134,10 +57,10 @@ impl application::ReadingImport for Record<'_> {
     fn save_cards(
         &self,
         account_id: &str,
-        product: Product,
+        style: &CardStyle,
         cards: &[&CardStatement],
     ) -> AppResult<()> {
-        cards::statements::save_imported(&Sqlite(self.c), &self.id, account_id, product, cards)
+        cards::statements::save_imported(&Sqlite(self.c), &self.id, account_id, style, cards)
     }
 
     fn compare(&self, account_id: &str, to: Date, bank: i64) -> AppResult<Comparison> {
@@ -145,7 +68,7 @@ impl application::ReadingImport for Record<'_> {
     }
 }
 
-pub fn remember_product(r: &Record, product: Product, account_id: &str) -> ApiResult<()> {
+pub fn remember_product(r: &Record, product: &Product, account_id: &str) -> ApiResult<()> {
     r.c.execute(
         "DELETE FROM imported WHERE source = 'reading' AND kind = 'product' AND key = ?1",
         [product.code()],
