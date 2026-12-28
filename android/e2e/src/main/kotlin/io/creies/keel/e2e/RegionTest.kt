@@ -26,9 +26,12 @@ class RegionTest : Phone() {
         gone(By.res("save"))
         containing("Chile, pesos")
         tab("Cuentas")
-        text("Wallet")
         containing("COP")
         shot("93-cuentas-otro-pais")
+        // The accounts are the same ones, with the name that tells their currency apart.
+        downTo(By.text("Pesos colombianos"))
+        downTo(By.text("Wallet"))
+        shot("94-cuentas-en-otra-moneda")
         // It is also there before Keel answers.
         open()
         containing("COP")

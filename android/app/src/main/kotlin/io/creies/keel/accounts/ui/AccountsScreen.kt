@@ -56,6 +56,7 @@ import io.creies.keel.core.design.effects.rememberStill
 import io.creies.keel.core.design.effects.rolling
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.here
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.goals.ui.PlansBlock
@@ -106,7 +107,7 @@ fun AccountsScreen() {
         failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()
         return
     }
-    val groups = remember(known) { groupsOf(known.filter { !it.archived }) }
+    val groups = remember(known, here) { groupsOf(known.filter { !it.archived }) }
     val archived = remember(known) { known.filter { it.archived } }
     var showsArchived by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditAccount(newId(), isNew = true, AccountKind.Bank, now()))

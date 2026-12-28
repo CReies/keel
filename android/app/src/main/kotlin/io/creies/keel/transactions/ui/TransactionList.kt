@@ -41,6 +41,7 @@ import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayName
+import io.creies.keel.core.format.here
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.schedules.data.answer
@@ -62,7 +63,7 @@ fun rememberDescribe(): (Transaction) -> Line {
     val session = LocalSession.current
     val accounts by session.accounts.collectAsState(null)
     val categories by session.categories.all.collectAsState()
-    return remember(accounts, categories) {
+    return remember(accounts, categories, here) {
         val a = accounts.orEmpty().associateBy { it.id }
         val c = categories.orEmpty().associateBy { it.id };
         { m: Transaction -> describe(m, a, c) }

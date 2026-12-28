@@ -69,6 +69,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayName
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.format
+import io.creies.keel.core.format.here
 import io.creies.keel.core.format.inWords
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
@@ -87,7 +88,7 @@ private fun Desk?.open() = this?.notices.orEmpty().filter { !it.done }.sortedByD
 fun NoticesLine(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
     val desk by LocalSession.current.inbox.desk.collectAsState()
-    val open = remember(desk) { desk.open() }
+    val open = remember(desk, here) { desk.open() }
     if (open.isEmpty()) return
     val clear = open.count { it.second is Told.Moved }
     Row(
@@ -123,7 +124,7 @@ fun NoticesScreen() {
     val all = accounts
     val now = desk
     if (all == null || now == null) return Loading()
-    val open = remember(now) { now.open() }
+    val open = remember(now, here) { now.open() }
     // Seen here, their notifications are no longer needed.
     LaunchedEffect(open) { open.forEach { untell(context, it.first.id) } }
     val (clear, unclear) = open.partition { it.second is Told.Moved }
@@ -157,7 +158,7 @@ private fun Clear(n: Notice, m: Movement, accounts: List<Account>, memory: Memor
     val queued by session.outbox.list.collectAsState()
     val state by model.state.collectAsState()
     val busy = n.id in state.busy
-    val form = remember(n, accounts, memory, suggestions) { formOf(n, accounts, memory, suggestions) }
+    val form = remember(n, accounts, memory, suggestions, here) { formOf(n, accounts, memory, suggestions) }
     val read = remember(form, categories) { Reading(form, accounts, categories.orEmpty(), suggestions) }
     val account = accounts.find { it.id == form.account }
     val category = categories?.find { it.id == form.category }

@@ -39,6 +39,7 @@ import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.here
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
@@ -68,7 +69,7 @@ fun LoansScreen() {
         IconAction(Pictures.Plus, "Agregar préstamo", Modifier.testTag("add-loan")) { add() }
     }
     val list = loans ?: return Unseen(asked)
-    val groups = remember(list) { groupsOf(list) }
+    val groups = remember(list, here) { groupsOf(list) }
     val archived = list.filter { it.archived }
     Page(Modifier.fillMaxSize().testTag("loan-list"), 32.dp) {
         if (groups.isEmpty()) item("none") {
