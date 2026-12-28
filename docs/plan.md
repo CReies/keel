@@ -45,6 +45,12 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - Uno propio se instala desde un archivo y no hace falta publicarlo.
 - Los códigos de los productos no cambian: lo importado antes de que existieran los plugins sigue enlazado, y quien usaba un banco ve en Importar cuál le falta.
 - Un plugin también trae cómo distinguir los avisos de su aplicación. La app los usa al marcarla, y desde ahí las reglas son de la persona.
+- El extracto de una plataforma trae el efectivo, las operaciones y lo que había al final. Keel recalcula las unidades y avisa si no coinciden: no las corrige solo. Una venta de más unidades de las que conoce no entra.
+- Los precios de un extracto no se guardan: el valor del día sale de la fuente o de la persona.
+- Un plugin de precios no se conecta. Dice una dirección, Keel la consulta y le pasa la respuesta. Así Keel decide a dónde se conecta, y el plugin no puede mandar nada a otro lado.
+- Solo se consultan los sitios de la ficha, que se aceptan al instalarlo. Una versión que pide otro se vuelve a aceptar. HTTPS, sin redirecciones y sin direcciones de una red privada, para que un plugin no alcance el router ni otros equipos de la casa.
+- La clave de un sitio la pone Keel en la consulta y se guarda cifrada. El plugin no la recibe. Se borra si una versión nueva pregunta a otro sitio.
+- El precio de una inversión sale de un solo sitio: un fondo público, un plugin o la persona.
 
 ## Varios usuarios: decisiones
 
@@ -252,9 +258,9 @@ En un equipo ARM de 8 GB con SSD, con la imagen final, tres años de movimientos
 | TRM | datos.gov.co, automática |
 | Tasas entre otras monedas | Frankfurter, automática |
 | Fondos | datos.gov.co, automática, eligiendo la participación |
-| Acciones | Manual. No hay fuente gratuita con condiciones claras |
+| Acciones | Manual, o un plugin. No hay fuente gratuita con condiciones claras, así que Keel no trae ninguna |
 
-Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el último valor con su fecha. Se consultan al arrancar y cada 6 horas. Solo se envían el código público del fondo, los códigos de las monedas y las fechas: la búsqueda por nombre se hace dentro de Keel. Con `KEEL_PRICES=off` no se consulta nada; con `KEEL_RATES=off`, tampoco Frankfurter.
+Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el último valor con su fecha. Se consultan al arrancar y cada 6 horas. Solo se envían el código público del fondo, los códigos de las monedas y las fechas: la búsqueda por nombre se hace dentro de Keel. Con `KEEL_PRICES=off` no se consulta nada; con `KEEL_RATES=off`, tampoco Frankfurter, y con `KEEL_PLUGIN_SITES=off`, tampoco los sitios de los plugins.
 
 ## Etapas
 

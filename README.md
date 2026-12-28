@@ -10,12 +10,12 @@ Finanzas personales en tu propio servidor. Keel es un servicio autoalojable: un 
 - **Tarjetas de crédito.** Cupo disponible, cortes, cuotas, intereses y simulaciones.
 - **Programados.** Suscripciones, pagos, ingresos y transferencias que se repiten, con calendario.
 - **Adjuntos.** Fotos y documentos en cada movimiento, también sin conexión.
-- **Inversiones.** CDT, fondos y acciones, con su valor y su ganancia.
+- **Inversiones.** CDT, fondos y acciones, con su valor y su ganancia. Se registran a mano o desde el extracto de la plataforma.
 - **Planes.** Objetivos de ahorro con etapas, presupuestos mensuales y préstamos.
 - **Cuotas.** Cuántas faltan y de cuánto es cada una, en compras con tarjeta y préstamos.
 - **Panel.** Cuánto tienes, qué debes pagar pronto y cómo vas frente al periodo anterior.
 - **Importación y cuadre.** Extractos en PDF, CSV, Actual Budget y categorías de Cashew.
-- **Plugins.** Cada banco se instala aparte. Puedes hacer el del tuyo y usarlo sin publicarlo.
+- **Plugins.** Cada banco, plataforma de inversión o fuente de precios se instala aparte. Puedes hacer el tuyo y usarlo sin publicarlo.
 - **Sin conexión.** Registras sin red y se envía solo, una vez.
 - **Varios usuarios.** Cada persona con sus propias finanzas, en una base de datos aparte.
 - **Apariencia.** Modo claro u oscuro y seis temas: Keel, Pastel, Puntos, Neón, Cristal y Estaciones, que cambia con la fecha, cada uno con sus formas, gráficos, cifras y vibraciones. Los adornos de temporada se pueden poner sobre cualquiera. Sobre cualquiera guardas los tuyos, con tu acento, tu fondo y el color de tus gráficos, iguales en todos tus dispositivos si quieres.
@@ -143,6 +143,7 @@ Las variables van en `compose.yaml`; `KEEL_LOCAL_PORT` y `KEEL_HTTPS` se pueden 
 | `KEEL_PRICES` | datos.gov.co | `off` para escribir todos los precios y las tasas a mano |
 | `KEEL_RATES` | Frankfurter | Tasas de las demás monedas. `off` para escribirlas a mano, o la dirección de [uno propio](https://frankfurter.dev) |
 | `KEEL_PLUGINS` | la de Keel | Lista oficial de plugins. `off` para no consultarla, o la dirección de una propia |
+| `KEEL_PLUGIN_SITES` | activado | `off` para que ningún plugin traiga precios. También queda en `off` con `KEEL_PRICES=off` |
 | `KEEL_PROVIDERS` | vacío | Otras direcciones permitidas para el asistente, separadas por espacios |
 | `KEEL_DISCORD` | activado | `off` para no usar Discord |
 | `KEEL_BACKUPS` | `/data/backups` | Carpeta de las copias |
@@ -163,32 +164,37 @@ Cada quien cambia su nombre y contraseña y cierra sus sesiones en «Mi cuenta»
 
 En Ajustes → Datos, «Importar movimientos» recibe:
 
-- Extractos en PDF, sueltos o en un ZIP, de los bancos que tengan su [plugin](#plugins) instalado. Se leen en el dispositivo: el archivo y su contraseña no salen de él; al servidor llega el texto.
+- Extractos en PDF, sueltos o en un ZIP, de los bancos y las plataformas de inversión que tengan su [plugin](#plugins) instalado. Se leen en el dispositivo: el archivo y su contraseña no salen de él; al servidor llega el texto.
 - CSV de cualquier origen. Puedes guardar las columnas como plantilla.
 - El ZIP que exporta Actual Budget.
 - El CSV de Cashew, solo para traer categorías y subcategorías.
+
+De una plataforma entran el efectivo, las compras, las ventas y los dividendos. Keel compara el efectivo y las unidades con los del extracto y avisa si no coinciden.
 
 Verás qué entra antes de guardar. Repetir un archivo no duplica y cada importación se puede deshacer completa.
 
 ### Plugins
 
-Un plugin le enseña a Keel a leer los extractos de un banco. Sin plugins, los CSV, Actual y Cashew entran igual.
+Un plugin le enseña a Keel a leer los extractos de un banco o de una plataforma de inversión, o a traer el precio de lo que tienes. Sin plugins, los CSV, Actual y Cashew entran igual.
 
 El administrador los instala en Ajustes → Plugins, desde la [lista oficial](https://github.com/CReies/keel-plugins) o desde un archivo `.keel`, y sirven para todas las personas de ese Keel. Los de la lista se comprueban con su huella antes de instalarse. Los de un archivo no los ha revisado nadie: instala solo los de alguien en quien confíes.
 
 Cada plugin corre aislado dentro del servidor: recibe el texto del extracto y devuelve lo que leyó. No tiene internet ni ve archivos, cuentas o movimientos, y su memoria y su tiempo tienen un límite. Lo que lee se revisa en pantalla antes de entrar.
 
-Si quitas uno, lo importado se queda. Para hacer el de tu banco hay una plantilla en [keel-plugins](https://github.com/CReies/keel-plugins). Este comando lo revisa:
+El que trae precios tampoco se conecta: dice qué dirección consultar, Keel la consulta y le pasa la respuesta. Antes de instalarlo se ven los sitios a los que pregunta, y no puede usar otros; si una versión nueva quiere uno más, Keel vuelve a pedir permiso. Solo sirven sitios de internet con HTTPS, nunca equipos de tu red. El sitio y el plugin reciben el código y las fechas, no cuánto tienes. Si el sitio pide una clave, el administrador la escribe en Plugins: se guarda cifrada y el plugin no la ve.
+
+Si quitas uno, lo importado se queda. Para hacer el de tu banco hay una plantilla en [keel-plugins](https://github.com/CReies/keel-plugins). Estos comandos lo revisan; el de precios usa una respuesta guardada y no se conecta:
 
 ```sh
 keel plugin check mi-banco.keel extracto.txt
+keel plugin check mi-fuente.keel price CODIGO respuesta.txt
 ```
 
 ### Programados e inversiones
 
 Cada programado se registra solo en su fecha o espera tu confirmación. Si Keel estuvo apagado, al arrancar registra lo que faltó con la fecha que le tocaba, una sola vez.
 
-La tasa oficial del dólar en pesos colombianos (TRM) y el valor de los fondos se actualizan desde datos.gov.co; las tasas entre otras monedas, desde Frankfurter. Los demás precios se escriben a mano, y lo que escribas siempre manda.
+La tasa oficial del dólar en pesos colombianos (TRM) y el valor de los fondos se actualizan desde datos.gov.co; las tasas entre otras monedas, desde Frankfurter. Los demás precios se escriben a mano o los trae un plugin: al editar la inversión, elige quién trae su precio y con qué código. Lo que escribas siempre manda.
 
 ### País y moneda
 
@@ -238,6 +244,7 @@ Keel no incluye analítica ni publicidad. Solo sale de tu servidor:
 |---|---|---|
 | Código público de un fondo y consultas de la TRM | datos.gov.co | `KEEL_PRICES=off` |
 | Códigos de tus monedas y fechas, nunca montos | frankfurter.dev | `KEEL_RATES=off` |
+| Códigos de lo que tienes y fechas, nunca cuánto | Los sitios que muestre cada plugin de precios | No instalarlo, o `KEEL_PLUGIN_SITES=off` |
 | Mensajes, fotos, audios y cifras consultadas | El proveedor de IA que elijas | No configurar el asistente |
 | Conversaciones con el bot | Discord | No configurar el bot, o `KEEL_DISCORD=off` |
 
