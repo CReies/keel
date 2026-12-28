@@ -126,20 +126,22 @@ fun RowLine(r: StatementRow, currency: Currency, note: String = "", end: @Compos
     Muted(shortDate(r.date) + note)
 }
 
-/** The balances of the bank against those of Keel, one for each statement. */
+/** The balances of the bank, or of `who` it is, against those of Keel, one for each statement. */
 @Composable
-fun Comparisons(list: List<Comparison>, currency: Currency) {
+fun Comparisons(list: List<Comparison>, currency: Currency, who: String = "el banco") {
     if (list.isEmpty()) return
     val wrong = list.filter { it.bank != it.keel }
     val n = list.size
     Column(Modifier.padding(horizontal = Edge, vertical = 6.dp), Arrangement.spacedBy(4.dp)) {
-        if (wrong.isEmpty()) return@Column Text(if (n == 1) "El saldo al ${shortDate(list[0].to)} coincide con el banco." else "Los $n saldos del banco coinciden.", color = palette.inflow, fontWeight = Strong)
-        Problem(if (n == 1) "El saldo no coincide con el banco." else "${if (wrong.size == 1) "1 saldo no coincide" else "${wrong.size} saldos no coinciden"} con el banco, de $n.")
-        wrong.take(12).forEach { Muted("${shortDate(it.to)}: el banco dice ${said(it.bank, currency)} y Keel, ${said(it.keel, currency)}.") }
+        if (wrong.isEmpty()) return@Column Text(if (n == 1) "El saldo al ${shortDate(list[0].to)} coincide con $who." else "Los $n saldos coinciden con $who.", color = palette.inflow, fontWeight = Strong)
+        Problem(if (n == 1) "El saldo no coincide con $who." else "${if (wrong.size == 1) "1 saldo no coincide" else "${wrong.size} saldos no coinciden"} con $who, de $n.")
+        wrong.take(12).forEach { Muted("${shortDate(it.to)}: $who dice ${said(it.bank, currency)} y Keel, ${said(it.keel, currency)}.") }
     }
 }
 
-class ImportedAccount(val name: String, val place: Place, val currency: Currency, val comparisons: List<Comparison>)
+class ImportedAccount(
+    val name: String, val place: Place, val currency: Currency, val comparisons: List<Comparison>, val who: String = "el banco", /** What else it was compared with. */ val more: @Composable () -> Unit = {},
+)
 
 @Composable
 fun ImportResult(created: Int, accounts: List<ImportedAccount>, hasNext: Boolean, onDone: () -> Unit) {
@@ -154,7 +156,8 @@ fun ImportResult(created: Int, accounts: List<ImportedAccount>, hasNext: Boolean
         items(accounts) { a ->
             Column {
                 Action(a.name, Modifier.padding(start = 10.dp), Look.Quiet) { navigator.open(a.place) }
-                Comparisons(a.comparisons, a.currency)
+                Comparisons(a.comparisons, a.currency, a.who)
+                a.more()
             }
         }
     }

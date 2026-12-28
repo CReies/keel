@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val NOTHING = "Ninguno de esos archivos se reconoce. Sirven extractos de los bancos que tengas en Plugins, el ZIP de Actual y archivos CSV."
+private const val NOTHING = "Ninguno de esos archivos se reconoce. Sirven extractos de los bancos y plataformas que tengas en Plugins, el ZIP de Actual y archivos CSV."
 
 /** An import under way. It outlives the screen, not the app: the files are never kept in the phone. */
 class Importing(private val api: ImportsApi, private val scope: CoroutineScope) {
@@ -96,6 +96,7 @@ class Importing(private val api: ImportsApi, private val scope: CoroutineScope) 
         val parts = buildList {
             if (l.files.actual != null) add(ImportPart.Actual(newId(), l.files.actual, parsed.products))
             else if (parsed.products.isNotEmpty()) add(ImportPart.Statements(newId(), pluralize(l.texts.size, "extracto"), parsed.products))
+            parsed.platforms.forEach { add(ImportPart.Platform(newId(), it)) }
             l.files.csv.forEach { add(if (isCashew(it.text)) ImportPart.Categories(newId(), it.text) else ImportPart.Csv(newId(), it.name, it.text)) }
         }
         now.value = if (parts.isEmpty()) Step.Start(NOTHING) else Step.Review(parts, l.files.unrecognized + l.broken + parsed.unread + l.locked.map { it.name })

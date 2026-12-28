@@ -123,7 +123,7 @@ fun ReviewReadings(
 
 /** Which transaction of Keel the row joins. */
 @Composable
-private fun matchText(f: ReadRow, describe: (Transaction) -> Line): String {
+internal fun matchText(f: ReadRow, describe: (Transaction) -> Line): String {
     val m = f.transaction ?: return ""
     if (f.status != RowStatus.Matches && f.status != RowStatus.Transfer) return ""
     val v = describe(m)

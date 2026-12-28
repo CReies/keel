@@ -28,6 +28,7 @@ import io.creies.keel.core.design.theme.leading
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.format
+import io.creies.keel.core.format.formatDecimal
 
 val LocalHidden = staticCompositionLocalOf { false }
 
@@ -62,3 +63,7 @@ fun BigFigure(cents: Long, currency: Currency, modifier: Modifier = Modifier, /*
 /** For the middle of a sentence. */
 @Composable
 fun said(cents: Long, currency: Currency) = if (LocalHidden.current) "monto oculto" else format(cents, currency)
+
+/** How many of something. It says as much as an amount. */
+@Composable
+fun saidUnits(count: String) = if (LocalHidden.current) "unidades ocultas" else "${formatDecimal(count)} ${if (count == "1") "unidad" else "unidades"}"

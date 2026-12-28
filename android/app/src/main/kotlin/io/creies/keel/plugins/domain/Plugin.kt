@@ -1,9 +1,10 @@
 package io.creies.keel.plugins.domain
 
+import io.creies.keel.banker.domain.KeyState
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** What teaches Keel to read the files of a bank. As in `web/src/api/types`. */
+/** What teaches Keel to read the files of a bank or a platform, or to know a price. As in `web/src/api/types`. */
 @Serializable
 data class Plugin(
     val id: String,
@@ -15,7 +16,24 @@ data class Plugin(
     val products: List<PluginProduct>,
     /** For the notifications of the app of the bank. */
     val notices: List<NoticeRules>,
+    /** Names of the platforms whose statements it reads. */
+    val platforms: List<String> = emptyList(),
+    /** If it says how to ask for them. */
+    val prices: PluginPrices? = null,
 )
+
+@Serializable
+data class PluginPrices(
+    /** The only ones that Keel asks for it. */
+    val sites: List<String>,
+    /** A code that works, to show how they are written. */
+    val example: String,
+    val key: PluginKey? = null,
+)
+
+/** What a site asks for to answer. It is never seen again once saved. */
+@Serializable
+data class PluginKey(val label: String, val state: KeyState)
 
 @Serializable
 enum class PluginSource {
@@ -58,8 +76,14 @@ data class OfferedPlugin(
     val update: Boolean,
     /** It reads statements like the ones this person already imported, and it is not installed. */
     val used: Boolean,
+    /** It is given files to read. */
+    val statements: Boolean = true,
+    /** Every site it asks for prices. */
+    val sites: List<String> = emptyList(),
+    /** Keel does not ask these yet. */
+    @SerialName("new_sites") val newSites: List<String> = emptyList(),
 )
 
 /** What would be installed from a file, and the version it would replace. */
 @Serializable
-data class PluginPreview(val plugin: Plugin, val replaces: String?)
+data class PluginPreview(val plugin: Plugin, val replaces: String?, /** Keel does not ask these yet. */ @SerialName("new_sites") val newSites: List<String> = emptyList())

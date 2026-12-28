@@ -11,6 +11,7 @@ import io.creies.keel.importing.domain.ChosenCategory
 import io.creies.keel.importing.domain.CsvOptions
 import io.creies.keel.importing.domain.ImportPart
 import io.creies.keel.importing.domain.ImportRecord
+import io.creies.keel.importing.domain.PlatformReading
 import io.creies.keel.importing.domain.ProductStatements
 import io.creies.keel.importing.domain.Readings
 import io.creies.keel.importing.domain.openingFor
@@ -52,6 +53,9 @@ class ImportViewModel(
 
     suspend fun preview(body: Readings) = if (body.readings.isEmpty()) emptyList() else imports.previewReading(body)
     suspend fun confirm(body: Readings) = imports.confirmReading(body)
+
+    suspend fun preview(body: PlatformReading) = imports.previewPlatform(body)
+    suspend fun confirm(body: PlatformReading) = imports.confirmPlatform(body)
 
     suspend fun createAccount(p: ProductStatements): String {
         val (balance, date) = openingFor(p.statements.first())

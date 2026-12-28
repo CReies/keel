@@ -59,7 +59,13 @@ data class ProductStatements(
 )
 
 @Serializable
-data class ParsedStatements(val products: List<ProductStatements>, /** Files that are not a known statement. */ val unread: List<String>)
+data class ParsedStatements(
+    val products: List<ProductStatements>,
+    /** Files that are not a known statement. */
+    val unread: List<String>,
+    /** The ones of investments. */
+    val platforms: List<PlatformStatements> = emptyList(),
+)
 
 @Serializable
 data class Cutoff(val to: String, val balance: Long)

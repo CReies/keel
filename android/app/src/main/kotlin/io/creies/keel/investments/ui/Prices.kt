@@ -32,7 +32,7 @@ internal fun Prices(p: Portfolio, model: PricesViewModel) {
     val accounts by LocalSession.current.accounts.collectAsState(null)
     val state by model.state.collectAsState()
     val foreign = sorted(accounts.orEmpty().filter { !it.archived && it.currency != mainCurrency() }.map { it.currency })
-    val updates = foreign.isNotEmpty() || p.accounts.any { a -> a.assets.any { it.fundCode != null } }
+    val updates = foreign.isNotEmpty() || p.accounts.any { a -> a.assets.any { it.isFollowed } }
     if (foreign.isEmpty() && !updates) return
     Column(Modifier.padding(start = Edge, end = Edge, top = 28.dp), Arrangement.spacedBy(8.dp)) {
         Title("Precios")

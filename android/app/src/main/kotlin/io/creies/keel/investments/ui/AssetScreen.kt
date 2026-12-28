@@ -22,15 +22,16 @@ import io.creies.keel.core.design.components.DeleteAction
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Header
 import io.creies.keel.core.design.components.LineRow
-import io.creies.keel.core.design.components.LocalHidden
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Page
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.design.components.saidUnits
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.capital
 import io.creies.keel.core.format.formatDecimal
 import io.creies.keel.core.format.inWords
 import io.creies.keel.core.format.mainCurrency
@@ -56,7 +57,7 @@ import io.creies.keel.session.screenModel
 
 /** With the price next to them they would tell the amount: they are hidden with it. */
 @Composable
-private fun unitsText(count: String) = if (LocalHidden.current) "Unidades ocultas" else "${formatDecimal(count)} ${if (count == "1") "unidad" else "unidades"}"
+private fun unitsText(count: String) = saidUnits(count).capital()
 
 @Composable
 fun AssetScreen(id: String) {

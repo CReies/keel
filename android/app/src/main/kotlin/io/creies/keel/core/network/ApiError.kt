@@ -1,5 +1,6 @@
 package io.creies.keel.core.network
 
+import io.creies.keel.core.format.listed
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.transactions.domain.TransactionKind
 import kotlinx.serialization.Serializable
@@ -15,6 +16,8 @@ data class ErrorDetail(
     val name: String? = null,
     val account: String? = null,
     val date: String? = null,
+    val currency: String? = null,
+    val sites: List<String> = emptyList(),
 )
 
 /** The codes that never come from Keel. */
@@ -45,6 +48,8 @@ fun errorText(e: ErrorDetail): String = when (e.code) {
     "loan_money_recorded" -> "En esa cuenta ya hay un movimiento igual del ${date(e)}. Si es el mismo, elige que ya está en tus movimientos."
     RECORDED_OTHERWISE -> "${e.name} del ${date(e)} ya estaba registrado por ${e.account}. Si el monto es otro, corrígelo en ese movimiento."
     SIMILAR -> "Ya hay un movimiento parecido del ${date(e)}. Revisa si es el mismo."
+    "plugin_new_sites" -> "Ese plugin ahora pregunta a ${e.sites.listed()}, que no has aceptado. Ciérralo y ábrelo otra vez para revisarlo."
+    "quote_currency" -> "Ese precio está en ${e.currency} y la cuenta, en otra moneda."
     "not_enough_units" -> "No alcanzan las unidades que tenías el ${date(e)}."
     else -> TEXTS[e.code] ?: "El servidor no respondió bien. Intenta de nuevo."
 }
@@ -165,15 +170,18 @@ private val TEXTS = mapOf(
     "password_already_set" to "La contraseña ya está configurada.",
     "password_not_set" to "Primero configura la contraseña.",
     "payment_date_out_of_range" to "Elige un día entre hoy y el próximo corte.",
-    "plugin_asks_for_more" to "Ese plugin pide más de lo que Keel permite: solo puede leer el archivo que le das.",
+    "plugin_asks_for_more" to "Ese plugin pide más de lo que Keel permite.",
     "plugin_changed" to "El archivo no es el que se revisó, así que no se instaló. Intenta más tarde.",
     "plugin_damaged" to "Ese archivo no es un plugin de Keel o está dañado.",
+    "plugin_key_missing" to "A ese plugin le falta su clave. La escribe quien administra este Keel, en Plugins.",
+    "plugin_key_rejected" to "El sitio no aceptó la clave del plugin. Revísala en Plugins.",
     "plugin_list_unavailable" to "No se pudo leer la lista oficial de plugins. Revisa la conexión del servidor.",
     "plugin_needs_update" to "Ese plugin necesita un Keel más nuevo. Actualiza Keel e intenta de nuevo.",
     "plugin_not_found" to "Ese plugin ya no está.",
     "plugin_product_taken" to "Ya hay un plugin que lee esos extractos. Quítalo antes de instalar este.",
     "price_date_taken" to "Ya hay fechas registradas después de ese día. Elige una posterior.",
     "purchase_not_found" to "Esa compra no existe o fue eliminada.",
+    "quote_not_found" to "Esa fuente no tiene un precio reciente para ese código. Revísalo.",
     "route_not_found" to "Esa ruta no existe.",
     "same_account" to "La cuenta de origen y la de destino deben ser distintas.",
     "schedule_changed" to "El programado cambió desde otro dispositivo. Revisa la versión actual.",

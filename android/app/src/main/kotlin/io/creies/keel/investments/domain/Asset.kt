@@ -24,6 +24,13 @@ data class AssetPrice(val date: String, val price: String, val source: PriceSour
 @Serializable
 data class LocalGain(val asset: Long, val currency: Long)
 
+/** Which plugin knows its price, and by which code. */
+@Serializable
+data class AssetQuote(val plugin: String, val code: String)
+
+/** What is said of an asset when saving it. Its price comes from a single place: a fund, a plugin or by hand. */
+data class AssetInput(val name: String, val kind: AssetKind, val fund: String?, val quote: AssetQuote?)
+
 @Serializable
 data class Asset(
     val id: String,
@@ -33,6 +40,7 @@ data class Asset(
     val currency: Currency,
     /** If its price arrives by itself. */
     @SerialName("fund_code") val fundCode: String? = null,
+    val quote: AssetQuote? = null,
     val version: Long,
     val units: String,
     /** The last one known. Without one it is worth what it cost. */
@@ -50,6 +58,8 @@ data class Asset(
     /** The same gain in the main currency. Only for another currency, if all its rates are known. */
     val local: LocalGain? = null,
 ) {
+    /** Its price arrives by itself. */
+    val isFollowed get() = fundCode != null || quote != null
     val isHeld get() = units != "0"
 }
 

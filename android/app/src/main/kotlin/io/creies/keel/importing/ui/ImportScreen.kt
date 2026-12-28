@@ -48,7 +48,6 @@ import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayOf
-import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.importing.domain.ImportPart
 import io.creies.keel.importing.domain.ImportRecord
@@ -94,6 +93,7 @@ private fun Review(part: ImportPart, unrecognized: List<String>, hasNext: Boolea
     }
     when (part) {
         is ImportPart.Statements -> ReviewStatements(part, left, hasNext, onDone)
+        is ImportPart.Platform -> ReviewPlatform(part.platform, left, hasNext, onDone)
         is ImportPart.Csv -> ReviewCsv(part, left, hasNext, onDone)
         is ImportPart.Categories -> ReviewCategories(part, left, hasNext, onDone)
         is ImportPart.Actual -> ReviewActual(part, left, hasNext, onDone)
@@ -113,7 +113,7 @@ private fun Choose(error: String?) {
         item("choose") {
             if (connection.online) BankNotice()
             Column(Modifier.padding(start = Edge, end = Edge, bottom = 20.dp), Arrangement.spacedBy(12.dp)) {
-                Text("Extractos en PDF de los bancos que tengas en Plugins, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y el CSV de cualquier banco: tú dices qué es cada columna. Del CSV de Cashew entran las categorías.")
+                Text("Extractos en PDF de los bancos y plataformas que tengas en Plugins, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y el CSV de cualquier banco: tú dices qué es cada columna. Del CSV de Cashew entran las categorías.")
                 if (error != null) Problem(error)
                 // By name: each app calls the type of a CSV in its own way.
                 Action("Elegir archivos", Modifier.testTag("choose-files"), Look.Strong, connection.online) { picker.launch(arrayOf("*/*")) }
@@ -136,7 +136,7 @@ private fun PastImport(i: ImportRecord) {
     val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     var confirming by remember { mutableStateOf(false) }
-    val many = pluralize(i.transactions, "movimiento")
+    val many = i.created
     Column(Modifier.animateContentSize()) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
         LineRow(
@@ -144,10 +144,10 @@ private fun PastImport(i: ImportRecord) {
             end = { if (!i.undone && !confirming) Action("Deshacer", Modifier.testTag("undo-import"), Look.Quiet) { confirming = true } },
         ) {
             Text(i.file)
-            Muted("${shortDate(dayOf(i.createdAt))}. ${if (i.undone) "Deshecha." else if (i.transactions > 0) "Creó $many." else "No creó movimientos."}")
+            Muted("${shortDate(dayOf(i.createdAt))}. ${if (i.undone) "Deshecha." else if (many.isNotEmpty()) "Creó $many." else "No creó movimientos."}")
         }
         if (confirming && !i.undone) Column(Modifier.padding(horizontal = Edge)) {
-            Text("${if (i.transactions > 0) "Se eliminan $many" else "Se quita"} y todo lo que creó esta importación. Antes se guarda una copia.")
+            Text("${if (many.isNotEmpty()) "Se eliminan $many" else "Se quita"} y todo lo que creó esta importación. Antes se guarda una copia.")
             Buttons {
                 Action(if (doing.busy) "Deshaciendo…" else "Deshacer importación", Modifier.testTag("undo-import-yes"), Look.Danger, !doing.busy && connection.online) {
                     doing.run(then = { confirming = false }) {

@@ -82,7 +82,7 @@ fun SettingsScreen() {
         SettingsPart.Banker -> "Proveedor, tope, conversaciones y Discord"
         SettingsPart.Alerts -> "Avisos del banco, recordatorios, PIN y huella"
         SettingsPart.Data -> "Importar, exportar y copias"
-        SettingsPart.Plugins -> "Los bancos que Keel sabe leer"
+        SettingsPart.Plugins -> "Extractos y precios que Keel sabe leer"
         SettingsPart.System -> if (person?.admin == true) "Usuarios, versión y tiempos" else "Versión y tiempos"
     }
     Header("Ajustes", onBack = navigator::back)

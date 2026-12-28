@@ -10,6 +10,7 @@ import io.creies.keel.plugins.domain.OfferedPlugin
 import io.creies.keel.plugins.domain.Plugin
 import io.creies.keel.plugins.domain.PluginPreview
 import io.creies.keel.plugins.domain.Plugins
+import io.creies.keel.plugins.domain.missesKey
 import io.creies.keel.session.Notices
 import io.creies.keel.session.ScreenModel
 import io.creies.keel.session.screenModel
@@ -54,17 +55,31 @@ class PluginsViewModel(private val api: PluginsApi, private val notices: Notices
         current.value = Shown.File(data, api.preview(data))
     }
 
-    suspend fun install(offer: OfferedPlugin) = installed(listOf(api.install(offer.id)))
+    /** Each one with the sites that its dialog showed. */
+    suspend fun install(offer: OfferedPlugin) = installed(listOf(api.install(offer.id, offer.newSites)))
 
-    suspend fun install(file: Shown.File) = installed(listOf(api.install(file.data)))
+    suspend fun install(file: Shown.File) = installed(listOf(api.install(file.data, file.preview.newSites)))
 
-    suspend fun installAll(offers: List<OfferedPlugin>) = installed(offers.map { api.install(it.id) })
+    suspend fun installAll(offers: List<OfferedPlugin>) = installed(offers.map { api.install(it.id, it.newSites) })
 
-    private fun installed(done: List<Plugin>) = notices.say("${done.map { it.name }.listed()} ${if (done.size == 1) "instalado" else "instalados"}")
+    private fun installed(done: List<Plugin>) {
+        val said = "${done.map { it.name }.listed()} ${if (done.size == 1) "instalado" else "instalados"}"
+        notices.say(if (done.any { it.missesKey }) "$said. Ábrelo para escribir su clave" else said)
+    }
 
-    suspend fun update(plugin: Plugin) {
-        val now = api.install(plugin.id)
+    /** With one touch, unless it wants to ask another site: that is seen first. */
+    suspend fun update(offer: OfferedPlugin) {
+        if (offer.newSites.isNotEmpty()) return show(Shown.Offer(offer))
+        val now = api.install(offer.id, emptyList())
         notices.say("${now.name} quedó en la versión ${now.version}")
+    }
+
+    /** An empty one deletes it. */
+    suspend fun saveKey(plugin: Plugin, key: String) {
+        val state = api.saveKey(plugin.id, key)
+        notices.say(if (key.isEmpty()) "Clave borrada" else "Clave guardada")
+        val prices = plugin.prices ?: return
+        if ((current.value as? Shown.Installed)?.plugin?.id == plugin.id) show(Shown.Installed(plugin.copy(prices = prices.copy(key = prices.key?.copy(state = state)))))
     }
 
     suspend fun remove(plugin: Plugin) {

@@ -24,6 +24,7 @@ fun EditAssetScreen(place: Place.EditAsset) {
     if (!place.isNew && assets[place.id] == null) return MissingForm("Editar inversión", isKnown = false)
     val model = screenModel { draft -> EditAssetViewModel(place, investments.assets, accounts, tools, draft, AssetWriter(investments::add, investments::change) { investments.refreshPrices() }) }
     val funds = screenModel { draft -> FundSearchViewModel(draft, investments::funds) }
+    val quotes = screenModel { QuoteViewModel(client.plugins::plugins, investments::tryQuote) }
     val state by model.state.collectAsState()
     WhenSaved(model.submit) { if (!place.isNew) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.AssetPage(place.id)) }
     val form = state.form
@@ -38,6 +39,7 @@ fun EditAssetScreen(place: Place.EditAsset) {
             model.edit { copy(kind = v) }
         })
         if (form.kind == AssetKind.Fund) FundPicker(form.fund, funds, { v -> model.edit { copy(fund = v) } }) { found -> model.edit { if (name.isBlank()) copy(name = found.take(80)) else this } }
+        if (form.code == null) QuotePicker(form.quote, read.currency, quotes, state.said(read.codeError)) { v -> model.edit { copy(quote = v) } }
         TextEntry("Nombre", form.name, { v -> model.edit { copy(name = v) } }, "name", error = state.said(read.nameError), limit = 80, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences))
         if (place.isNew) HolderFields(read.holder, { v -> model.edit { copy(holder = v) } }, state.said(read.holder.error), foreign = true)
     }

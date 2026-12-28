@@ -1,10 +1,14 @@
 package io.creies.keel.investments.data
 
+import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.json
 import io.creies.keel.investments.domain.Asset
 import io.creies.keel.investments.domain.AssetDetail
+import io.creies.keel.investments.domain.AssetInput
 import io.creies.keel.investments.domain.AssetKind
+import io.creies.keel.investments.domain.AssetPrice
+import io.creies.keel.investments.domain.AssetQuote
 import io.creies.keel.investments.domain.Cdt
 import io.creies.keel.investments.domain.CdtReceipt
 import io.creies.keel.investments.domain.CdtTerms
@@ -60,15 +64,18 @@ class InvestmentsApi(private val http: Http) {
 
     suspend fun asset(id: String) = http.get(AssetDetail.serializer(), "/assets/$id")
 
-    private fun about(name: String, kind: AssetKind, fund: String?, vararg more: Pair<String, JsonElement>) = JsonObject(
-        mapOf("name" to JsonPrimitive(name), "kind" to json.encodeToJsonElement(AssetKind.serializer(), kind), "fund_code" to JsonPrimitive(fund)) + more,
+    private fun about(d: AssetInput, vararg more: Pair<String, JsonElement>) = JsonObject(
+        mapOf(
+            "name" to JsonPrimitive(d.name), "kind" to json.encodeToJsonElement(AssetKind.serializer(), d.kind), "fund_code" to JsonPrimitive(d.fund),
+            "quote" to (d.quote?.let { json.encodeToJsonElement(AssetQuote.serializer(), it) } ?: JsonNull),
+        ) + more,
     )
 
-    suspend fun addAsset(id: String, holder: Holder, name: String, kind: AssetKind, fund: String?) =
-        http.write(AssetDetail.serializer(), "POST", "/assets", about(name, kind, fund, "id" to JsonPrimitive(id), "place" to json.encodeToJsonElement(Holder.serializer(), holder)))
+    suspend fun addAsset(id: String, holder: Holder, d: AssetInput) =
+        http.write(AssetDetail.serializer(), "POST", "/assets", about(d, "id" to JsonPrimitive(id), "place" to json.encodeToJsonElement(Holder.serializer(), holder)))
 
-    suspend fun changeAsset(a: Asset, name: String, kind: AssetKind, fund: String?) =
-        http.write(AssetDetail.serializer(), "PUT", "/assets/${a.id}", about(name, kind, fund, "version" to JsonPrimitive(a.version)))
+    suspend fun changeAsset(a: Asset, d: AssetInput) =
+        http.write(AssetDetail.serializer(), "PUT", "/assets/${a.id}", about(d, "version" to JsonPrimitive(a.version)))
 
     suspend fun deleteAsset(a: Asset) {
         http.send("DELETE", "/assets/${a.id}?version=${a.version}")
@@ -87,6 +94,12 @@ class InvestmentsApi(private val http: Http) {
     )
 
     suspend fun deletePrice(asset: String, date: String) = http.write(AssetDetail.serializer(), "DELETE", "/assets/$asset/prices/$date")
+
+    /** The last price that a plugin finds for a code. It saves nothing. */
+    suspend fun tryQuote(q: AssetQuote, currency: Currency): AssetPrice {
+        val query = "http://keel/".toHttpUrl().newBuilder().addQueryParameter("plugin", q.plugin).addQueryParameter("code", q.code).addQueryParameter("currency", currency.name).build().encodedQuery
+        return http.decode(AssetPrice.serializer(), http.send("GET", "/prices/quote?$query", isSlow = true).body)
+    }
 
     suspend fun funds(text: String) = http.get(ListSerializer(Fund.serializer()), "/funds?${"http://keel/".toHttpUrl().newBuilder().addQueryParameter("text", text).build().encodedQuery}")
 }

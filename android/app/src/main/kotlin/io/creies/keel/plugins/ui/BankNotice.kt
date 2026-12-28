@@ -52,5 +52,7 @@ private fun Install(model: PluginsViewModel, isMissing: Boolean) {
     val used = offers.orEmpty().filter { it.used }
     if (used.isEmpty()) return Action("Ver los plugins", Modifier.testTag("see-plugins"), Look.Strong) { navigator.open(Place.SettingsPage(SettingsPart.Plugins)) }
     Text(used.map { it.name }.listed(), fontWeight = Strong)
+    val sites = used.flatMap { it.newSites }.distinct()
+    if (sites.isNotEmpty()) Text("Keel pedirá precios a ${sites.listed()}, sin decir cuánto tienes.")
     Action(if (doing.busy) "Instalando…" else installAll(used.size), Modifier.testTag("install-used"), Look.Strong, !doing.busy) { doing.run { model.installAll(used) } }
 }

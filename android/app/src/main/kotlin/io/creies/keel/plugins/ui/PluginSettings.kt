@@ -25,7 +25,7 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Part
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.theme.palette
-import io.creies.keel.plugins.domain.Plugin
+import io.creies.keel.plugins.domain.OfferedPlugin
 import io.creies.keel.plugins.domain.Plugins
 import io.creies.keel.plugins.domain.summary
 import io.creies.keel.plugins.domain.updateOf
@@ -41,7 +41,7 @@ fun PluginSettings() {
     val plugins by model.plugins.collectAsState()
     val shown by model.shown.collectAsState()
     val asked = rememberAsked { model.load() }
-    Muted("Enseñan a Keel a leer los extractos de tus bancos. Corren aislados: solo ven el archivo que les das y no tienen internet.", Modifier.padding(horizontal = Edge))
+    Muted("Enseñan a Keel a leer los extractos de tus bancos y plataformas, y a saber cuánto vale lo que tienes. Corren aislados y no tienen internet.", Modifier.padding(horizontal = Edge))
     val known = plugins ?: return Unseen(asked)
     Installed(known, model)
     Available(model)
@@ -58,20 +58,20 @@ private fun Installed(plugins: Plugins, model: PluginsViewModel) {
             val update = offers.orEmpty().updateOf(p)
             LineRow(
                 Modifier.testTag("plugin-${p.id}"), onClick = { model.show(Shown.Installed(p)) }, icon = { Badge(Pictures.Bank, palette.accent) },
-                end = { if (update == null) Icon(Pictures.Next, null, Modifier.size(20.dp), palette.muted) else Update(p, model) },
+                end = { if (update == null) Icon(Pictures.Next, null, Modifier.size(20.dp), palette.muted) else Update(update, model) },
             ) {
                 Text(p.name)
-                Muted(p.summary(update))
+                Muted(p.summary(update?.version))
             }
         }
     }
 }
 
 @Composable
-private fun Update(plugin: Plugin, model: PluginsViewModel) {
+private fun Update(offer: OfferedPlugin, model: PluginsViewModel) {
     val doing = rememberDoing()
-    Action(if (doing.busy) "Actualizando…" else "Actualizar", Modifier.testTag("update-${plugin.id}").semantics { contentDescription = "Actualizar ${plugin.name}" }, Look.Strong, !doing.busy) {
-        doing.run { model.update(plugin) }
+    Action(if (doing.busy) "Actualizando…" else "Actualizar", Modifier.testTag("update-${offer.id}").semantics { contentDescription = "Actualizar ${offer.name}" }, Look.Strong, !doing.busy) {
+        doing.run { model.update(offer) }
     }
 }
 

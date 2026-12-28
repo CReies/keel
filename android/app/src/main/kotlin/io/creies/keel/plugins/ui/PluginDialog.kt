@@ -31,7 +31,9 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.listed
 import io.creies.keel.plugins.domain.Plugin
 import io.creies.keel.plugins.domain.PluginSource
+import io.creies.keel.plugins.domain.does
 import io.creies.keel.plugins.domain.originOf
+import io.creies.keel.plugins.domain.reads
 import io.creies.keel.session.rememberSaving
 
 /** What a plugin is and what it can do, before installing it or taking it away. */
@@ -39,30 +41,46 @@ import io.creies.keel.session.rememberSaving
 internal fun PluginDialog(shown: Shown, model: PluginsViewModel) {
     val close = { model.show(null) }
     when (shown) {
-        is Shown.Installed -> RemoveDialog(shown.plugin, close) { model.remove(shown.plugin) }
+        is Shown.Installed -> InstalledDialog(shown.plugin, model, close)
         is Shown.Offer -> shown.offer.let { o ->
-            AskDialog("Instalar «${o.name}»", "Instalar", "Instalando…", Look.Strong, close, { model.install(o) }) { About(originOf(o.version, o.author, PluginSource.Official), isReviewed = true) }
+            val verb = if (o.installed == null) "Instalar" else "Actualizar"
+            AskDialog("$verb «${o.name}»", verb, "Instalando…", Look.Strong, close, { model.install(o) }) {
+                About(originOf(o.version, o.author, PluginSource.Official), isReviewed = true, o.statements, o.sites)
+                if (o.installed != null) NewSites(o.newSites)
+            }
         }
-        is Shown.File -> shown.preview.let { (plugin, replaces) ->
+        is Shown.File -> shown.preview.let { (plugin, replaces, newSites) ->
             AskDialog("Instalar «${plugin.name}»", if (replaces == null) "Instalar" else "Reemplazar", "Instalando…", Look.Strong, close, { model.install(shown) }) {
-                About(originOf(plugin.version, plugin.author, PluginSource.File), isReviewed = false)
-                Text(readsOf(plugin) + if (replaces == null) "" else " Reemplaza la versión $replaces que ya tienes.")
+                About(originOf(plugin.version, plugin.author, PluginSource.File), isReviewed = false, plugin.reads.isNotEmpty(), plugin.prices?.sites.orEmpty())
+                Text(plugin.does() + if (replaces == null) "" else " Reemplaza la versión $replaces que ya tienes.")
+                if (replaces != null) NewSites(newSites)
             }
         }
     }
 }
 
-private fun readsOf(p: Plugin) = "Lee ${p.products.map { it.name }.listed()}."
+/** What changes for whoever already had it. */
+@Composable
+private fun NewSites(sites: List<String>) {
+    if (sites.isEmpty()) return
+    Text("Esta versión también pregunta a ${sites.listed()}.", fontWeight = Strong)
+    Text("Antes no lo hacía. Si el plugin usa una clave, habrá que escribirla otra vez.")
+}
 
 @Composable
-private fun RemoveDialog(plugin: Plugin, close: () -> Unit, remove: suspend () -> Unit) {
+private fun InstalledDialog(plugin: Plugin, model: PluginsViewModel, close: () -> Unit) {
     var sure by remember { mutableStateOf(false) }
+    val reads = plugin.reads.isNotEmpty()
     val about = @Composable {
-        About(originOf(plugin.version, plugin.author, plugin.source), isReviewed = plugin.source == PluginSource.Official)
-        Text(readsOf(plugin))
-        if (sure) Text("Lo que ya importaste se queda. Para leer más extractos de ${plugin.name} habrá que instalarlo otra vez.")
+        About(originOf(plugin.version, plugin.author, plugin.source), isReviewed = plugin.source == PluginSource.Official, reads, plugin.prices?.sites.orEmpty())
+        Text(plugin.does())
+        if (!sure) plugin.prices?.key?.let { PluginKeyEntry(it) { key -> model.saveKey(plugin, key) } }
+        if (sure) Text(
+            if (reads) "Lo que ya importaste se queda. Para leer más extractos de ${plugin.name} habrá que instalarlo otra vez."
+            else "Se conservan los últimos precios, pero ya no llegarán nuevos.",
+        )
     }
-    if (sure) AskDialog(plugin.name, "Sí, quitar ${plugin.name}", "Quitando…", Look.Danger, close, remove, about)
+    if (sure) AskDialog(plugin.name, "Sí, quitar ${plugin.name}", "Quitando…", Look.Danger, close, { model.remove(plugin) }, about)
     else PluginAlert(plugin.name, close, about) { Action("Quitar", Modifier.testTag("remove-plugin"), Look.Danger) { sure = true } }
 }
 
@@ -88,15 +106,19 @@ private fun PluginAlert(title: String, close: () -> Unit, content: @Composable (
 
 /** It is not a promise of whoever made it: Keel does not let it. */
 @Composable
-private fun About(origin: String, isReviewed: Boolean) {
+private fun About(origin: String, isReviewed: Boolean, statements: Boolean, sites: List<String>) {
     Muted(origin)
     if (!isReviewed) Column {
         Text("Nadie lo ha revisado.", fontWeight = Strong)
         Text("Instálalo solo si confías en quien lo hizo.")
     }
-    Reach(Icons.Eye, "Verá completos los extractos que le des a leer.")
-    Reach(Icons.Close, "No puede enviarlos: no tiene internet.")
-    Reach(Icons.Close, "No guarda nada: revisas lo que leyó antes de que entre.")
+    if (statements) {
+        Reach(Icons.Eye, "Verá completos los extractos que le des a leer.")
+        Reach(Icons.Close, "No puede enviarlos: no tiene internet.")
+        Reach(Icons.Close, "No guarda nada: revisas lo que leyó antes de que entre.")
+    }
+    if (sites.isNotEmpty()) Reach(Icons.Eye, "Keel pedirá precios a ${sites.listed()}. Le llega el código y la fecha, nunca cuánto tienes.")
+    if (!statements) Reach(Icons.Close, "No se conecta por su cuenta: Keel pregunta por él.")
 }
 
 @Composable

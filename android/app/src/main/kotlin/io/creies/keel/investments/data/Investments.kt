@@ -7,7 +7,8 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.investments.domain.Asset
 import io.creies.keel.investments.domain.AssetDetail
-import io.creies.keel.investments.domain.AssetKind
+import io.creies.keel.investments.domain.AssetInput
+import io.creies.keel.investments.domain.AssetQuote
 import io.creies.keel.investments.domain.Cdt
 import io.creies.keel.investments.domain.CdtChange
 import io.creies.keel.investments.domain.CdtReceipt
@@ -65,8 +66,8 @@ class Investments(store: Store, private val api: InvestmentsApi, private val rat
         keptPortfolio.change { p -> p.copy(accounts = p.accounts.map { a -> a.copy(cdts = a.cdts.filter { it.id != c.id }) }) }
     }
 
-    suspend fun add(id: String, holder: Holder, name: String, kind: AssetKind, fund: String?) = saw(api.addAsset(id, holder, name, kind, fund))
-    suspend fun change(a: Asset, name: String, kind: AssetKind, fund: String?) = saw(api.changeAsset(a, name, kind, fund))
+    suspend fun add(id: String, holder: Holder, d: AssetInput) = saw(api.addAsset(id, holder, d))
+    suspend fun change(a: Asset, d: AssetInput) = saw(api.changeAsset(a, d))
     suspend fun operate(asset: String, o: Operation) = saw(api.operate(asset, o))
     suspend fun deleteOperation(asset: String, id: String, version: Long) = saw(api.deleteOperation(asset, id, version))
     suspend fun setPrice(asset: String, date: String, price: String) = saw(api.setPrice(asset, date, price))
@@ -81,6 +82,9 @@ class Investments(store: Store, private val api: InvestmentsApi, private val rat
     suspend fun refreshPrices() = api.refreshPrices()
 
     suspend fun funds(text: String) = api.funds(text)
+
+    /** It saves nothing: only to see if the code is the right one. */
+    suspend fun tryQuote(q: AssetQuote, currency: Currency) = api.tryQuote(q, currency)
 
     /** The official one of that day. */
     suspend fun rate(currency: Currency, date: String): ExchangeRate? = rates.rates(date).find { it.currency == currency }

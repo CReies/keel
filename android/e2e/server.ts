@@ -19,7 +19,7 @@ const model = await startModel();
 const plugins = await startPlugins();
 const data = mkdtempSync(join(tmpdir(), "keel-android-"));
 const server = spawn(process.argv[2]!, {
-  env: { ...process.env, KEEL_DATA: data, KEEL_WEB: data, KEEL_PRICES: "off", KEEL_PLUGINS: plugins.url, KEEL_PROVIDERS: model.url, KEEL_DISCORD: "off", KEEL_PORT: PORT, NO_COLOR: "1" },
+  env: { ...process.env, KEEL_DATA: data, KEEL_WEB: data, KEEL_PRICES: "off", KEEL_PLUGINS: plugins.url, KEEL_PLUGIN_SITES: plugins.url, KEEL_PROVIDERS: model.url, KEEL_DISCORD: "off", KEEL_PORT: PORT, NO_COLOR: "1" },
 });
 server.on("exit", (code) => process.exit(code ?? 1));
 process.on("SIGTERM", () => server.kill());
