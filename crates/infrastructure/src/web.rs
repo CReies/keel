@@ -32,7 +32,7 @@ impl From<JsonRejection> for ApiError {
 /// The voice notes of the Banker use the microphone; nothing else of the device is asked for.
 const PERMISSIONS: &str = "camera=(), geolocation=(), microphone=(self), payment=(), usb=()";
 
-const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; \
+const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self'; \
                    object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 pub fn create_app(state: Hub) -> Router {

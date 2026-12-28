@@ -21,8 +21,9 @@ fn button(style: u8, label: &str, id: String) -> Value {
     json!({ "type": 2, "style": style, "label": label, "custom_id": id })
 }
 
-/// Text that is not read as mentions, nor turned into previews.
+/// Text that is not read as mentions, nor turned into previews. A link shows where it goes.
 pub fn text(content: &str) -> Value {
+    let content = content.replace("](", "]\\(");
     json!({ "content": content, "flags": 4, "allowed_mentions": { "parse": [] } })
 }
 
@@ -258,6 +259,7 @@ mod tests {
 
     #[test]
     fn dates_and_text() {
+        assert_eq!(text("[Bank](https://a.example)")["content"], "[Bank]\\(https://a.example)");
         let day = jiff::civil::date(2026, 12, 24);
         assert_eq!(read_date("2026-12-24"), Some(day));
         assert_eq!(read_date(" 24/12/2026 "), Some(day));

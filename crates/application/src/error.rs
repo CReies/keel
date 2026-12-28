@@ -150,6 +150,7 @@ pub enum ErrorCode {
         name: String,
     },
     ActualTooLarge,
+    TooManyRows,
     CsvColumnsNotFound,
     ImportNotFound,
     MissingFile,

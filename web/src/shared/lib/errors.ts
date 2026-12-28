@@ -46,6 +46,7 @@ const TEXTS: Record<PlainCode, string> = {
   account_name_taken: "Ya hay una cuenta con ese nombre.",
   account_not_found: "Esa cuenta no existe.",
   actual_too_large: "La base de Actual es demasiado grande.",
+  too_many_rows: "El archivo tiene demasiadas filas. Pártelo en varios.",
   amount_not_positive: "Escribe un monto mayor que cero.",
   amount_too_large: "El monto supera el máximo permitido.",
   amounts_mismatch: "En la misma moneda, lo que sale debe ser igual a lo que llega.",

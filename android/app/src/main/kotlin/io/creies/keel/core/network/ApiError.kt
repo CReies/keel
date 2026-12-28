@@ -101,6 +101,7 @@ private val TEXTS = mapOf(
     "account_name_taken" to "Ya hay una cuenta con ese nombre.",
     "account_not_found" to "Esa cuenta no existe.",
     "actual_too_large" to "La base de Actual es demasiado grande.",
+    "too_many_rows" to "El archivo tiene demasiadas filas. Pártelo en varios.",
     "amount_not_positive" to "Escribe un monto mayor que cero.",
     "amount_too_large" to "El monto supera el máximo permitido.",
     "amounts_mismatch" to "En la misma moneda, lo que sale debe ser igual a lo que llega.",

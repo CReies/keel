@@ -48,14 +48,20 @@ INSERT INTO v_transactions (id,account,category,amount,payee,notes,date,transfer
   ('fon','f',NULL,5000000,NULL,'Valuation',20270228,NULL,1,0,0,NULL,15);";
 
 fn actual_zip() -> Vec<u8> {
+    zip_of("", 0)
+}
+
+/// With more SQL in its database, and more files next to it.
+fn zip_of(sql: &str, others: usize) -> Vec<u8> {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("db.sqlite");
-    Connection::open(&path).unwrap().execute_batch(SCHEMA).unwrap();
+    Connection::open(&path).unwrap().execute_batch(&format!("{SCHEMA}{sql}")).unwrap();
     let mut z = zip::ZipWriter::new(Cursor::new(vec![]));
     let uncompressed =
         zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
     z.start_file("db.sqlite", uncompressed).unwrap();
     z.write_all(&std::fs::read(path).unwrap()).unwrap();
+    (0..others).for_each(|i| z.start_file(format!("{i}"), uncompressed).unwrap());
     z.finish().unwrap().into_inner()
 }
 
@@ -348,6 +354,35 @@ async fn rejects_files_that_are_not_from_actual() {
         );
         let r = p.app.clone().oneshot(s).await.unwrap();
         assert_eq!(r.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    }
+}
+
+#[tokio::test]
+async fn a_file_made_to_take_the_memory_is_not_read() {
+    let p = TestApp::logged_in().await;
+    let endless = "DROP TABLE v_transactions; CREATE VIEW v_transactions AS
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n LIMIT 200001)
+        SELECT i AS id, 'n' AS account, NULL AS category, 1 AS amount, NULL AS payee,
+          '' AS imported_payee, '' AS notes, 20270101 AS date, NULL AS transfer_id, 1 AS cleared,
+          0 AS starting_balance_flag, 0 AS is_child, NULL AS parent_id, i AS sort_order FROM n;
+        CREATE TABLE unused (x);";
+    let endless = endless.replace("SELECT i AS id", "SELECT 'x' || i AS id");
+    let long = "UPDATE v_transactions SET notes = hex(zeroblob(60000)) WHERE id = 'ng';";
+    let options = json!({ "statements": [], "accounts": [] });
+    for (zip, code) in [
+        (zip_of(&endless, 0), "too_many_rows"),
+        (zip_of(long, 0), "not_actual_export"),
+        (zip_of("", 16), "not_actual_export"),
+    ] {
+        let s = form("/api/imports/actual/preview", &p.cookie, &zip, &options);
+        let r = p.app.clone().oneshot(s).await.unwrap();
+        let data = r.into_body().collect().await.unwrap().to_bytes();
+        assert_eq!(serde_json::from_slice::<Value>(&data).unwrap()["code"], code);
+    }
+    for text in ["\n".repeat(200_001), ",".repeat(2_000_001)] {
+        let body = json!({ "text": text, "options": null });
+        let (_, v) = p.request("POST", "/api/imports/csv", body).await;
+        assert_eq!(v["code"], "too_many_rows");
     }
 }
 

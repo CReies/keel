@@ -5,7 +5,7 @@
 
 use super::reading::{self, RowKeys};
 use super::statements::account_for;
-use super::{Comparison, Effect, MAX_SIZE, Record};
+use super::{Comparison, Effect, MAX_ROWS, Record};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
 use crate::{AppState, backups};
@@ -29,12 +29,14 @@ use keel_domain::statements::{self, Product, Row, Statement};
 use keel_domain::text::normalize;
 use keel_domain::transactions::{Split, TransactionKind};
 use rusqlite::config::DbConfig;
+use rusqlite::limits::Limit;
 use rusqlite::{Connection, MAIN_DB, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{Cursor, Read};
 use std::time::{Duration, Instant};
+use tokio::sync::Semaphore;
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -103,6 +105,17 @@ pub struct ActualAccount {
     pub gaps: Vec<(Date, Date)>,
 }
 
+/// Unpacked. It is held in memory, and the machine may be small.
+const MAX_DATA: u64 = 128 * 1024 * 1024;
+/// Actual packs two files.
+const MAX_FILES: usize = 16;
+/// Of each text, in bytes.
+const MAX_TEXT: i32 = 100_000;
+/// Of everything that is read of the movements, in bytes.
+const MAX_TEXTS: usize = 64 * 1024 * 1024;
+/// One at a time in the whole Keel: each one may take all that memory.
+static TURN: Semaphore = Semaphore::const_new(1);
+
 /// Far more than a real budget needs on a small machine.
 const TIME_LIMIT: Duration = Duration::from_secs(60);
 
@@ -111,6 +124,7 @@ const TIME_LIMIT: Duration = Duration::from_secs(60);
 fn distrust(c: &mut Connection, limit: Duration) -> rusqlite::Result<()> {
     c.set_db_config(DbConfig::SQLITE_DBCONFIG_DEFENSIVE, true)?;
     c.set_db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA, false)?;
+    c.set_limit(Limit::SQLITE_LIMIT_LENGTH, MAX_TEXT)?;
     let started = Instant::now();
     c.progress_handler(10_000, Some(move || started.elapsed() > limit))
 }
@@ -123,6 +137,25 @@ struct Ledger {
     txs: Vec<Tx>,
 }
 
+type Names = (Vec<SourceAccount>, HashMap<String, SourceCategory>);
+/// Each one with the movement it is part of.
+type Children = Vec<(String, Tx)>;
+
+fn joined(mut txs: Vec<Tx>, children: Children) -> Vec<Tx> {
+    let place: HashMap<String, usize> =
+        txs.iter().enumerate().map(|(i, t)| (t.id.clone(), i)).collect();
+    for (parent, child) in children {
+        if let Some(i) = place.get(&parent) {
+            txs[*i].splits.push(child);
+        }
+    }
+    txs
+}
+
+fn busy(e: impl std::fmt::Display) -> ApiError {
+    ApiError::Internal(e.to_string())
+}
+
 fn foreign<E: std::fmt::Display>(e: E) -> ApiError {
     tracing::debug!(detail = %e, "Actual export rejected");
     ApiError::Invalid(ErrorCode::NotActualExport)
@@ -131,11 +164,13 @@ fn foreign<E: std::fmt::Display>(e: E) -> ApiError {
 impl Ledger {
     fn read(zip: &[u8]) -> ApiResult<Self> {
         let mut zip = zip::ZipArchive::new(Cursor::new(zip)).map_err(foreign)?;
+        if zip.len() > MAX_FILES {
+            return Err(foreign("too many files in it"));
+        }
         let file = zip.by_name("db.sqlite").map_err(foreign)?;
         let mut data = vec![];
-        let limit = 4 * MAX_SIZE as u64;
-        file.take(limit + 1).read_to_end(&mut data).map_err(foreign)?;
-        if data.len() as u64 > limit {
+        file.take(MAX_DATA + 1).read_to_end(&mut data).map_err(foreign)?;
+        if data.len() as u64 > MAX_DATA {
             return Err(ApiError::Invalid(ErrorCode::ActualTooLarge));
         }
         if data.len() < 100 {
@@ -148,14 +183,21 @@ impl Ledger {
         c.deserialize_read_exact(MAIN_DB, data.as_slice(), data.len(), true).map_err(foreign)?;
         drop(data);
         distrust(&mut c, TIME_LIMIT).map_err(foreign)?;
-        Self::show(&c).map_err(foreign)
+        Self::show(&c)
     }
 
-    fn show(c: &Connection) -> rusqlite::Result<Self> {
+    fn show(c: &Connection) -> ApiResult<Self> {
+        let (accounts, categories) = Self::names(c).map_err(foreign)?;
+        let movements = Self::movements(c).map_err(foreign)?;
+        let (txs, children) = movements.ok_or(ApiError::Invalid(ErrorCode::TooManyRows))?;
+        Ok(Self { accounts, categories, txs: joined(txs, children) })
+    }
+
+    fn names(c: &Connection) -> rusqlite::Result<Names> {
         let accounts = c
             .prepare(
                 "SELECT id, name, coalesce(offbudget, 0) FROM accounts
-                 WHERE tombstone = 0 ORDER BY offbudget, sort_order, name",
+                 WHERE tombstone = 0 ORDER BY offbudget, sort_order, name LIMIT 1000",
             )?
             .query_map([], |f| {
                 Ok(SourceAccount { id: f.get(0)?, name: f.get(1)?, off_budget: f.get(2)? })
@@ -165,7 +207,7 @@ impl Ledger {
             .prepare(
                 "SELECT k.id, k.name, coalesce(g.name, ''), coalesce(k.is_income, 0)
                  FROM categories k LEFT JOIN category_groups g ON g.id = k.cat_group
-                 WHERE k.tombstone = 0",
+                 WHERE k.tombstone = 0 LIMIT 10000",
             )?
             .query_map([], |f| {
                 let income: bool = f.get(3)?;
@@ -173,8 +215,14 @@ impl Ledger {
                 Ok((f.get(0)?, SourceCategory { name: f.get(1)?, group: f.get(2)?, kind }))
             })?
             .collect::<Result<_, _>>()?;
+        Ok((accounts, categories))
+    }
+
+    /// Those that are not part of another, and those that are, with it. Empty if there are too many.
+    fn movements(c: &Connection) -> rusqlite::Result<Option<(Vec<Tx>, Children)>> {
         let mut txs: Vec<Tx> = vec![];
-        let mut children: Vec<(String, Tx)> = vec![];
+        let mut children: Children = vec![];
+        let mut texts = 0;
         let mut s = c.prepare(
             "SELECT t.id, t.account, t.category, t.amount, coalesce(p.name, t.imported_payee, ''),
                     coalesce(t.notes, ''), t.date, t.transfer_id, coalesce(t.cleared, 0),
@@ -205,19 +253,16 @@ impl Ledger {
                 initial: f.get(9)?,
                 splits: vec![],
             };
+            texts += tx.id.len() + tx.account.len() + tx.payee.len() + tx.note.len();
+            if texts > MAX_TEXTS || txs.len() + children.len() >= MAX_ROWS {
+                return Ok(None);
+            }
             match f.get(10)? {
                 Some(parent) => children.push((parent, tx)),
                 None => txs.push(tx),
             }
         }
-        let place: HashMap<String, usize> =
-            txs.iter().enumerate().map(|(i, t)| (t.id.clone(), i)).collect();
-        for (parent, child) in children {
-            if let Some(i) = place.get(&parent) {
-                txs[*i].splits.push(child);
-            }
-        }
-        Ok(Self { accounts, categories, txs })
+        Ok(Some((txs, children)))
     }
 
     fn of<'a>(&'a self, account: &'a str) -> impl Iterator<Item = &'a Tx> {
@@ -306,12 +351,14 @@ async fn read_form(mut m: Multipart) -> ApiResult<(String, Vec<u8>, ActualOption
 
 pub async fn preview(e: AppState, form: Multipart) -> ApiResult<Json<ActualImport>> {
     let (name, data, options) = read_form(form).await?;
+    let _turn = TURN.acquire().await.map_err(busy)?;
     let (now, banks) = (e.clock.seconds(), e.shelf.banks().await?);
     e.db.preview(move |c| Ok(Json(import(c, &name, &data, &banks, options, now)?))).await
 }
 
 pub async fn confirm(e: AppState, form: Multipart) -> ApiResult<Json<ActualImport>> {
     let (name, data, options) = read_form(form).await?;
+    let _turn = TURN.acquire().await.map_err(busy)?;
     backups::before(&e, "import").await?;
     let (now, banks) = (e.clock.seconds(), e.shelf.banks().await?);
     e.db.write(move |c| Ok(Json(import(c, &name, &data, &banks, options, now)?))).await

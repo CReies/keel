@@ -14,12 +14,19 @@ pub struct Book {
     pub region: Region,
 }
 
+fn one_line(name: &str) -> String {
+    name.split(char::is_whitespace).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
 impl Book {
     pub fn read(c: &dyn crate::Reading, today: Date) -> AppResult<Self> {
         let mut accounts = accounts::all(c, today)?;
         accounts.retain(|a| !a.archived);
         let mut categories = c.categories()?;
         categories.retain(|k| !k.archived);
+        // They go in the instructions of the model, one in each line.
+        accounts.iter_mut().for_each(|a| a.name = one_line(&a.name));
+        categories.iter_mut().for_each(|k| k.name = one_line(&k.name));
         Ok(Self { today, accounts, categories, region: c.region()? })
     }
 

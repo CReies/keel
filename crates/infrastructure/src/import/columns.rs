@@ -1,5 +1,6 @@
 //! CSV with its columns in any order.
 
+use super::MAX_ROWS;
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::web::JsonBody;
@@ -84,6 +85,7 @@ pub enum IgnoreReason {
 const SEPARATORS: [char; 4] = [';', '\t', ',', '|'];
 
 pub async fn read(e: AppState, JsonBody(d): JsonBody<CsvInput>) -> ApiResult<Json<ParsedCsv>> {
+    check_size(&d.text)?;
     e.db.read(move |c| {
         let inferred = infer(&d.text);
         let mut template = None;
@@ -146,6 +148,19 @@ pub async fn save_template(
         Ok(Json(()))
     })
     .await
+}
+
+/// Counts what may start a row or a cell, before taking the memory they would need.
+pub(super) fn check_size(text: &str) -> ApiResult<()> {
+    let (mut rows, mut cells) = (0_usize, 0_usize);
+    for b in text.bytes() {
+        rows += usize::from(b == b'\n');
+        cells += usize::from(matches!(b, b',' | b';' | b'\t' | b'|'));
+    }
+    if rows > MAX_ROWS || cells > 10 * MAX_ROWS {
+        return Err(ApiError::Invalid(ErrorCode::TooManyRows));
+    }
+    Ok(())
 }
 
 pub(super) fn cells(text: &str, separator: char) -> ApiResult<Vec<Vec<String>>> {

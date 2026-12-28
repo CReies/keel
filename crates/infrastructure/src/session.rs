@@ -16,7 +16,7 @@ use axum::{
 use keel_application::fingerprint::fingerprint;
 use keel_application::session::{
     CODES, DAY, DEVICE_DURATION, DURATION, SESSION_ID, UNKNOWN, browser_of, check_login,
-    check_password, device_name,
+    check_password, device_name, known,
 };
 pub use keel_application::session::{
     Device, LoginGuard, LoginInput, PasswordInput, Person, SessionStatus, SetupInput,
@@ -24,6 +24,9 @@ pub use keel_application::session::{
 use rusqlite::{Connection, OptionalExtension, params};
 
 const COOKIE: &str = "keel_session";
+/// Who already got in from this browser, encrypted. It opens nothing: it only counts their attempts apart.
+const KNOWN: &str = "keel_known";
+const KNOWN_DURATION: i64 = 365 * DAY;
 /// The user whose data the device is showing. If the session is of someone else, nothing is done.
 pub const USER_HEADER: &str = "x-keel-user";
 /// The session behind a request.
@@ -128,7 +131,12 @@ pub async fn login(
             Ok(s.query_row([name], row).optional()?)
         })
         .await?;
-    let who = found.as_ref().map_or(UNKNOWN, |(p, ..)| p.id.as_str()).to_owned();
+    let mut who = found.as_ref().map_or(UNKNOWN, |(p, ..)| p.id.as_str()).to_owned();
+    if let Some(sealed) = cookie_of(&headers, KNOWN)
+        && h.secrets.open(KNOWN, &sealed)?.is_some_and(|id| id == who)
+    {
+        who = known(&who);
+    }
     h.login_guard.attempt(&who, now)?;
     let Some((person, Some(saved), active)) = found else {
         if first {
@@ -161,7 +169,9 @@ pub async fn change_password(
 ) -> ApiResult<Json<Vec<Device>>> {
     let now = h.clock.seconds();
     check_password(&d.password)?;
-    h.login_guard.attempt(&v.person.id, now)?;
+    // Whoever fails from outside does not keep out someone who is already in.
+    let who = known(&v.person.id);
+    h.login_guard.attempt(&who, now)?;
     let id = v.person.id.clone();
     let saved: Option<String> = h
         .system
@@ -172,7 +182,7 @@ pub async fn change_password(
     if !matches(d.current, saved.ok_or(ApiError::NoSession)?).await? {
         return Err(ApiError::Invalid(ErrorCode::WrongPassword));
     }
-    h.login_guard.succeed(&v.person.id);
+    h.login_guard.succeed(&who);
     let hash = hash_password(d.password).await?;
     h.system
         .write(move |c| {
@@ -395,18 +405,33 @@ fn with_cookie(h: &Hub, token: &str, max_age: i64, user: Option<Person>) -> ApiR
     let secure = if h.config.https { "; Secure" } else { "" };
     let cookie =
         format!("{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={max_age}{secure}");
-    let cookie = HeaderValue::from_str(&cookie).map_err(|x| ApiError::Internal(x.to_string()))?;
-    let body = Json(SessionStatus::new(true, user));
-    Ok(([(header::SET_COOKIE, cookie)], body).into_response())
+    let mut cookies = vec![cookie];
+    if let Some(u) = &user {
+        let sealed = h.secrets.seal(KNOWN, &u.id)?;
+        cookies.push(format!(
+            "{KNOWN}={sealed}; Path=/api/session; HttpOnly; SameSite=Strict; Max-Age={KNOWN_DURATION}{secure}"
+        ));
+    }
+    let mut r = Json(SessionStatus::new(true, user)).into_response();
+    for cookie in cookies {
+        let value =
+            HeaderValue::from_str(&cookie).map_err(|x| ApiError::Internal(x.to_string()))?;
+        r.headers_mut().append(header::SET_COOKIE, value);
+    }
+    Ok(r)
 }
 
 fn token_of(h: &HeaderMap) -> Option<String> {
+    cookie_of(h, COOKIE)
+}
+
+fn cookie_of(h: &HeaderMap, name: &str) -> Option<String> {
     h.get_all(header::COOKIE)
         .iter()
         .filter_map(|v| v.to_str().ok())
         .flat_map(|v| v.split(';'))
         .filter_map(|p| p.trim().split_once('='))
-        .find(|(n, v)| *n == COOKIE && !v.is_empty())
+        .find(|(n, v)| *n == name && !v.is_empty())
         .map(|(_, v)| v.to_owned())
 }
 

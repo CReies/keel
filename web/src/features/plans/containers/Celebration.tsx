@@ -37,7 +37,8 @@ function Confetti({ setBurst }: { setBurst: (value: number) => void }) {
       const side = i % 2 ? 1 : -1;
       const distance = side * (10 + Math.random() * 45);
       const height = 18 + Math.random() * 32;
-      piece.style.cssText = `position:absolute;top:58%;left:${side > 0 ? 4 : 96}%;width:7px;height:11px;background:${colors[i % colors.length]}`;
+      // One by one: the page does not allow styles written as text.
+      Object.assign(piece.style, { position: "absolute", top: "58%", left: `${side > 0 ? 4 : 96}%`, width: "7px", height: "11px", background: colors[i % colors.length] });
       box.append(piece);
       return piece.animate(
         [

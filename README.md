@@ -156,7 +156,9 @@ Las variables van en `compose.yaml`; `KEEL_LOCAL_PORT` y `KEEL_HTTPS` se pueden 
 
 No hay registro abierto. El administrador invita en Ajustes → Sistema → Usuarios con un código de un solo uso que vence a los 7 días. La otra persona elige «Tengo un código» y crea su contraseña.
 
-El administrador puede dar un código nuevo a quien olvidó la suya o desactivar a alguien, que pierde el acceso y conserva sus datos. No ve las finanzas de los demás dentro de Keel, pero quien administra el servidor puede leer sus archivos.
+El administrador puede dar un código nuevo a quien olvidó la suya o desactivar a alguien, que pierde el acceso y conserva sus datos. Con un código nuevo, la contraseña anterior deja de servir y se cierran todas sus sesiones: si te pasa sin haberlo pedido, pregúntale al administrador.
+
+Dentro de Keel, el administrador no ve las finanzas de los demás. Pero quien tenga un código puede entrar con él a esa cuenta, y quien administra el servidor puede leer sus archivos: usa el Keel de alguien en quien confíes.
 
 Cada quien cambia su nombre y contraseña y cierra sus sesiones en «Mi cuenta».
 

@@ -24,6 +24,8 @@ use ts_rs::TS;
 use uuid::Uuid;
 
 pub const MAX_SIZE: usize = 64 * 1024 * 1024;
+/// Of a file. Decades of anyone's movements are far fewer.
+const MAX_ROWS: usize = 200_000;
 
 #[derive(Serialize, TS)]
 #[ts(export)]
