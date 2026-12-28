@@ -1,6 +1,6 @@
 import type { CardDetail } from "../../../api/types/CardDetail";
 import type { CardNature } from "../../../api/types/CardNature";
-import { parseRate } from "../../../shared/lib/decimal.ts";
+import { parseRate, formatDecimal } from "../../../shared/lib/decimal.ts";
 
 /** What is typed about a transaction that touches a card. */
 export interface CardDraft {
@@ -16,7 +16,7 @@ export const draftOf = (c: CardDetail | null | undefined): CardDraft => ({
   installments: String(c?.installments ?? 1),
   // Deferring usually costs: it is the default as soon as there is more than one.
   withInterest: c && c.installments > 1 ? c.with_interest : true,
-  rate: c?.annual_rate?.replace(".", ",") ?? "",
+  rate: c?.annual_rate ? formatDecimal(c.annual_rate) : "",
   target: c?.target_id ?? "",
 });
 
@@ -44,7 +44,7 @@ export function cardErrors(use: CardUse, d: CardDraft): { installments?: string 
   if (!use || !isDeferrable(use, d)) return {};
   return {
     installments: count(d.installments) === null ? "Entre 1 y 120 cuotas." : undefined,
-    rate: d.rate.trim() && parseRate(d.rate) === null ? "Escribe un porcentaje, como 25,5." : undefined,
+    rate: d.rate.trim() && parseRate(d.rate) === null ? `Escribe un porcentaje, como ${formatDecimal("25.5")}.` : undefined,
   };
 }
 

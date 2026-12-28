@@ -49,7 +49,7 @@ export function ConfirmForm({ schedule: s, occurrence: o, accounts, pending, err
         error={submitted && !value ? "Escribe el monto." : undefined}
         help={value && difference ? `Son ${format(Math.abs(difference), s.currency)} ${difference > 0 ? "más" : "menos"} que lo previsto.` : undefined}
       >
-        {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+        {(a) => <AmountInput {...a} currency={s.currency} value={amount} onChange={setAmount} placeholder="0" />}
       </Field>
       {Boolean(value && difference) && (
         <label className="check">

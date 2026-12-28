@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatDecimal, fromPesos, parseDecimal, toPesos } from "./decimal.ts";
+import { formatDecimal, fromMain, parseDecimal, toMain } from "./decimal.ts";
 import { formatInput, parsePasted } from "./money.ts";
 
 test("reads and writes units without losing a digit", () => {
@@ -19,7 +19,7 @@ test("typing and pasting keep the decimals of a price", () => {
 });
 
 test("changes the currency like the server", () => {
-  expect(toPesos(320_00, "3472.7")).toBe(1_111_264_00);
-  expect(toPesos(-1, "3472.7")).toBe(-34_73);
-  expect(fromPesos(1_111_264_00, "3472.7")).toBe(320_00);
+  expect(toMain(320_00, "3472.7")).toBe(1_111_264_00);
+  expect(toMain(-1, "3472.7")).toBe(-34_73);
+  expect(fromMain(1_111_264_00, "3472.7")).toBe(320_00);
 });

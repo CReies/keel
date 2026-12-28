@@ -1,3 +1,4 @@
+import type { Currency } from "../../../api/types/Currency";
 import { useState } from "react";
 import type { Portfolio } from "../../../api/types/Portfolio";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
@@ -5,15 +6,17 @@ import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useRefreshPrices } from "../facades/rates.ts";
 import { RateLine } from "../ui/RateLine.tsx";
 import { RateSheet } from "./ValueSheets.tsx";
+import { sortCurrencies } from "../../../shared/lib/currencies.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 
 /** The rates and prices that everything is worth with. */
 export function Prices({ portfolio }: { portfolio: Portfolio }) {
   const refresh = useRefreshPrices();
-  const [rate, setRate] = useState<"USD" | "EUR">("USD");
+  const [rate, setRate] = useState<Currency>();
   const [writing, setWriting] = useState(false);
   const { data: accounts = [] } = useAccounts();
-  const foreign = (["USD", "EUR"] as const).filter((c) => accounts.some((a) => a.currency === c && !a.archived));
-  const updates = foreign.includes("USD") || portfolio.accounts.some((a) => a.assets.some((x) => x.fund_code));
+  const foreign = sortCurrencies(accounts.filter((a) => !a.archived && a.currency !== mainCurrency()).map((a) => a.currency));
+  const updates = foreign.length > 0 || portfolio.accounts.some((a) => a.assets.some((x) => x.fund_code));
   if (!foreign.length && !updates) return null;
   return (
     <section className="holding" aria-labelledby="t-prices">
@@ -46,7 +49,7 @@ export function Prices({ portfolio }: { portfolio: Portfolio }) {
           </button>
         </div>
       )}
-      <RateSheet currency={rate} open={writing} onClose={() => setWriting(false)} />
+      {rate && <RateSheet currency={rate} open={writing} onClose={() => setWriting(false)} />}
     </section>
   );
 }

@@ -2,7 +2,6 @@ import { useInstallments } from "../facades/installments.ts";
 import type { Loan } from "../../../api/types/Loan";
 import { LoanTerm } from "../../../shared/ui/blocks/LoanTerm.tsx";
 import { loanPath, loanTotal } from "../../loans/model/loans.ts";
-import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
 import { Progress } from "../../../shared/ui/elements/Progress.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
@@ -10,6 +9,8 @@ import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { installmentsOf, type Installments } from "../model/installments.ts";
 import { PurchaseRow } from "../../../shared/ui/blocks/PurchaseRow.tsx";
+import { currencyName } from "../../../shared/lib/currencies.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 
 /** Everything paid in installments, of the cards and the loans, in one place. */
 export function InstallmentsPage() {
@@ -46,10 +47,10 @@ export function InstallmentsPage() {
 }
 
 function Group({ group: { currency, purchases, loans, monthly, pending } }: { group: Installments }) {
-  const title = currency === "COP" ? "En pesos" : `En ${CURRENCY_NAME[currency].toLowerCase()}`;
+  const title = `En ${currencyName(currency)}`;
   return (
     <section className="sum" aria-label={title}>
-      {currency !== "COP" && <h2>{title}</h2>}
+      {currency !== mainCurrency() && <h2>{title}</h2>}
       <BigFigure className="grand-total" value={monthly} currency={currency} />
       <p>
         Suman tus próximas cuotas, sin los intereses de las tarjetas. En total te falta pagar <Amount value={pending} currency={currency} />.

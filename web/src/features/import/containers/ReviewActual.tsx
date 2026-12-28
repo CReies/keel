@@ -9,6 +9,7 @@ import type { ProductStatements } from "../../../api/types/ProductStatements";
 import type { AccountKind } from "../../../api/types/AccountKind";
 import { pluralize } from "../../../shared/lib/money.ts";
 import { shortDate } from "../../../shared/lib/dates.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
@@ -93,7 +94,7 @@ function ActualAccountReview({ x, onChange }: { x: ActualAccount; onChange: (d: 
     <section className="imported-account" aria-label={x.name}>
       <header className="line">
         <h3>{x.name}</h3>
-        {!skipped && <Amount value={x.keel_balance} />}
+        {!skipped && <Amount value={x.keel_balance} currency={mainCurrency()} />}
       </header>
       <div className="target">
         <Field label="Destino">
@@ -135,20 +136,20 @@ function ActualAccountReview({ x, onChange }: { x: ActualAccount; onChange: (d: 
       </p>
       {!skipped && (
         <>
-          <Comparisons list={x.comparisons} />
+          <Comparisons list={x.comparisons} currency={mainCurrency()} />
           {x.gaps.map(([a, b]) => (
             <p key={a} className="muted">
               Falta un extracto entre el <Day date={a} /> y el <Day date={b} />.
             </p>
           ))}
           <List title={`Solo en el extracto, entran (${x.statement_only.length})`} items={x.statement_only}>
-            {(f) => <li key={f.date + f.description + f.amount} className="row"><RowLine row={f} /></li>}
+            {(f) => <li key={f.date + f.description + f.amount} className="row"><RowLine row={f} currency={mainCurrency()} /></li>}
           </List>
           <List title={`Solo en Actual, quedan por fuera (${x.actual_only.length})`} items={x.actual_only}>
-            {(f) => <li key={f.date + f.description + f.amount} className="row"><RowLine row={f} /></li>}
+            {(f) => <li key={f.date + f.description + f.amount} className="row"><RowLine row={f} currency={mainCurrency()} /></li>}
           </List>
           <List title={`El extracto no los detalla, pero su saldo los confirma (${x.confirmed_by_balance.length})`} items={x.confirmed_by_balance}>
-            {(f) => <li key={f.date + f.description + f.amount} className="row"><RowLine row={f} /></li>}
+            {(f) => <li key={f.date + f.description + f.amount} className="row"><RowLine row={f} currency={mainCurrency()} /></li>}
           </List>
         </>
       )}

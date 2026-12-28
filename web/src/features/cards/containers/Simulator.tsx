@@ -30,7 +30,7 @@ export function Simulator({ id, currency, next, purchases, minimum }: Props) {
       <h2 id="t-simulate">Simular un pago</h2>
       <div className="pair">
         <Field label="Si pago">
-          {(a) => <AmountInput {...a} value={text} onChange={setText} placeholder="0" />}
+          {(a) => <AmountInput {...a} currency={currency} value={text} onChange={setText} placeholder="0" />}
         </Field>
         <Field label="El día">
           {(a) => <input {...a} type="date" min={today()} max={next.cutoff} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />}

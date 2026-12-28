@@ -1,3 +1,4 @@
+import { localNumber } from "../../lib/money.ts";
 import { useEffect, useState, type ReactNode } from "react";
 import type { FileView } from "../../../api/types/FileView";
 import { asDataUrl } from "../../lib/photos.ts";
@@ -5,7 +6,7 @@ import { asDataUrl } from "../../lib/photos.ts";
 /** One of Keel, or one that is only here, with its content. */
 export type Shown = FileView & { blob?: Blob };
 
-const sizeOf = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`);
+const sizeOf = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${localNumber(bytes / 1024 / 1024, 1, 1)} MB`);
 
 /** The photos and documents of something, to open them. `action` is what can be done with each one. */
 export function FileList({ files, action }: { files: Shown[]; action?: (f: Shown) => ReactNode }) {

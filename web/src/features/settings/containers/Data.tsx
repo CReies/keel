@@ -7,6 +7,7 @@ import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { exportPath } from "../../transactions/model/transactions.ts";
+import { localNumber } from "../../../shared/lib/money.ts";
 
 export function Data() {
   return (
@@ -78,7 +79,6 @@ function StartOver() {
   );
 }
 
-const inMegabytes = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
 
 const backupPath = (r: BackupFile) => `/api/backups/${encodeURIComponent(r.name)}`;
 
@@ -128,7 +128,7 @@ function Backups() {
                       {when(r)}
                       <span className="status muted">
                         {backupReason(r.name)}
-                        {inMegabytes.format(r.bytes / 1e6)} MB
+                        {localNumber(r.bytes / 1e6)} MB
                       </span>
                     </span>
                     <a className="button quiet" href={backupPath(r)} download aria-label={`Descargar la copia del ${when(r)}`}>

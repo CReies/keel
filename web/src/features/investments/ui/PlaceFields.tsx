@@ -1,13 +1,19 @@
-import type { Account } from "../../../api/types/Account";
 import type { Currency } from "../../../api/types/Currency";
-import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
+import type { Account } from "../../../api/types/Account";
 import { CurrencyField } from "../../../shared/ui/blocks/CurrencyField.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { NEW, placeOf, type PlaceDraft } from "../model/place.ts";
 
-type Props = { accounts: Account[]; draft: PlaceDraft; onChange: (d: PlaceDraft) => void; error: string | undefined; foreign?: boolean };
+type Props = {
+  accounts: Account[];
+  draft: PlaceDraft;
+  onChange: (d: PlaceDraft) => void;
+  error: string | undefined;
+  /** Those a new one can be in. Without them, it is in the main one. */
+  currencies?: Currency[];
+};
 
-export function PlaceFields({ accounts, draft, onChange, error, foreign = false }: Props) {
+export function PlaceFields({ accounts, draft, onChange, error, currencies }: Props) {
   const { options, chosen } = placeOf(accounts, draft);
   return (
     <>
@@ -30,9 +36,7 @@ export function PlaceFields({ accounts, draft, onChange, error, foreign = false 
           {(a) => <input {...a} value={draft.name} maxLength={60} autoComplete="off" onChange={(e) => onChange({ ...draft, name: e.target.value })} />}
         </Field>
       )}
-      {!chosen && foreign && <CurrencyField value={draft.currency} currencies={CURRENCIES} onChange={(currency) => onChange({ ...draft, currency })} />}
+      {!chosen && currencies && <CurrencyField value={draft.currency} currencies={currencies} onChange={(currency) => onChange({ ...draft, currency })} />}
     </>
   );
 }
-
-const CURRENCIES = Object.keys(CURRENCY_NAME) as Currency[];

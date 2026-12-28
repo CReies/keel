@@ -1,6 +1,6 @@
 import type { Goal } from "../../../api/types/Goal";
 import type { GoalList } from "../../../api/types/GoalList";
-import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
+import { currencyName } from "../../../shared/lib/currencies.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
@@ -15,7 +15,7 @@ export function OpenGoals({ list }: { list: GoalList }) {
   return (
     <>
       {used.map((t) => (
-        <section key={t.currency} className="invested" aria-label={`Ahorrado en ${CURRENCY_NAME[t.currency].toLowerCase()}`}>
+        <section key={t.currency} className="invested" aria-label={`Ahorrado en ${currencyName(t.currency)}`}>
           <BigFigure className="grand-total" value={t.assigned} currency={t.currency} />
           <p>
             Ahorrado para tus objetivos. Tienes <Amount value={t.free} currency={t.currency} /> sin objetivo.

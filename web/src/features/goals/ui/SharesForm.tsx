@@ -50,7 +50,7 @@ const ShareRow = ({ account: a, draft: d, most, error, onChange }: RowProps) => 
     <Field label={a.name} help={`Puedes asignar hasta ${format(most, a.currency)}.`} error={error}>
       {(f) =>
         d.by === "amount" ? (
-          <AmountInput {...f} value={d.text} onChange={(text) => onChange({ ...d, text })} placeholder="0" />
+          <AmountInput {...f} currency={a.currency} value={d.text} onChange={(text) => onChange({ ...d, text })} placeholder="0" />
         ) : (
           <input {...f} value={d.text} inputMode="decimal" autoComplete="off" placeholder="0" onChange={(e) => onChange({ ...d, text: e.target.value })} />
         )

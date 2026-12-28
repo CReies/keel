@@ -11,8 +11,11 @@ import { accountPath, groupAccounts, type AccountGroup } from "../../accounts/mo
 import { GoalsLine } from "../../goals/containers/GoalsLine.tsx";
 import { Soon } from "../../schedules/containers/Soon.tsx";
 import { rateText } from "../../investments/model/investments.ts";
-import { toPesos } from "../../../shared/lib/decimal.ts";
+import { toMain } from "../../../shared/lib/decimal.ts";
+import { RegionProposal } from "../../region/containers/RegionProposal.tsx";
 import { Month } from "./Month.tsx";
+import { currencyName } from "../../../shared/lib/currencies.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 
 export function Dashboard() {
   const q = useAccounts();
@@ -32,6 +35,7 @@ export function Dashboard() {
             Importar
           </Link>
         </div>
+        <RegionProposal />
       </div>
     );
   }
@@ -49,7 +53,7 @@ export function Dashboard() {
             }
             return <CurrencyTotal key={currency} currency={currency} groups={own} />;
           })}
-          <InPesos accounts={active} />
+          <InMain accounts={active} />
           <GoalsLine />
         </section>
         <Soon />
@@ -60,17 +64,18 @@ export function Dashboard() {
 }
 
 /** Everything together, with other currencies at the rate of the day. */
-function InPesos({ accounts }: { accounts: Account[] }) {
+function InMain({ accounts }: { accounts: Account[] }) {
+  const main = mainCurrency();
   const { data: rates = [] } = useRates();
-  const foreign = [...new Set(accounts.map((a) => a.currency))].filter((c) => c !== "COP");
+  const foreign = [...new Set(accounts.map((a) => a.currency))].filter((c) => c !== main);
   const used = foreign.map((c) => rates.find((r) => r.currency === c));
   if (!foreign.length || used.some((r) => !r)) return null;
   const rateOf = (c: Currency) => rates.find((r) => r.currency === c)!.rate;
-  const total = accounts.reduce((s, a) => s + (a.currency === "COP" ? a.value : toPesos(a.value, rateOf(a.currency))), 0);
+  const total = accounts.reduce((s, a) => s + (a.currency === main ? a.value : toMain(a.value, rateOf(a.currency))), 0);
   return (
     <div className="in-pesos">
       <p className="line total">
-        <span>Todo en pesos</span>
+        <span>Todo en {currencyName(main)}</span>
         <Amount value={total} />
       </p>
       {used.map((r) => (

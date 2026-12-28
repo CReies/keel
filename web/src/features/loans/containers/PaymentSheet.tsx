@@ -79,7 +79,7 @@ function PaymentForm({ loan: l, onClose }: Props) {
       {!money.existing && (
         <div className="pair">
           <Field label={borrowed ? "Pagaste en total" : "Te pagaron en total"} error={shown(errors.amount)}>
-            {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+            {(a) => <AmountInput {...a} currency={l.currency} value={amount} onChange={setAmount} placeholder="0" />}
           </Field>
           <PastDate label="Fecha" value={date} onChange={setDate} />
         </div>

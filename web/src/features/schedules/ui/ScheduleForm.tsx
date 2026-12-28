@@ -4,7 +4,7 @@ import type { Category } from "../../../api/types/Category";
 import type { Schedule } from "../../../api/types/Schedule";
 import type { ScheduleData } from "../../../api/types/ScheduleData";
 import { today } from "../../../shared/lib/dates.ts";
-import { CURRENCY_NAME, parseAmount } from "../../../shared/lib/money.ts";
+import { parseAmount } from "../../../shared/lib/money.ts";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { CategoryOptions } from "../../../shared/ui/blocks/CategoryOptions.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
@@ -13,6 +13,8 @@ import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { dateErrors, draftOfDates, recurrenceOf, type DatesDraft } from "../model/schedules.ts";
 import { AccountSelect } from "./AccountSelect.tsx";
 import { LastDay, RecurrenceFields } from "./RecurrenceFields.tsx";
+import { currencyName } from "../../../shared/lib/currencies.ts";
+import { isTaxed, mainCurrency, taxName } from "../../../shared/lib/region.ts";
 
 const KINDS = { expense: "Pago", income: "Ingreso", transfer: "Transferencia" } as const;
 type Kind = keyof typeof KINDS;
@@ -48,8 +50,9 @@ export function ScheduleForm({ schedule: s, categories, pending, error, onSubmit
   const { account, target, usable, others, setAccount, setTarget } = useChosen(s, p.accounts, p.suggested, isTransfer);
   if (p.accountsKnown && !account) return <NoAccount onLeave={onLeave} />;
 
-  const paysGmf = kind !== "income" && account?.currency === "COP" && (account.kind !== "card" || account.charges_gmf);
-  const gmf = paysGmf && (chosenGmf ?? account.charges_gmf);
+  const paysGmf = kind !== "income" && isTaxed(account?.currency) && (account?.kind !== "card" || account.charges_gmf);
+  const currency = account?.currency ?? mainCurrency();
+  const gmf = paysGmf && (chosenGmf ?? account?.charges_gmf ?? false);
   const recurrence = recurrenceOf(dates, initial, s);
   const value = parseAmount(amount);
   const errors = {
@@ -97,8 +100,8 @@ export function ScheduleForm({ schedule: s, categories, pending, error, onSubmit
         {(a) => <input {...a} value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
       </Field>
       {!s && (
-        <Field className="large" label={`Monto en ${CURRENCY_NAME[account?.currency ?? "COP"].toLowerCase()}`} error={show(errors.amount)}>
-          {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+        <Field className="large" label={`Monto en ${currencyName(currency)}`} error={show(errors.amount)}>
+          {(a) => <AmountInput {...a} currency={currency} value={amount} onChange={setAmount} placeholder="0" />}
         </Field>
       )}
       <div className="pair">
@@ -127,7 +130,7 @@ export function ScheduleForm({ schedule: s, categories, pending, error, onSubmit
         ))}
       </fieldset>
       {kind === "expense" && <Check checked={subscription} onChange={setSubscription} label="Es una suscripción" />}
-      {paysGmf && <Check checked={gmf} onChange={setGmf} label="Sumar el 4x1000" />}
+      {paysGmf && <Check checked={gmf} onChange={setGmf} label={`Sumar el ${taxName()}`} />}
       {dates.unit !== "once" && <LastDay dates={dates} onChange={setDates} error={show(errors.until)} />}
       <SheetFoot error={error} pending={pending} label={s ? "Guardar cambios" : "Programar"} />
     </form>

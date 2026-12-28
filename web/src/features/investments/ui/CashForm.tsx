@@ -23,7 +23,7 @@ export function CashForm({ cash, currency, pending, error, onSubmit }: Props) {
         error={value === null ? "Ese monto no se puede leer." : undefined}
         help={difference ? `Se guarda un ajuste de ${format(difference, currency, true)}. No cuenta como ganancia, gasto ni ingreso.` : "Es lo que no está invertido."}
       >
-        {(a) => <AmountInput {...a} value={text} onChange={setText} signed placeholder="0" />}
+        {(a) => <AmountInput {...a} currency={currency} value={text} onChange={setText} signed placeholder="0" />}
       </Field>
       <SheetFoot error={error} pending={pending} label="Guardar" />
     </form>

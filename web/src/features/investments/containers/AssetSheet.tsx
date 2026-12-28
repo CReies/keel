@@ -4,10 +4,12 @@ import type { AssetKind } from "../../../api/types/AssetKind";
 import type { AssetView } from "../../../api/types/AssetView";
 import type { Place } from "../../../api/types/Place";
 import { newId } from "../../../shared/lib/id.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 import { navigate } from "../../../shared/lib/route.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
+import { useCurrencies } from "../../region/facades/region.ts";
 import { useChangeAsset, useCreateAsset } from "../facades/assets.ts";
 import { useRefreshPrices } from "../facades/rates.ts";
 import { assetPath } from "../model/investments.ts";
@@ -35,6 +37,7 @@ function useFirstPrice() {
 
 function Add({ account, kind, onClose }: Props) {
   const { data: accounts = [] } = useAccounts();
+  const currencies = useCurrencies(mainCurrency());
   const [id] = useState(newId);
   const firstPrice = useFirstPrice();
   const { mutate, isPending, error } = useCreateAsset();
@@ -50,7 +53,7 @@ function Add({ account, kind, onClose }: Props) {
         },
       },
     );
-  return <AssetForm account={account} kind={kind} accounts={accounts} FundPicker={FundPicker} pending={isPending} error={error} onSubmit={save} />;
+  return <AssetForm account={account} kind={kind} accounts={accounts} currencies={currencies} FundPicker={FundPicker} pending={isPending} error={error} onSubmit={save} />;
 }
 
 function Edit({ asset, onClose }: { asset: AssetView; onClose: () => void }) {

@@ -6,7 +6,7 @@ import type { Account } from "../../../api/types/Account";
 import type { Currency } from "../../../api/types/Currency";
 import type { AccountKind } from "../../../api/types/AccountKind";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
-import { CURRENCY_NAME, parseAmount } from "../../../shared/lib/money.ts";
+import { parseAmount } from "../../../shared/lib/money.ts";
 import { today } from "../../../shared/lib/dates.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { newId } from "../../../shared/lib/id.ts";
@@ -15,6 +15,9 @@ import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { useRecord } from "../../transactions/containers/RecordSheet.tsx";
 import { navigate } from "../../../shared/lib/route.ts";
 import { ACCOUNT_KINDS, accountPath } from "../model/accounts.ts";
+import { currencyTitle } from "../../../shared/lib/currencies.ts";
+import { isTaxed, mainCurrency, taxName } from "../../../shared/lib/region.ts";
+import { useCurrencies } from "../../region/facades/region.ts";
 
 /** Creates an account or edits the one it receives. */
 export function AccountSheet({ account, open, onClose }: { account?: Account; open: boolean; onClose: () => void }) {
@@ -35,11 +38,12 @@ export function AccountSheet({ account, open, onClose }: { account?: Account; op
 function EditForm({ account, draftId, onDone }: { account: Account | undefined; draftId: string; onDone: () => void }) {
   const [name, setName] = useState(account?.name ?? "");
   const [kind, setKind] = useState<AccountKind>(account?.kind ?? "bank");
-  const [currency, setCurrency] = useState<Currency>(account?.currency ?? "COP");
+  const [currency, setCurrency] = useState<Currency>(account?.currency ?? mainCurrency());
   const [chargesGmf, setChargesGmf] = useState(account?.charges_gmf ?? false);
   const [balance, setBalance] = useState("");
   const [date, setDate] = useState(today());
   const [submitted, setSubmitted] = useState(false);
+  const currencies = useCurrencies(currency);
   const nameRef = useRef<HTMLInputElement>(null);
   const record = useRecord();
 
@@ -100,9 +104,9 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
         <Field label="Moneda">
           {(a) => (
             <select {...a} value={currency} disabled={Boolean(account)} onChange={(e) => setCurrency(e.target.value as Currency)}>
-              {Object.entries(CURRENCY_NAME).map(([k, n]) => (
-                <option key={k} value={k}>
-                  {n}
+              {currencies.map((c) => (
+                <option key={c} value={c}>
+                  {currencyTitle(c)}
                 </option>
               ))}
             </select>
@@ -112,17 +116,17 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
       {!account && (
         <div className="pair">
           <Field label="Saldo inicial" help="Con signo menos si debes." error={submitted ? balanceError : undefined}>
-            {(a) => <AmountInput {...a} value={balance} onChange={setBalance} signed placeholder="0" />}
+            {(a) => <AmountInput {...a} currency={currency} value={balance} onChange={setBalance} signed placeholder="0" />}
           </Field>
           <Field label="Saldo a la fecha">
             {(a) => <input {...a} type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />}
           </Field>
         </div>
       )}
-      {currency === "COP" && (
+      {isTaxed(currency) && (
         <label className="check">
           <input type="checkbox" checked={chargesGmf} onChange={(e) => setChargesGmf(e.target.checked)} />
-          Cobra 4x1000
+          Cobra {taxName()}
         </label>
       )}
       <footer className="sheet-foot">

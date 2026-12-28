@@ -12,6 +12,7 @@ import { CurrencyField } from "../../../shared/ui/blocks/CurrencyField.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { currenciesIn } from "../../accounts/model/accounts.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 
 const MONTHS = [1, 2, 3, 4, 5, 6, 9, 12];
 
@@ -27,7 +28,7 @@ type Props = {
 export function GoalForm({ goal: g, accounts, totals, pending, error, onSubmit }: Props) {
   const [kind, setKind] = useState<GoalKind>(g?.kind ?? "saving");
   const [name, setName] = useState(g?.name ?? "");
-  const [currency, setCurrency] = useState<Currency>(g?.currency ?? "COP");
+  const [currency, setCurrency] = useState<Currency>(g?.currency ?? mainCurrency());
   const [months, setMonths] = useState(g?.months ?? 3);
   const [typed, setTarget] = useState(g ? toInput(g.target) : undefined);
   const [stops, setStops] = useState(() => g?.milestones.flatMap((m) => (m.months ? [m.months] : [])) ?? []);
@@ -91,7 +92,7 @@ export function GoalForm({ goal: g, accounts, totals, pending, error, onSubmit }
       )}
       <div className="pair">
         <Field label="Necesito" error={submitted ? errors.target : undefined}>
-          {(a) => <AmountInput {...a} value={target} onChange={setTarget} placeholder="0" />}
+          {(a) => <AmountInput {...a} currency={currency} value={target} onChange={setTarget} placeholder="0" />}
         </Field>
         <Field label="Para el (opcional)">
           {(a) => <input {...a} type="date" min="1990-01-01" max="2100-12-31" value={deadline} onChange={(e) => setDeadline(e.target.value)} />}
@@ -100,7 +101,7 @@ export function GoalForm({ goal: g, accounts, totals, pending, error, onSubmit }
       {emergency ? (
         months > 1 && <MonthStages before={months} chosen={stops} onChange={setStops} />
       ) : (
-        <AmountStages texts={amounts} onChange={setAmounts} error={submitted ? errors.stages : undefined} />
+        <AmountStages currency={currency} texts={amounts} onChange={setAmounts} error={submitted ? errors.stages : undefined} />
       )}
       <SheetFoot error={error} pending={pending} label="Guardar objetivo" />
     </form>
@@ -128,13 +129,13 @@ function MonthStages({ before, chosen, onChange }: { before: number; chosen: num
 const MAX_STAGES = 12;
 
 /** Amounts where any other goal stops on its way. */
-function AmountStages({ texts, onChange, error }: { texts: string[]; onChange: (t: string[]) => void; error: string | undefined }) {
+function AmountStages({ currency, texts, onChange, error }: { currency: Currency; texts: string[]; onChange: (t: string[]) => void; error: string | undefined }) {
   return (
     <fieldset className="stages">
       <legend>Etapas (opcional)</legend>
       {texts.map((t, i) => (
         <div key={i} className="stage">
-          <AmountInput aria-label={`Etapa ${i + 1}`} value={t} onChange={(v) => onChange(texts.with(i, v))} placeholder="0" />
+          <AmountInput currency={currency} aria-label={`Etapa ${i + 1}`} value={t} onChange={(v) => onChange(texts.with(i, v))} placeholder="0" />
           <button type="button" className="button quiet" aria-label={`Quitar la etapa ${i + 1}`} onClick={() => onChange(texts.toSpliced(i, 1))}>
             Quitar
           </button>

@@ -4,6 +4,7 @@ import type { TransactionFilter } from "../../../api/types/TransactionFilter";
 import type { Currency } from "../../../api/types/Currency";
 import type { Transaction } from "../../../api/types/Transaction";
 import type { TransactionKind } from "../../../api/types/TransactionKind";
+import { mainCurrency, taxName } from "../../../shared/lib/region.ts";
 
 export const KIND_NAME: Record<TransactionKind, string> = {
   expense: "Gasto",
@@ -34,10 +35,10 @@ export function describe(m: Transaction, accounts: Account[], categories: Catego
     const route = `${source?.name ?? "?"} a ${target?.name ?? "?"}`;
     return {
       title: m.description || "Transferencia",
-      category: m.entries.some((p) => p.role === "gmf") ? "Transferencia con 4x1000" : "Transferencia",
+      category: m.entries.some((p) => p.role === "gmf") ? `Transferencia con ${taxName()}` : "Transferencia",
       account: route,
       amount: Math.abs(first?.amount ?? 0),
-      currency: source?.currency ?? "COP",
+      currency: source?.currency ?? mainCurrency(),
       signed: false,
     };
   }
@@ -54,7 +55,7 @@ export function describe(m: Transaction, accounts: Account[], categories: Catego
     category,
     account: source?.name ?? "",
     amount: total,
-    currency: source?.currency ?? "COP",
+    currency: source?.currency ?? mainCurrency(),
     signed: true,
   };
 }

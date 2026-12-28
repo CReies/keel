@@ -12,6 +12,7 @@ import { FileList } from "../../../shared/ui/blocks/FileList.tsx";
 import { useRecord } from "../../transactions/containers/RecordSheet.tsx";
 import { useRecordingBeside } from "../../transactions/containers/useRecording.ts";
 import { STATUS_NAME } from "../model/banker.ts";
+import { mainCurrency, taxName } from "../../../shared/lib/region.ts";
 
 /** What the assistant understood. Nothing is saved until the user confirms it. */
 export function Proposal({ p }: { p: ProposalView }) {
@@ -42,7 +43,7 @@ export function Proposal({ p }: { p: ProposalView }) {
       <header>
         <p>{kind}</p>
         <p className="proposal-amount">
-          <Amount value={Math.abs(d.amount)} currency={account?.currency ?? "COP"} />
+          <Amount value={Math.abs(d.amount)} currency={account?.currency ?? mainCurrency()} />
         </p>
       </header>
       <dl>
@@ -90,7 +91,7 @@ export function Proposal({ p }: { p: ProposalView }) {
         )}
         {d.charges_gmf && (
           <div>
-            <dt>4x1000</dt>
+            <dt>{taxName()}</dt>
             <dd>Se suma</dd>
           </div>
         )}

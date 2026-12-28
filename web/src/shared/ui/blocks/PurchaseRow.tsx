@@ -1,3 +1,4 @@
+import { formatDecimal } from "../../lib/decimal.ts";
 import type { Currency } from "../../../api/types/Currency";
 import type { PendingPurchase } from "../../../api/types/PendingPurchase";
 import { Day } from "../elements/Day.tsx";
@@ -6,7 +7,7 @@ import { Progress } from "../elements/Progress.tsx";
 import { Link } from "../elements/Link.tsx";
 import { Amount } from "../elements/Amount.tsx";
 
-const rateText = (annual: string) => `${annual.replace(".", ",")}\u00a0% EA`;
+const rateText = (annual: string) => `${formatDecimal(annual)}\u00a0% EA`;
 
 /** A purchase in installments: how many are left, how much each one is and when it ends. */
 export function PurchaseRow({ purchase: p, currency, card }: { purchase: PendingPurchase; currency: Currency; card?: { id: string; name: string } }) {

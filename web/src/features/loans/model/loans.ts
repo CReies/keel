@@ -2,7 +2,7 @@ import { parseAmount } from "../../../shared/lib/money.ts";
 import type { Loan } from "../../../api/types/Loan";
 import type { LoanDirection } from "../../../api/types/LoanDirection";
 import type { LoanMovement } from "../../../api/types/LoanMovement";
-import { isPercent } from "../../../shared/lib/decimal.ts";
+import { isPercent, formatDecimal } from "../../../shared/lib/decimal.ts";
 
 export const loanPath = (id: string) => `/prestamo?id=${id}`;
 
@@ -20,7 +20,7 @@ export const movementName = (m: LoanMovement) => MOVEMENT_NAME[m.kind];
 export const loanTotal = (l: Loan) => Math.max(0, l.owed) + l.repaid;
 
 /** What is wrong with a rate, if anything. */
-const rateError = (annual: string) => (!annual || isPercent(annual) ? undefined : "Escribe la tasa, como 9,5.");
+const rateError = (annual: string) => (!annual || isPercent(annual) ? undefined : `Escribe la tasa, como ${formatDecimal("9.5")}.`);
 
 export function situationOf(l: Loan) {
   if (l.owed <= 0) return "Está pagado.";

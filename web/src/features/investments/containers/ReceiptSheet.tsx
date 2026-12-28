@@ -35,5 +35,5 @@ function Editor({ cdt, currency, payment, onClose }: Props) {
       },
       () => {},
     );
-  return <ReceiptForm cdt={cdt} payment={payment} options={cashAccounts(accounts, currency)} pending={save.isPending} error={save.error} onSubmit={submit} />;
+  return <ReceiptForm cdt={cdt} currency={currency} payment={payment} options={cashAccounts(accounts, currency)} pending={save.isPending} error={save.error} onSubmit={submit} />;
 }

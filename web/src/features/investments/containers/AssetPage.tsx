@@ -11,13 +11,14 @@ import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useDeleteAsset } from "../facades/assets.ts";
 import { useAsset } from "../facades/investments.ts";
-import { investmentPath, OPERATION_NAME, SYMBOL } from "../model/investments.ts";
+import { investmentPath, OPERATION_NAME } from "../model/investments.ts";
 import { AssetFigures, PriceNote } from "../ui/AssetFigures.tsx";
 import { Operations } from "../ui/Operations.tsx";
 import { AssetSheet } from "./AssetSheet.tsx";
 import { OperationSheet } from "./OperationSheet.tsx";
 import { TypedPrice } from "./TypedPrice.tsx";
 import { PriceSheet } from "./ValueSheets.tsx";
+import { signOf } from "../../../shared/lib/currencies.ts";
 
 export function AssetPage() {
   const id = new URLSearchParams(useSearch()).get("id") ?? "";
@@ -80,7 +81,7 @@ function Page({ detail }: { detail: AssetDetail }) {
               <h2 id="t-prices">Precios escritos a mano</h2>
               <ul className="breakdown">
                 {typed.map((p) => (
-                  <TypedPrice key={p.date} asset={a.id} price={p} symbol={SYMBOL[a.currency]} />
+                  <TypedPrice key={p.date} asset={a.id} price={p} symbol={signOf(a.currency)} />
                 ))}
               </ul>
             </section>

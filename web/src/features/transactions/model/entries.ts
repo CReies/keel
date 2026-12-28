@@ -4,9 +4,14 @@ import type { FileView } from "../../../api/types/FileView";
 import type { Transaction } from "../../../api/types/Transaction";
 import type { TransactionInput } from "../../../api/types/TransactionInput";
 import type { Queued } from "../../../shared/lib/pending.ts";
+import { region } from "../../../shared/lib/region.ts";
+import { divide, ONE, scaled } from "../../../shared/lib/decimal.ts";
 
-/** 4 for every 1,000, rounded to the cent. The server calculates it again when it arrives. */
-export const gmfOf = (amount: number) => Math.floor((Math.max(0, amount) * 4 + 500) / 1000);
+/** What the banks charge on an amount, rounded to the cent. The server calculates it again when it arrives. */
+export function taxOf(amount: number): number {
+  const percent = region().tax?.percent;
+  return percent && amount > 0 ? Number(divide(BigInt(amount) * scaled(percent), 100n * ONE)) : 0;
+}
 
 /** The entries it will have in Keel. Only to show it meanwhile: the form already validated it. */
 export function entriesOf(d: TransactionInput): EntryView[] {
@@ -20,7 +25,7 @@ export function entriesOf(d: TransactionInput): EntryView[] {
       : d.splits?.length
         ? d.splits.map((s) => entry(d.account_id, sign * s.amount, { category_id: s.category_id }))
         : [entry(d.account_id, sign * d.amount)];
-  const gmf = d.charges_gmf && (d.kind === "expense" || d.kind === "transfer") ? gmfOf(d.amount) : 0;
+  const gmf = d.charges_gmf && (d.kind === "expense" || d.kind === "transfer") ? taxOf(d.amount) : 0;
   return gmf ? [...main, entry(d.account_id, -gmf, { role: "gmf", category_id: "gmf" })] : main;
 }
 

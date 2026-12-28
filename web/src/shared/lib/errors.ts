@@ -97,6 +97,7 @@ const TEXTS: Record<PlainCode, string> = {
   invalid_installments: "Las cuotas deben estar entre 1 y 120.",
   invalid_page: "La página solicitada no es válida.",
   invalid_parent_category: "Elige una categoría principal del mismo tipo.",
+  invalid_tax: "El porcentaje del impuesto debe ser mayor que cero y hasta 100.",
   invalid_statement: "Revisa los valores del extracto: el total no puede ser menor que el mínimo y el pago vence después del corte.",
   invalid_recurrence: "Revisa cada cuánto se repite y hasta cuándo.",
   missing_file: "Falta el archivo.",

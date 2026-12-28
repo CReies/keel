@@ -10,6 +10,7 @@ import type { Recurrence } from "../../../api/types/Recurrence";
 import type { Schedule } from "../../../api/types/Schedule";
 import type { ScheduleStatus } from "../../../api/types/ScheduleStatus";
 import { addDays, dayAndMonth, daysBetween, monthOffset, relativeDay, shortDate } from "../../../shared/lib/dates.ts";
+import { hasCents } from "../../../shared/lib/currencies.ts";
 
 export const schedulePath = (id: string) => `/programado?id=${id}`;
 const PAGE: Record<CalendarSource, string> = { schedule: "programado", card: "tarjeta", cdt: "cdt", loan: "prestamo" };
@@ -124,8 +125,8 @@ export const STATUS_TEXT: Record<ScheduleStatus, string> = { active: "Activo", p
 /** How much it went up, in whole percent. Never zero. */
 export const percentUp = (previous: number, amount: number) => Math.max(1, Math.round(((amount - previous) / previous) * 100));
 
-/** An average does not need cents in pesos. */
-export const rounded = (value: number, currency: Currency) => (currency === "COP" ? Math.round(value / 100) * 100 : value);
+/** An average does not need cents in Colombian pesos, nor where there are none. */
+export const rounded = (value: number, currency: Currency) => (currency === "COP" || !hasCents(currency) ? Math.round(value / 100) * 100 : value);
 
 /** The weeks of a month from Monday to Sunday. `null` outside the month. */
 export function weeksOf(month: string): (string | null)[][] {

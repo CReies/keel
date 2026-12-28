@@ -54,7 +54,7 @@ export function TermsForm({ mode, cdt, account, accounts, pending, error, onSubm
     <form className="form" onSubmit={submit} noValidate>
       {renewing && (
         <Field className="large" label="Recibiste, con el capital" error={shown(errors.received)} help="Lo que dice el banco, ya descontada la retención.">
-          {(a) => <AmountInput {...a} value={draft.received} onChange={(received) => change({ received })} placeholder="0" />}
+          {(a) => <AmountInput {...a} currency={currency} value={draft.received} onChange={(received) => change({ received })} placeholder="0" />}
         </Field>
       )}
       <Field label="Nombre" error={shown(errors.name)}>
@@ -63,7 +63,7 @@ export function TermsForm({ mode, cdt, account, accounts, pending, error, onSubm
       {!cdt && <PlaceFields accounts={accounts} draft={place} onChange={setPlace} error={shown(errors.place)} />}
       <div className="pair">
         <Field label={renewing ? "Capital del nuevo" : "Capital"} error={shown(errors.capital)}>
-          {(a) => <AmountInput {...a} value={draft.principal} onChange={(principal) => change({ principal })} placeholder="0" />}
+          {(a) => <AmountInput {...a} currency={currency} value={draft.principal} onChange={(principal) => change({ principal })} placeholder="0" />}
         </Field>
         <Percent label="Tasa E.A. (%)" value={draft.annual} error={shown(errors.annual)} onChange={(annual) => change({ annual })} />
       </div>

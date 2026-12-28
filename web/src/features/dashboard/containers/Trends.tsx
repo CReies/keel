@@ -3,7 +3,7 @@ import { useTrends } from "../facades/summary.ts";
 import type { CurrencyTrend } from "../../../api/types/CurrencyTrend";
 import type { MonthTrend } from "../../../api/types/MonthTrend";
 import { monthName } from "../../../shared/lib/dates.ts";
-import { CURRENCY_NAME, format } from "../../../shared/lib/money.ts";
+import { format } from "../../../shared/lib/money.ts";
 import { useStyle } from "../../appearance/facades/look.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useAmountVisibility } from "../../../shared/lib/amounts.ts";
@@ -12,6 +12,7 @@ import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { transactionsPath } from "../../transactions/model/transactions.ts";
 import { Cross, Dot, Key, Line, Plot } from "./Plot.tsx";
 import { heightOf, scaleOf } from "../model/series.ts";
+import { currencyName } from "../../../shared/lib/currencies.ts";
 
 /** The last twelve months: what came in, what was spent and what everything was worth. */
 export function Trends({ month }: { month: string }) {
@@ -31,7 +32,7 @@ export function Trends({ month }: { month: string }) {
             <Trend key={t.currency} trend={t} />
           ) : (
             <details key={t.currency}>
-              <summary>En {CURRENCY_NAME[t.currency].toLowerCase()}</summary>
+              <summary>En {currencyName(t.currency)}</summary>
               <Trend trend={t} />
             </details>
           ),

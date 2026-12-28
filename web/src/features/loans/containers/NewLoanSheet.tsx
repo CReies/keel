@@ -19,6 +19,7 @@ import { useMoney } from "../facades/money.ts";
 import { DIRECTION_NAME, loanPath, termErrors } from "../model/loans.ts";
 import { TermFields } from "../ui/TermFields.tsx";
 import { MoneyFields } from "./MoneyFields.tsx";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 
 export function NewLoanSheet(p: { open: boolean; onClose: () => void }) {
   return (
@@ -35,7 +36,7 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
   const [id] = useState(newId);
   const [direction, setDirection] = useState<LoanDirection>("borrowed");
   const [name, setName] = useState("");
-  const [currency, setCurrency] = useState<Currency>("COP");
+  const [currency, setCurrency] = useState<Currency>(mainCurrency);
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
   const [terms, setTerms] = useState({ annual: "", due: "", installment: "" });
@@ -91,7 +92,7 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
       <Field label={borrowed ? "A quién" : "Quién"} error={shown(errors.name)}>
         {(a) => <input {...a} value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
       </Field>
-      <CurrencyField value={currency} currencies={currenciesIn(accounts, "COP")} onChange={setCurrency} />
+      <CurrencyField value={currency} currencies={currenciesIn(accounts, currency)} onChange={setCurrency} />
       <MoneyFields
         money={money}
         label={borrowed ? "El dinero llegó a" : "El dinero salió de"}
@@ -104,12 +105,12 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
       {!money.existing && (
         <div className="pair">
           <Field label={known ? "Falta por pagar" : "Monto"} error={shown(errors.amount)}>
-            {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+            {(a) => <AmountInput {...a} currency={currency} value={amount} onChange={setAmount} placeholder="0" />}
           </Field>
           <PastDate label={known ? "A la fecha" : "Fecha"} value={date} onChange={setDate} />
         </div>
       )}
-      <TermFields terms={terms} onChange={setTerms} errors={submitted ? errors : {}} />
+      <TermFields currency={currency} terms={terms} onChange={setTerms} errors={submitted ? errors : {}} />
       <SheetFoot error={save.error} pending={save.isPending} label="Guardar préstamo" />
     </form>
   );

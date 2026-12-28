@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import type { Schedule } from "../../../api/types/Schedule";
 import { today } from "../../../shared/lib/dates.ts";
-import { CURRENCY_NAME, parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { parseAmount, toInput } from "../../../shared/lib/money.ts";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
+import { currencyName } from "../../../shared/lib/currencies.ts";
 
 type Props = { schedule: Schedule; pending: boolean; error: unknown; onSubmit: (d: { amount: number; from: string }) => void };
 
@@ -22,8 +23,8 @@ export function PriceForm({ schedule: s, pending, error, onSubmit }: Props) {
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <Field className="large" label={`Nuevo monto en ${CURRENCY_NAME[s.currency].toLowerCase()}`} error={submitted && !value ? "Escribe el monto." : undefined}>
-        {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+      <Field className="large" label={`Nuevo monto en ${currencyName(s.currency)}`} error={submitted && !value ? "Escribe el monto." : undefined}>
+        {(a) => <AmountInput {...a} currency={s.currency} value={amount} onChange={setAmount} placeholder="0" />}
       </Field>
       <Field label="Desde" help="Lo que ya está registrado no cambia.">
         {(a) => <input {...a} type="date" max="2100-12-31" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} />}

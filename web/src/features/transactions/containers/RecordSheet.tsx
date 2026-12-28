@@ -3,7 +3,7 @@ import { Attachments } from "../ui/Files.tsx";
 import { createContext, useContext, type ReactNode } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
 import type { Transaction } from "../../../api/types/Transaction";
-import { CURRENCY_NAME, format, toInput } from "../../../shared/lib/money.ts";
+import { format, toInput } from "../../../shared/lib/money.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { newId } from "../../../shared/lib/id.ts";
 import { usePath } from "../../../shared/lib/route.ts";
@@ -19,6 +19,8 @@ import { rate } from "../model/rate.ts";
 import { AmountEntry, Splits, DateField } from "../ui/RecordFields.tsx";
 import { useRecordForm, type FormProps, type RecordForm, type Draft } from "./useRecordForm.ts";
 import { RecordingContext, useRecording, type Recorded, type Recording } from "./useRecording.ts";
+import { currencyName } from "../../../shared/lib/currencies.ts";
+import { mainCurrency, taxName } from "../../../shared/lib/region.ts";
 
 const RecordContext = createContext<(m?: Transaction, draft?: Draft, proposal?: boolean) => void>(() => {});
 /**
@@ -97,7 +99,7 @@ function EditForm(props: FormProps) {
       {paysGmf && !refund && (
         <label className="check">
           <input type="checkbox" checked={gmf} onChange={(e) => setGmf(e.target.checked)} />
-          Sumar el 4x1000
+          Sumar el {taxName()}
         </label>
       )}
 
@@ -148,6 +150,7 @@ function AmountFields({ form }: { form: RecordForm }) {
     account, changesCurrency, amountError,
     splitting, remaining, splitsError, ofKind, quick, amountRef,
   } = form;
+  const currency = account?.currency ?? mainCurrency();
   return (
     <>
       {!signed && (
@@ -174,13 +177,13 @@ function AmountFields({ form }: { form: RecordForm }) {
 
       <Field
         className="large"
-        label={changesCurrency && account ? `Sale en ${CURRENCY_NAME[account.currency].toLowerCase()}` : `Monto en ${CURRENCY_NAME[account?.currency ?? "COP"].toLowerCase()}`}
+        label={changesCurrency && account ? `Sale en ${currencyName(account.currency)}` : `Monto en ${currencyName(currency)}`}
         error={submitted ? amountError : undefined}
       >
-        {(a) => <AmountEntry {...a} value={amount} onChange={setAmount} signed={signed} inputRef={amountRef} placeholder="0" />}
+        {(a) => <AmountEntry {...a} currency={currency} value={amount} onChange={setAmount} signed={signed} inputRef={amountRef} placeholder="0" />}
       </Field>
 
-      {(kind === "expense" || kind === "income") && splitting && <Splits splits={splits} onChange={setSplits} remaining={remaining} error={submitted ? splitsError : undefined} options={<CategoryOptions categories={categories.filter((c) => !c.system)} kind={kind} />} />}
+      {(kind === "expense" || kind === "income") && splitting && <Splits currency={currency} splits={splits} onChange={setSplits} remaining={remaining} error={submitted ? splitsError : undefined} options={<CategoryOptions categories={categories.filter((c) => !c.system)} kind={kind} />} />}
       {(kind === "expense" || kind === "income") && !splitting && (
         <div className="field">
           <div className="chips" role="group" aria-label="Categorías frecuentes">
@@ -247,11 +250,11 @@ function AccountFields({ form }: { form: RecordForm }) {
 
       {changesCurrency && account && target && (
         <Field
-          label={`Llega en ${CURRENCY_NAME[target.currency].toLowerCase()}`}
+          label={`Llega en ${currencyName(target.currency)}`}
           error={submitted ? targetError : undefined}
           help={value && toValue ? `Tasa: ${rate(value, account.currency, toValue, target.currency)}` : undefined}
         >
-          {(a) => <AmountInput {...a} value={toAmount} onChange={setToAmount} placeholder="0" />}
+          {(a) => <AmountInput {...a} currency={target.currency} value={toAmount} onChange={setToAmount} placeholder="0" />}
         </Field>
       )}
       {changesCurrency && target && official && suggested > 0 && suggested !== toValue && (

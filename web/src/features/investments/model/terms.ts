@@ -2,7 +2,7 @@ import type { CdtTerms } from "../../../api/types/CdtTerms";
 import type { CdtView } from "../../../api/types/CdtView";
 import type { Payout } from "../../../api/types/Payout";
 import { addDays, daysBetween } from "../../../shared/lib/dates.ts";
-import { isPercent } from "../../../shared/lib/decimal.ts";
+import { isPercent, formatDecimal } from "../../../shared/lib/decimal.ts";
 import { parseAmount, toInput } from "../../../shared/lib/money.ts";
 
 export type TermsMode = "add" | "edit" | "renew";
@@ -25,7 +25,7 @@ export function draftOfTerms(cdt: CdtView | undefined, renewing: boolean, now: s
   if (!cdt) return { name: "", received: "", principal: "", annual: "", opened: now, maturity: "", dayCount: "365", payout: "maturity", withholding: "4" };
   const { terms: t, name } = cdt;
   const received = toInput(cdt.at_maturity);
-  const kept = { name, received, annual: t.annual.replace(".", ","), dayCount: t.day_count, payout: t.payout, withholding: t.withholding.replace(".", ",") };
+  const kept = { name, received, annual: formatDecimal(t.annual), dayCount: t.day_count, payout: t.payout, withholding: formatDecimal(t.withholding) };
   if (!renewing) return { ...kept, principal: toInput(t.principal), opened: t.opened, maturity: t.maturity };
   const opened = t.maturity < now ? t.maturity : now;
   return { ...kept, principal: received, opened, maturity: addDays(opened, daysBetween(t.opened, t.maturity)) };
@@ -38,7 +38,7 @@ export function termsErrors(d: TermsDraft, renewing: boolean) {
   return {
     name: d.name.trim() ? undefined : "Escribe un nombre para reconocerlo.",
     capital: capitalError(parseAmount(d.principal), renewing ? got : null),
-    annual: isPercent(d.annual) ? undefined : "Escribe la tasa, como 9,5.",
+    annual: isPercent(d.annual) ? undefined : `Escribe la tasa, como ${formatDecimal("9.5")}.`,
     withholding: isPercent(d.withholding) ? undefined : "Escribe un porcentaje.",
     maturity: daysOf(d) > 0 ? undefined : "Debe ser después de la apertura.",
     received: !renewing || got ? undefined : "Escribe cuánto recibiste.",

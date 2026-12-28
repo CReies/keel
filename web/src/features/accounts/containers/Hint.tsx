@@ -10,15 +10,20 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { amountIn } from "../model/accounts.ts";
 import { describe } from "../../transactions/model/transactions.ts";
 import { useRecord } from "../../transactions/containers/RecordSheet.tsx";
+import { taxName } from "../../../shared/lib/region.ts";
 
-const TITLES: Record<Explanation["reason"], string> = {
+const TITLES: Record<Exclude<Explanation["reason"], "missing_gmf">, string> = {
   duplicate: "Está dos veces",
   pending: "El banco quizá no lo muestra todavía",
   inverted_sign: "Tiene el signo al revés",
   after_cutoff: "El banco ya lo contó y aquí tiene una fecha posterior",
-  missing_gmf: "Le falta el 4x1000",
   missing_recurring: "El mes pasado hubo uno igual y este no está",
 };
+
+function titleOf(reason: Explanation["reason"], count: number) {
+  if (reason === "missing_gmf") return `Le falta el ${taxName()}`;
+  return reason === "pending" && count > 1 ? "El banco quizá no los muestra todavía" : TITLES[reason];
+}
 
 export function Hint({ explanation: e, transactions, account, date }: { explanation: Explanation; transactions: Transaction[]; account: Account; date: string }) {
   const { data: accounts = [] } = useAccounts();
@@ -54,7 +59,7 @@ export function Hint({ explanation: e, transactions, account, date }: { explanat
     pending: () => null,
     inverted_sign: () => openButton("Corregir"),
     after_cutoff: () => openButton("Cambiar la fecha"),
-    missing_gmf: () => openButton("Agregar el 4x1000"),
+    missing_gmf: () => openButton(`Agregar el ${taxName()}`),
     missing_recurring: () => {
       const amount = amountIn(last, account);
       return (
@@ -80,7 +85,7 @@ export function Hint({ explanation: e, transactions, account, date }: { explanat
   const sample = own.slice(0, 4);
   return (
     <div className="hint">
-      <p>{own.length > 1 && e.reason === "pending" ? "El banco quizá no los muestra todavía" : TITLES[e.reason]}</p>
+      <p>{titleOf(e.reason, own.length)}</p>
       {!e.explains_all && (
         <p className="muted">
           Explica <Amount value={e.amount} currency={account.currency} signed /> de la diferencia.

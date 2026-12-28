@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { Account } from "../../../api/types/Account";
+import type { Currency } from "../../../api/types/Currency";
 import type { CdtView } from "../../../api/types/CdtView";
 import { today } from "../../../shared/lib/dates.ts";
 import { parseAmount, toInput } from "../../../shared/lib/money.ts";
@@ -12,6 +13,7 @@ import { MoneyAccount } from "./MoneyAccount.tsx";
 
 type Props = {
   cdt: CdtView;
+  currency: Currency;
   /** Of the interest. Without it, the end of the CDT. */
   payment?: DuePayment | undefined;
   options: Account[];
@@ -20,7 +22,7 @@ type Props = {
   onSubmit: (r: { date: string; amount: number; to: string }) => void;
 };
 
-export function ReceiptForm({ cdt, payment, options, pending, error, onSubmit }: Props) {
+export function ReceiptForm({ cdt, currency, payment, options, pending, error, onSubmit }: Props) {
   const due = payment?.date ?? cdt.terms.maturity;
   const [amount, setAmount] = useState(toInput(payment?.amount ?? cdt.at_maturity));
   const [date, setDate] = useState(due < today() ? due : today());
@@ -44,7 +46,7 @@ export function ReceiptForm({ cdt, payment, options, pending, error, onSubmit }:
         error={submitted && !value ? "Escribe cuánto recibiste." : undefined}
         help="Es un cálculo, ya descontada la retención. Cámbialo por lo que dice el banco."
       >
-        {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+        {(a) => <AmountInput {...a} currency={currency} value={amount} onChange={setAmount} placeholder="0" />}
       </Field>
       <PastDate label="Fecha" value={date} onChange={setDate} help={early ? "Es antes del vencimiento." : undefined} />
       <MoneyAccount label="El dinero llegó a" stays="Se quedó en la cuenta de inversión" options={options} value={to} onChange={setChosen} />

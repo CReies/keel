@@ -1,5 +1,5 @@
 import { today } from "../../../shared/lib/dates.ts";
-import { parseRate } from "../../../shared/lib/decimal.ts";
+import { parseRate, formatDecimal } from "../../../shared/lib/decimal.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { RATE_NAME, type RateKind } from "../model/cards.ts";
 import type { EditableRate } from "../model/settings.ts";
@@ -46,7 +46,7 @@ const RateRow = ({ name, place, rate: r, wrong, onChange, onRemove }: RowProps) 
         {...(wrong && { "aria-invalid": true as const, "aria-describedby": `${r.key}-e` })}
         value={r.annual}
         inputMode="decimal"
-        placeholder="25,5"
+        placeholder={formatDecimal("25.5")}
         autoComplete="off"
         onChange={(e) => onChange({ annual: e.target.value })}
       />
@@ -57,7 +57,7 @@ const RateRow = ({ name, place, rate: r, wrong, onChange, onRemove }: RowProps) 
     </div>
     {wrong && (
       <p id={`${r.key}-e`} className="error">
-        Escribe un porcentaje, como 25,5.
+        Escribe un porcentaje, como {formatDecimal("25.5")}.
       </p>
     )}
   </div>

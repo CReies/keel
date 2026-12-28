@@ -13,7 +13,7 @@ export function InterestField({ loan: l, value, onChange, error }: { loan: Loan;
         error={error}
         help={l.direction === "borrowed" ? "Solo esta parte cuenta como gasto. El resto baja la deuda." : "Solo esta parte cuenta como ingreso. El resto baja lo que te deben."}
       >
-        {(a) => <AmountInput {...a} value={value} onChange={onChange} placeholder="0" />}
+        {(a) => <AmountInput {...a} currency={l.currency} value={value} onChange={onChange} placeholder="0" />}
       </Field>
       {Boolean(suggested) && !value && (
         <button type="button" className="button wrap" onClick={() => onChange(toInput(suggested!))}>

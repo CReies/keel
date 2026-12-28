@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
@@ -8,6 +7,8 @@ import { useLoans } from "../facades/loans.ts";
 import { DIRECTION_NAME, loanPath } from "../model/loans.ts";
 import { LoanRow } from "../ui/LoanRow.tsx";
 import { NewLoanSheet } from "./NewLoanSheet.tsx";
+import { currencyName } from "../../../shared/lib/currencies.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 
 export function Loans() {
   const q = useLoans();
@@ -32,7 +33,7 @@ export function Loans() {
       )}
       {groups.map((list) => {
         const { direction, currency } = list[0]!;
-        const title = DIRECTION_NAME[direction] + (currency === "COP" ? "" : ` en ${CURRENCY_NAME[currency].toLowerCase()}`);
+        const title = DIRECTION_NAME[direction] + (currency === mainCurrency() ? "" : ` en ${currencyName(currency)}`);
         return (
           <section key={title} className="sum" aria-labelledby={`t-${direction}-${currency}`}>
             <h2 id={`t-${direction}-${currency}`}>{title}</h2>

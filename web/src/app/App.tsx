@@ -22,12 +22,14 @@ import { Loans } from "../features/loans/containers/Loans.tsx";
 import { CalendarPage } from "../features/schedules/containers/Calendar.tsx";
 import { SchedulePage } from "../features/schedules/containers/SchedulePage.tsx";
 import { Schedules } from "../features/schedules/containers/Schedules.tsx";
+import { useRegionReady } from "../features/region/facades/region.ts";
 import { useSession } from "../features/session/facades/session.ts";
 import { Import } from "../features/import/containers/Import.tsx";
 import { Login } from "../features/session/containers/Login.tsx";
 import { ConnectionNotice } from "../features/transactions/containers/Pending.tsx";
 import { Settings } from "../features/settings/containers/Settings.tsx";
 import { setAmountVisibility, useAmountVisibility } from "../shared/lib/amounts.ts";
+import { useRegion } from "../shared/lib/region.ts";
 import { useWide } from "../shared/lib/media.ts";
 import { navigate, usePath } from "../shared/lib/route.ts";
 import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
@@ -64,6 +66,7 @@ const INNER_VIEWS = [
   { path: "/asistente", name: "Ajustes del Banker", View: Settings, parent: "/ajustes" },
   { path: "/datos", name: "Datos", View: Settings, parent: "/ajustes" },
   { path: "/sistema", name: "Sistema", View: Settings, parent: "/ajustes" },
+  { path: "/pais", name: "País y moneda", View: Settings, parent: "/finanzas" },
   { path: "/usuarios", name: "Usuarios", View: Settings, parent: "/sistema" },
   { path: "/importar", name: "Importar", View: Import, parent: "/datos" },
   BANKER,
@@ -99,8 +102,15 @@ function Inside() {
   if (s.isPending) return <Loading title="Keel" />;
   if (s.isError) return <Failure title="Keel" error={s.error} onRetry={() => void s.refetch()} />;
   if (!s.data.active) return <Login configured={s.data.configured} />;
+  return <Painted />;
+}
+
+/** Every amount and every date is written as the region says: with another one, all is painted again. */
+function Painted() {
+  const { region } = useRegion();
+  if (!useRegionReady()) return <Loading title="Keel" />;
   return (
-    <RecordProvider>
+    <RecordProvider key={JSON.stringify(region)}>
       <Shell />
     </RecordProvider>
   );

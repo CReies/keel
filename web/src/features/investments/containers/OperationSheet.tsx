@@ -10,6 +10,7 @@ import { useDeleteOperation, useSaveOperation } from "../facades/assets.ts";
 import { useRates } from "../facades/rates.ts";
 import { OPERATION_NAME } from "../model/investments.ts";
 import { OperationForm } from "../ui/OperationForm.tsx";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 
 type Props = { detail: AssetDetail; operation?: OperationView | undefined; kind: OperationKind; onClose: () => void };
 
@@ -27,7 +28,7 @@ function Editor({ detail, operation: o, kind, onClose }: Props) {
   const { asset } = detail;
   const [id] = useState(() => o?.id ?? newId());
   const [date, setDate] = useState(o?.date ?? today());
-  const { data: rates } = useRates(date, asset.currency !== "COP");
+  const { data: rates } = useRates(date, asset.currency !== mainCurrency());
   const save = useSaveOperation(asset.id);
   const remove = useDeleteOperation(asset.id);
   const name = OPERATION_NAME[asset.kind][kind];

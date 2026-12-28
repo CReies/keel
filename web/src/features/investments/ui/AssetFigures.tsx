@@ -2,9 +2,10 @@ import type { AssetPrice } from "../../../api/types/AssetPrice";
 import type { AssetView } from "../../../api/types/AssetView";
 import { formatDecimal } from "../../../shared/lib/decimal.ts";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
-import { SYMBOL } from "../model/investments.ts";
 import { Line } from "./Line.tsx";
 import { Units } from "./Units.tsx";
+import { currencyName, signOf, theCurrency } from "../../../shared/lib/currencies.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 
 const SOURCE: Record<AssetPrice["source"], string> = { manual: "escrito a mano", official: "publicado", operation: "de tu última operación" };
 
@@ -16,7 +17,7 @@ export const PriceNote = ({ asset: a }: { asset: AssetView }) => (
         <Units count={a.units} />
         {a.price ? (
           <>
-            {` a ${SYMBOL[a.currency]}\u00a0${formatDecimal(a.price.price)}, ${SOURCE[a.price.source]} el `}
+            {` a ${signOf(a.currency)}\u00a0${formatDecimal(a.price.price)}, ${SOURCE[a.price.source]} el `}
             <Day date={a.price.date} />.
           </>
         ) : (
@@ -28,7 +29,7 @@ export const PriceNote = ({ asset: a }: { asset: AssetView }) => (
   </>
 );
 
-/** What it has given, in its currency and in pesos. */
+/** What it has given, in its currency and in the main one. */
 export const AssetFigures = ({ asset: a }: { asset: AssetView }) => (
   <section aria-labelledby="t-gain">
     <h2 id="t-gain">Ganancia</h2>
@@ -41,11 +42,11 @@ export const AssetFigures = ({ asset: a }: { asset: AssetView }) => (
     </dl>
     {a.local && (
       <>
-        <h3>En pesos</h3>
+        <h3>En {currencyName(mainCurrency())}</h3>
         <dl className="breakdown">
-          <Line name="Por la inversión" value={a.local.asset} currency="COP" signed />
-          <Line name={a.currency === "USD" ? "Por el dólar" : "Por el euro"} value={a.local.currency} currency="COP" signed />
-          <Line name="En total" value={a.local.asset + a.local.currency} currency="COP" strong signed />
+          <Line name="Por la inversión" value={a.local.asset} currency={mainCurrency()} signed />
+          <Line name={`Por ${theCurrency(a.currency)}`} value={a.local.currency} currency={mainCurrency()} signed />
+          <Line name="En total" value={a.local.asset + a.local.currency} currency={mainCurrency()} strong signed />
         </dl>
       </>
     )}

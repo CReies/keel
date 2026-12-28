@@ -1,7 +1,7 @@
 import type { CardInput } from "../../../api/types/CardInput";
 import type { CardSettings } from "../../../api/types/CardSettings";
 import type { CardTerms } from "../../../api/types/CardTerms";
-import { parseRate } from "../../../shared/lib/decimal.ts";
+import { parseRate, formatDecimal } from "../../../shared/lib/decimal.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { parseAmount, toInput } from "../../../shared/lib/money.ts";
 import { DEFAULT_TERMS, sortRates, type RateKind } from "./cards.ts";
@@ -31,7 +31,7 @@ export type BankRules = Omit<CardTerms, "cutoff_day" | "payment">;
 export const KINDS: RateKind[] = ["purchase", "late", "advance"];
 
 export function draftOfSettings(s: CardSettings | null): SettingsDraft {
-  const of = (k: RateKind) => sortRates(s?.rates[k] ?? []).map((r) => ({ key: newId(), from: r.from, annual: r.annual.replace(".", ",") }));
+  const of = (k: RateKind) => sortRates(s?.rates[k] ?? []).map((r) => ({ key: newId(), from: r.from, annual: formatDecimal(r.annual) }));
   const rates = { purchase: of("purchase"), advance: of("advance"), late: of("late") };
   if (!s) return { limit: "", last4: "", cutoff: "", rule: "day_of_month", payment: "", fee: "", alternative: "", bank: DEFAULT_TERMS, rates };
   const { terms: t } = s;

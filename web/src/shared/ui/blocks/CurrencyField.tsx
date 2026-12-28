@@ -1,5 +1,5 @@
 import type { Currency } from "../../../api/types/Currency";
-import { CURRENCY_NAME } from "../../lib/money.ts";
+import { currencyTitle } from "../../lib/currencies.ts";
 import { Field } from "./Field.tsx";
 
 /** With a single currency there is nothing to choose. */
@@ -11,7 +11,7 @@ export function CurrencyField({ value, currencies, onChange }: { value: Currency
         <select {...a} value={value} onChange={(e) => onChange(e.target.value as Currency)}>
           {currencies.map((c) => (
             <option key={c} value={c}>
-              {CURRENCY_NAME[c]}
+              {currencyTitle(c)}
             </option>
           ))}
         </select>

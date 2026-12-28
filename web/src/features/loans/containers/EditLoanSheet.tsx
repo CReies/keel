@@ -49,6 +49,7 @@ function EditLoanForm({ loan: l, onClose }: Props) {
         {(a) => <input {...a} value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
       </Field>
       <TermFields
+        currency={l.currency}
         terms={terms}
         onChange={setTerms}
         errors={submitted ? errors : {}}

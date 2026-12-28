@@ -189,7 +189,7 @@ export interface Inside {
 }
 
 export function readInside(search: string): Inside | null {
-  const m = /^(COP|USD|EUR)\.(.+)$/.exec(new URLSearchParams(search).get("dentro") ?? "");
+  const m = /^([A-Z]{3})\.(.+)$/.exec(new URLSearchParams(search).get("dentro") ?? "");
   return m && { currency: m[1] as Currency, id: m[2]! };
 }
 

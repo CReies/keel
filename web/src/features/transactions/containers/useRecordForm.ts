@@ -15,10 +15,12 @@ import { parseAmount, toInput } from "../../../shared/lib/money.ts";
 import { today } from "../../../shared/lib/dates.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { cardErrors, detailFor, draftOf } from "../model/card.ts";
-import { fromPesos, toPesos } from "../../../shared/lib/decimal.ts";
+import { fromMain, toMain } from "../../../shared/lib/decimal.ts";
 import { KIND_NAME } from "../model/transactions.ts";
 import { type EditableSplit } from "../ui/RecordFields.tsx";
 import { accountChoices, cardPurpose, categoryChoices, noticeFor, splitProblem } from "../model/record.ts";
+import { roundIn } from "../../../shared/lib/currencies.ts";
+import { isTaxed, mainCurrency } from "../../../shared/lib/region.ts";
 
 /** Data a new transaction starts with. */
 export interface Draft {
@@ -97,7 +99,8 @@ export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDirty
   const [date, setDate] = useState(tx?.date ?? draft?.date ?? today());
   const [note, setNote] = useState(tx?.note ?? "");
   const [tags, setTags] = useState(tx?.tags.join(", ") ?? "");
-  const [chosenGmf, setGmf] = useState(tx ? tx.entries.some((p) => p.role === "gmf") : undefined);
+  const paidTax = tx?.entries.some((p) => p.role === "gmf");
+  const [chosenGmf, setGmf] = useState(paidTax);
   const [card, setCard] = useState(() => draftOf(tx?.card));
   const [submitted, setSubmitted] = useState(false);
   const [added, setAdded] = useState<NewFile[]>([]);
@@ -120,12 +123,14 @@ export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDirty
   const isTransfer = kind === "transfer";
   const hasCategory = kind === "expense" || kind === "income";
   const changesCurrency = isTransfer && target && account && target.currency !== account.currency;
-  // With pesos on one side, the official rate suggests the other. What really arrived is typed.
+  const main = mainCurrency();
+  // With the main currency on one side, the official rate suggests the other. What really arrived is typed.
   const { data: rates } = useRates(date, Boolean(changesCurrency));
-  const foreign = account?.currency === "COP" ? target?.currency : account?.currency;
-  const official = changesCurrency && [account.currency, target.currency].includes("COP") ? rates?.find((r) => r.currency === foreign) : undefined;
-  const paysGmf = (kind === "expense" || isTransfer) && account?.currency === "COP" && (account.kind !== "card" || account.charges_gmf);
-  const gmf = paysGmf && !refund && (chosenGmf ?? account.charges_gmf);
+  const foreign = account?.currency === main ? target?.currency : account?.currency;
+  const official = changesCurrency && [account.currency, target.currency].includes(main) ? rates?.find((r) => r.currency === foreign) : undefined;
+  // What already paid it keeps it, even if there is no tax anymore.
+  const paysGmf = (kind === "expense" || isTransfer) && (isTaxed(account?.currency) || paidTax === true) && (account?.kind !== "card" || account.charges_gmf);
+  const gmf = paysGmf && !refund && (chosenGmf ?? account?.charges_gmf ?? false);
 
   const cardUse = cardPurpose(kind, account, target, refund, tx);
   const cardId = cardUse === "payment" && isTransfer ? target?.id : account?.id;
@@ -133,8 +138,8 @@ export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDirty
 
   const value = parseAmount(amount);
   const toValue = parseAmount(toAmount);
-  const convert = account?.currency === "COP" ? fromPesos : toPesos;
-  const suggested = official && value ? convert(value, official.rate) : 0;
+  const convert = account?.currency === main ? fromMain : toMain;
+  const suggested = official && target && value ? roundIn(convert(value, official.rate), target.currency) : 0;
   const amountError = value === null || (!value && kind !== "opening") ? "Escribe el monto." : undefined;
   const targetError = changesCurrency && !toValue ? "Escribe cuánto llegó." : undefined;
   const noTarget = isTransfer && !target;

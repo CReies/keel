@@ -1,3 +1,5 @@
+import { region } from "./region.ts";
+
 /** Dates as `YYYY-MM-DD` text, without a time zone. */
 const formatter = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("es-CO", { timeZone: "UTC", ...o });
 const DAY = formatter({ weekday: "long", day: "numeric", month: "long" });
@@ -9,7 +11,27 @@ const MONTH_ONLY = formatter({ month: "long" });
 const asDate = (f: string) => new Date(`${f}T00:00:00Z`);
 const asText = (d: Date) => d.toISOString().slice(0, 10);
 
-export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
+/** Those that show an instant where the person lives. */
+type Local = { zone: string; day: Intl.DateTimeFormat; time: Intl.DateTimeFormat };
+const localIn = (zone: string, timeZone: string | undefined = zone): Local => ({
+  zone,
+  day: new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }),
+  time: new Intl.DateTimeFormat("es-CO", { timeZone, hour: "numeric", minute: "2-digit" }),
+});
+let last: Local | undefined;
+function local(): Local {
+  const { zone } = region();
+  if (last?.zone === zone) return last;
+  try {
+    last = localIn(zone);
+  } catch {
+    // An old browser does not know every zone: the one of the device is the closest.
+    last = { ...localIn("UTC", Intl.DateTimeFormat().resolvedOptions().timeZone), zone };
+  }
+  return last;
+}
+
+export const today = () => local().day.format(new Date());
 
 export function addDays(f: string, days: number): string {
   const d = asDate(f);
@@ -32,11 +54,9 @@ export function dayName(f: string): string {
 }
 
 export const shortDate = (f: string) => SHORT.format(asDate(f)).replaceAll(" de ", " ");
-/** Day in Colombia of an instant in seconds. */
-export const dayOf = (seconds: number) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date(seconds * 1000));
-const TIME = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit" });
-export const timeOf = (seconds: number) => TIME.format(new Date(seconds * 1000));
+/** Day of an instant in seconds, where the person lives. */
+export const dayOf = (seconds: number) => local().day.format(new Date(seconds * 1000));
+export const timeOf = (seconds: number) => local().time.format(new Date(seconds * 1000));
 export const monthName = (f: string) => MONTH.format(asDate(f));
 export const monthOnly = (f: string) => MONTH_ONLY.format(asDate(f));
 const DAY_AND_MONTH = formatter({ day: "numeric", month: "long" });

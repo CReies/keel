@@ -8,6 +8,7 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { assetPath, cdtPath } from "../model/investments.ts";
+import { formatDecimal } from "../../../shared/lib/decimal.ts";
 
 /** What an account holds, its cash and what already ended. */
 export function Holdings({ account: a }: { account: InvestmentAccount }) {
@@ -67,7 +68,7 @@ const HoldingRow = ({ name, href, value, currency, signed = false, children }: R
 const CdtRow = ({ cdt: c, currency }: { cdt: CdtView; currency: Currency }) => (
   <HoldingRow name={c.name} href={cdtPath(c.id)} value={c.value} currency={currency}>
     <p className="muted">
-      CDT al {c.terms.annual.replace(".", ",")} %. {c.status === "matured" ? "Venció" : "Vence"} el <Day date={c.terms.maturity} />, {relativeDay(c.terms.maturity, today())}
+      CDT al {formatDecimal(c.terms.annual)} %. {c.status === "matured" ? "Venció" : "Vence"} el <Day date={c.terms.maturity} />, {relativeDay(c.terms.maturity, today())}
     </p>
     {c.pending.length > 0 && <p className="muted">Tiene intereses por registrar</p>}
   </HoldingRow>

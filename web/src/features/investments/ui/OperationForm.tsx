@@ -13,6 +13,8 @@ import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { PastDate } from "../../../shared/ui/blocks/PastDate.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { inCurrency, priceOf, priceOn, unitsFor } from "../model/investments.ts";
+import { currencyTitle, oneName, signOf } from "../../../shared/lib/currencies.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 
 type Props = {
   detail: AssetDetail;
@@ -60,7 +62,7 @@ export function OperationForm({ detail: { asset, prices }, operation: o, kind, d
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field className="large" label={`Monto en ${inCurrency(asset.currency)}`} error={shown(errors.amount)} help={kind === "buy" ? "Sin la comisión." : undefined}>
-        {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+        {(a) => <AmountInput {...a} currency={asset.currency} value={amount} onChange={setAmount} placeholder="0" />}
       </Field>
       <PastDate label="Fecha" value={date} onChange={onDate} />
       {kind !== "dividend" && (
@@ -69,15 +71,15 @@ export function OperationForm({ detail: { asset, prices }, operation: o, kind, d
           value={units}
           onChange={setUnits}
           error={shown(errors.units)}
-          help={!units.trim() && computed ? `Si lo dejas vacío, ${formatDecimal(computed)}: la unidad valía $\u00a0${formatDecimal(known!.price)} el ${shortDate(known!.date)}.` : each}
+          help={!units.trim() && computed ? `Si lo dejas vacío, ${formatDecimal(computed)}: la unidad valía ${signOf(asset.currency)}\u00a0${formatDecimal(known!.price)} el ${shortDate(known!.date)}.` : each}
         />
       )}
       <Field label={kind === "dividend" ? "Retención" : "Comisión"} error={shown(errors.fee)}>
-        {(a) => <AmountInput {...a} value={fee} onChange={setFee} placeholder="0" />}
+        {(a) => <AmountInput {...a} currency={asset.currency} value={fee} onChange={setFee} placeholder="0" />}
       </Field>
-      {asset.currency !== "COP" && (
+      {asset.currency !== mainCurrency() && (
         <DecimalField
-          label={`Pesos por ${asset.currency === "USD" ? "dólar" : "euro"}`}
+          label={`${currencyTitle(mainCurrency())} por ${oneName(asset.currency)}`}
           value={fx}
           onChange={setFx}
           error={shown(errors.fx)}

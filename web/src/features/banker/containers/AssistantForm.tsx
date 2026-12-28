@@ -10,6 +10,7 @@ import { navigate } from "../../../shared/lib/route.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { chatPath, parseUsd, usdInput } from "../model/banker.ts";
+import { formatDecimal } from "../../../shared/lib/decimal.ts";
 
 const PROVIDER_NAME: Record<Provider, string> = { openai: "OpenAI", anthropic: "Anthropic", compatible: "Otro compatible con OpenAI" };
 const LISTENER = { url: "https://api.openai.com/v1", model: "gpt-transcribe", price: 4_500 };
@@ -183,7 +184,7 @@ function useSettings(s: AssistantStatus) {
     key: key.trim() || keyState === "saved" ? undefined : "Pega la clave.",
     voiceKey: !listens || sameService || voiceKey.trim() || voiceState === "saved" ? undefined : `Pega una clave de ${hostOf(voice.url)}.`,
     limit: cap === null ? "Escribe un monto en dólares, como 5." : undefined,
-    prices: Object.values(price).includes(null) || (listens && voicePrice === null) ? "Escribe los precios en dólares, como 0,10." : undefined,
+    prices: Object.values(price).includes(null) || (listens && voicePrice === null) ? "Escribe los precios en dólares, como " + formatDecimal("0.10") + "." : undefined,
     accepted: accepted ? undefined : "Hace falta tu permiso para usarlo.",
   };
   const shown = submitted ? errors : ({} as Partial<typeof errors>);

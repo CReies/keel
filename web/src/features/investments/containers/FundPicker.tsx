@@ -5,6 +5,7 @@ import { messageOf } from "../../../shared/lib/errors.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useFunds } from "../facades/investments.ts";
+import { signOf } from "../../../shared/lib/currencies.ts";
 
 const tidy = (name: string) => name.replace(/^FONDO DE INVERSI[OÓ]N COLECTIVA( ABIERTO| CERRADO)?( CON PACTO DE PERMANENCIA)?( DENOMINADO)? /i, "");
 
@@ -42,7 +43,7 @@ export function FundPicker({ value, onChange, onName }: { value: string; onChang
               <span>
                 {tidy(f.name)}
                 <span className="muted">
-                  {f.entity}. Participación {f.participation}, unidad a {`$\u00a0${formatDecimal(f.price)}`} el <Day date={f.date} />
+                  {f.entity}. Participación {f.participation}, unidad a {`${signOf("COP")}\u00a0${formatDecimal(f.price)}`} el <Day date={f.date} />
                 </span>
               </span>
             </label>

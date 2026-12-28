@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import type { CardInput } from "../../../api/types/CardInput";
 import type { CardSettings } from "../../../api/types/CardSettings";
 import type { Currency } from "../../../api/types/Currency";
-import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
@@ -10,6 +9,7 @@ import type { RateKind } from "../model/cards.ts";
 import { draftOfSettings, KINDS, settingsErrors, settingsOf, type EditableRate, type SettingsDraft } from "../model/settings.ts";
 import { BankRulesFields } from "./BankRulesFields.tsx";
 import { Rates } from "./Rates.tsx";
+import { currencyName } from "../../../shared/lib/currencies.ts";
 
 type Props = { currency: Currency; settings: CardSettings | null; pending: boolean; error: unknown; onSubmit: (d: Omit<CardInput, "version">) => void };
 
@@ -34,8 +34,8 @@ export function SettingsForm({ currency, settings, pending, error, onSubmit }: P
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <Field label={`Cupo en ${CURRENCY_NAME[currency].toLowerCase()}`} error={show(errors.limit)}>
-        {(a) => <AmountInput {...a} value={draft.limit} onChange={(limit) => change({ limit })} placeholder="0" />}
+      <Field label={`Cupo en ${currencyName(currency)}`} error={show(errors.limit)}>
+        {(a) => <AmountInput {...a} currency={currency} value={draft.limit} onChange={(limit) => change({ limit })} placeholder="0" />}
       </Field>
       <div className="pair">
         <Field label="Últimos 4 dígitos" error={show(errors.last4)}>
@@ -59,7 +59,7 @@ export function SettingsForm({ currency, settings, pending, error, onSubmit }: P
         </Field>
       </div>
       <Field label="Cuota de manejo mensual" help="Vacía si no cobra." error={show(errors.fee)}>
-        {(a) => <AmountInput {...a} value={draft.fee} onChange={(fee) => change({ fee })} placeholder="0" />}
+        {(a) => <AmountInput {...a} currency={currency} value={draft.fee} onChange={(fee) => change({ fee })} placeholder="0" />}
       </Field>
       {KINDS.slice(0, 2).map((k) => (
         <Rates key={k} kind={k} list={draft.rates[k]} submitted={submitted} onChange={(l) => setRates(k, l)} />

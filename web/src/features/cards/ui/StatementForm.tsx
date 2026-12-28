@@ -1,3 +1,4 @@
+import type { Currency } from "../../../api/types/Currency";
 import { useState, type FormEvent } from "react";
 import type { Bill } from "../../../api/types/Bill";
 import type { RealStatement } from "../../../api/types/RealStatement";
@@ -11,9 +12,9 @@ import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 /** Empty, there was none. */
 const optional = (text: string) => (text ? parseAmount(text) : 0);
 
-type Props = { bill: Bill; real: RealStatement | null; pending: boolean; error: unknown; onSubmit: (d: StatementInput & { cutoff: string }) => void };
+type Props = { currency: Currency; bill: Bill; real: RealStatement | null; pending: boolean; error: unknown; onSubmit: (d: StatementInput & { cutoff: string }) => void };
 
-export function StatementForm({ bill, real, pending, error, onSubmit }: Props) {
+export function StatementForm({ currency, bill, real, pending, error, onSubmit }: Props) {
   const [cutoff, setCutoff] = useState(bill.cutoff);
   const [due, setDue] = useState(real?.due ?? bill.due);
   const [minimum, setMinimum] = useState(real ? toInput(real.minimum) : "");
@@ -43,17 +44,17 @@ export function StatementForm({ bill, real, pending, error, onSubmit }: Props) {
         </Field>
       </div>
       <Field label="Pago mínimo" error={wrong(minimum)}>
-        {(a) => <AmountInput {...a} value={minimum} onChange={setMinimum} placeholder="0" />}
+        {(a) => <AmountInput {...a} currency={currency} value={minimum} onChange={setMinimum} placeholder="0" />}
       </Field>
       <Field label="Pago total" help="Con signo menos si es saldo a favor." error={wrong(total)}>
-        {(a) => <AmountInput {...a} value={total} onChange={setTotal} signed placeholder="0" />}
+        {(a) => <AmountInput {...a} currency={currency} value={total} onChange={setTotal} signed placeholder="0" />}
       </Field>
       <div className="pair">
         <Field label="Intereses corrientes" error={unreadable(interest)}>
-          {(a) => <AmountInput {...a} value={interest} onChange={setInterest} placeholder="0" />}
+          {(a) => <AmountInput {...a} currency={currency} value={interest} onChange={setInterest} placeholder="0" />}
         </Field>
         <Field label="Intereses de mora" error={unreadable(late)}>
-          {(a) => <AmountInput {...a} value={late} onChange={setLate} placeholder="0" />}
+          {(a) => <AmountInput {...a} currency={currency} value={late} onChange={setLate} placeholder="0" />}
         </Field>
       </div>
       <SheetFoot error={error} pending={pending} label="Guardar valores" />

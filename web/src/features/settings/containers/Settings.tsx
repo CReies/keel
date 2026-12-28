@@ -11,6 +11,8 @@ import { useWide } from "../../../shared/lib/media.ts";
 import { Account } from "../../session/containers/Account.tsx";
 import { Appearance, MODE_NAME } from "../../appearance/containers/Appearance.tsx";
 import { Categories } from "../../categories/containers/Categories.tsx";
+import { RegionLink } from "../../region/containers/RegionLink.tsx";
+import { RegionSettings } from "../../region/containers/RegionSettings.tsx";
 import { Data } from "./Data.tsx";
 import { System } from "./System.tsx";
 import { Users } from "../../session/containers/Users.tsx";
@@ -19,24 +21,41 @@ type Section = { path: string; name: string; icon: string; View: ComponentType }
 
 const ACCOUNT: Section = { path: "/mi-cuenta", name: "Mi cuenta", icon: USER, View: Account };
 const SYSTEM: Section = { path: "/sistema", name: "Sistema", icon: SERVER, View: System };
+const FINANCES: Section = { path: "/finanzas", name: "Finanzas", icon: TAG, View: Finances };
 const SECTIONS: Section[] = [
   ACCOUNT,
   { path: "/apariencia", name: "Apariencia", icon: CONTRAST, View: Appearance },
-  { path: "/finanzas", name: "Finanzas", icon: TAG, View: Categories },
+  FINANCES,
   { path: "/asistente", name: "Banker", icon: CHAT, View: BankerSettings },
   { path: "/datos", name: "Datos", icon: DISKS, View: Data },
   SYSTEM,
 ];
+
+/** Screens inside a section. */
+const INNER: Record<string, { name: string; of: Section; View: ComponentType; admin?: true }> = {
+  "/usuarios": { name: "Usuarios", of: SYSTEM, View: Users, admin: true },
+  "/pais": { name: "País y moneda", of: FINANCES, View: RegionSettings },
+};
+
+function Finances() {
+  return (
+    <>
+      <RegionLink />
+      <Categories />
+    </>
+  );
+}
 
 /** The list and its sections are one screen: with room, both are seen at once. */
 export function Settings() {
   const path = usePath();
   const wide = useWide();
   const admin = useSession().data?.user?.admin ?? false;
-  const users = path === "/usuarios" && admin;
-  const section = users || path === "/usuarios" ? SYSTEM : (SECTIONS.find((s) => s.path === path) ?? (wide ? ACCOUNT : undefined));
-  const View = users ? Users : section?.View;
-  const back = users ? SYSTEM : wide ? undefined : { path: "/ajustes", name: "Ajustes" };
+  const asked = INNER[path];
+  const inner = asked && (admin || !asked.admin) ? asked : undefined;
+  const section = asked?.of ?? SECTIONS.find((s) => s.path === path) ?? (wide ? ACCOUNT : undefined);
+  const View = inner?.View ?? section?.View;
+  const back = inner?.of ?? (wide ? undefined : { path: "/ajustes", name: "Ajustes" });
   return (
     <div className="settings">
       {(wide || !section) && (
@@ -46,14 +65,14 @@ export function Settings() {
         </div>
       )}
       {section && View && (
-        <div key={users ? "/usuarios" : section.path} className="setting">
+        <div key={inner ? path : section.path} className="setting">
           <header>
             {back && (
               <Link className="back" href={back.path}>
                 {back.name}
               </Link>
             )}
-            <h1>{users ? "Usuarios" : section.name}</h1>
+            <h1>{inner?.name ?? section.name}</h1>
           </header>
           <View />
         </div>
@@ -69,7 +88,7 @@ function Menu({ here }: { here: string | undefined }) {
   const about: Record<string, string> = {
     "/mi-cuenta": user?.name ?? "",
     "/apariencia": `Tema ${look.name}, modo ${MODE_NAME[mode].toLowerCase()} y montos`,
-    "/finanzas": "Categorías",
+    "/finanzas": "País, moneda y categorías",
     "/asistente": "Proveedor, tope, conversaciones y Discord",
     "/datos": "Importar, exportar y copias",
     "/sistema": user?.admin ? "Usuarios, versión y uso sin conexión" : "Versión y uso sin conexión",

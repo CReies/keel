@@ -66,7 +66,7 @@ export function Reconcile({ account }: { account: Account }) {
       )}
       <div className="pair compare">
         <Field label={owes ? "¿Cuánto debes según el banco?" : "¿Cuánto dice el banco?"}>
-          {(a) => <AmountInput {...a} value={text} onChange={setText} signed placeholder="0" />}
+          {(a) => <AmountInput {...a} currency={account.currency} value={text} onChange={setText} signed placeholder="0" />}
         </Field>
         <Field label="A la fecha">
           {(a) => <input {...a} type="date" min="1990-01-01" max={today()} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />}

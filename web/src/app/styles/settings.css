@@ -12,6 +12,9 @@
 .welcome h1 {
   font-size: 2rem;
 }
+.proposed-region {
+  margin-top: 2.5rem;
+}
 .loading {
   display: block;
   padding: 1.5rem;

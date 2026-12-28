@@ -78,7 +78,7 @@ export function CloseForm({ goal: g, purchaseId, accounts, categories, pending, 
       {how === "new" && (
         <>
           <Field className="large" label="Costó" error={submitted && !value ? "Escribe cuánto costó." : undefined}>
-            {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+            {(a) => <AmountInput {...a} currency={g.currency} value={amount} onChange={setAmount} placeholder="0" />}
           </Field>
           <Field label="Pagaste con">
             {(a) => (

@@ -9,6 +9,7 @@ import { AssetSheet } from "./AssetSheet.tsx";
 import { CdtSheet } from "./CdtSheet.tsx";
 import { InvestmentAccountView } from "./InvestmentAccountView.tsx";
 import { PortfolioView } from "./PortfolioView.tsx";
+import { Prices } from "./Prices.tsx";
 
 /** Everything invested, or a single account. */
 export function Investments() {
@@ -30,15 +31,19 @@ export function Investments() {
 
 function Holder({ portfolio, one, onAdd }: { portfolio: Portfolio; one: InvestmentAccount | undefined; onAdd: Add }) {
   if (one) return <InvestmentAccountView account={one} onAdd={onAdd} />;
-  return portfolio.accounts.length ? <PortfolioView portfolio={portfolio} onAdd={onAdd} /> : <Empty onAdd={onAdd} />;
+  return portfolio.accounts.length ? <PortfolioView portfolio={portfolio} onAdd={onAdd} /> : <Empty portfolio={portfolio} onAdd={onAdd} />;
 }
 
-function Empty({ onAdd }: { onAdd: Add }) {
+/** An account in another currency needs its rate, also without investments. */
+function Empty({ portfolio, onAdd }: { portfolio: Portfolio; onAdd: Add }) {
   return (
-    <div className="empty">
-      <h1>Inversiones</h1>
-      <p>Agrega tus CDT, fondos y acciones para ver cuánto valen hoy y cuánto han ganado.</p>
-      <AddButtons onAdd={onAdd} strong />
-    </div>
+    <>
+      <div className="empty">
+        <h1>Inversiones</h1>
+        <p>Agrega tus CDT, fondos y acciones para ver cuánto valen hoy y cuánto han ganado.</p>
+        <AddButtons onAdd={onAdd} strong />
+      </div>
+      <Prices portfolio={portfolio} />
+    </>
   );
 }

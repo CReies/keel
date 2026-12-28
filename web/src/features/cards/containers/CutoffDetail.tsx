@@ -78,7 +78,7 @@ export function CutoffDetail({ id, cutoff: { bill, real, unrecorded }, currency,
           </button>
         )}
       </div>
-      <StatementSheet id={id} bill={bill} real={real} open={typing} onClose={() => setTyping(false)} />
+      <StatementSheet id={id} currency={currency} bill={bill} real={real} open={typing} onClose={() => setTyping(false)} />
     </div>
   );
 }

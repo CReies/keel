@@ -1,11 +1,11 @@
 import type { Category } from "../../../api/types/Category";
 import type { Currency } from "../../../api/types/Currency";
 import type { CurrencyBudget } from "../../../api/types/CurrencyBudget";
-import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Progress } from "../../../shared/ui/elements/Progress.tsx";
 import { perDay, sortLines, type BudgetRow } from "../model/budgets.ts";
+import { currencyName } from "../../../shared/lib/currencies.ts";
 
 type Props = { budget: CurrencyBudget; daysLeft: number; categories: Category[]; onEdit: (l: BudgetRow) => void };
 
@@ -14,7 +14,7 @@ export function CurrencyBudgets({ budget: b, daysLeft, categories, onEdit }: Pro
   const left = b.limit - b.spent;
   const daily = perDay(left, daysLeft);
   return (
-    <section className="invested" aria-label={`Presupuestos en ${CURRENCY_NAME[b.currency].toLowerCase()}`}>
+    <section className="invested" aria-label={`Presupuestos en ${currencyName(b.currency)}`}>
       <BigFigure className="grand-total" value={Math.abs(left)} currency={b.currency} />
       <p>
         {left < 0 ? "Es lo que te pasaste. " : "Es lo que te queda. "}Has gastado <Amount value={b.spent} currency={b.currency} /> de <Amount value={b.limit} currency={b.currency} />.

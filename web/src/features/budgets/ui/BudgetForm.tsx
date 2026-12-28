@@ -13,6 +13,7 @@ import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { currenciesIn } from "../../accounts/model/accounts.ts";
 import { averageOf, type BudgetRow } from "../model/budgets.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 
 /** The budget that is edited, or none to add one. */
 export type BudgetTarget = { line?: BudgetRow; currency?: Currency };
@@ -30,7 +31,7 @@ type Props = {
 };
 
 export function BudgetForm({ target: { line, currency: fixed }, month, averages, accounts, categories, pending, error, onSubmit }: Props) {
-  const [currency, setCurrency] = useState<Currency>(fixed ?? "COP");
+  const [currency, setCurrency] = useState<Currency>(fixed ?? mainCurrency());
   const [category, setCategory] = useState(line?.category_id ?? "");
   const [amount, setAmount] = useState(line ? toInput(line.limit) : "");
   const [submitted, setSubmitted] = useState(false);
@@ -56,14 +57,14 @@ export function BudgetForm({ target: { line, currency: fixed }, month, averages,
           )}
         </Field>
       )}
-      {!line && <CurrencyField value={currency} currencies={currenciesIn(accounts, "COP")} onChange={setCurrency} />}
+      {!line && <CurrencyField value={currency} currencies={currenciesIn(accounts, currency)} onChange={setCurrency} />}
       <Field
         className="large"
         label="Al mes"
         error={submitted && !value ? "Escribe cuánto quieres gastar." : undefined}
         help={average > 0 ? `Gastas en promedio ${format(average, currency)} al mes.` : undefined}
       >
-        {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+        {(a) => <AmountInput {...a} currency={currency} value={amount} onChange={setAmount} placeholder="0" />}
       </Field>
       <p className="muted">Vale desde {monthName(month)}. Los meses anteriores no cambian.</p>
       <SheetFoot error={error} pending={pending} label="Guardar presupuesto">

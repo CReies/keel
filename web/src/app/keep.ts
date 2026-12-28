@@ -7,6 +7,7 @@ import { goalsQuery } from "../features/goals/facades/goals.ts";
 import { investmentsQuery } from "../features/investments/facades/investments.ts";
 import { loansQuery } from "../features/loans/facades/loans.ts";
 import { soonQuery } from "../features/schedules/facades/calendar.ts";
+import { regionQuery } from "../features/region/facades/region.ts";
 import { schedulesQuery } from "../features/schedules/facades/schedules.ts";
 import { suggestionsQuery } from "../features/transactions/facades/transactions.ts";
 import { addDays, monthOffset, today } from "../shared/lib/dates.ts";
@@ -19,6 +20,7 @@ import { loadRecent } from "../infrastructure/storage/saved.ts";
 export const usualQueries = () => {
   const month = monthOffset(today(), 0);
   return [
+    regionQuery(),
     categoriesQuery(),
     suggestionsQuery(),
     cardsQuery(),
