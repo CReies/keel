@@ -1,7 +1,8 @@
-import { COMPANIONS, type CompanionId, type Frame, type Kind } from "./companions.ts";
+import type { Frame } from "../../../api/types/Frame";
+import { LEAVES, type Character } from "./friends.ts";
 import { frameOf, type Mood, type State } from "./pictures.ts";
 import { arc, between, fly, HALF, highest, within, type Flight } from "./steps.ts";
-import { TALL, WORDS, type Place, type World } from "./world.ts";
+import { TALL, type Place, type World } from "./world.ts";
 
 const [WALKS, RUNS] = [58, 190];
 const FASTEST = 900;
@@ -22,7 +23,7 @@ export class Life {
   state: State = "sit";
   /** Since it is in this state. */
   clock = 0;
-  readonly kind: Kind;
+  readonly #is: Character;
   #world: World;
   /** What it stands on. */
   #on: unknown;
@@ -39,8 +40,8 @@ export class Life {
   #mood: Mood = "calm";
   #still = false;
 
-  constructor(id: CompanionId, world: World) {
-    this.kind = COMPANIONS.find((c) => c.id === id)!.kind;
+  constructor(is: Character, world: World) {
+    this.#is = is;
     this.#world = world;
     const floor = world.floor();
     this.#on = floor.id;
@@ -76,8 +77,8 @@ export class Life {
   }
 
   poke() {
-    const words = WORDS[this.kind];
-    this.#say(words[this.#world.random() < 0.6 ? 0 : Math.floor(this.#world.random() * words.length)]!, 1.5);
+    const { says } = this.#is;
+    this.#say(says[this.#world.random() < 0.6 ? 0 : Math.floor(this.#world.random() * says.length)]!, 1.5);
     this.#jump();
   }
 
@@ -128,11 +129,11 @@ export class Life {
     } else this.#decide(place);
   }
 
-  frame = (): Frame => frameOf({ state: this.state, clock: this.clock, age: this.#age, kind: this.kind, mood: this.#mood, isTalking: this.#talks > 0, isStill: this.#still });
+  frame = (): Frame => frameOf({ state: this.state, clock: this.clock, age: this.#age, breathesFire: this.#is.gives === "fire", mood: this.#mood, isTalking: this.#talks > 0, isStill: this.#still });
 
   /** How high it is over where it stands, while it jumps for joy. */
   get hop() {
-    return this.state === "poke" && this.kind !== "dragon" ? Math.abs(Math.sin(this.clock * 9)) * 15 : 0;
+    return this.state === "poke" && this.#is.gives !== "fire" ? Math.abs(Math.sin(this.clock * 9)) * 15 : 0;
   }
 
   #go(state: State, seconds: number) {
@@ -149,7 +150,7 @@ export class Life {
   #jump() {
     if (this.#still || this.state === "fall" || this.state === "held") return;
     this.#go("poke", 1.05);
-    this.#world.puff(this.kind === "dragon" ? "fire0" : "heart", this.kind === "dragon" ? 26 : 58);
+    this.#world.puff(...LEAVES[this.#is.gives]);
   }
 
   #ground = () => (this.#on === this.#world.floor().id ? this.#world.floor() : this.#world.find(this.#on));
@@ -211,8 +212,7 @@ export class Life {
     const { random } = this.#world;
     const anywhere = () => place.left + random() * (place.right - place.left);
     const n = random();
-    if (n < 0.36) this.#walkTo(anywhere(), place, "walk");
-    else if (n < 0.44) this.#walkTo(anywhere(), place, "run");
+    if (n < 0.44) this.#walkTo(anywhere(), place, n < 0.36 === (this.#is.pace === "walks") ? "walk" : "run");
     else if (n < 0.7) this.#go("sit", 2 + random() * 4);
     else if (n < 0.84) this.#go("lie", 6 + random() * 8);
     else if (n < 0.89 && this.#age - this.#messy > CLEAN) this.#go("squat", 2.2);

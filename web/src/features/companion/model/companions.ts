@@ -1,4 +1,6 @@
-/** Who can keep the Banker company. The app has the same ones, in `Companions.kt`. */
+import type { Frame } from "../../../api/types/Frame";
+
+/** Who Keel has to keep the Banker company. The app has the same ones, in `Pets.kt`. */
 export const COMPANIONS = [
   { id: "mutt", name: "Criollo", kind: "dog" },
   { id: "collie", name: "Border collie", kind: "dog" },
@@ -14,8 +16,7 @@ export type Kind = (typeof COMPANIONS)[number]["kind"];
 export const WIDTH = 32;
 export const HEIGHT = 26;
 /** One after another in the picture, a row for each companion. `scripts/companions.ts` draws them in this order. */
-export const FRAMES = ["walk0", "walk1", "walk2", "walk3", "run0", "run1", "sit0", "sit1", "blink", "talk", "think", "sleep0", "sleep1", "held0", "held1", "fall", "happy", "squat", "roar"] as const;
-export type Frame = (typeof FRAMES)[number];
+export const FRAMES = ["walk0", "walk1", "walk2", "walk3", "run0", "run1", "sit0", "sit1", "blink", "talk", "think", "sleep0", "sleep1", "held0", "held1", "fall", "happy", "squat", "roar"] as const satisfies readonly Frame[];
 /** Under them all, what they leave behind. */
 export const EXTRAS = ["poop", "fire0", "fire1", "heart", "sleepy", "spark"] as const;
 export type Extra = (typeof EXTRAS)[number];

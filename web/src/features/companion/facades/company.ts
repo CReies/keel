@@ -3,7 +3,6 @@ import { createPreference } from "../../../shared/lib/preference.ts";
 import { notifyDots } from "../../../shared/lib/toasts.ts";
 import { changeLook, useLook } from "../../appearance/facades/look.ts";
 import { chosen, companyOf, eggsOf, ENOUGH, isUnlocked, oneMore, type Company } from "../model/company.ts";
-import type { CompanionId } from "../model/companions.ts";
 import type { Mood } from "../model/pictures.ts";
 
 export const useCompany = (): Company & { unlocked: boolean; eggs: number } => {
@@ -16,7 +15,7 @@ export function useBankerName() {
   return { name: name ?? "Banker", to: name ? `a ${name}` : "al Banker", the: name ?? "El Banker" };
 }
 
-export const choose = (name: string, companion: CompanionId | undefined) => changeLook(chosen(name, companion));
+export const choose = (name: string, companion: string | undefined) => changeLook(chosen(name, companion));
 
 export function useFindEgg() {
   const look = useLook();

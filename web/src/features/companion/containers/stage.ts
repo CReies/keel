@@ -1,6 +1,6 @@
-import { COMPANIONS, EXTRAS, HEIGHT, WIDTH, type CompanionId, type Extra } from "../model/companions.ts";
+import { COMPANIONS, EXTRAS, HEIGHT, WIDTH, type Extra } from "../model/companions.ts";
+import { cellOf, type Friend } from "../model/friends.ts";
 import { Life } from "../model/life.ts";
-import { cellOf } from "../model/pictures.ts";
 import { TALL, WIDE, type Place, type World } from "../model/world.ts";
 
 /** What may have an edge to stand on. */
@@ -22,11 +22,13 @@ function hasEdge(e: Element) {
 export class Stage {
   readonly life: Life;
   #host: HTMLElement;
-  #id: CompanionId;
+  #who: Friend;
   #canvas: HTMLCanvasElement;
   #says: HTMLElement;
   #away: HTMLElement;
   #picture = new Image();
+  /** The one of Keel, with what it leaves behind. */
+  #sheet = "";
   #shown = "";
   #open = new AbortController();
   #quiet?: ReturnType<typeof setTimeout>;
@@ -37,14 +39,14 @@ export class Stage {
   /** The small things it leaves around. */
   #small: HTMLElement[] = [];
 
-  constructor(host: HTMLElement, id: CompanionId) {
+  constructor(host: HTMLElement, who: Friend) {
     this.#host = host;
-    this.#id = id;
+    this.#who = who;
     this.#canvas = host.querySelector("canvas")!;
     this.#says = host.querySelector(".says")!;
     this.#away = host.querySelector(".put-away")!;
     [this.#canvas.width, this.#canvas.height] = [WIDTH, HEIGHT];
-    this.life = new Life(id, this.#world());
+    this.life = new Life(who.character, this.#world());
     this.#grab();
     // What it stands on moves with the page.
     addEventListener("scroll", () => this.#tick(), { passive: true, signal: this.#open.signal });
@@ -52,7 +54,8 @@ export class Stage {
     this.#tick();
   }
 
-  wear(picture: string) {
+  wear(picture: string, sheet: string) {
+    this.#sheet = sheet;
     this.#picture.onload = () => {
       this.#shown = "";
       this.#draw();
@@ -120,7 +123,7 @@ export class Stage {
     const { life } = this;
     const frame = life.frame();
     if (frame !== this.#shown && this.#picture.complete && this.#picture.naturalWidth) {
-      const { column, row } = cellOf(frame, this.#id);
+      const { column, row } = cellOf(frame, this.#who);
       const c = this.#canvas.getContext("2d")!;
       c.clearRect(0, 0, WIDTH, HEIGHT);
       c.drawImage(this.#picture, column * WIDTH, row * HEIGHT, WIDTH, HEIGHT, 0, 0, WIDTH, HEIGHT);
@@ -147,7 +150,7 @@ export class Stage {
     const e = document.createElement("i");
     e.className = `companion-small ${name}`;
     e.setAttribute("aria-hidden", "true");
-    e.style.backgroundImage = `url("${this.#picture.src}")`;
+    e.style.backgroundImage = `url("${this.#sheet}")`;
     e.style.backgroundPosition = `${-EXTRAS.indexOf(what) * WIDE}px ${-COMPANIONS.length * TALL}px`;
     e.style.left = `${x - WIDE / 2}px`;
     e.style.top = `${y - TALL}px`;

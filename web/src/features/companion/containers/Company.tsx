@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { later } from "../../../shared/ui/blocks/later.tsx";
 import { useCompany, useOut } from "../facades/company.ts";
+import { useFriend } from "../facades/friends.ts";
 
 /**
  * Only this little is there from the start: the drawings, the life of the companion and what hides the egg are read
@@ -28,13 +29,14 @@ function useRested() {
 export function Company({ path }: { path: string }) {
   const { unlocked, asked, companion } = useCompany();
   const out = useOut() === "out";
+  const friend = useFriend(unlocked && out ? companion : undefined);
   const inChat = path === "/banker";
   if (!useRested()) return null;
   return (
     <Suspense>
       {!unlocked && <Egg path={path} />}
       {unlocked && !asked && inChat && <FirstTime />}
-      {unlocked && companion && out && <Companion key={companion} id={companion} inChat={inChat} />}
+      {friend && <Companion key={friend.id} friend={friend} inChat={inChat} />}
     </Suspense>
   );
 }

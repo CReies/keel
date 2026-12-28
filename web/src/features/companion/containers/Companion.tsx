@@ -4,23 +4,26 @@ import { useStill } from "../../../shared/lib/media.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { useEffects, useShownMode } from "../../appearance/facades/preferences.ts";
 import { setOut, useCompany, useMood } from "../facades/company.ts";
-import type { CompanionId } from "../model/companions.ts";
+import { useOwnPicture } from "../facades/friends.ts";
+import type { Friend } from "../model/friends.ts";
 import { PICTURES } from "./Mini.tsx";
 import { Stage } from "./stage.ts";
 import "./companion.css";
 
 /** Who was chosen, on its own around the page. It only decorates: whoever does not see it misses nothing. */
-export default function Companion({ id, inChat }: { id: CompanionId; inChat: boolean }) {
+export default function Companion({ friend, inChat }: { friend: Friend; inChat: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage>(null);
-  const picture = PICTURES[useShownMode()];
+  const mode = useShownMode();
+  const sheet = PICTURES[mode];
+  const picture = useOwnPicture(friend, mode) ?? sheet;
   const still = useStill();
   const quiet = useEffects() === "off" || still;
   const mood = useMood();
   const { name } = useCompany();
 
   useEffect(() => {
-    const s = new Stage(host.current!, id);
+    const s = new Stage(host.current!, friend);
     const root = document.documentElement;
     stage.current = s;
     root.setAttribute("data-companion", "");
@@ -29,11 +32,11 @@ export default function Companion({ id, inChat }: { id: CompanionId; inChat: boo
       stage.current = null;
       root.removeAttribute("data-companion");
     };
-  }, [id]);
-  useEffect(() => stage.current?.wear(picture), [id, picture]);
-  useEffect(() => stage.current?.life.setStill(quiet), [id, quiet]);
-  useEffect(() => stage.current?.life.visit(inChat), [id, inChat]);
-  useEffect(() => stage.current?.life.feel(mood), [id, mood]);
+  }, [friend]);
+  useEffect(() => stage.current?.wear(picture, sheet), [friend, picture, sheet]);
+  useEffect(() => stage.current?.life.setStill(quiet), [friend, quiet]);
+  useEffect(() => stage.current?.life.visit(inChat), [friend, inChat]);
+  useEffect(() => stage.current?.life.feel(mood), [friend, mood]);
 
   function putAway() {
     setOut("away");

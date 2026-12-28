@@ -78,6 +78,12 @@ export function broker(fields: Record<string, unknown> = {}): Buffer {
   return Buffer.from(zipSync({ "plugin.json": Buffer.from(JSON.stringify(brokerCard(fields))), "plugin.wasm": readFileSync(join(PLUGIN, "investment.wasm")) }));
 }
 
+/** A made-up companion: its card and four drawings. */
+export function plum(fields: Record<string, unknown> = {}): Buffer {
+  const card = { ...JSON.parse(readFileSync(join(PLUGIN, "companion.json"), "utf8")), ...fields };
+  return Buffer.from(zipSync({ "plugin.json": Buffer.from(JSON.stringify(card)), "companion.png": readFileSync(join(PLUGIN, "companion.png")) }));
+}
+
 /** The lines of its PDF. A row per field: none is wider than the page. */
 export const statement = (s: object) => ["DEMO BANK", ...JSON.stringify(s, null, 1).split("\n")];
 

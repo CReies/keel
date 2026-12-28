@@ -1,7 +1,7 @@
 import type { ErrorCode } from "../../api/types/ErrorCode";
 import { shortDate } from "./dates.ts";
 
-type PlainCode = Exclude<ErrorCode["code"], "password_too_short" | "too_many_attempts" | "category_mismatch" | "account_without_transactions" | "money_already_recorded" | "not_enough_units" | "goal_over_assigned" | "loan_money_recorded" | "plugin_new_sites" | "quote_currency">;
+type PlainCode = Exclude<ErrorCode["code"], "password_too_short" | "too_many_attempts" | "category_mismatch" | "account_without_transactions" | "money_already_recorded" | "not_enough_units" | "goal_over_assigned" | "loan_money_recorded" | "plugin_new_sites" | "quote_currency" | "too_many_companions">;
 
 const TEXTS: Record<PlainCode, string> = {
   admin_only: "Solo quien administra este Keel puede hacer eso.",
@@ -80,6 +80,9 @@ const TEXTS: Record<PlainCode, string> = {
   plugin_list_unavailable: "No se pudo leer la lista oficial de plugins. Revisa la conexión del servidor.",
   plugin_needs_update: "Ese plugin necesita un Keel más nuevo. Actualiza Keel e intenta de nuevo.",
   plugin_not_found: "Ese plugin ya no está.",
+  plugin_reads_nothing: "Ese archivo no es de un banco ni de inversiones.",
+  companion_expected: "Ese archivo no es una mascota.",
+  companion_not_found: "Esa mascota ya no está.",
   plugin_product_taken: "Ya hay un plugin que lee esos extractos. Quítalo antes de instalar este.",
   quote_not_found: "Esa fuente no tiene un precio reciente para ese código. Revísalo.",
   proposal_not_found: "Esa propuesta ya no existe.",
@@ -179,6 +182,8 @@ export function errorText(e: ErrorCode): string {
       return `Ese plugin ahora pregunta a ${e.sites.join(" y ")}, que no has aceptado. Ciérralo y ábrelo otra vez para revisarlo.`;
     case "quote_currency":
       return `Ese precio está en ${e.currency} y la cuenta, en otra moneda.`;
+    case "too_many_companions":
+      return `Puedes tener hasta ${e.max} mascotas tuyas. Quita una antes de agregar otra.`;
     case "not_enough_units":
       return `No alcanzan las unidades que tenías el ${shortDate(e.date)}.`;
     default:

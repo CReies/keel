@@ -22,9 +22,3 @@ export type World = {
 export const SCALE = 2;
 export const WIDE = WIDTH * SCALE;
 export const TALL = HEIGHT * SCALE;
-
-export const WORDS = {
-  dog: ["¡Guau!", "¿Jugamos?", "¡Guau, guau!"],
-  cat: ["Miau", "Prrr…", "¿Y mi comida?"],
-  dragon: ["¡Grrr!", "¡Fuego!", "Cuido tu tesoro"],
-};

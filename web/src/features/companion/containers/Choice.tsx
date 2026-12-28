@@ -1,11 +1,16 @@
 import { notify } from "../../../shared/lib/toasts.ts";
 import { choose, setOut, useCompany, useOut } from "../facades/company.ts";
+import { useOwnFriends } from "../facades/friends.ts";
+import { FRIENDS } from "../model/friends.ts";
+import { AddCompanion } from "./AddCompanion.tsx";
 import { CompanyForm } from "./CompanyForm.tsx";
+import { OwnCompanion } from "./OwnCompanion.tsx";
 import "./companion.css";
 
 export default function Choice() {
   const { asked, name, companion } = useCompany();
   const out = useOut() === "out";
+  const own = useOwnFriends();
   return (
     <section>
       <h2>Nombre y mascota</h2>
@@ -13,7 +18,10 @@ export default function Choice() {
       <CompanyForm
         key={`${name} ${companion}`}
         company={{ asked, ...(name && { name }), ...(companion && { companion }) }}
+        friends={[...FRIENDS, ...own]}
         withNobody
+        more={<AddCompanion onAdded={(id) => choose(name ?? "", id)} />}
+        about={(f) => f.own && <OwnCompanion key={f.id} companion={f.own} />}
         onSave={(...what) => {
           choose(...what);
           notify("Guardado");

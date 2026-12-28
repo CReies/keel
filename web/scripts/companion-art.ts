@@ -1,5 +1,6 @@
 /** How each companion and each egg looks, letter by letter. `companions.ts` paints them. */
-import type { CompanionId, Frame } from "../src/features/companion/model/companions.ts";
+import type { Frame } from "../src/api/types/Frame";
+import type { CompanionId } from "../src/features/companion/model/companions.ts";
 
 export type Color = string;
 export type Cell = [x: number, y: number, color: Color];
