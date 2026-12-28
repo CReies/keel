@@ -75,7 +75,7 @@ class NamesTest {
 
     @Test
     fun theKeysOfWhatIsKeptStay() {
-        assertEquals("accounts asset budgets card cards categories goals investments loans month recent schedule schedules soon suggestions summary trends", written("""Kept(?:Each)?\(store, "(\w+)""""))
+        assertEquals("accounts asset budgets card cards categories companions goals investments loans month recent schedule schedules soon suggestions summary trends", written("""Kept(?:Each)?\(store, "(\w+)""""))
         assertEquals("desk", written("""store\.(?:read|write)\("(\w+)""""))
         assertEquals("keel.db", written("""SQLiteOpenHelper\(context, "([\w.]+)", null, 4\)"""))
     }

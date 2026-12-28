@@ -60,7 +60,7 @@ private fun DrawScope.cell(picture: ImageBitmap, column: Int, row: Int, x: Float
         piece(picture, IntOffset(column * FRAME_WIDTH, row * FRAME_HEIGHT), IntSize(FRAME_WIDTH, FRAME_HEIGHT), x, y, alpha)
     }
 
-internal fun DrawScope.drawFriend(picture: ImageBitmap, friend: Friend, frame: Frame, x: Float, y: Float, direction: Int = 1) = 
+internal fun DrawScope.drawFriend(picture: ImageBitmap, friend: Friend, frame: Frame, x: Float, y: Float, direction: Int = 1) =
     cell(picture, friend.column(frame), friend.row, x, y, direction, 1f)
 
 internal fun DrawScope.drawExtra(picture: ImageBitmap, what: Extra, x: Float, y: Float, direction: Int = 1, alpha: Float = 1f) =

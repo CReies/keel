@@ -1,15 +1,21 @@
 package io.creies.keel.e2e
 
+import android.graphics.Bitmap
 import android.graphics.Point
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
+
+/** The edge that Keel gives to a companion on a dark page. */
+private const val PALE = 0xffefe9da.toInt()
 
 /** The egg that hides in the app and who comes out of it. Whoever plays had already found four. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -129,5 +135,88 @@ class CompanionTest : Phone() {
         tag("confirm").click()
         text("Guardado")
         shell("screencap -p $SHOTS/99-viva-celebra.png")
+    }
+
+    private fun picture(tag: String): Bitmap {
+        val at = tag(tag).visibleBounds
+        return Bitmap.createBitmap(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot(), at.left, at.top, at.width(), at.height())
+    }
+
+    private fun Bitmap.has(color: Int): Boolean {
+        val pixels = IntArray(width * height)
+        getPixels(pixels, 0, width, 0, 0, width, height)
+        return color in pixels
+    }
+
+    /** The picture arrives a moment after its place. */
+    private fun soonHas(color: Int) = (1..10).any {
+        Thread.sleep(500)
+        picture("companion").has(color)
+    }
+
+    /** With Plum from its file, or already there. */
+    private fun openWithPlum(onPreview: () -> Unit = {}) {
+        openWithNube()
+        val add = settingsDownTo("Banker", "add-pet")
+        if (device.hasObject(By.res("pet-own-plum"))) return
+        add.click()
+        chooseFile("plum.keel")
+        find(By.res("pet-yes"), 30_000)
+        onPreview()
+        tag("pet-yes").click()
+        text("Plum ya te acompaña")
+        find(By.res("pet-own-plum"))
+    }
+
+    @Test
+    fun d_oneOfTheirOwnIsSeenWalkingAndKept() {
+        openWithNube()
+        settingsDownTo("Banker", "add-pet").click()
+        chooseFile("demo-2.keel")
+        text("Ese archivo no es una mascota.", 30_000)
+        shell("settings put global animator_duration_scale 1")
+        openWithPlum {
+            containing("Contesta «Grrr» y suelta fuego.")
+            text("Trae 4 cuadros")
+            shot("a1-agregar-mascota")
+            val before = picture("pet-stroll")
+            val moved = (1..10).any {
+                Thread.sleep(400)
+                !picture("pet-stroll").sameAs(before)
+            }
+            assertTrue("It does not walk", moved)
+        }
+        shell("settings put global animator_duration_scale 0")
+        downTo(By.res("remove-pet"))
+        shot("a2-mascota-en-ajustes")
+        tab("Cuentas")
+        toTheTop()
+        find(pet).click()
+        tag("put-away")
+        shot("a3-mascota-en-cuentas")
+    }
+
+    @Test
+    fun e_theirsHasAnEdgeInTheDarkIsThereOfflineAndIsTakenAway() {
+        openWithPlum()
+        tab("Cuentas")
+        find(pet)
+        assertFalse("On a light page it has no edge", soonHas(PALE))
+        shell("cmd uimode night yes")
+        Thread.sleep(2_000)
+        assertTrue("On a dark page it has an edge", soonHas(PALE))
+        shell("cmd connectivity airplane-mode enable")
+        open()
+        text("Wallet")
+        assertTrue("Without a connection it is not there", soonHas(PALE))
+        shot("a4-mascota-sin-conexion")
+        shell("cmd connectivity airplane-mode disable")
+        assertTrue(device.wait(Until.gone(By.res("offline")), 90_000))
+        settingsDownTo("Banker", "remove-pet").click()
+        text("Sí, quitar Plum").click()
+        text("Plum se quitó")
+        gone(By.res("pet-own-plum"))
+        gone(pet)
+        shot("a5-mascota-quitada")
     }
 }

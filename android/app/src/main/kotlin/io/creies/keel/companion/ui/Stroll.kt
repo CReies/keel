@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.companion.domain.Frame
 import io.creies.keel.companion.domain.OwnPet
@@ -46,7 +47,7 @@ internal fun Stroll(pet: OwnPet) {
         }
     }
     val picture = rememberPicture(pet)
-    Canvas(Modifier.fillMaxWidth().height(92.dp).border(1.dp, palette.border, finish.control).clipToBounds()) {
+    Canvas(Modifier.fillMaxWidth().height(92.dp).border(1.dp, palette.border, finish.control).clipToBounds().testTag("pet-stroll")) {
         if (picture == null) return@Canvas
         val width = size.width / density.toDouble()
         val step = if (isMoving) strollAt((now - start) / 1000.0, width) else Step(width / 2, 1, Frame.Sit0)
