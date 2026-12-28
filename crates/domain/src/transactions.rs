@@ -1,6 +1,9 @@
 //! A transaction is made of entries. Each entry affects a single account.
 
-use crate::money::{Currency, MAX_AMOUNT, rate::Rate, sum};
+mod charge;
+
+use crate::money::{Currency, MAX_AMOUNT, sum};
+pub use charge::Charge;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
@@ -88,25 +91,6 @@ pub struct Order {
     /// What reaches the target. Required only if the currencies differ.
     pub to_amount: Option<i64>,
     pub charge: Charge,
-}
-
-/// The tax on what leaves an account, such as the 4x1000 of Colombia.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Charge {
-    None,
-    Percent(Rate),
-    /// Already known: changing the tax does not change what was charged with the one before.
-    Known(i64),
-}
-
-impl Charge {
-    fn on(self, amount: i64, currency: Currency) -> i64 {
-        match self {
-            Self::None => 0,
-            Self::Percent(rate) => currency.round(rate.share_of(amount.max(0))),
-            Self::Known(tax) => tax,
-        }
-    }
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -234,6 +218,7 @@ fn arriving_amount(order: &Order, target: &Account) -> Result<i64, TransactionEr
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::money::rate::Rate;
 
     fn account(id: &str, currency: Currency) -> Account {
         Account { id: id.into(), currency }
