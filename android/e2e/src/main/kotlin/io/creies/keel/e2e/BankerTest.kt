@@ -5,9 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.FixMethodOrder
 import org.junit.Test
@@ -147,10 +147,9 @@ class BankerTest : Phone() {
         device.pressHome()
         bankSays(4, "RappiCard | Compra exitosa", paid.replace("12.345,67", "7.310,00"))
         device.openNotification()
-        text("Gasto guardado: Game mods")
-        if (device.wait(Until.hasObject(By.text("Deshacer")), 3_000) != true) device.findObjects(By.res("android:id/expand_button")).forEach { runCatching { it.click() } }
-        // Opened, those of the system may push it out of the screen.
-        if (device.wait(Until.hasObject(By.text("Deshacer")), 3_000) != true) device.findObject(By.scrollable(true))?.scrollUntil(Direction.DOWN, Until.findObject(By.text("Deshacer")))
+        // Only that one is opened: with the others, it may be pushed out of the screen.
+        val saved = text("Gasto guardado: Game mods").visibleCenter.y
+        if (device.wait(Until.hasObject(By.text("Deshacer")), 3_000) != true) device.findObjects(By.res("android:id/expand_button")).minByOrNull { abs(it.visibleCenter.y - saved) }?.click()
         text("Deshacer").click()
         // Android closes the notifications: that button asks for the lock of the phone, if it is locked.
         gone(By.text("Clear all"))
