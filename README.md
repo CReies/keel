@@ -350,7 +350,7 @@ El APK queda en `android/app/build/outputs/apk/preview/`.
   - Todas, antes de dar por terminado un cambio grande de la app: `gh workflow run android.yml --ref main`.
   - Solo lo que cambiaste: `-f only="CardsTest ThemesTest#c_pastel"`.
   - Con una app que ya se compiló, para no esperarla: `-f build=NÚMERO`, el de esa ejecución.
-- Para publicar una versión, sube una etiqueta `vX.Y.Z` igual a la versión de `Cargo.toml`. El APK se firma con los secretos `KEEL_KEYSTORE_BASE64` (almacén con el alias `keel`) y `KEEL_KEYSTORE_PASSWORD`.
+- Para publicar una versión, sube una etiqueta `vX.Y.Z` igual a la versión de `Cargo.toml`, numerada según las [reglas de versiones](AGENTS.md#versiones). El APK se firma con los secretos `KEEL_KEYSTORE_BASE64` (almacén con el alias `keel`) y `KEEL_KEYSTORE_PASSWORD`.
 
 Las pruebas y maquetas usan solo datos inventados. Ningún dato real va al repositorio.
 

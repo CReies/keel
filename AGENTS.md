@@ -65,6 +65,20 @@ El texto en español que está en el código es la clave de sus traducciones. Lo
 - **Un idioma nuevo:** crea su carpeta con `server.json`, `categories.json`, `dates.json` y `plurals.json`, y agrégalo en `crates/application/src/language.rs`, `web/src/shared/language` (`languages.ts` y `load.ts`) y, en la app, `core/language/Language.kt`, `res/xml/locales.xml`, `res/values-<código>` y `localeFilters`. Después, `pnpm texts --write` pide el resto.
 - **Un país nuevo:** una línea en `crates/application/src/region/countries.txt`.
 
+## Versiones
+
+Desde la 1.0.0 se sigue el versionado semántico al pie de la letra:
+
+| Cambio | Sube | Ejemplo |
+|---|---|---|
+| Arreglos y ajustes pequeños, como el del calendario | El parche | 1.0.1 |
+| Funciones nuevas que no rompen nada | La menor | 1.1.0 |
+| Algo que le deja de funcionar a quien ya usa Keel | La mayor | 2.0.0 |
+
+Lo que no se repite: el arreglo de la gata cálica salió como 0.19 y debió ser la 0.18.1.
+
+Cada versión lleva el mismo número en `Cargo.toml` y en su etiqueta `vX.Y.Z`.
+
 ## Antes de terminar
 
 ```sh

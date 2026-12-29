@@ -822,7 +822,7 @@ dependencies = [
 
 [[package]]
 name = "keel-application"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "hex",
  "jiff",
@@ -837,7 +837,7 @@ dependencies = [
 
 [[package]]
 name = "keel-domain"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "jiff",
  "serde",
@@ -848,7 +848,7 @@ dependencies = [
 
 [[package]]
 name = "keel-infrastructure"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "argon2",
  "axum",
