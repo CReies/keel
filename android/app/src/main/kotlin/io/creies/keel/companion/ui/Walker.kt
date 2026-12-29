@@ -103,7 +103,7 @@ internal fun Walker(friend: Friend, name: String?, here: Place, around: Surround
     if (stage.offers) Above(stage, 92) {
         PutAway {
             session.device.setCompanionOut(false)
-            session.notices.say(tr("{name} te espera en Ajustes → Banker", "name" to name ?: tr("Tu mascota"))) { session.device.setCompanionOut(true) }
+            session.notices.say(tr("{name} te espera en Ajustes → Banker", "name" to (name ?: tr("Tu mascota")))) { session.device.setCompanionOut(true) }
         }
     }
 }

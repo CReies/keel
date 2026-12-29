@@ -45,7 +45,7 @@ internal fun OperationLine(p: PlatformStatements, x: ReadOperation, onToggle: ()
     val o = x.operation
     val asset = p.assets.find { it.code == o.asset }
     val note = listOfNotNull(if (o.kind == OperationKind.Dividend) null else saidUnits(o.units), if (o.fee > 0) tr("comisión {value}", "value" to said(o.fee, p.currency)) else null)
-    RowLine(StatementRow(o.date, tr("{value} de {name}", "value" to nameOf(o.kind, asset?.kind ?: AssetKind.Stock), "name" to asset?.name ?: o.asset), o.cash), p.currency, note.joinToString("") { ", $it" }) {
+    RowLine(StatementRow(o.date, tr("{value} de {name}", "value" to nameOf(o.kind, asset?.kind ?: AssetKind.Stock), "name" to (asset?.name ?: o.asset)), o.cash), p.currency, note.joinToString("") { ", $it" }) {
         when (x.status) {
             OperationStatus.New -> Action(tr("Omitir"), look = Look.Quiet, onClick = onToggle)
             OperationStatus.Skipped -> Action(tr("Incluir"), look = Look.Quiet, onClick = onToggle)
