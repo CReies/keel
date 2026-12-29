@@ -61,6 +61,8 @@ jobs:
           node-version: 24
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm lint
+      # It asks cargo what the server is made of.
+      - run: pnpm notices --check
       - run: pnpm test
       - run: pnpm build:phone
       - run: pnpm build

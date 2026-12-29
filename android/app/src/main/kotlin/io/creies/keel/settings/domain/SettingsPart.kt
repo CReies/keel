@@ -3,6 +3,7 @@ package io.creies.keel.settings.domain
 import kotlinx.serialization.Serializable
 
 const val RELEASES = "https://github.com/CReies/keel/releases/latest"
+const val SOURCE = "https://github.com/CReies/keel"
 
 /** The settings, by what they are about. The same ones as the web, and those of the phone. */
 @Serializable

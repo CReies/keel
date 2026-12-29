@@ -118,6 +118,9 @@ class SettingsTest : Phone() {
         downTo(By.res("telegram")).click()
         text("Háblale también desde Telegram, por mensaje privado con el bot de este Keel. A cada persona le responde sobre lo suyo. Lo que escribas ahí, las fotos y las notas de voz quedan además en Telegram.")
         shot("66-telegram")
+        settingsDownTo("System", "licenses").click()
+        containing("Keel es software libre")
+        shot("66-licencias")
     }
 
     @Test

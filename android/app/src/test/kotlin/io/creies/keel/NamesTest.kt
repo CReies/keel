@@ -42,7 +42,7 @@ class NamesTest {
     fun theOpenScreensKeepTheirName() {
         val names = """
             Accounts AccountPage EditAccount Reconcile Categories EditCategory Backups WidgetStyles
-            EditLook Import SetUpBanker Discord Telegram Statement Movements Panel CategoryPage
+            EditLook Import SetUpBanker Discord Telegram Licenses Statement Movements Panel CategoryPage
             Banker Settings SettingsPage ChangePassword Users UserPage Invite Notices
             Banks EditBank Learned Record Cards Installments CardPage Configure Schedules SchedulePage Confirm
             NewPrice EditSchedule Calendar Goals GoalPage EditGoal ShareGoal CloseGoal

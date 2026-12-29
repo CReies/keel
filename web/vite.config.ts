@@ -16,7 +16,7 @@ export default defineConfig({
         dontCacheBustURLsMatching: /^assets\//,
         navigateFallback: "/index.html",
         // What the API answers is private: the worker never touches it.
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/licencias\.txt$/],
         cleanupOutdatedCaches: true,
       },
     }),

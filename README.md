@@ -302,7 +302,7 @@ Cierra las sesiones del administrador y muestra un código para crear otra contr
 
 ## Desarrollo
 
-Antes de cambiar algo, lee [AGENTS.md](AGENTS.md): dónde va cada archivo y qué comprobar al terminar.
+Para aportar, empieza por [CONTRIBUTING.md](CONTRIBUTING.md). Antes de cambiar algo, lee [AGENTS.md](AGENTS.md): dónde va cada archivo y qué comprobar al terminar.
 
 Necesitas Rust (la versión está en `rust-toolchain.toml`), Node 24 y pnpm.
 
@@ -348,11 +348,15 @@ El APK queda en `android/app/build/outputs/apk/preview/`.
 
 Las pruebas y maquetas usan solo datos inventados. Ningún dato real va al repositorio.
 
+## Apoyar
+
+Keel es gratis y no tiene versión de pago. Si te sirve, puedes apoyar su desarrollo en [GitHub Sponsors](https://github.com/sponsors/CReies). También ayuda contar qué falla o proponer mejoras.
+
 ## Licencia
 
 Keel es software libre bajo la [GNU Affero General Public License 3.0 o posterior](LICENSE). Puedes usarlo, modificarlo y redistribuirlo. Si distribuyes una versión modificada, o la ofreces como servicio a través de una red, tienes que publicar su código con la misma licencia.
 
-Lo de terceros conserva la suya:
+Lo de terceros conserva la suya. La lista completa, con sus avisos, está en [licencias.txt](web/public/licencias.txt) y en Ajustes → Sistema → Licencias:
 
 - Las tipografías Keel Sans (a partir de Ancízar Sans) y Keel Dots (a partir de Doto) usan la [SIL Open Font License 1.1](web/src/font/README.md).
 - La TRM y los valores de los fondos son datos de la Superintendencia Financiera de Colombia publicados en [datos.gov.co](https://www.datos.gov.co) con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es).

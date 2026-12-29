@@ -40,6 +40,21 @@ export function System() {
           </div>
         </dl>
       </section>
+      <section>
+        <h2>Acerca de Keel</h2>
+        <p className="muted">Es software libre, con licencia AGPL 3.0 o posterior, y gratis. Si te sirve, puedes apoyar su desarrollo.</p>
+        <div className="actions">
+          <a className="button" href="https://github.com/CReies/keel" target="_blank" rel="noreferrer">
+            Ver el código
+          </a>
+          <a className="button" href="/licencias.txt" target="_blank" rel="noreferrer">
+            Licencias
+          </a>
+          <a className="button" href="https://github.com/sponsors/CReies" target="_blank" rel="noreferrer">
+            Apoyar
+          </a>
+        </div>
+      </section>
     </>
   );
 }

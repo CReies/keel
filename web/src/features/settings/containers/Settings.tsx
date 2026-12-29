@@ -93,7 +93,7 @@ function Menu({ here }: { here: string | undefined }) {
     "/mi-cuenta": user?.name ?? "",
     "/apariencia": `Tema ${look.name}, modo ${MODE_NAME[mode].toLowerCase()} y montos`,
     "/finanzas": "País, moneda y categorías",
-    "/asistente": "Proveedor, tope, conversaciones y Discord",
+    "/asistente": "Proveedor, tope, conversaciones, Discord y Telegram",
     "/datos": "Importar, exportar y copias",
     "/plugins": "Extractos y precios que Keel sabe leer",
     "/sistema": user?.admin ? "Usuarios, versión y uso sin conexión" : "Versión y uso sin conexión",

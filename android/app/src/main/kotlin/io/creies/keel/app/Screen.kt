@@ -65,6 +65,7 @@ import io.creies.keel.schedules.ui.NewPriceScreen
 import io.creies.keel.schedules.ui.ScheduleScreen
 import io.creies.keel.schedules.ui.SchedulesScreen
 import io.creies.keel.settings.ui.BackupsScreen
+import io.creies.keel.settings.ui.LicensesScreen
 import io.creies.keel.settings.ui.SettingsPageScreen
 import io.creies.keel.settings.ui.SettingsScreen
 import io.creies.keel.transactions.ui.MovementsScreen
@@ -88,6 +89,7 @@ internal fun Screen(place: Place) {
             is Place.SetUpBanker -> SetUpBankerScreen(place)
             Place.Discord -> BotScreen(BotService.Discord)
             Place.Telegram -> BotScreen(BotService.Telegram)
+            Place.Licenses -> LicensesScreen()
             is Place.Statement -> StatementScreen(place)
             is Place.Movements -> MovementsScreen(place.filter)
             is Place.Panel -> PanelScreen(place.period)

@@ -5,6 +5,7 @@ import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useRefreshPrices } from "../facades/rates.ts";
 import { RateLine } from "../ui/RateLine.tsx";
+import { Sources } from "../ui/Sources.tsx";
 import { RateSheet } from "./ValueSheets.tsx";
 import { sortCurrencies } from "../../../shared/lib/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
@@ -18,6 +19,9 @@ export function Prices({ portfolio }: { portfolio: Portfolio }) {
   const foreign = sortCurrencies(accounts.filter((a) => !a.archived && a.currency !== mainCurrency()).map((a) => a.currency));
   const updates = foreign.length > 0 || portfolio.accounts.some((a) => a.assets.some((x) => x.fund_code ?? x.quote));
   if (!foreign.length && !updates) return null;
+  const isTrm = (c: Currency) => c === "USD" && mainCurrency() === "COP";
+  const official = foreign.some(isTrm) || portfolio.accounts.some((a) => a.assets.some((x) => x.fund_code));
+  const others = foreign.some((c) => !isTrm(c));
   return (
     <section className="holding" aria-labelledby="t-prices">
       <h2 id="t-prices">Precios</h2>
@@ -49,6 +53,7 @@ export function Prices({ portfolio }: { portfolio: Portfolio }) {
           </button>
         </div>
       )}
+      {(official || others) && <Sources official={official} others={others} />}
       {rate && <RateSheet currency={rate} open={writing} onClose={() => setWriting(false)} />}
     </section>
   );

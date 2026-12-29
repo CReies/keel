@@ -199,6 +199,7 @@ private fun SystemSettings() {
         mismatch(BuildConfig.KEEL_VERSION, server)?.let { Text(it) }
         Action("Ver versiones publicadas") { open(RELEASES) }
     }
+    About(::open)
     Column {
         Part("Tiempos en este celular") {}
         LineRow(end = { Text(start?.let(::seconds) ?: "Sin medir") }) {

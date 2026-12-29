@@ -14,6 +14,7 @@ import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Title
+import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.ofUnit
 import io.creies.keel.core.format.shortDate
@@ -43,5 +44,9 @@ internal fun Prices(p: Portfolio, model: PricesViewModel) {
             Action("Escribir la ${c.ofUnit}", Modifier.testTag("write-rate")) { navigator.open(Place.WriteRate(c, now())) }
         }
         if (updates) Action(if (REFRESH in state.busy) "Actualizando…" else "Actualizar precios", enabled = state.can(REFRESH), onClick = model::refresh)
+        // The license of the official data asks to say whose it is.
+        val isTrm = { c: Currency -> c == Currency.USD && mainCurrency() == Currency.COP }
+        if (foreign.any(isTrm) || p.accounts.any { a -> a.assets.any { it.fundCode != null } }) Muted("TRM y valores de fondos: Superintendencia Financiera de Colombia, en datos.gov.co, CC BY-SA 4.0.")
+        if (foreign.any { !isTrm(it) }) Muted("Otras tasas: bancos centrales, a través de Frankfurter.")
     }
 }

@@ -270,3 +270,12 @@ test.describe("on a shared device", () => {
     expect(await sent(leo.api, `Before ${m}`)).toBe(0);
   });
 });
+
+test("the notices of others open as a text, also without the page", async ({ page }) => {
+  await page.goto("/sistema");
+  const link = page.getByRole("link", { name: "Licencias" });
+  await expect(link).toHaveAttribute("href", "/licencias.txt");
+  const answer = await page.request.get("/licencias.txt");
+  expect(answer.headers()["content-type"]).toContain("text/plain");
+  expect(await answer.text()).toContain("The Ancizar Sans Project Authors");
+});
