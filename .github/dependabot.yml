@@ -4,19 +4,28 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    target-branch: develop
   - package-ecosystem: npm
     directory: /web
     schedule:
       interval: weekly
+    target-branch: develop
   - package-ecosystem: gradle
     directory: /android
     schedule:
       interval: weekly
+    target-branch: develop
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    target-branch: develop
+    # The one of the project is changed by hand, everywhere at once. From 25 on, the image comes without corepack.
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    target-branch: develop

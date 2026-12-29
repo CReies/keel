@@ -79,6 +79,12 @@ Lo que no se repite: el arreglo de la gata cálica salió como 0.19 y debió ser
 
 Cada versión lleva el mismo número en `Cargo.toml` y en su etiqueta `vX.Y.Z`.
 
+## Ramas
+
+- `main` lleva lo publicado y `develop`, lo que va para la siguiente versión. Son las únicas que se quedan.
+- Lo nuevo sale de `develop` en una rama corta, vuelve a `develop` y se borra al fusionarla. Las dependencias también llegan ahí.
+- Para publicar, `develop` pasa a `main` con las pruebas en verde y se etiqueta.
+
 ## Antes de terminar
 
 ```sh
