@@ -121,8 +121,10 @@ class SchedulesTest {
         val w = weeksOf("2027-02-01")
         assertEquals(4, w.size)
         assertEquals("2027-02-01", w[0][0])
-        assertEquals("2028-02-29", weeksOf("2028-02-01").flatten().filterNotNull().last())
-        assertEquals(List(6) { null } + "2027-08-01", weeksOf("2027-08-01")[0])
+        assertTrue("2028-02-29" in weeksOf("2028-02-01").flatten())
+        assertEquals((26..31).map { "2027-07-$it" } + "2027-08-01", weeksOf("2027-08-01")[0])
+        val december = weeksOf("2026-12-01").flatten()
+        assertEquals(listOf("2026-11-30", "2027-01-01", "2027-01-02", "2027-01-03"), listOf(december.first()) + december.takeLast(3))
         assertTrue(weeksOf("2027-08-01").all { it.size == 7 })
     }
 

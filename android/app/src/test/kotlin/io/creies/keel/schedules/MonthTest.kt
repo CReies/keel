@@ -6,7 +6,11 @@ import io.creies.keel.schedules.domain.CalendarItem
 import io.creies.keel.schedules.domain.CalendarSource
 import io.creies.keel.schedules.domain.CalendarStatus
 import io.creies.keel.schedules.domain.DayState
+import io.creies.keel.schedules.domain.DayThings
 import io.creies.keel.schedules.domain.dayLabel
+import io.creies.keel.schedules.domain.gridDays
+import io.creies.keel.schedules.domain.inMonth
+import io.creies.keel.schedules.domain.monthStep
 import io.creies.keel.schedules.domain.monthTransactions
 import io.creies.keel.schedules.domain.thingsByDay
 import io.creies.keel.transactions.domain.Queued
@@ -48,5 +52,24 @@ class MonthTest {
         val recent = listOf(transaction("b"), transaction("other", "2027-02-01"))
         assertEquals(listOf("b"), monthTransactions("2027-01-01", null, recent, emptyList(), isOnline = false)?.map { it.id })
         assertEquals(listOf("b", "a"), monthTransactions("2027-01-01", listOf(transaction("a")), recent, emptyList(), isOnline = false)?.map { it.id })
+    }
+
+    @Test
+    fun `the days beside the month come from their own months`() {
+        fun day(id: String) = DayThings(recorded = listOf(transaction(id)))
+        val months = mapOf(
+            "2026-11-01" to mapOf("2026-11-29" to day("far"), "2026-11-30" to day("before")),
+            "2026-12-01" to mapOf("2026-12-31" to day("own")),
+            "2027-01-01" to mapOf("2027-01-03" to day("after"), "2027-01-04" to day("late")),
+        )
+        val days = gridDays("2026-12-01") { months[it].orEmpty() }
+        assertEquals(setOf("2026-11-30", "2026-12-31", "2027-01-03"), days.keys)
+        assertEquals(listOf("2026-12-31"), days.keys.filter { inMonth(it, "2026-12-01") })
+    }
+
+    @Test
+    fun `a finger goes to the next month up or to the left`() {
+        assertEquals(listOf(1L, -1L, 1L, -1L), listOf(0f to -90f, 0f to 90f, -90f to 10f, 90f to 10f).map { monthStep(it.first, it.second, 56f) })
+        assertEquals(0L, monthStep(10f, -30f, 56f))
     }
 }

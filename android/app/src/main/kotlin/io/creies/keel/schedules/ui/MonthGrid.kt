@@ -3,7 +3,7 @@ package io.creies.keel.schedules.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,9 +23,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -41,6 +43,8 @@ import io.creies.keel.core.format.today
 import io.creies.keel.schedules.domain.DayState
 import io.creies.keel.schedules.domain.DayThings
 import io.creies.keel.schedules.domain.dayLabel
+import io.creies.keel.schedules.domain.inMonth
+import io.creies.keel.schedules.domain.monthStep
 import io.creies.keel.schedules.domain.weeksOf
 
 private val DAYS = listOf("L", "M", "M", "J", "V", "S", "D")
@@ -57,17 +61,23 @@ internal fun Mark(state: DayState, over: Color? = null) {
     Box(Modifier.size(7.dp).then(drawn))
 }
 
-/** The month in weeks, with a mark for each kind of thing a day has. Sliding it sideways changes the month. */
+/**
+ * The month in weeks, with a mark for each kind of thing a day has. Sliding it, up or sideways, goes to the month beside:
+ * the finger on it does not move the page.
+ */
 @Composable
 internal fun MonthGrid(month: String, days: Map<String, DayThings>, chosen: String, onMove: (Long) -> Unit, onDay: (String) -> Unit) {
     val weeks = remember(month) { weeksOf(month) }
     val move by rememberUpdatedState(onMove)
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp).pointerInput(Unit) {
-            var dragged = 0f
-            detectHorizontalDragGestures(
-                onDragStart = { dragged = 0f },
-                onDragEnd = { if (dragged > 56.dp.toPx()) move(-1) else if (dragged < -56.dp.toPx()) move(1) },
+        Modifier.fillMaxWidth().testTag("month-grid").padding(horizontal = 12.dp).pointerInput(Unit) {
+            var dragged = Offset.Zero
+            detectDragGestures(
+                onDragStart = { dragged = Offset.Zero },
+                onDragEnd = {
+                    val step = monthStep(dragged.x, dragged.y, 56.dp.toPx())
+                    if (step != 0L) move(step)
+                },
             ) { change, by ->
                 change.consume()
                 dragged += by
@@ -75,16 +85,17 @@ internal fun MonthGrid(month: String, days: Map<String, DayThings>, chosen: Stri
         },
     ) {
         Row(Modifier.clearAndSetSemantics {}) { DAYS.forEach { Box(Modifier.weight(1f).height(28.dp), Alignment.Center) { Muted(it) } } }
-        weeks.forEach { week -> Row { week.forEach { date -> Day(date, days[date], date == chosen, onDay) } } }
+        weeks.forEach { week -> Row { week.forEach { date -> Day(date, days[date], !inMonth(date, month), date == chosen, onDay) } } }
     }
 }
 
 @Composable
-private fun RowScope.Day(date: String?, things: DayThings?, on: Boolean, onDay: (String) -> Unit) {
+private fun RowScope.Day(date: String, things: DayThings?, outside: Boolean, on: Boolean, onDay: (String) -> Unit) {
     val p = palette
-    if (date == null) return Box(Modifier.weight(1f).height(50.dp))
     val isToday = date == today()
-    val back by animateColorAsState(if (on) chosenColor else if (things != null) p.sheet else Color.Transparent, label = "day")
+    // The days of the months beside are shaded, with quieter numbers.
+    val rest = if (outside) p.track.copy(alpha = 0.7f) else if (things != null) p.sheet else Color.Transparent
+    val back by animateColorAsState(if (on) chosenColor else rest, label = "day")
     val shape = finish.bubble
     val says = dayLabel(date, things)
     Column(
@@ -92,7 +103,7 @@ private fun RowScope.Day(date: String?, things: DayThings?, on: Boolean, onDay: 
             .selectable(on, role = Role.Button) { onDay(date) }.semantics { contentDescription = says },
         Arrangement.Center, Alignment.CenterHorizontally,
     ) {
-        Text("${date.takeLast(2).toInt()}", Modifier.clearAndSetSemantics {}, color = if (on) onChosen else p.ink, fontWeight = if (isToday) Strong else null, maxLines = 1)
+        Text("${date.takeLast(2).toInt()}", Modifier.clearAndSetSemantics {}, color = if (on) onChosen else if (outside) p.muted else p.ink, fontWeight = if (isToday) Strong else null, maxLines = 1)
         Row(Modifier.height(8.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
             things?.states?.forEach { Mark(it, over = onChosen.takeIf { on }) }
         }

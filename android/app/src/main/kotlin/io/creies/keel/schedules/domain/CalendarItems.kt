@@ -102,12 +102,12 @@ fun percentUp(previous: Long, amount: Long): Int = max(1, ((amount - previous) *
 /** An average does not need cents where a unit is worth little. */
 fun rounded(value: Long, currency: Currency): Long = if (currency == Currency.COP) (value / 100.0).roundToLong() * 100 else roundIn(value, currency)
 
-/** The weeks of a month from Monday to Sunday. `null` outside the month. */
-fun weeksOf(month: String): List<List<String?>> {
+/** The weeks of a month from Monday to Sunday, the first and the last one filled with the days beside it. */
+fun weeksOf(month: String): List<List<String>> {
     val length = daysBetween(month, monthOffset(month, 1))
     val lead = LocalDate.parse(month).dayOfWeek.value - 1
-    val cells = List<String?>(lead) { null } + List(length) { addDays(month, it.toLong()) }
-    return cells.chunked(7).map { week -> week + List(7 - week.size) { null } }
+    val cells = (lead + length + 6) / 7 * 7
+    return List(cells) { addDays(month, (it - lead).toLong()) }.chunked(7)
 }
 
 /** The transaction Keel will create for a date. Only to show it meanwhile. */

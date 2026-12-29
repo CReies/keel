@@ -26,18 +26,14 @@ import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Header
-import io.creies.keel.core.design.components.IconAction
 import io.creies.keel.core.design.components.Loading
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Page
-import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.effects.Move
 import io.creies.keel.core.design.effects.transitionOf
 import io.creies.keel.core.design.theme.finish
-import io.creies.keel.core.format.capital
-import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.today
@@ -49,6 +45,8 @@ import io.creies.keel.schedules.domain.CalendarItem
 import io.creies.keel.schedules.domain.CalendarSource
 import io.creies.keel.schedules.domain.DayState
 import io.creies.keel.schedules.domain.Schedule
+import io.creies.keel.schedules.domain.gridDays
+import io.creies.keel.schedules.domain.inMonth
 import io.creies.keel.schedules.domain.monthTransactions
 import io.creies.keel.schedules.domain.thingsByDay
 import io.creies.keel.session.LocalSession
@@ -82,23 +80,24 @@ fun CalendarScreen() {
             session.forgetIfClosed(e)
             error = e
         }
+        refreshBeside(session, month)
     }
     fun go(to: String) {
         haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
         month = to
         day = null
     }
-    Header(monthName(month).capital(), onBack = navigator::back) {
+    Header(tr("Calendario"), onBack = navigator::back) {
         if (month != current || (day != null && day != today())) Action(tr("Hoy"), look = Look.Quiet) {
             go(current)
         }
-        IconAction(Pictures.Previous, tr("Mes anterior")) { go(monthOffset(month, -1)) }
-        IconAction(Pictures.Next, tr("Mes siguiente")) { go(monthOffset(month, 1)) }
     }
+    MonthTitle(month) { go(monthOffset(month, it)) }
     val c = months[month]
     val recorded = remember(month, asked, recent, queued, connection.online) { monthTransactions(month, asked[month], recent, queued, connection.online) }
-    val days = remember(c, recorded) { thingsByDay(c?.items.orEmpty(), recorded.orEmpty()) }
-    val selected = day ?: if (month == current) today() else days.keys.minOrNull() ?: month
+    fun thingsOf(m: String) = thingsByDay(months[m]?.items.orEmpty(), monthTransactions(m, asked[m], recent, queued, connection.online).orEmpty())
+    val days = remember(month, months, asked, recent, queued, connection.online) { gridDays(month, ::thingsOf) }
+    val selected = day ?: if (month == current) today() else days.keys.filter { inMonth(it, month) }.minOrNull() ?: month
     val schedules = list?.schedules.orEmpty()
     fun of(i: CalendarItem): Schedule? = if (i.source == CalendarSource.Schedule) schedules.find { it.id == i.id } else null
     val style = finish
@@ -135,9 +134,11 @@ fun CalendarScreen() {
         item("month") {
             AnimatedContent(month, transitionSpec = { transitionOf(if (targetState > initialState) Move.Deeper else Move.Back, style) }, label = "month") { m ->
                 // The one that leaves is drawn with its own days.
-                val shown = if (m == month) days else thingsByDay(months[m]?.items.orEmpty(), asked[m].orEmpty())
+                val shown = if (m == month) days else gridDays(m, ::thingsOf)
                 MonthGrid(m, shown, selected, onMove = { go(monthOffset(month, it)) }) {
                     haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    // A day of a month beside goes there, with that day chosen.
+                    if (!inMonth(it, month)) month = monthOffset(it, 0)
                     day = it
                 }
             }

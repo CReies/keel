@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.Until
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -189,13 +190,13 @@ class CardsTest : Phone() {
         down("calendar-page", By.text("Electricity"))
         down("calendar-page", By.text("Internet"))
         shot("41-calendario-lista")
-        toTheTop()
+        calendarToTheTop()
         // The day it is where the made-up person lives, not on the emulator.
         val today = LocalDate.now(ZoneId.of("America/Bogota"))
         if (today.dayOfMonth > 1) {
             find(By.desc(dayStarting(today.minusDays(1)))).click()
             down("calendar-page", By.text("Taxi"))
-            toTheTop()
+            calendarToTheTop()
         }
         find(By.desc("Mes siguiente")).click()
         // At the end of a month there may be nothing left to pay in it.
@@ -205,6 +206,34 @@ class CardsTest : Phone() {
         find(By.desc(dayStarting(gym))).click()
         down("calendar-page", By.text("Gym"))
         shot("42-mes-siguiente")
+        calendarToTheTop()
+        theGridMovesTheMonth(YearMonth.from(today).plusMonths(1))
+    }
+
+    /** A finger going down over the grid would go to the month before: this one starts below it. */
+    private fun calendarToTheTop() {
+        repeat(3) {
+            device.swipe(device.displayWidth / 2, device.displayHeight * 65 / 100, device.displayWidth / 2, device.displayHeight * 9 / 10, 20)
+            Thread.sleep(600)
+        }
+    }
+
+    /** The finger on the grid changes the month, and a day of the month beside goes to it. */
+    private fun theGridMovesTheMonth(shown: YearMonth) {
+        fun named(month: YearMonth) = month.format(DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Locale.forLanguageTag("es-CO"))).replaceFirstChar { it.uppercase() }
+        containing(named(shown))
+        tag("month-grid").swipe(Direction.UP, 0.7f)
+        containing(named(shown.plusMonths(1)))
+        Thread.sleep(600)
+        tag("month-grid").swipe(Direction.DOWN, 0.7f)
+        containing(named(shown))
+        Thread.sleep(600)
+        shot("43-mes-vecinos")
+        // Unless it starts on a Monday, the last day of the month before is in its first week.
+        if (shown.atDay(1).dayOfWeek != DayOfWeek.MONDAY) {
+            find(By.desc(dayStarting(shown.atDay(1).minusDays(1)))).click()
+            containing(named(shown.minusMonths(1)))
+        }
     }
 
     @Test
