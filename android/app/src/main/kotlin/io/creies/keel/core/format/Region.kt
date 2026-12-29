@@ -3,6 +3,7 @@ package io.creies.keel.core.format
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.creies.keel.core.language.tr
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -46,6 +47,6 @@ var here: RegionView by mutableStateOf(COLOMBIA)
 
 fun mainCurrency(): Currency = here.region.currency
 
-fun taxName(): String = here.region.tax?.name ?: "impuesto"
+fun taxName(): String = here.region.tax?.name ?: tr("impuesto")
 
 fun isTaxed(currency: Currency?): Boolean = here.region.tax != null && currency == here.taxCurrency

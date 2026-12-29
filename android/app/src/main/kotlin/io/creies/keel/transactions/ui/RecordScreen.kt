@@ -44,7 +44,9 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.files.clearOldFiles
+import io.creies.keel.core.format.inside
 import io.creies.keel.core.format.newId
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
@@ -88,13 +90,13 @@ fun RecordScreen(first: Form) {
 
     val banker = bankerName()
     Header(
-        if (form.proposal) "Revisar propuesta" else if (form.notice != null) "Revisar aviso" else if (form.isNew) "Registrar" else "Editar ${form.kind.label.lowercase()}",
+        if (form.proposal) tr("Revisar propuesta") else if (form.notice != null) tr("Revisar aviso") else if (form.isNew) tr("Registrar") else tr("Editar {name}", "name" to form.kind.label.inside()),
         onBack = navigator::back, close = true,
     ) {
         if (form.isNew && form.notice == null) Action(banker.to.replaceFirstChar(Char::uppercase), look = Look.Quiet) { navigator.tab(Place.Banker()) }
     }
     val read = state.read ?: return Loading()
-    if (read.account == null) return Empty("Para registrar un movimiento necesitas una cuenta.", action = "Agregar cuenta", look = Look.Strong) {
+    if (read.account == null) return Empty(tr("Para registrar un movimiento necesitas una cuenta."), action = tr("Agregar cuenta"), look = Look.Strong) {
         navigator.replace(Place.EditAccount(newId(), isNew = true, AccountKind.Bank, SystemClock.elapsedRealtime()))
     }
 
@@ -115,7 +117,7 @@ fun RecordScreen(first: Form) {
 
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 6.dp), Arrangement.spacedBy(16.dp)) {
-            if (form.original?.assistant == true) Muted("Lo propuso el Banker y tú lo confirmaste.")
+            if (form.original?.assistant == true) Muted(tr("Lo propuso el Banker y tú lo confirmaste."))
             first.notice?.let { NoticeText(it, isAccountKnown = first.account != null) }
             Fields(form, { v -> model.edit { v } }, read, suggestions, rates, state.attempt.submitted, amount) {
                 val toSend = queued.filter { it.transaction == form.id }.map { it.view }
@@ -133,11 +135,11 @@ fun RecordScreen(first: Form) {
             state.attempt.error?.let { Problem(it, Modifier.testTag("error")) }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 Action(
-                    if (busy) "Guardando…" else "${if (form.proposal) "Confirmar" else "Guardar"} ${form.kind.label.lowercase()}",
+                    if (busy) tr("Guardando…") else form.kind.label.inside().let { if (form.proposal) tr("Confirmar {name}", "name" to it) else tr("Guardar {name}", "name" to it) },
                     Modifier.weight(1f).testTag("save"), Look.Strong, !busy && !reading, ::save,
                 )
                 if (!form.isNew && !form.proposal && form.kind != TransactionKind.Opening) {
-                    Action(if (form.isWaiting) "Descartar" else "Eliminar", look = Look.Danger, enabled = !busy, onClick = model::remove)
+                    Action(if (form.isWaiting) tr("Descartar") else tr("Eliminar"), look = Look.Danger, enabled = !busy, onClick = model::remove)
                 }
             }
         }

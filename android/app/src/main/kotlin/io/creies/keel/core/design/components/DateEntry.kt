@@ -26,6 +26,7 @@ import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import java.time.LocalDate
 
 private const val DAY_MILLIS = 86_400_000L
@@ -38,10 +39,10 @@ private data class Until(val last: String?) : SelectableDates {
 @Composable
 fun DateEntry(label: String, value: String?, onChange: (String) -> Unit, tag: String, modifier: Modifier = Modifier, help: String? = null, error: String? = null, last: String? = null, onClear: (() -> Unit)? = null) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val name = value?.let { if (it == today()) "Hoy, ${shortDate(it)}" else shortDate(it) } ?: "Sin elegir"
+    val name = value?.let { if (it == today()) tr("Hoy, {date}", "date" to shortDate(it)) else shortDate(it) } ?: tr("Sin elegir")
     Labelled(label, modifier, help, error) {
         Box(
-            Modifier.clip(finish.control).clickable(onClickLabel = "Elegir", role = Role.Button) { open = true }.boxed(open, error != null).testTag(tag)
+            Modifier.clip(finish.control).clickable(onClickLabel = tr("Elegir"), role = Role.Button) { open = true }.boxed(open, error != null).testTag(tag)
                 .semantics { contentDescription = "$label: $name" },
             Alignment.CenterStart,
         ) { Text(name, color = if (value == null) palette.muted else palette.ink, maxLines = 1) }
@@ -51,19 +52,19 @@ fun DateEntry(label: String, value: String?, onChange: (String) -> Unit, tag: St
     DatePickerDialog(
         onDismissRequest = { open = false },
         confirmButton = {
-            Action("Elegir", look = Look.Strong) {
+            Action(tr("Elegir"), look = Look.Strong) {
                 state.selectedDateMillis?.let { onChange(LocalDate.ofEpochDay(it / DAY_MILLIS).toString()) }
                 open = false
             }
         },
         dismissButton = {
             if (onClear != null && value != null) {
-                Action("Quitar", look = Look.Quiet) {
+                Action(tr("Quitar"), look = Look.Quiet) {
                     onClear()
                     open = false
                 }
             }
-            Action("Cancelar", look = Look.Quiet) { open = false }
+            Action(tr("Cancelar"), look = Look.Quiet) { open = false }
         },
     ) { DatePicker(state, title = null, showModeToggle = false) }
 }

@@ -7,6 +7,7 @@ import type { Entry } from "../model/month.ts";
 import { scheduleOf } from "../model/schedules.ts";
 import { Mark } from "../ui/Mark.tsx";
 import { AgendaRow } from "./AgendaRow.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Everything of the chosen day, each one opening what it is about. */
 export function DayList({ date, list, schedules }: { date: string; list: Entry[]; schedules: Schedule[] | undefined }) {
@@ -16,7 +17,7 @@ export function DayList({ date, list, schedules }: { date: string; list: Entry[]
       <h2 id="t-day">
         <Day date={date}>{dayName(date)}</Day>
       </h2>
-      {!list.length && <p className="muted">Nada este día.</p>}
+      {!list.length && <p className="muted">{tr("Nada este día.")}</p>}
       <ul>
         {list.map((e) =>
           e.state === "recorded" ? (
@@ -27,7 +28,7 @@ export function DayList({ date, list, schedules }: { date: string; list: Entry[]
                   {e.name}
                 </button>
                 <p className="muted">
-                  {e.about}. {e.transaction.version ? "Registrado" : "Por enviar"}
+                  {e.about}. {e.transaction.version ? tr("Registrado") : tr("Por enviar")}
                 </p>
               </div>
               <Amount value={e.amount} currency={e.currency} signed={e.signed} />

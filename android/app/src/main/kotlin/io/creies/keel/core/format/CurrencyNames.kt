@@ -1,7 +1,8 @@
 package io.creies.keel.core.format
 
+import io.creies.keel.core.language.Language
+import io.creies.keel.core.language.language
 import java.text.Collator
-import java.util.Locale
 
 /** Those used without cents. An amount in one of them is still kept in cents. */
 private val WHOLE = setOf(
@@ -25,6 +26,13 @@ val Currency.symbol: String get() = (if (this == mainCurrency()) SIGNS else BESI
 
 private fun first(name: String) = name.substringBefore(' ')
 
+/** Out of Spanish, the name that the phone gives it. */
+private val Currency.foreign: String?
+    get() = if (language == Language.Es) null else runCatching { java.util.Currency.getInstance(name).getDisplayName(language.locale) }.getOrDefault(name)
+
+/** `peso colombiano`. */
+val Currency.official: String get() = foreign ?: one
+
 /** `pesos` is enough for the main one and for the usual ones, unless it is also what the main one is called. */
 private val Currency.isKnownByOneWord: Boolean
     get() {
@@ -33,25 +41,25 @@ private val Currency.isKnownByOneWord: Boolean
     }
 
 /** `pesos`, `dólares`, `pesos mexicanos`. */
-val Currency.inWords: String get() = if (isKnownByOneWord) first(many) else many
+val Currency.inWords: String get() = foreign ?: if (isKnownByOneWord) first(many) else many
 
 /** `Pesos`. */
 val Currency.label: String get() = inWords.capital()
 
 /** `dólar`, of each one. */
-val Currency.unit: String get() = if (isKnownByOneWord) first(one) else one
+val Currency.unit: String get() = foreign ?: if (isKnownByOneWord) first(one) else one
 
 /** `Peso colombiano (COP)`, to choose it among all. */
-val Currency.fullLabel: String get() = "${one.capital()} ($name)"
+val Currency.fullLabel: String get() = "${official.capital()} ($name)"
 
 /** They end in A and are still "el": `el lempira`. */
 private val MASCULINE = setOf("lempira", "balboa", "kwacha")
 
-/** `del dólar`, `de la libra esterlina`. */
-val Currency.ofUnit: String get() = "${if (isFeminine) "de la" else "del"} $unit"
+/** `del dólar`, `de la libra esterlina`. Other languages have cases and genders of their own: there, its code. */
+val Currency.ofUnit: String get() = if (language == Language.Es) "${if (isFeminine) "de la" else "del"} $unit" else name
 
 /** `el dólar`. */
-val Currency.theUnit: String get() = "${if (isFeminine) "la" else "el"} $unit"
+val Currency.theUnit: String get() = if (language == Language.Es) "${if (isFeminine) "la" else "el"} $unit" else name
 
 private val Currency.isFeminine get() = first(unit).let { it.endsWith('a') && it !in MASCULINE }
 
@@ -61,6 +69,6 @@ fun sorted(currencies: Collection<Currency>): List<Currency> {
     val (known, rest) = currencies.distinct().partition { it in usual }
     val inOrder = known.sortedBy(usual::indexOf)
     if (rest.size < 2) return inOrder + rest
-    val collator = Collator.getInstance(Locale.forLanguageTag("es"))
-    return inOrder + rest.sortedWith { a, b -> collator.compare(a.one, b.one) }
+    val collator = Collator.getInstance(language.locale)
+    return inOrder + rest.sortedWith { a, b -> collator.compare(a.official, b.official) }
 }

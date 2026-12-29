@@ -1,13 +1,14 @@
 import type { Frame } from "../../../api/types/Frame";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Who Keel has to keep the Banker company. The app has the same ones, in `Pets.kt`. */
 export const COMPANIONS = [
-  { id: "mutt", name: "Criollo", kind: "dog" },
-  { id: "collie", name: "Border collie", kind: "dog" },
-  { id: "tabby", name: "Atigrado", kind: "cat" },
-  { id: "calico", name: "Carey", kind: "cat" },
-  { id: "siamese", name: "Siamés", kind: "cat" },
-  { id: "dragon", name: "Dragón", kind: "dragon" },
+  { id: "mutt", name: tr("Criollo"), kind: "dog" },
+  { id: "collie", name: tr("Border collie"), kind: "dog" },
+  { id: "tabby", name: tr("Atigrado"), kind: "cat" },
+  { id: "calico", name: tr("Carey"), kind: "cat" },
+  { id: "siamese", name: tr("Siamés"), kind: "cat" },
+  { id: "dragon", name: tr("Dragón"), kind: "dragon" },
 ] as const;
 export type CompanionId = (typeof COMPANIONS)[number]["id"];
 export type Kind = (typeof COMPANIONS)[number]["kind"];

@@ -21,6 +21,7 @@ import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Header
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Part
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.settings.domain.SOURCE
@@ -30,10 +31,10 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun About(open: (String) -> Unit) {
     val navigator = LocalNavigator.current
-    Part("Acerca de Keel") {
-        Muted("Es software libre, con licencia AGPL 3.0 o posterior.")
-        Action("Ver el código") { open(SOURCE) }
-        Action("Licencias", Modifier.testTag("licenses")) { navigator.open(Place.Licenses) }
+    Part(tr("Acerca de Keel")) {
+        Muted(tr("Es software libre, con licencia AGPL 3.0 o posterior."))
+        Action(tr("Ver el código")) { open(SOURCE) }
+        Action(tr("Licencias"), Modifier.testTag("licenses")) { navigator.open(Place.Licenses) }
     }
 }
 
@@ -44,7 +45,7 @@ fun LicensesScreen() {
     val navigator = LocalNavigator.current
     val paragraphs by produceState(emptyList<String>()) { value = withContext(Dispatchers.IO) { notices(context) } }
     Column(Modifier.fillMaxSize()) {
-        Header("Licencias", navigator::back)
+        Header(tr("Licencias"), navigator::back)
         SelectionContainer {
             LazyColumn(Modifier.fillMaxSize().testTag("notices"), contentPadding = PaddingValues(Edge, 0.dp, Edge, 24.dp)) {
                 items(paragraphs) { Text("$it\n", style = MaterialTheme.typography.bodyMedium) }

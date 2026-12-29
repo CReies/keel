@@ -1,7 +1,9 @@
 import { region } from "./region.ts";
+import { locale } from "../language/current.ts";
+import { tr } from "../language/tr.ts";
 
 /** Dates as `YYYY-MM-DD` text, without a time zone. */
-const formatter = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("es-CO", { timeZone: "UTC", ...o });
+const formatter = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...o });
 const DAY = formatter({ weekday: "long", day: "numeric", month: "long" });
 const DAY_WITH_YEAR = formatter({ day: "numeric", month: "long", year: "numeric" });
 const SHORT = formatter({ day: "numeric", month: "short", year: "numeric" });
@@ -16,7 +18,7 @@ type Local = { zone: string; day: Intl.DateTimeFormat; time: Intl.DateTimeFormat
 const localIn = (zone: string, timeZone: string | undefined = zone): Local => ({
   zone,
   day: new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }),
-  time: new Intl.DateTimeFormat("es-CO", { timeZone, hour: "numeric", minute: "2-digit" }),
+  time: new Intl.DateTimeFormat(locale, { timeZone, hour: "numeric", minute: "2-digit" }),
 });
 let last: Local | undefined;
 function local(): Local {
@@ -48,8 +50,8 @@ export function monthOffset(f: string, n: number): string {
 
 export function dayName(f: string): string {
   const h = today();
-  if (f === h) return "Hoy";
-  if (f === addDays(h, -1)) return "Ayer";
+  if (f === h) return tr("Hoy");
+  if (f === addDays(h, -1)) return tr("Ayer");
   return (f.slice(0, 4) === h.slice(0, 4) ? DAY : DAY_WITH_YEAR).format(asDate(f));
 }
 
@@ -66,8 +68,8 @@ export const daysBetween = (from: string, to: string) => Math.round((asDate(to).
 /** `hoy`, `mañana`, `en 5 días`, `hace 2 días`. */
 export function relativeDay(date: string, today: string): string {
   const n = daysBetween(today, date);
-  if (n === 0) return "hoy";
-  if (n === 1) return "mañana";
-  if (n === -1) return "ayer";
-  return n > 0 ? `en ${n} días` : `hace ${-n} días`;
+  if (n === 0) return tr("hoy");
+  if (n === 1) return tr("mañana");
+  if (n === -1) return tr("ayer");
+  return n > 0 ? tr("en {n} días", { n }) : tr("hace {n} días", { n: -n });
 }

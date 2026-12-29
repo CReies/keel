@@ -4,6 +4,8 @@ import { useStyle } from "../../appearance/facades/look.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { arcOf, DOTS, dotOf, dotsOf, percentText, ringOf, slicePath, slicesOf, spread, type Breakdown, type Part, type Slice } from "../model/breakdown.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 const SHOWN = 7;
 
@@ -15,7 +17,7 @@ const PartLink = ({ part, pathOf, ...rest }: { part: Part; pathOf: ListProps["pa
 const Name = ({ part }: { part: Part }) => (
   <span className={part.opens ? "name opens" : "name"}>
     {part.name}
-    {part.opens && <span className="sr-only">, ver subcategorías</span>}
+    {part.opens && <span className="sr-only">{tr(", ver subcategorías")}</span>}
   </span>
 );
 
@@ -43,7 +45,7 @@ export function Bars({ b: { parts }, currency, pathOf }: ListProps) {
               </span>
               {p.previous > 0 && (
                 <span className="before muted">
-                  antes <Amount value={p.previous} currency={currency} />
+                  {rich("antes {amount}", { amount: <Amount value={p.previous} currency={currency} /> })}
                 </span>
               )}
             </PartLink>
@@ -52,7 +54,7 @@ export function Bars({ b: { parts }, currency, pathOf }: ListProps) {
       </ul>
       {parts.length > SHOWN && (
         <button type="button" className="button quiet" onClick={() => setShowAll(!showAll)}>
-          {showAll ? "Ver menos" : `Ver las ${parts.length} categorías`}
+          {showAll ? tr("Ver menos") : tr("Ver las {length} categorías", { length: parts.length })}
         </button>
       )}
     </>
@@ -187,22 +189,22 @@ function Dots({ slices, state }: DrawnProps) {
 export function Table({ b: { parts, refunds }, currency }: ListProps) {
   return (
     <details>
-      <summary>Ver tabla</summary>
-      <div className="data-frame" tabIndex={0} role="region" aria-label="Tabla de las categorías">
+      <summary>{tr("Ver tabla")}</summary>
+      <div className="data-frame" tabIndex={0} role="region" aria-label={tr("Tabla de las categorías")}>
         <table className="data">
           <thead>
             <tr>
-              <th scope="col">Categoría</th>
-              <th scope="col">Parte</th>
-              <th scope="col">Gasto</th>
-              <th scope="col">Antes</th>
+              <th scope="col">{tr("Categoría")}</th>
+              <th scope="col">{tr("Parte")}</th>
+              <th scope="col">{tr("Gasto")}</th>
+              <th scope="col">{tr("Antes")}</th>
             </tr>
           </thead>
           <tbody>
             {[...parts, ...refunds].map((p) => (
               <tr key={p.id ?? "none"}>
                 <th scope="row">{p.name}</th>
-                <td>{p.total > 0 ? percentText(p.percent) : "No entra"}</td>
+                <td>{p.total > 0 ? percentText(p.percent) : tr("No entra")}</td>
                 <td>
                   <Amount value={p.total} currency={currency} />
                 </td>

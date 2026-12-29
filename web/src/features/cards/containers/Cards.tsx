@@ -8,11 +8,12 @@ import { totalsOf, type Totals } from "../model/cards.ts";
 import { CardRow } from "../ui/CardRow.tsx";
 import { LimitBar, LimitFoot } from "../ui/Limit.tsx";
 import { ToPay } from "../ui/ToPay.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function Cards() {
   const q = useCards();
-  if (q.isPending) return <Loading title="Tarjetas" />;
-  if (q.isError) return <Failure title="Tarjetas" error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title={tr("Tarjetas")} />;
+  if (q.isError) return <Failure title={tr("Tarjetas")} error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data.length) return <NoCards />;
   return (
     <>
@@ -21,14 +22,14 @@ export function Cards() {
       ))}
       <div className="actions">
         <Link className="button" href="/cuotas">
-          Ver compras a cuotas
+          {tr("Ver compras a cuotas")}
         </Link>
       </div>
     </>
   );
 }
 
-const yours = (n: number) => (n === 1 ? "tu tarjeta" : `tus ${n} tarjetas`);
+const yours = (n: number) => (n === 1 ? tr("tu tarjeta") : tr("tus {count} tarjetas", { count: n }));
 
 function Group({ totals: t, main }: { totals: Totals; main: boolean }) {
   const Title = main ? "h1" : "h2";
@@ -39,7 +40,7 @@ function Group({ totals: t, main }: { totals: Totals; main: boolean }) {
     .reduce((sum, a) => sum + a.balance, 0);
   return (
     <section className="cards">
-      <Title>{n ? `Cupo disponible en ${yours(n)}` : "Tarjetas"}</Title>
+      <Title>{n ? tr("Cupo disponible en {yours}", { yours: yours(n) }) : tr("Tarjetas")}</Title>
       {n > 0 && (
         <>
           <BigFigure className="grand-total" value={t.available} currency={t.currency} />
@@ -61,14 +62,14 @@ function Group({ totals: t, main }: { totals: Totals; main: boolean }) {
 
 const NoCards = () => (
   <div className="empty">
-    <h1>Tarjetas</h1>
-    <p>Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos.</p>
+    <h1>{tr("Tarjetas")}</h1>
+    <p>{tr("Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos.")}</p>
     <div className="actions">
       <Link className="button strong" href="/cuentas">
-        Ir a cuentas
+        {tr("Ir a cuentas")}
       </Link>
       <Link className="button" href="/importar">
-        Importar
+        {tr("Importar")}
       </Link>
     </div>
   </div>

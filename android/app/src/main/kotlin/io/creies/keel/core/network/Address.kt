@@ -1,5 +1,6 @@
 package io.creies.keel.core.network
 
+import io.creies.keel.core.language.tr
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -13,7 +14,7 @@ sealed interface Address {
     data class Wrong(val why: String) : Address
 }
 
-private const val NOT_PRIVATE = "Sin https, la contraseña viajaría sin cifrar. Solo se permite dentro de tu red local."
+private val NOT_PRIVATE = tr("Sin https, la contraseña viajaría sin cifrar. Solo se permite dentro de tu red local.")
 
 /** Without encryption, only inside a private network: also for an address accepted by an earlier version. */
 internal fun requireSafe(url: HttpUrl) {
@@ -24,7 +25,7 @@ internal fun requireSafe(url: HttpUrl) {
 fun readAddress(text: String): Address {
     val typed = text.trim().trimEnd('/')
     val url: HttpUrl = (if ("://" in typed) typed else "https://$typed").toHttpUrlOrNull()
-        ?: return Address.Wrong("Escribe la dirección con la que abres Keel, como keel.example.com.")
+        ?: return Address.Wrong(tr("Escribe la dirección con la que abres Keel, como keel.example.com."))
     if (!url.isHttps && !PRIVATE_HOST.matches(url.host)) {
         return Address.Wrong(NOT_PRIVATE)
     }

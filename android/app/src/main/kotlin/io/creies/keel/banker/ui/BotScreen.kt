@@ -40,6 +40,7 @@ import io.creies.keel.core.design.components.Sheet
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.ends
 import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.session.LocalSession
@@ -85,32 +86,36 @@ fun BotScreen(service: BotService) {
     val broken = s.token == KeyState.Unreadable || s.rejected
     val isNew = s.token == KeyState.Missing
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).ends(32.dp).padding(horizontal = Edge), Arrangement.spacedBy(16.dp)) {
-        Text("Háblale también desde ${service.label}, por mensaje privado con el bot de este Keel. A cada persona le responde sobre lo suyo. Lo que escribas ahí, las fotos y las notas de voz quedan además en ${service.label}.")
+        Text(tr("Háblale también desde {name}, por mensaje privado con el bot de este Keel. A cada persona le responde sobre lo suyo. Lo que escribas ahí, las fotos y las notas de voz quedan además en {name}.", "name" to service.label, "name" to service.label))
         when {
-            isNew -> if (!isAdmin) Muted("Todavía no hay un bot. Lo configura quien administra este Keel.")
-            broken && !isAdmin -> Problem("El bot no está funcionando. Avísale a quien administra este Keel.")
-            broken -> Problem(if (s.rejected) "${service.label} ya no acepta el token. Escribe uno nuevo." else "El token se guardó en otra instalación: escríbelo de nuevo.")
-            else -> Text("${s.botName ?: "El bot"} ${if (s.connected) "está conectado" else "se está conectando"}${s.linked?.let { ". Te responde a ti, $it." } ?: ". Falta que te reconozca."}", fontWeight = Strong)
+            isNew -> if (!isAdmin) Muted(tr("Todavía no hay un bot. Lo configura quien administra este Keel."))
+            broken && !isAdmin -> Problem(tr("El bot no está funcionando. Avísale a quien administra este Keel."))
+            broken -> Problem(if (s.rejected) tr("{value} ya no acepta el token. Escribe uno nuevo.", "value" to service.label) else tr("El token se guardó en otra instalación: escríbelo de nuevo."))
+            else -> {
+                val name = s.botName ?: tr("El bot")
+                val state = if (s.connected) tr("{name} está conectado.", "name" to name) else tr("{name} se está conectando.", "name" to name)
+                Text("$state ${s.linked?.let { tr("Te responde a ti, {name}.", "name" to it) } ?: tr("Falta que te reconozca.")}", fontWeight = Strong)
+            }
         }
         if (!broken && s.code != null) Sheet {
             if (s.invite != null && service == BotService.Telegram) {
-                Text("Abre el bot en Telegram y toca «Iniciar».")
-                Action("Abrir el bot", look = Look.Strong) { context.startActivity(Intent(Intent.ACTION_VIEW, s.invite.toUri())) }
+                Text(tr("Abre el bot en Telegram y toca «Iniciar»."))
+                Action(tr("Abrir el bot"), look = Look.Strong) { context.startActivity(Intent(Intent.ACTION_VIEW, s.invite.toUri())) }
             } else if (s.invite != null) {
-                Text("1. Agrega el bot a un servidor tuyo, para poder escribirle. Si ya comparten uno, sáltate este paso.")
-                Action("Agregar el bot") { context.startActivity(Intent(Intent.ACTION_VIEW, s.invite.toUri())) }
+                Text(tr("1. Agrega el bot a un servidor tuyo, para poder escribirle. Si ya comparten uno, sáltate este paso."))
+                Action(tr("Agregar el bot")) { context.startActivity(Intent(Intent.ACTION_VIEW, s.invite.toUri())) }
             }
-            Text(if (service == BotService.Telegram) "Si ya habías hablado con él, mándale este código:" else "${if (s.invite != null) "2. " else ""}Mándale este código por mensaje privado:")
+            Text(if (service == BotService.Telegram) tr("Si ya habías hablado con él, mándale este código:") else (if (s.invite != null) "2. " else "") + tr("Mándale este código por mensaje privado:"))
             SelectionContainer { Text(s.code, fontWeight = Strong, style = MaterialTheme.typography.headlineSmall) }
-            Muted("Sirve durante 15 minutos. A quien lo escriba, el bot le responderá sobre tus finanzas: no lo compartas.")
+            Muted(tr("Sirve durante 15 minutos. A quien lo escriba, el bot le responderá sobre tus finanzas: no lo compartas."))
         }
         if (isAdmin && (isNew || broken || changing)) {
             TextEntry(
-                "Token del bot", token, { token = it }, "token", limit = 200, look = PasswordVisualTransformation(),
+                tr("Token del bot"), token, { token = it }, "token", limit = 200, look = PasswordVisualTransformation(),
                 keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
                 help = service.tokenHelp,
             )
-            Action(if (doing.busy) "Comprobando…" else "Guardar el bot", Modifier.testTag("save-bot"), Look.Strong, enabled && token.isNotBlank()) {
+            Action(if (doing.busy) tr("Comprobando…") else tr("Guardar el bot"), Modifier.testTag("save-bot"), Look.Strong, enabled && token.isNotBlank()) {
                 doing.run(then = {
                     token = ""
                     changing = false
@@ -118,24 +123,24 @@ fun BotScreen(service: BotService) {
             }
         }
         if (!isNew) Buttons {
-            if (!broken && s.code == null) Action(if (s.linked != null) "Vincular otra cuenta" else "Vincular mi cuenta", Modifier.testTag("link-${service.path}"), enabled = enabled) { doing.run { model.link() } }
-            if (s.linked != null) Action("Desvincular", enabled = enabled) {
+            if (!broken && s.code == null) Action(if (s.linked != null) tr("Vincular otra cuenta") else tr("Vincular mi cuenta"), Modifier.testTag("link-${service.path}"), enabled = enabled) { doing.run { model.link() } }
+            if (s.linked != null) Action(tr("Desvincular"), enabled = enabled) {
                 doing.run {
                     model.unlink()
                 }
             }
-            if (isAdmin && !broken && !changing) Action("Cambiar el token", enabled = enabled) { changing = true }
-            if (isAdmin && !removing) Action("Quitar ${service.label}", look = Look.Quiet, enabled = enabled) { removing = true }
+            if (isAdmin && !broken && !changing) Action(tr("Cambiar el token"), enabled = enabled) { changing = true }
+            if (isAdmin && !removing) Action(tr("Quitar {hostOf}", "hostOf" to service.label), look = Look.Quiet, enabled = enabled) { removing = true }
         }
         if (isAdmin && !isNew && removing) {
-            Text("Keel borra el token y el bot deja de responderles a todos. Las conversaciones y los movimientos se quedan.")
+            Text(tr("Keel borra el token y el bot deja de responderles a todos. Las conversaciones y los movimientos se quedan."))
             Buttons {
-                Action("Quitar el bot", look = Look.Danger, enabled = enabled) {
+                Action(tr("Quitar el bot"), look = Look.Danger, enabled = enabled) {
                     doing.run(then = { removing = false }) {
                         model.disconnect()
                     }
                 }
-                Action("No", look = Look.Quiet) { removing = false }
+                Action(tr("No"), look = Look.Quiet) { removing = false }
             }
         }
     }

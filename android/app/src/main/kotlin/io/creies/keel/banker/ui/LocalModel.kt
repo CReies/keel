@@ -20,6 +20,7 @@ import io.creies.keel.core.design.components.Option
 import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
@@ -31,9 +32,9 @@ fun LocalModel(model: SetupViewModel, urls: List<String>, chosen: String, error:
     val isAdmin = person?.admin != false
     if (urls.isNotEmpty()) {
         val options = if (chosen in urls) urls else listOf(chosen) + urls
-        Pick("Dirección del modelo", options.map { Option(it, it.ifEmpty { "Elige una" }) }, chosen, onPick, "local-url", error = error)
+        Pick(tr("Dirección del modelo"), options.map { Option(it, it.ifEmpty { tr("Elige una") }) }, chosen, onPick, "local-url", error = error)
     } else {
-        Muted(if (isAdmin) "Agrega la dirección del equipo donde corre el modelo." else "Todavía no hay modelos locales. Los agrega quien administra este Keel.")
+        Muted(if (isAdmin) tr("Agrega la dirección del equipo donde corre el modelo.") else tr("Todavía no hay modelos locales. Los agrega quien administra este Keel."))
         error?.let { Problem(it) }
     }
     if (isAdmin) Added(model, onPick)
@@ -54,14 +55,14 @@ private fun Added(model: SetupViewModel, onPick: (String) -> Unit) {
     val list = added ?: return
     list.forEach {
         Text(it)
-        Action("Quitar ${hostOf(it)}", look = Look.Quiet, enabled = !doing.busy) { doing.run { model.saveServices(list - it) } }
+        Action(tr("Quitar {hostOf}", "hostOf" to hostOf(it)), look = Look.Quiet, enabled = !doing.busy) { doing.run { model.saveServices(list - it) } }
     }
     TextEntry(
-        "Nueva dirección", url, { url = it }, "new-local", placeholder = "http://", limit = 200,
-        help = "Solo de tu red. Por ejemplo, http://192.168.1.5:11434 si usas Ollama. La puede usar cualquier persona de este Keel.",
+        tr("Nueva dirección"), url, { url = it }, "new-local", placeholder = "http://", limit = 200,
+        help = tr("Solo de tu red. Por ejemplo, http://192.168.1.5:11434 si usas Ollama. La puede usar cualquier persona de este Keel."),
         keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
     )
-    Action("Agregar dirección", Modifier.testTag("add-local"), enabled = url.isNotBlank() && !doing.busy) {
+    Action(tr("Agregar dirección"), Modifier.testTag("add-local"), enabled = url.isNotBlank() && !doing.busy) {
         doing.run(then = { url = "" }) { model.saveServices(list + url.trim())?.let(onPick) }
     }
 }

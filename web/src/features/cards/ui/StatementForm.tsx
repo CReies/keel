@@ -8,6 +8,7 @@ import { parseAmount, toInput } from "../../../shared/lib/money.ts";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Empty, there was none. */
 const optional = (text: string) => (text ? parseAmount(text) : 0);
@@ -22,8 +23,8 @@ export function StatementForm({ currency, bill, real, pending, error, onSubmit }
   const [interest, setInterest] = useState(real ? toInput(real.interest) : "");
   const [late, setLate] = useState(real?.late_interest ? toInput(real.late_interest) : "");
   const [submitted, setSubmitted] = useState(false);
-  const wrong = (text: string) => (submitted && parseAmount(text) === null ? "Escribe el monto." : undefined);
-  const unreadable = (text: string) => (submitted && optional(text) === null ? "Ese monto no se puede leer." : undefined);
+  const wrong = (text: string) => (submitted && parseAmount(text) === null ? tr("Escribe el monto.") : undefined);
+  const unreadable = (text: string) => (submitted && optional(text) === null ? tr("Ese monto no se puede leer.") : undefined);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -36,28 +37,28 @@ export function StatementForm({ currency, bill, real, pending, error, onSubmit }
   return (
     <form className="form" onSubmit={submit} noValidate>
       <div className="pair">
-        <Field label="Fecha de corte">
+        <Field label={tr("Fecha de corte")}>
           {(a) => <input {...a} type="date" max={today()} disabled={Boolean(real)} value={cutoff} onChange={(e) => e.target.value && setCutoff(e.target.value)} />}
         </Field>
-        <Field label="Fecha límite de pago">
+        <Field label={tr("Fecha límite de pago")}>
           {(a) => <input {...a} type="date" value={due} onChange={(e) => e.target.value && setDue(e.target.value)} />}
         </Field>
       </div>
-      <Field label="Pago mínimo" error={wrong(minimum)}>
+      <Field label={tr("Pago mínimo")} error={wrong(minimum)}>
         {(a) => <AmountInput {...a} currency={currency} value={minimum} onChange={setMinimum} placeholder="0" />}
       </Field>
-      <Field label="Pago total" help="Con signo menos si es saldo a favor." error={wrong(total)}>
+      <Field label={tr("Pago total")} help={tr("Con signo menos si es saldo a favor.")} error={wrong(total)}>
         {(a) => <AmountInput {...a} currency={currency} value={total} onChange={setTotal} signed placeholder="0" />}
       </Field>
       <div className="pair">
-        <Field label="Intereses corrientes" error={unreadable(interest)}>
+        <Field label={tr("Intereses corrientes")} error={unreadable(interest)}>
           {(a) => <AmountInput {...a} currency={currency} value={interest} onChange={setInterest} placeholder="0" />}
         </Field>
-        <Field label="Intereses de mora" error={unreadable(late)}>
+        <Field label={tr("Intereses de mora")} error={unreadable(late)}>
           {(a) => <AmountInput {...a} currency={currency} value={late} onChange={setLate} placeholder="0" />}
         </Field>
       </div>
-      <SheetFoot error={error} pending={pending} label="Guardar valores" />
+      <SheetFoot error={error} pending={pending} label={tr("Guardar valores")} />
     </form>
   );
 }

@@ -41,6 +41,7 @@ import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
@@ -88,11 +89,11 @@ fun CalendarScreen() {
         day = null
     }
     Header(monthName(month).capital(), onBack = navigator::back) {
-        if (month != current || (day != null && day != today())) Action("Hoy", look = Look.Quiet) {
+        if (month != current || (day != null && day != today())) Action(tr("Hoy"), look = Look.Quiet) {
             go(current)
         }
-        IconAction(Pictures.Previous, "Mes anterior") { go(monthOffset(month, -1)) }
-        IconAction(Pictures.Next, "Mes siguiente") { go(monthOffset(month, 1)) }
+        IconAction(Pictures.Previous, tr("Mes anterior")) { go(monthOffset(month, -1)) }
+        IconAction(Pictures.Next, tr("Mes siguiente")) { go(monthOffset(month, 1)) }
     }
     val c = months[month]
     val recorded = remember(month, asked, recent, queued, connection.online) { monthTransactions(month, asked[month], recent, queued, connection.online) }
@@ -105,8 +106,8 @@ fun CalendarScreen() {
         item("actions") {
             Column(Modifier.padding(horizontal = Edge)) {
                 Buttons {
-                    Action("Programados", Modifier.testTag("schedules")) { navigator.open(Place.Schedules) }
-                    Action("Programar", Modifier.testTag("calendar-add"), Look.Strong) { navigator.open(Place.EditSchedule(newId(), isNew = true, SystemClock.elapsedRealtime())) }
+                    Action(tr("Programados"), Modifier.testTag("schedules")) { navigator.open(Place.Schedules) }
+                    Action(tr("Programar"), Modifier.testTag("calendar-add"), Look.Strong) { navigator.open(Place.EditSchedule(newId(), isNew = true, SystemClock.elapsedRealtime())) }
                 }
             }
         }
@@ -115,8 +116,8 @@ fun CalendarScreen() {
             item("wait") {
                 val why = error
                 when {
-                    why != null -> Empty(why.message.orEmpty(), action = "Reintentar") { tries++ }
-                    !connection.online -> Muted("Sin conexión solo están este mes y el siguiente.", Modifier.padding(Edge))
+                    why != null -> Empty(why.message.orEmpty(), action = tr("Reintentar")) { tries++ }
+                    !connection.online -> Muted(tr("Sin conexión solo están este mes y el siguiente."), Modifier.padding(Edge))
                     else -> Loading()
                 }
             }
@@ -124,10 +125,10 @@ fun CalendarScreen() {
         }
         item("totals") {
             Column(Modifier.padding(horizontal = Edge, vertical = 4.dp), Arrangement.spacedBy(4.dp)) {
-                if (c == null) Muted("Sin conexión, puede faltar algo de este mes.")
+                if (c == null) Muted(tr("Sin conexión, puede faltar algo de este mes."))
                 c?.totals?.forEach { t ->
-                    val receives = if (t.toReceive > 0) ". Por recibir: ${said(t.toReceive, t.currency)}" else ""
-                    Text("Por pagar: ${said(t.toPay, t.currency)}$receives.")
+                    val receives = if (t.toReceive > 0) " " + tr("Por recibir: {amount}.", "amount" to said(t.toReceive, t.currency)) else ""
+                    Text(tr("Por pagar: {amount}.", "amount" to said(t.toPay, t.currency)) + receives)
                 }
             }
         }
@@ -143,10 +144,10 @@ fun CalendarScreen() {
         }
         item("key") { Key(DayState.entries) }
         dayList(selected, days[selected], ::of)
-        if (recorded == null) item("recorded-wait") { error?.let { Empty(it.message.orEmpty(), action = "Reintentar") { tries++ } } ?: Loading() }
+        if (recorded == null) item("recorded-wait") { error?.let { Empty(it.message.orEmpty(), action = tr("Reintentar")) { tries++ } } ?: Loading() }
         val overdue = c?.overdue.orEmpty()
         if (overdue.isNotEmpty()) {
-            item("overdue") { DayHeading("De antes") }
+            item("overdue") { DayHeading(tr("De antes")) }
             items(overdue, { "overdue ${it.source} ${it.id} ${it.date}" }) { AgendaRow(it, of(it), Modifier.animateItem(), showsDate = true) }
         }
     }

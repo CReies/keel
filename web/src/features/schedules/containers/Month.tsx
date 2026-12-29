@@ -15,6 +15,8 @@ import { Legend } from "../ui/Mark.tsx";
 import { Marks } from "../ui/Marks.tsx";
 import { AgendaRow } from "./AgendaRow.tsx";
 import { DayList } from "./DayList.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 type Props = { month: string; day: string | undefined; onSelect: (date: string) => void };
 
@@ -43,17 +45,17 @@ export function Month({ month, day, onSelect }: Props) {
       {failed && <Missing error={failed.error} onRetry={retry} />}
       {calendar.data?.totals.map((t) => (
         <p key={t.currency}>
-          Por pagar: <strong><Amount value={t.to_pay} currency={t.currency} /></strong>
-          {t.to_receive > 0 && <>. Por recibir: <strong><Amount value={t.to_receive} currency={t.currency} /></strong></>}.
+          {rich("Por pagar: {amount}.", { amount: <strong><Amount value={t.to_pay} currency={t.currency} /></strong> })}
+          {t.to_receive > 0 && <>{" "}{rich("Por recibir: {amount}.", { amount: <strong><Amount value={t.to_receive} currency={t.currency} /></strong> })}</>}
         </p>
       ))}
       {wide ? <Grid {...shown} /> : <Marks {...shown} />}
       <Legend />
-      {!entries.length && <p className="muted">Nada en {monthName(month)}.</p>}
+      {!entries.length && <p className="muted">{tr("Nada en {month}.", { month: monthName(month) })}</p>}
       <DayList date={selected} list={byDay.get(selected) ?? []} schedules={data?.schedules} />
       {overdue.length > 0 && (
         <section className="overdue" aria-labelledby="t-overdue">
-          <h2 id="t-overdue">De antes</h2>
+          <h2 id="t-overdue">{tr("De antes")}</h2>
           <ul>
             {overdue.map((i) => (
               <AgendaRow key={i.id + i.date} item={i} schedule={scheduleOf(data?.schedules, i)} showDate />
@@ -66,6 +68,6 @@ export function Month({ month, day, onSelect }: Props) {
 }
 
 function Missing({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  if (error instanceof ApiError && error.code === "offline") return <p className="muted">Sin conexión, puede faltar algo de este mes.</p>;
+  if (error instanceof ApiError && error.code === "offline") return <p className="muted">{tr("Sin conexión, puede faltar algo de este mes.")}</p>;
   return <Failure error={error} onRetry={onRetry} />;
 }

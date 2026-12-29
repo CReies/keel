@@ -45,6 +45,7 @@ import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.screenModel
 
@@ -69,19 +70,19 @@ fun Simulator(id: String, currency: Currency, detail: CardProgress, minimum: Lon
     val around = if (finish.cards == Cards.Plain) modifier.padding(horizontal = Edge) else modifier.padding(horizontal = Edge).fillMaxWidth().card(1).padding(16.dp)
     Column(around, Arrangement.spacedBy(12.dp)) {
         OnCard(1) {
-            Title("Simular un pago")
-            if (!connection.online) return@OnCard Muted("Para simular necesitas conexión con Keel.")
-            AmountEntry("Si pago", text, { text = it }, "simulate", currency = currency)
+            Title(tr("Simular un pago"))
+            if (!connection.online) return@OnCard Muted(tr("Para simular necesitas conexión con Keel."))
+            AmountEntry(tr("Si pago"), text, { text = it }, "simulate", currency = currency)
             Buttons {
-                if (minimum > 0) Chip("El mínimo", amount == minimum) { text = toInput(minimum) }
-                if (debt > minimum) Chip("Toda la deuda", amount == debt) { text = toInput(debt) }
+                if (minimum > 0) Chip(tr("El mínimo"), amount == minimum) { text = toInput(minimum) }
+                if (debt > minimum) Chip(tr("Toda la deuda"), amount == debt) { text = toInput(debt) }
             }
-            DateEntry("El día", date, { date = it }, "simulate-date", help = "Entre hoy y el próximo corte, ${shortDate(detail.next.cutoff)}.")
+            DateEntry(tr("El día"), date, { date = it }, "simulate-date", help = tr("Entre hoy y el próximo corte, {date}.", "date" to shortDate(detail.next.cutoff)))
             val deferred = detail.purchases.filter { it.installmentsLeft > 0 }
             if (deferred.isNotEmpty()) {
                 Pick(
-                    "Lo que sobre del mínimo abona a",
-                    listOf(Option<String?>(null, "Lo que decida el banco")) + deferred.map { Option(it.transactionId, "${it.description.ifEmpty { "Compra" }}, ${shortDate(it.date)}") },
+                    tr("Lo que sobre del mínimo abona a"),
+                    listOf(Option<String?>(null, tr("Lo que decida el banco"))) + deferred.map { Option(it.transactionId, "${it.description.ifEmpty { tr("Compra") }}, ${shortDate(it.date)}") },
                     target, { target = it }, "simulate-target",
                 )
             }
@@ -100,25 +101,28 @@ private fun Result(s: Simulation, currency: Currency) {
     val sooner = s.cutoffsLeftWithMinimum - s.cutoffsLeft
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (s.shortfall > 0) {
-            Problem("Te faltan ${said(s.shortfall, currency)} para el mínimo. ${if (s.coversAlternative) "Alcanza el pago alternativo: no hay mora." else "Lo que falte queda en mora."}")
-        } else Text(if (s.minimumPending > 0) "Cubre el mínimo." else "No había mínimo pendiente.", color = p.inflow, fontWeight = Strong)
+            Problem(tr("Te faltan {amount} para el mínimo.", "amount" to said(s.shortfall, currency)) + " " + if (s.coversAlternative) tr("Alcanza el pago alternativo: no hay mora.") else tr("Lo que falte queda en mora."))
+        } else Text(if (s.minimumPending > 0) tr("Cubre el mínimo.") else tr("No había mínimo pendiente."), color = p.inflow, fontWeight = Strong)
         if (s.futureInterestWithMinimum > 0) {
             val most = maxOf(s.futureInterest, s.futureInterestWithMinimum).toFloat()
-            Text("Intereses hasta terminar", fontWeight = Strong)
-            Interest("Con este pago", s.futureInterest, most, p.chart(), currency)
-            Interest("Solo con el mínimo", s.futureInterestWithMinimum, most, p.border, currency)
+            Text(tr("Intereses hasta terminar"), fontWeight = Strong)
+            Interest(tr("Con este pago"), s.futureInterest, most, p.chart(), currency)
+            Interest(tr("Solo con el mínimo"), s.futureInterestWithMinimum, most, p.border, currency)
         }
-        Line("Deuda después del pago", said(s.debtAfter, currency))
-        if (s.prepaid > 0) Line("Abona a cuotas futuras", said(s.prepaid, currency))
-        if (s.credit > 0) Line("Queda a favor", said(s.credit, currency))
-        if (s.lateInterest > 0) Line("Mora en el próximo corte", said(s.lateInterest, currency))
-        s.next?.let { Line("Mínimo del ${shortDate(it.cutoff)}", said(it.minimum, currency)) }
-        val less = listOfNotNull(
-            if (saved > 0) "ahorras ${said(saved, currency)} de intereses" else null,
-            if (sooner > 0) "terminas ${pluralize(sooner, "corte")} antes" else null,
-        )
-        val end = if (s.cutoffsLeft > 0) "Terminas de pagar en ${pluralize(s.cutoffsLeft, "corte")}." else "No queda nada por cobrar."
-        Muted(if (less.isEmpty()) end else "$end Frente a pagar solo el mínimo, ${less.joinToString(" y ")}.")
+        Line(tr("Deuda después del pago"), said(s.debtAfter, currency))
+        if (s.prepaid > 0) Line(tr("Abona a cuotas futuras"), said(s.prepaid, currency))
+        if (s.credit > 0) Line(tr("Queda a favor"), said(s.credit, currency))
+        if (s.lateInterest > 0) Line(tr("Mora en el próximo corte"), said(s.lateInterest, currency))
+        s.next?.let { Line(tr("Mínimo del {date}", "date" to shortDate(it.cutoff)), said(it.minimum, currency)) }
+        val (amount, count) = said(saved, currency) to pluralize(sooner, "corte")
+        val better = when {
+            saved > 0 && sooner > 0 -> tr("Frente a pagar solo el mínimo, ahorras {amount} de intereses y terminas {count} antes.", "amount" to amount, "count" to count)
+            saved > 0 -> tr("Frente a pagar solo el mínimo, ahorras {amount} de intereses.", "amount" to amount)
+            sooner > 0 -> tr("Frente a pagar solo el mínimo, terminas {count} antes.", "count" to count)
+            else -> null
+        }
+        val end = if (s.cutoffsLeft > 0) tr("Terminas de pagar en {count}.", "count" to pluralize(s.cutoffsLeft, "corte")) else tr("No queda nada por cobrar.")
+        Muted(listOfNotNull(end, better).joinToString(" "))
         missingText(s.missingRates)?.let { Muted(it) }
     }
 }

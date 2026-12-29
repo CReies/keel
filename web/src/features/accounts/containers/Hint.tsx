@@ -11,18 +11,20 @@ import { amountIn } from "../model/accounts.ts";
 import { describe } from "../../transactions/model/transactions.ts";
 import { useRecord } from "../../transactions/containers/RecordSheet.tsx";
 import { taxName } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 const TITLES: Record<Exclude<Explanation["reason"], "missing_gmf">, string> = {
-  duplicate: "Está dos veces",
-  pending: "El banco quizá no lo muestra todavía",
-  inverted_sign: "Tiene el signo al revés",
-  after_cutoff: "El banco ya lo contó y aquí tiene una fecha posterior",
-  missing_recurring: "El mes pasado hubo uno igual y este no está",
+  duplicate: tr("Está dos veces"),
+  pending: tr("El banco quizá no lo muestra todavía"),
+  inverted_sign: tr("Tiene el signo al revés"),
+  after_cutoff: tr("El banco ya lo contó y aquí tiene una fecha posterior"),
+  missing_recurring: tr("El mes pasado hubo uno igual y este no está"),
 };
 
 function titleOf(reason: Explanation["reason"], count: number) {
-  if (reason === "missing_gmf") return `Le falta el ${taxName()}`;
-  return reason === "pending" && count > 1 ? "El banco quizá no los muestra todavía" : TITLES[reason];
+  if (reason === "missing_gmf") return tr("Le falta el {taxName}", { taxName: taxName() });
+  return reason === "pending" && count > 1 ? tr("El banco quizá no los muestra todavía") : TITLES[reason];
 }
 
 export function Hint({ explanation: e, transactions, account, date }: { explanation: Explanation; transactions: Transaction[]; account: Account; date: string }) {
@@ -49,17 +51,17 @@ export function Hint({ explanation: e, transactions, account, date }: { explanat
         onClick={() =>
           void remove
             .mutateAsync(last)
-            .then(() => notify("Movimiento eliminado", () => undo.mutateAsync([last.id]).then(() => notify("Movimiento recuperado"))))
+            .then(() => notify(tr("Movimiento eliminado"), () => undo.mutateAsync([last.id]).then(() => notify(tr("Movimiento recuperado")))))
             .catch(notifyError)
         }
       >
-        Eliminar el del <Day date={last.date} />
+        {rich("Eliminar el del {date}", { date: <Day date={last.date} /> })}
       </button>
     ),
     pending: () => null,
-    inverted_sign: () => openButton("Corregir"),
-    after_cutoff: () => openButton("Cambiar la fecha"),
-    missing_gmf: () => openButton(`Agregar el ${taxName()}`),
+    inverted_sign: () => openButton(tr("Corregir")),
+    after_cutoff: () => openButton(tr("Cambiar la fecha")),
+    missing_gmf: () => openButton(tr("Agregar el {taxName}", { taxName: taxName() })),
     missing_recurring: () => {
       const amount = amountIn(last, account);
       return (
@@ -77,7 +79,7 @@ export function Hint({ explanation: e, transactions, account, date }: { explanat
             })
           }
         >
-          Registrarlo
+          {tr("Registrarlo")}
         </button>
       );
     },
@@ -88,7 +90,7 @@ export function Hint({ explanation: e, transactions, account, date }: { explanat
       <p>{titleOf(e.reason, own.length)}</p>
       {!e.explains_all && (
         <p className="muted">
-          Explica <Amount value={e.amount} currency={account.currency} signed /> de la diferencia.
+          {rich("Explica {amount} de la diferencia.", { amount: <Amount value={e.amount} currency={account.currency} signed /> })}
         </p>
       )}
       <ul>
@@ -97,7 +99,7 @@ export function Hint({ explanation: e, transactions, account, date }: { explanat
             {describe(m, accounts, categories).title}, <Day date={m.date} />: <Amount value={amountIn(m, account)} currency={account.currency} signed />
           </li>
         ))}
-        {own.length > sample.length && <li className="muted">y {own.length - sample.length} más</li>}
+        {own.length > sample.length && <li className="muted">{tr("y {value} más", { value: own.length - sample.length })}</li>}
       </ul>
       {action}
     </div>

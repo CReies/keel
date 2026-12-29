@@ -1,5 +1,6 @@
 package io.creies.keel.core.format
 
+import io.creies.keel.core.language.tr
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.math.abs
@@ -111,7 +112,7 @@ fun usdInput(micros: Long): String {
 
 /** Millionths of a dollar, as the user reads them. */
 fun usd(micros: Long): String {
-    if (micros in 1..9_999) return "menos de ${localDecimals("0.01")} USD"
+    if (micros in 1..9_999) return tr("menos de {number} USD", "number" to localDecimals("0.01"))
     val cents = BigDecimal(micros).divide(BigDecimal(10_000), 0, RoundingMode.HALF_UP).toLong()
     return "${groupThousands((cents / 100).toString())}${here.region.numbers.decimal}${(cents % 100).toString().padStart(2, '0')} USD"
 }

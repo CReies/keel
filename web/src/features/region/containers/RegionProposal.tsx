@@ -3,6 +3,7 @@ import { useRegion } from "../../../shared/lib/region.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useRegionOptions, useSaveRegion } from "../facades/region.ts";
 import { proposalText, zoneName } from "../model/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** For who starts: what fits their device, to take it as it is or to change it. */
 export function RegionProposal() {
@@ -15,18 +16,18 @@ export function RegionProposal() {
   const same = JSON.stringify(proposal) === JSON.stringify(region);
   return (
     <section className="proposed-region" aria-labelledby="t-region">
-      <h2 id="t-region">¿Dónde llevas tus cuentas?</h2>
+      <h2 id="t-region">{tr("¿Dónde llevas tus cuentas?")}</h2>
       <p>
-        {proposalText(proposal)}, con la hora de {zoneName(proposal.zone)}.
+        {tr("{proposalText}, con la hora de {zoneName}.", { proposalText: proposalText(proposal), zoneName: zoneName(proposal.zone) })}
       </p>
       <div className="actions">
         {!same && (
           <button type="button" className="button strong" disabled={save.isPending} onClick={() => save.mutate(proposal)}>
-            Sí, ahí
+            {tr("Sí, ahí")}
           </button>
         )}
         <Link className="button" href="/pais">
-          Cambiar
+          {tr("Cambiar")}
         </Link>
       </div>
       {save.isError && (

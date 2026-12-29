@@ -5,12 +5,13 @@ import { notify } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useAdjustCash, useUndoAdjustment } from "../facades/cash.ts";
 import { CashForm } from "../ui/CashForm.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { account: { id: string; cash: number; currency: Currency }; onClose: () => void };
 
 /** The cash the platform shows: the difference is saved as an adjustment. */
 export const CashSheet = ({ open, ...p }: Props & { open: boolean }) => (
-  <Sheet title="Corregir el efectivo" open={open} onClose={p.onClose}>
+  <Sheet title={tr("Corregir el efectivo")} open={open} onClose={p.onClose}>
     <Editor {...p} />
   </Sheet>
 );
@@ -26,7 +27,7 @@ function Editor({ account, onClose }: Props) {
       {
         onSuccess(t) {
           onClose();
-          notify("Efectivo corregido", () => undo.mutateAsync(t).then(() => notify("Deshecho")));
+          notify(tr("Efectivo corregido"), () => undo.mutateAsync(t).then(() => notify(tr("Deshecho"))));
         },
       },
     );

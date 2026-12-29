@@ -4,6 +4,7 @@ import { Icon, PENCIL } from "../../../shared/ui/elements/Icon.tsx";
 import { useShownMode } from "../facades/preferences.ts";
 import { SUGGESTIONS, type Colors } from "../model/themes.ts";
 import { hexOf, isHex, lchOf } from "../model/tint.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** One of the colors of a theme: its own, one of those suggested, or any. */
 export function ColorChoice(p: {
@@ -20,8 +21,8 @@ export function ColorChoice(p: {
   const id = useId();
   const mode = useShownMode();
   const free = p.value !== undefined && isHex(p.value);
-  const options = [{ value: undefined, name: "Del tema", color: p.own }, ...SUGGESTIONS[p.part].map((s) => ({ value: s.id, name: s.name, color: s[mode] }))];
-  const chosen = free ? "Otro color" : (options.find((o) => o.value === p.value)?.name ?? "Del tema");
+  const options = [{ value: undefined, name: tr("Del tema"), color: p.own }, ...SUGGESTIONS[p.part].map((s) => ({ value: s.id, name: tr(s.name), color: s[mode] }))];
+  const chosen = free ? tr("Otro color") : (options.find((o) => o.value === p.value)?.name ?? tr("Del tema"));
   const choose = (v: string | undefined) => {
     tick();
     p.onChange(v);
@@ -40,7 +41,7 @@ export function ColorChoice(p: {
         ))}
         <label className="any" style={{ "--mark": free ? p.value : "transparent" } as CSSProperties}>
           <input type="radio" name={id} checked={free} onChange={() => choose(p.used)} />
-          <span className="sr-only">Otro color</span>
+          <span className="sr-only">{tr("Otro color")}</span>
           <Icon d={PENCIL} size={18} />
         </label>
       </div>
@@ -80,17 +81,17 @@ function AnyColor({ label, value, onChange }: { label: string; value: string; on
   const slider = (name: string, at: number, colors: string[], set: (v: number) => void) => (
     <label className="slider">
       <span>{name}</span>
-      <input type="range" min={0} max={100} step={0.5} value={at} aria-label={`${name} de ${label.toLowerCase()}`} style={from(colors)} onChange={(e) => set(Number(e.target.value))} />
+      <input type="range" min={0} max={100} step={0.5} value={at} aria-label={tr("{name} de {name2}", { name, name2: label.toLowerCase() })} style={from(colors)} onChange={(e) => set(Number(e.target.value))} />
     </label>
   );
   return (
     <div className="any-color">
-      {slider("Tono", hue / 3.6, HUES.map((h) => hexOf([0.68, 0.17, h])), (v) => move([lightness, chroma, v * 3.6]))}
-      {slider("Intensidad", (Math.min(chroma, MOST) / MOST) * 100, [0, 0.5, 1].map((x) => hexOf([lightness, x * MOST, hue])), (v) => move([lightness, (v / 100) * MOST, hue]))}
-      {slider("Claridad", lightness * 100, [0, 0.25, 0.5, 0.75, 1].map((x) => hexOf([x, chroma, hue])), (v) => move([v / 100, chroma, hue]))}
+      {slider(tr("Tono"), hue / 3.6, HUES.map((h) => hexOf([0.68, 0.17, h])), (v) => move([lightness, chroma, v * 3.6]))}
+      {slider(tr("Intensidad"), (Math.min(chroma, MOST) / MOST) * 100, [0, 0.5, 1].map((x) => hexOf([lightness, x * MOST, hue])), (v) => move([lightness, (v / 100) * MOST, hue]))}
+      {slider(tr("Claridad"), lightness * 100, [0, 0.25, 0.5, 0.75, 1].map((x) => hexOf([x, chroma, hue])), (v) => move([v / 100, chroma, hue]))}
       <label className="color-code">
-        <span>Código</span>
-        <input type="text" value={code} maxLength={7} autoCapitalize="none" autoComplete="off" spellCheck={false} aria-label={`Código de ${label.toLowerCase()}`} onChange={(e) => write(e.target.value)} />
+        <span>{tr("Código")}</span>
+        <input type="text" value={code} maxLength={7} autoCapitalize="none" autoComplete="off" spellCheck={false} aria-label={tr("Código de {name}", { name: label.toLowerCase() })} onChange={(e) => write(e.target.value)} />
       </label>
     </div>
   );

@@ -2,8 +2,8 @@ package io.creies.keel.budgets.domain
 
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.language.language
 import java.text.Collator
-import java.util.Locale
 
 /** The same rules as `web/src/budgets/model.ts`. */
 
@@ -22,7 +22,7 @@ data class BudgetRow(val line: BudgetLine, val name: String)
 fun sortLines(lines: List<BudgetLine>, categories: List<Category>): List<BudgetRow> {
     val known = categories.associateBy { it.id }
     fun nameOf(id: String?) = known[id]?.name ?: "?"
-    val collator = Collator.getInstance(Locale.forLanguageTag("es"))
+    val collator = Collator.getInstance(language.locale)
     val order = Comparator<String> { a, b -> collator.compare(a, b) }
     val rows = lines.map { BudgetRow(it, nameOf(it.categoryId)) }
     // What goes inside is placed by its main one, and right after it.

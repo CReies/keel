@@ -2,6 +2,7 @@ import type { Currency } from "../../../api/types/Currency";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { MovementPicker } from "../../transactions/containers/MovementPicker.tsx";
 import { EXISTING, NONE, useMoney, type MoneyDraft } from "../facades/money.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Which account the money moved from or to, or which movement it already is. */
 export function MoneyFields(p: {
@@ -28,8 +29,8 @@ export function MoneyFields(p: {
                 {o.name}
               </option>
             ))}
-            <option value={EXISTING}>Ya está en mis movimientos</option>
-            {p.none ? <option value={NONE}>{p.none}</option> : !options.length && <option value={NONE}>Elige…</option>}
+            <option value={EXISTING}>{tr("Ya está en mis movimientos")}</option>
+            {p.none ? <option value={NONE}>{p.none}</option> : !options.length && <option value={NONE}>{tr("Elige…")}</option>}
           </select>
         )}
       </Field>
@@ -37,7 +38,7 @@ export function MoneyFields(p: {
       {!existing && (p.duplicated || draft.repeated) && (
         <label className="check">
           <input type="checkbox" checked={draft.repeated} onChange={(e) => change({ repeated: e.target.checked })} />
-          Es otro movimiento distinto
+          {tr("Es otro movimiento distinto")}
         </label>
       )}
     </>

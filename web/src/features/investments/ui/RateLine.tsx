@@ -3,6 +3,8 @@ import type { ExchangeRate } from "../../../api/types/ExchangeRate";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { rateText } from "../model/investments.ts";
 import { ofCurrency } from "../../../shared/lib/currencies.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 type Props = { currency: Currency; rate: ExchangeRate | undefined; onWrite: () => void };
 
@@ -10,14 +12,14 @@ export const RateLine = ({ currency: c, rate: r, onWrite }: Props) => (
   <p>
     {r ? (
       <>
-        {rateText(r)}, del <Day date={r.date} />.
+        {rich("{rateText}, del {date}.", { rateText: rateText(r), date: <Day date={r.date} /> })}
       </>
     ) : (
-      `Falta la tasa ${ofCurrency(c)}.`
+      tr("Falta la tasa {ofCurrency}.", { ofCurrency: ofCurrency(c) })
     )}{" "}
     <button type="button" className="link" onClick={onWrite}>
-      Escribir la {ofCurrency(c)}
+      {tr("Escribir la {ofCurrency}", { ofCurrency: ofCurrency(c) })}
     </button>
-    {r?.stale && <span className="stale muted"> La fuente no respondió la última vez.</span>}
+    {r?.stale && <span className="stale muted">{" "}{tr("La fuente no respondió la última vez.")}</span>}
   </p>
 );

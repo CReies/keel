@@ -17,6 +17,7 @@ import io.creies.keel.core.database.Kept
 import io.creies.keel.core.database.Store
 import io.creies.keel.core.files.forgetAttached
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.Credentials
 import io.creies.keel.core.network.ErrorDetail
@@ -25,6 +26,7 @@ import io.creies.keel.core.network.closes
 import io.creies.keel.goals.data.Goals
 import io.creies.keel.importing.data.Importing
 import io.creies.keel.investments.data.Investments
+import io.creies.keel.language.data.Languages
 import io.creies.keel.loans.data.Loans
 import io.creies.keel.look.data.Dresser
 import io.creies.keel.look.data.Wardrobe
@@ -107,7 +109,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     /** The photos and documents of the transactions, on their way to Keel. */
     val files = FileQueue(
         client.transactions, store, File(app.filesDir, "files"), isWaiting = { id -> outbox.list.value.any { it.id == id } }, door = queueDoor,
-        onRejected = { name, why -> notices.say("No se pudo adjuntar $name. ${why.message}") },
+        onRejected = { name, why -> notices.say(tr("No se pudo adjuntar {name}. {message}", "name" to name, "message" to why.message)) },
     )
     val hasToSend get() = outbox.list.value.any { it.isSendable } || files.isSendable
 
@@ -117,6 +119,8 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
 
     /** Also at once: every amount and date is written with it. */
     val regions = RegionShelf(app, pass?.user).let { Regions(if (pass == null) null else it.read(), it::write, client.region) }
+
+    val languages = Languages(app, client.language)
 
     internal val keptAccounts = Kept(store, "accounts", ListSerializer(Account.serializer())) { client.accounts.accounts() }
     internal val keptSuggestions = Kept(store, "suggestions", Suggestions.serializer()) { client.transactions.suggestions() }
@@ -227,7 +231,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
                 files.change(transaction, added, removed)
             } catch (e: ApiError) {
                 forgetIfClosed(e)
-                notices.say("El movimiento se guardó, pero no el cambio de sus adjuntos. ${e.message}")
+                notices.say(tr("El movimiento se guardó, pero no el cambio de sus adjuntos. {message}", "message" to e.message))
             }
             if (files.isSendable) send() else sync.start()
         }

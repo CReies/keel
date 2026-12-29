@@ -33,6 +33,7 @@ import io.creies.keel.companion.domain.oneMore
 import io.creies.keel.companion.domain.screensOn
 import io.creies.keel.companion.domain.spotIn
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
 import kotlin.math.roundToInt
@@ -113,7 +114,7 @@ internal fun Egg(here: Place, around: Surroundings, drift: Drift) {
         Hidden(s, drift) {
             Canvas(
                 Modifier.size(SPOT.dp).clickable(remember { MutableInteractionSource() }, null, onClick = ::find)
-                    .testTag(EGG_TAG).semantics { contentDescription = "Huevo escondido" },
+                    .testTag(EGG_TAG).semantics { contentDescription = tr("Huevo escondido") },
             ) { drawEgg(picture!!, s.which) }
         }
     }

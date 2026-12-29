@@ -30,6 +30,7 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.errorText
 import io.creies.keel.schedules.domain.Candidate
 import io.creies.keel.session.LocalSession
@@ -62,7 +63,7 @@ internal fun TransactionRow(v: Line, modifier: Modifier = Modifier, assistant: B
             end = { Amount(v.amount, v.currency, signed = v.signed, color = if (v.signed && v.amount > 0) palette.inflow else palette.ink) },
         ) {
             Text(v.title, maxLines = 2)
-            Muted(listOfNotNull(date?.let(::shortDate), v.detail, "por el Banker".takeIf { assistant }, pluralize(files, "adjunto").takeIf { files > 0 }).joinToString(", "))
+            Muted(listOfNotNull(date?.let(::shortDate), v.detail, tr("por el Banker").takeIf { assistant }, pluralize(files, "adjunto").takeIf { files > 0 }).joinToString(", "))
         }
     }
 }
@@ -74,10 +75,10 @@ internal fun WaitingRow(q: Queued, model: QueuedViewModel, describe: (Transactio
     TransactionRow(describe(m), date = m.date, files = countFiles(m, files)) { onOpen(m) }
     q.error?.let { e ->
         Column(Modifier.padding(horizontal = Edge, vertical = 6.dp)) {
-            Problem("Keel no lo aceptó. ${errorText(e)}")
+            Problem(tr("Keel no lo aceptó. {errorText}", "errorText" to errorText(e)))
             Buttons {
-                Action("Corregir") { onOpen(m) }
-                Action("Descartar", look = Look.Danger) { model.discard(q) }
+                Action(tr("Corregir")) { onOpen(m) }
+                Action(tr("Descartar"), look = Look.Danger) { model.discard(q) }
             }
         }
     }
@@ -88,15 +89,15 @@ internal fun ConflictRow(q: Queued, theirs: Transaction, model: QueuedViewModel,
     val choosing by model.choices.busy.collectAsState()
     val enabled = q.id !in choosing
     Column(Modifier.padding(vertical = 6.dp)) {
-        Text("Este movimiento se cambió aquí y también desde otro dispositivo. ¿Cuál queda?", Modifier.padding(horizontal = Edge, vertical = 8.dp))
-        Muted("En este celular", Modifier.padding(horizontal = Edge))
+        Text(tr("Este movimiento se cambió aquí y también desde otro dispositivo. ¿Cuál queda?"), Modifier.padding(horizontal = Edge, vertical = 8.dp))
+        Muted(tr("En este celular"), Modifier.padding(horizontal = Edge))
         TransactionRow(describe(asTransaction(q.input)), date = q.input.date, onClick = null)
-        Muted("En Keel", Modifier.padding(horizontal = Edge))
+        Muted(tr("En Keel"), Modifier.padding(horizontal = Edge))
         TransactionRow(describe(theirs), date = theirs.date, onClick = null)
         Column(Modifier.padding(horizontal = Edge)) {
             Buttons {
-                Action("Dejar el de este celular", enabled = enabled) { model.keepMine(q) }
-                Action("Dejar el de Keel", enabled = enabled) { model.keepTheirs(q) }
+                Action(tr("Dejar el de este celular"), enabled = enabled) { model.keepMine(q) }
+                Action(tr("Dejar el de Keel"), enabled = enabled) { model.keepTheirs(q) }
             }
         }
     }
@@ -109,14 +110,14 @@ internal fun SimilarRow(q: Queued, o: Occurrence, c: Candidate, model: QueuedVie
     val enabled = q.id !in doing.busy
     val line = describe(asTransaction(q.input))
     Column(Modifier.padding(vertical = 6.dp).testTag("similar")) {
-        Text("¿Es el mismo pago? Lo confirmaste aquí y a Keel llegó uno parecido.", Modifier.padding(horizontal = Edge, vertical = 8.dp))
-        Muted("Lo que confirmaste", Modifier.padding(horizontal = Edge))
+        Text(tr("¿Es el mismo pago? Lo confirmaste aquí y a Keel llegó uno parecido."), Modifier.padding(horizontal = Edge, vertical = 8.dp))
+        Muted(tr("Lo que confirmaste"), Modifier.padding(horizontal = Edge))
         TransactionRow(line, date = q.input.date, onClick = null)
-        Muted("Lo que llegó: ${c.description.ifEmpty { "sin descripción" }}, ${said(c.amount, line.currency)}, del ${shortDate(c.date)}.", Modifier.padding(horizontal = Edge))
+        Muted(tr("Lo que llegó: {value}, {value2}, del {date}.", "value" to c.description.ifEmpty { tr("sin descripción") }, "value2" to said(c.amount, line.currency), "date" to shortDate(c.date)), Modifier.padding(horizontal = Edge))
         Column(Modifier.padding(horizontal = Edge)) {
             Buttons {
-                Action("Es el mismo", Modifier.testTag("same"), Look.Strong, enabled) { model.link(q, o, c) }
-                Action("Son dos pagos", enabled = enabled) { model.keepBoth(q) }
+                Action(tr("Es el mismo"), Modifier.testTag("same"), Look.Strong, enabled) { model.link(q, o, c) }
+                Action(tr("Son dos pagos"), enabled = enabled) { model.keepBoth(q) }
             }
         }
     }

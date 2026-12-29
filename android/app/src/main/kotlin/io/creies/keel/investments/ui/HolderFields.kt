@@ -16,6 +16,7 @@ import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.PLACES
+import io.creies.keel.core.language.tr
 import io.creies.keel.investments.domain.HolderForm
 import io.creies.keel.investments.domain.HolderReading
 import io.creies.keel.navigation.LocalNavigator
@@ -26,19 +27,19 @@ import io.creies.keel.session.LocalSession
 fun MissingForm(title: String, isKnown: Boolean) {
     val navigator = LocalNavigator.current
     Header(title, onBack = navigator::back, close = true)
-    if (isKnown) Empty("Esa inversión no existe.") else Loading()
+    if (isKnown) Empty(tr("Esa inversión no existe.")) else Loading()
 }
 
 @Composable
 fun HolderFields(read: HolderReading, onChange: (HolderForm) -> Unit, error: String?, /** Whether it can be in another currency. */ foreign: Boolean = false) {
     val form = read.form
     if (read.options.isNotEmpty()) Pick(
-        "Cuenta de inversión", read.options.map { Option<String?>(it.id, it.name) } + Option(null, "Otra…"), read.chosen?.id,
+        tr("Cuenta de inversión"), read.options.map { Option<String?>(it.id, it.name) } + Option(null, tr("Otra…")), read.chosen?.id,
         { v -> onChange(form.copy(account = v, isNew = v == null)) }, "holder",
     )
     if (read.chosen != null) return
     TextEntry(
-        "Banco o plataforma", form.name, { onChange(form.copy(name = it)) }, "holder-name", help = "Keel le crea su cuenta de inversión.", error = error,
+        tr("Banco o plataforma"), form.name, { onChange(form.copy(name = it)) }, "holder-name", help = tr("Keel le crea su cuenta de inversión."), error = error,
         limit = 60, keyboard = KeyboardOptions(KeyboardCapitalization.Words),
     )
     if (foreign) CurrencyPick(form.currency) { onChange(form.copy(currency = it)) }

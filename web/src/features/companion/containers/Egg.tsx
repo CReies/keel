@@ -5,6 +5,7 @@ import { useWide } from "../../../shared/lib/media.ts";
 import { useCompany, useFindEgg } from "../facades/company.ts";
 import { hash, screensOn, spotIn, type Box } from "../model/hiding.ts";
 import "./companion.css";
+import { tr } from "../../../shared/language/tr.ts";
 
 const TOUCHED = "a, button, input, select, textarea, label, summary, svg, canvas, img, nav, aside, progress, meter, li, tr, [role=progressbar], dl > div";
 /** With this much on a page, looking for room would be noticed. */
@@ -101,7 +102,7 @@ export default function Egg({ path }: { path: string }) {
   }
   return createPortal(
     <>
-      {here && spot && <button type="button" className="egg" data-which={eggs % DIFFERENT} aria-label="Huevo escondido" style={spot} onClick={onFind} />}
+      {here && spot && <button type="button" className="egg" data-which={eggs % DIFFERENT} aria-label={tr("Huevo escondido")} style={spot} onClick={onFind} />}
       {found && <span className="egg found" data-which={found.which} style={{ left: found.left, top: found.top }} onAnimationEnd={() => setFound(undefined)} />}
     </>,
     document.querySelector("main")!,

@@ -7,6 +7,7 @@ import io.creies.keel.banker.domain.BotService
 import io.creies.keel.banker.domain.BotStatus
 import io.creies.keel.banker.domain.LocalServices
 import io.creies.keel.banker.domain.SetupReading
+import io.creies.keel.core.language.tr
 import io.creies.keel.session.Notices
 import io.creies.keel.session.ScreenModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +42,7 @@ class SetupViewModel(private val api: AssistantApi, private val notices: Notices
 
     suspend fun save(read: SetupReading) {
         api.setUpAssistant(read.input())
-        notices.say("Banker configurado")
+        notices.say(tr("Banker configurado"))
     }
 }
 
@@ -63,11 +64,11 @@ class BotViewModel(private val api: BotApi, private val service: BotService, pri
 
     suspend fun unlink() {
         status.value = api.unlink()
-        notices.say("El bot ya no te responde")
+        notices.say(tr("El bot ya no te responde"))
     }
 
     suspend fun disconnect() {
         status.value = api.disconnect()
-        notices.say("${service.label} desconectado")
+        notices.say(tr("{label} desconectado", "label" to service.label))
     }
 }

@@ -4,6 +4,7 @@ import { notifyDots } from "../../../shared/lib/toasts.ts";
 import { changeLook, useLook } from "../../appearance/facades/look.ts";
 import { chosen, companyOf, eggsOf, ENOUGH, isUnlocked, oneMore, type Company } from "../model/company.ts";
 import type { Mood } from "../model/pictures.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export const useCompany = (): Company & { unlocked: boolean; eggs: number } => {
   const look = useLook();
@@ -12,7 +13,7 @@ export const useCompany = (): Company & { unlocked: boolean; eggs: number } => {
 /** How the Banker is called, and how something is told to it. */
 export function useBankerName() {
   const { name } = companyOf(useLook());
-  return { name: name ?? "Banker", to: name ? `a ${name}` : "al Banker", the: name ?? "El Banker" };
+  return { name: name ?? tr("Banker"), to: name ? `a ${name}` : tr("al Banker"), the: name ?? tr("El Banker") };
 }
 
 export const choose = (name: string, companion: string | undefined) => changeLook(chosen(name, companion));

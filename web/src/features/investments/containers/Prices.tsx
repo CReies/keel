@@ -9,6 +9,7 @@ import { Sources } from "../ui/Sources.tsx";
 import { RateSheet } from "./ValueSheets.tsx";
 import { sortCurrencies } from "../../../shared/lib/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** The rates and prices that everything is worth with. */
 export function Prices({ portfolio }: { portfolio: Portfolio }) {
@@ -24,7 +25,7 @@ export function Prices({ portfolio }: { portfolio: Portfolio }) {
   const others = foreign.some((c) => !isTrm(c));
   return (
     <section className="holding" aria-labelledby="t-prices">
-      <h2 id="t-prices">Precios</h2>
+      <h2 id="t-prices">{tr("Precios")}</h2>
       {foreign.map((c) => (
         <RateLine
           key={c}
@@ -45,11 +46,11 @@ export function Prices({ portfolio }: { portfolio: Portfolio }) {
             onClick={() =>
               refresh.mutate(undefined, {
                 onError: notifyError,
-                onSuccess: (ok) => notify(ok ? "Precios al día" : "Una fuente no respondió. Se conservan los últimos precios."),
+                onSuccess: (ok) => notify(ok ? tr("Precios al día") : tr("Una fuente no respondió. Se conservan los últimos precios.")),
               })
             }
           >
-            {refresh.isPending ? "Actualizando…" : "Actualizar precios"}
+            {refresh.isPending ? tr("Actualizando…") : tr("Actualizar precios")}
           </button>
         </div>
       )}

@@ -5,10 +5,11 @@ import io.creies.keel.core.format.inWords
 import io.creies.keel.core.format.label
 import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.sorted
+import io.creies.keel.core.language.tr
 import io.creies.keel.loans.domain.LoanDirection
 
 enum class Section(val title: String) {
-    Accounts(""), Investments("Inversiones"), Lent("Me deben"), Cards("Tarjetas"), Borrowed("Debo en préstamos")
+    Accounts(""), Investments(tr("Inversiones")), Lent(tr("Me deben")), Cards(tr("Tarjetas")), Borrowed(tr("Debo en préstamos"))
 }
 
 fun sectionOf(a: Account): Section = when {
@@ -30,7 +31,7 @@ fun groupsOf(accounts: List<Account>): List<Group> = sorted(accounts.map { it.cu
         val title = when {
             section == Section.Accounts -> currency.label
             currency == mainCurrency() -> section.title
-            else -> "${section.title} en ${currency.inWords}"
+            else -> tr("{section} en {currency}", "section" to section.title, "currency" to currency.inWords)
         }
         if (list.isEmpty()) null else Group(title, currency, list)
     }

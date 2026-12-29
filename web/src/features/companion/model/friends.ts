@@ -3,6 +3,7 @@ import type { Frame } from "../../../api/types/Frame";
 import type { Gift } from "../../../api/types/Gift";
 import type { Pace } from "../../../api/types/Pace";
 import { COMPANIONS, FRAMES, type Extra, type Kind } from "./companions.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** How it is, whoever drew it. */
 export type Character = { says: readonly string[]; pace: Pace; gives: Gift };
@@ -10,9 +11,9 @@ export type Character = { says: readonly string[]; pace: Pace; gives: Gift };
 export type Friend = { id: string; name: string; character: Character; own?: Companion };
 
 const WORDS: Record<Kind, readonly string[]> = {
-  dog: ["¡Guau!", "¿Jugamos?", "¡Guau, guau!"],
-  cat: ["Miau", "Prrr…", "¿Y mi comida?"],
-  dragon: ["¡Grrr!", "¡Fuego!", "Cuido tu tesoro"],
+  dog: [tr("¡Guau!"), tr("¿Jugamos?"), tr("¡Guau, guau!")],
+  cat: [tr("Miau"), "Prrr…", tr("¿Y mi comida?")],
+  dragon: [tr("¡Grrr!"), tr("¡Fuego!"), tr("Cuido tu tesoro")],
 };
 
 export const FRIENDS: Friend[] = COMPANIONS.map(({ id, name, kind }) => ({ id, name, character: { says: WORDS[kind], pace: "walks", gives: kind === "dragon" ? "fire" : "hearts" } }));
@@ -33,13 +34,13 @@ export function cellOf(frame: Frame, { id, own }: Friend) {
   return { column, row: COMPANIONS.findIndex((c) => c.id === id), columns: FRAMES.length, rows: COMPANIONS.length + 1 };
 }
 
-const GIFTS: Record<Gift, string> = { hearts: "corazones", fire: "fuego", sparks: "chispas" };
+const GIFTS: Record<Gift, string> = { hearts: tr("corazones"), fire: tr("fuego"), sparks: tr("chispas") };
 const ended = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
-export const aboutOf = (c: Companion) => `${c.description && `${ended(c.description)} `}Contesta «${c.says[0] ?? ""}» y suelta ${GIFTS[c.gives]}.`;
+export const aboutOf = (c: Companion) => [c.description && ended(c.description), tr("Contesta «{says}» y suelta {gift}.", { says: c.says[0] ?? "", gift: GIFTS[c.gives] })].filter(Boolean).join(" ");
 
 const NAMES: Record<Frame, string> = {
-  walk0: "Camina 1", walk1: "Camina 2", walk2: "Camina 3", walk3: "Camina 4", run0: "Corre 1", run1: "Corre 2",
-  sit0: "Sentada", sit1: "Sentada 2", blink: "Parpadea", talk: "Habla", think: "Piensa", sleep0: "Dormida", sleep1: "Dormida 2",
-  held0: "Alzada 1", held1: "Alzada 2", fall: "Salta", happy: "Feliz", squat: "Agachada", roar: "Ruge",
+  walk0: tr("Camina 1"), walk1: tr("Camina 2"), walk2: tr("Camina 3"), walk3: tr("Camina 4"), run0: tr("Corre 1"), run1: tr("Corre 2"),
+  sit0: tr("Sentada"), sit1: tr("Sentada 2"), blink: tr("Parpadea"), talk: tr("Habla"), think: tr("Piensa"), sleep0: tr("Dormida"), sleep1: tr("Dormida 2"),
+  held0: tr("Alzada 1"), held1: tr("Alzada 2"), fall: tr("Salta"), happy: tr("Feliz"), squat: tr("Agachada"), roar: tr("Ruge"),
 };
 export const nameOf = (frame: Frame) => NAMES[frame];

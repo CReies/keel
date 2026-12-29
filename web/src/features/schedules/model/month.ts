@@ -6,6 +6,7 @@ import type { Transaction } from "../../../api/types/Transaction";
 import { dayAndMonth } from "../../../shared/lib/dates.ts";
 import { pluralize } from "../../../shared/lib/money.ts";
 import { describe } from "../../transactions/model/transactions.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** What already happened, what asks for an answer and what is coming. */
 export type EntryState = "recorded" | "due" | "upcoming";
@@ -49,7 +50,7 @@ export const IN_CELL = 3;
 export function dayLabel(date: string, list: Entry[]): string {
   const count = (state: EntryState) => list.filter((e) => e.state === state).length;
   const parts = [
-    count("due") > 0 && `${count("due")} por confirmar`,
+    count("due") > 0 && tr("{count} por confirmar", { count: count("due") }),
     count("upcoming") > 0 && pluralize(count("upcoming"), "programado"),
     count("recorded") > 0 && pluralize(count("recorded"), "registrado"),
   ].filter(Boolean);

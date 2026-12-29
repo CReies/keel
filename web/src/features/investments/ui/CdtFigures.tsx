@@ -10,6 +10,8 @@ import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { Pair } from "../../../shared/ui/elements/Pair.tsx";
 import { cdtPath, PAYOUT_NAME } from "../model/investments.ts";
 import { Line } from "./Line.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 type Props = { cdt: CdtView; currency: Currency };
 
@@ -21,11 +23,11 @@ export function Headline({ cdt, currency }: Props) {
       <>
         <BigFigure className="grand-total" value={closing.amount} currency={currency} />
         <p>
-          Recibido el <Day date={closing.date} />. Ganaste <Amount value={cdt.earned.net} currency={currency} />.
+          {rich("Recibido el {date}. Ganaste {amount}.", { date: <Day date={closing.date} />, amount: <Amount value={cdt.earned.net} currency={currency} /> })}
         </p>
         {closing.renewed_into && (
           <p>
-            <Link href={cdtPath(closing.renewed_into)}>Se renovó en otro CDT</Link>
+            <Link href={cdtPath(closing.renewed_into)}>{tr("Se renovó en otro CDT")}</Link>
           </p>
         )}
       </>
@@ -35,7 +37,8 @@ export function Headline({ cdt, currency }: Props) {
     <>
       <BigFigure className="grand-total" value={cdt.value} currency={currency} />
       <p>
-        Vale hoy, ya descontada la retención. {cdt.status === "matured" ? "Venció" : "Vence"} el <Day date={t.maturity} />, {relativeDay(t.maturity, today())}.
+        {tr("Vale hoy, ya descontada la retención.")}{" "}
+        {rich(cdt.status === "matured" ? "Venció el {date}, {when}." : "Vence el {date}, {when}.", { date: <Day date={t.maturity} />, when: relativeDay(t.maturity, today()) })}
       </p>
     </>
   );
@@ -45,18 +48,18 @@ export function Earned({ cdt, currency }: Props) {
   const { terms: t, closing } = cdt;
   return (
     <section aria-labelledby="t-earned">
-      <h2 id="t-earned">{closing ? "Lo que fue" : "Ganancia"}</h2>
+      <h2 id="t-earned">{closing ? tr("Lo que fue") : tr("Ganancia")}</h2>
       <dl className="breakdown">
         {!closing && (
           <>
-            <Line name="Intereses hasta hoy" value={cdt.earned.gross} currency={currency} />
-            <Line name={`Retención del ${formatDecimal(t.withholding)} %`} value={cdt.earned.net - cdt.earned.gross} currency={currency} />
-            <Line name="Llevas ganado" value={cdt.earned.net} currency={currency} strong />
-            {cdt.next && <Line name={<>Próximo pago, <Day date={cdt.next.date} /></>} value={cdt.next.interest.net} currency={currency} />}
-            <Line name="Recibes al vencer" value={cdt.at_maturity} currency={currency} />
+            <Line name={tr("Intereses hasta hoy")} value={cdt.earned.gross} currency={currency} />
+            <Line name={tr("Retención del {number} %", { number: formatDecimal(t.withholding) })} value={cdt.earned.net - cdt.earned.gross} currency={currency} />
+            <Line name={tr("Llevas ganado")} value={cdt.earned.net} currency={currency} strong />
+            {cdt.next && <Line name={<>{rich("Próximo pago, {date}", { date: <Day date={cdt.next.date} /> })}</>} value={cdt.next.interest.net} currency={currency} />}
+            <Line name={tr("Recibes al vencer")} value={cdt.at_maturity} currency={currency} />
           </>
         )}
-        <Line name="Capital" value={t.principal} currency={currency} />
+        <Line name={tr("Capital")} value={t.principal} currency={currency} />
       </dl>
     </section>
   );
@@ -64,14 +67,14 @@ export function Earned({ cdt, currency }: Props) {
 
 export const Terms = ({ terms: t }: { terms: CdtTerms }) => (
   <section aria-labelledby="t-terms">
-    <h2 id="t-terms">Condiciones</h2>
+    <h2 id="t-terms">{tr("Condiciones")}</h2>
     <dl className="figures">
-      <Pair name="Tasa E.A.">{`${formatDecimal(t.annual)} %`}</Pair>
-      <Pair name="Abierto">
+      <Pair name={tr("Tasa E.A.")}>{`${formatDecimal(t.annual)} %`}</Pair>
+      <Pair name={tr("Abierto")}>
         <Day date={t.opened} />
       </Pair>
-      <Pair name="Paga">{PAYOUT_NAME[t.payout]}</Pair>
-      <Pair name="Año de">{`${t.day_count} días`}</Pair>
+      <Pair name={tr("Paga")}>{PAYOUT_NAME[t.payout]}</Pair>
+      <Pair name={tr("Año de")}>{tr("{day_count} días", { day_count: t.day_count })}</Pair>
     </dl>
   </section>
 );

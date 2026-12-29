@@ -18,6 +18,7 @@ import { ACCOUNT_KINDS, accountPath } from "../model/accounts.ts";
 import { currencyTitle } from "../../../shared/lib/currencies.ts";
 import { isTaxed, mainCurrency, taxName } from "../../../shared/lib/region.ts";
 import { useCurrencies } from "../../region/facades/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Creates an account or edits the one it receives. */
 export function AccountSheet({ account, open, onClose }: { account?: Account; open: boolean; onClose: () => void }) {
@@ -29,7 +30,7 @@ export function AccountSheet({ account, open, onClose }: { account?: Account; op
     if (open) setKey(newId());
   }
   return (
-    <Sheet title={account ? "Editar cuenta" : "Agregar cuenta"} open={open} onClose={onClose}>
+    <Sheet title={account ? tr("Editar cuenta") : tr("Agregar cuenta")} open={open} onClose={onClose}>
       <EditForm key={key} draftId={key} account={account} onDone={onClose} />
     </Sheet>
   );
@@ -56,8 +57,8 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
     opening_balance: parseAmount(balance) ?? 0,
     opening_date: date,
   });
-  const nameError = name.trim() ? undefined : "Escribe el nombre de la cuenta.";
-  const balanceError = balance && parseAmount(balance) === null ? "Ese monto no se puede leer." : undefined;
+  const nameError = name.trim() ? undefined : tr("Escribe el nombre de la cuenta.");
+  const balanceError = balance && parseAmount(balance) === null ? tr("Ese monto no se puede leer.") : undefined;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -67,7 +68,7 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
     save.mutate(account?.archived ?? false, {
       onSuccess() {
         onDone();
-        notify("Cuenta guardada");
+        notify(tr("Cuenta guardada"));
         // What it holds is added from its page.
         if (!account && kind === "investment") navigate(accountPath({ id: draftId, kind }));
       },
@@ -86,11 +87,11 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <Field label="Nombre" error={submitted ? nameError : undefined}>
+      <Field label={tr("Nombre")} error={submitted ? nameError : undefined}>
         {(a) => <input {...a} ref={nameRef} value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
       </Field>
       <div className="pair">
-        <Field label="Tipo" help={!account && kind === "investment" ? "Un comisionista o una plataforma. Al guardarla agregas lo que tienes ahí." : undefined}>
+        <Field label={tr("Tipo")} help={!account && kind === "investment" ? tr("Un comisionista o una plataforma. Al guardarla agregas lo que tienes ahí.") : undefined}>
           {(a) => (
             <select {...a} value={kind} onChange={(e) => setKind(e.target.value as AccountKind)}>
               {ACCOUNT_KINDS.map(([k, n]) => (
@@ -101,7 +102,7 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
             </select>
           )}
         </Field>
-        <Field label="Moneda">
+        <Field label={tr("Moneda")}>
           {(a) => (
             <select {...a} value={currency} disabled={Boolean(account)} onChange={(e) => setCurrency(e.target.value as Currency)}>
               {currencies.map((c) => (
@@ -115,10 +116,10 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
       </div>
       {!account && (
         <div className="pair">
-          <Field label="Saldo inicial" help="Con signo menos si debes." error={submitted ? balanceError : undefined}>
+          <Field label={tr("Saldo inicial")} help={tr("Con signo menos si debes.")} error={submitted ? balanceError : undefined}>
             {(a) => <AmountInput {...a} currency={currency} value={balance} onChange={setBalance} signed placeholder="0" />}
           </Field>
-          <Field label="Saldo a la fecha">
+          <Field label={tr("Saldo a la fecha")}>
             {(a) => <input {...a} type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />}
           </Field>
         </div>
@@ -126,7 +127,7 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
       {isTaxed(currency) && (
         <label className="check">
           <input type="checkbox" checked={chargesGmf} onChange={(e) => setChargesGmf(e.target.checked)} />
-          Cobra {taxName()}
+          {tr("Cobra {taxName}", { taxName: taxName() })}
         </label>
       )}
       <footer className="sheet-foot">
@@ -136,11 +137,11 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
           </p>
         )}
         <button className="button strong" disabled={save.isPending}>
-          {save.isPending ? "Guardando…" : "Guardar cuenta"}
+          {save.isPending ? tr("Guardando…") : tr("Guardar cuenta")}
         </button>
         {account && !account.archived && (
           <button type="button" className="button" onClick={() => void fixOpeningBalance()}>
-            Corregir saldo inicial
+            {tr("Corregir saldo inicial")}
           </button>
         )}
         {account && (
@@ -152,12 +153,12 @@ function EditForm({ account, draftId, onDone }: { account: Account | undefined; 
               save.mutate(!account.archived, {
                 onSuccess() {
                   onDone();
-                  notify(account.archived ? "Cuenta reactivada" : "Cuenta archivada");
+                  notify(account.archived ? tr("Cuenta reactivada") : tr("Cuenta archivada"));
                 },
               })
             }
           >
-            {account.archived ? "Reactivar cuenta" : "Archivar cuenta"}
+            {account.archived ? tr("Reactivar cuenta") : tr("Archivar cuenta")}
           </button>
         )}
       </footer>

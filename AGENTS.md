@@ -41,17 +41,35 @@ Lo que usan dos funcionalidades va en `web/src/shared`. El arranque y las rutas,
 
 ## Al escribir
 
-- Código, comentarios y commits en inglés. Lo que ve la persona, en español.
+- Código, comentarios y commits en inglés. Lo que ve la persona se escribe en español dentro de `tr("…")` y se traduce en `languages`.
 - Dinero en centavos enteros; tasas y unidades como decimal exacto. Nunca coma flotante.
 - La moneda, la zona horaria y la forma de escribir los números salen de la región de cada persona. No se dejan fijas.
 - Los tipos de `web/src/api/types` se generan al correr las pruebas de Rust. No se editan a mano.
 - Datos inventados en código, pruebas y ejemplos. El repositorio es público.
 
+## Idiomas y países
+
+El texto en español que está en el código es la clave de sus traducciones. Los de la web y la app se comparten.
+
+| Archivo | Qué lleva |
+|---|---|
+| `languages/<código>/<parte>.json` | Textos de la web y la app, por funcionalidad |
+| `languages/<código>/plurals.json` | Lo que se cuenta, con las formas de cada idioma |
+| `languages/<código>/dates.json` | Cómo escribe las fechas la app |
+| `languages/<código>/server.json` | Lo que dicen el servidor, el Banker y los bots |
+| `languages/<código>/categories.json` | Las categorías con las que se empieza |
+
+- **Frases completas.** Nada de unir trozos: cada caso es una frase, con sus valores como `{amount}`. Lo que se cuenta va con `pluralize`.
+- **En la web,** `rich` pone un componente en el lugar de un valor. Fechas, países y orden usan `locale`.
+- **Un texto nuevo:** `pnpm texts --write` deja lo que falta en `languages/pending.json`. Tradúcelo ahí y `pnpm texts --take` lo pone en su lugar.
+- **Un idioma nuevo:** crea su carpeta con `server.json`, `categories.json`, `dates.json` y `plurals.json`, y agrégalo en `crates/application/src/language.rs`, `web/src/shared/language` (`languages.ts` y `load.ts`) y, en la app, `core/language/Language.kt`, `res/xml/locales.xml`, `res/values-<código>` y `localeFilters`. Después, `pnpm texts --write` pide el resto.
+- **Un país nuevo:** una línea en `crates/application/src/region/countries.txt`.
+
 ## Antes de terminar
 
 ```sh
 cargo fmt --all --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
-cd web && pnpm lint && pnpm test && pnpm build && pnpm budget
+cd web && pnpm lint && pnpm texts && pnpm test && pnpm build && pnpm budget
 ```
 
 La app se compila y se prueba en GitHub Actions (`android.yml`).

@@ -10,6 +10,8 @@ import { BreakdownList } from "../ui/BreakdownList.tsx";
 import { Difference } from "../ui/Difference.tsx";
 import { Figures } from "../ui/Figures.tsx";
 import { StatementSheet } from "./StatementSheet.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 /** The bank's figures rule when known. Keel's stay next to them with the difference. */
 export function CutoffDetail({ id, cutoff: { bill, real, unrecorded }, currency, pending }: { id: string; cutoff: CardCutoff; currency: Currency; pending?: number }) {
@@ -21,30 +23,30 @@ export function CutoffDetail({ id, cutoff: { bill, real, unrecorded }, currency,
   return (
     <div className="cutoff">
       <p className="muted">
-        <Day date={bill.cutoff} />. {real ? "Valores del extracto." : "Calculado por Keel."}
+        <Day date={bill.cutoff} />. {real ? tr("Valores del extracto.") : tr("Calculado por Keel.")}
       </p>
       <Figures minimum={shown.minimum} total={shown.total} due={shown.due} currency={currency} />
       {pending !== undefined && (
         <p className={pending ? "" : "matches"}>
           {pending ? (
             <>
-              Falta pagar <strong><Amount value={pending} currency={currency} /></strong> del mínimo.
+              {rich("Falta pagar {strong} del mínimo.", { strong: <strong><Amount value={pending} currency={currency} /></strong> })}
             </>
           ) : (
-            "El mínimo está pagado."
+            tr("El mínimo está pagado.")
           )}
         </p>
       )}
       {real?.alternative ? (
         <p className="muted">
-          Con <Amount value={real.alternative} currency={currency} /> evitas la mora, según el banco.
+          {rich("Con {amount} evitas la mora, según el banco.", { amount: <Amount value={real.alternative} currency={currency} /> })}
         </p>
       ) : null}
       {real ? (
         <details>
-          <summary>Comparar con lo calculado</summary>
+          <summary>{tr("Comparar con lo calculado")}</summary>
           <Difference bill={bill} real={real} currency={currency} />
-          <h3>Desglose calculado</h3>
+          <h3>{tr("Desglose calculado")}</h3>
           <BreakdownList breakdown={bill.breakdown} currency={currency} />
         </details>
       ) : (
@@ -57,14 +59,14 @@ export function CutoffDetail({ id, cutoff: { bill, real, unrecorded }, currency,
             type="button"
             className="button"
             disabled={record.isPending}
-            onClick={() => record.mutate(undefined, { onSuccess: () => notify("Intereses y cargos registrados"), onError: notifyError })}
+            onClick={() => record.mutate(undefined, { onSuccess: () => notify(tr("Intereses y cargos registrados")), onError: notifyError })}
           >
-            Registrar <Amount value={unrecorded} currency={currency} /> de intereses y cargos
+            {rich("Registrar {amount} de intereses y cargos", { amount: <Amount value={unrecorded} currency={currency} /> })}
           </button>
         )}
         {!real?.imported && (
           <button type="button" className="button" onClick={() => setTyping(true)}>
-            {real ? "Corregir los valores del extracto" : "Escribir los valores del extracto"}
+            {real ? tr("Corregir los valores del extracto") : tr("Escribir los valores del extracto")}
           </button>
         )}
         {real && !real.imported && (
@@ -72,9 +74,9 @@ export function CutoffDetail({ id, cutoff: { bill, real, unrecorded }, currency,
             type="button"
             className="button quiet"
             disabled={remove.isPending}
-            onClick={() => remove.mutate(undefined, { onSuccess: () => notify("Valores del extracto quitados"), onError: notifyError })}
+            onClick={() => remove.mutate(undefined, { onSuccess: () => notify(tr("Valores del extracto quitados")), onError: notifyError })}
           >
-            Quitarlos
+            {tr("Quitarlos")}
           </button>
         )}
       </div>

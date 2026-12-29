@@ -1,3 +1,4 @@
+import { titleOf } from "../model/titles.ts";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../shared/lib/errors.ts";
 import type { AssistantStatus } from "../../../api/types/AssistantStatus";
@@ -18,6 +19,7 @@ import { isAnswering, useAssistant, useConversation, useConversations, useSend }
 import { setMood, useBankerName } from "../../companion/facades/company.ts";
 import { Blocked, Remove } from "./ChatActions.tsx";
 import { Message } from "./Message.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function Banker() {
   const wide = useWide();
@@ -32,9 +34,9 @@ export function Banker() {
   return (
     <div className="banker">
       {wide && s.settings && (
-        <aside aria-label="Conversaciones">
+        <aside aria-label={tr("Conversaciones")}>
           <Link className="button" href={chatPath()} aria-current={id ? undefined : "page"}>
-            Nueva conversación
+            {tr("Nueva conversación")}
           </Link>
           <Conversations current={id} />
         </aside>
@@ -85,12 +87,12 @@ function Chat({ id, exists, status, online, onStart }: { id: string; exists: boo
           <div className="steps">
             {!wide && (
               <Link className="button quiet" href={chatPath()}>
-                Conversaciones
+                {tr("Conversaciones")}
               </Link>
             )}
             {q.data && (
               <button type="button" className="button quiet" onClick={() => setRemoving(true)}>
-                Eliminar
+                {tr("Eliminar")}
               </button>
             )}
           </div>
@@ -100,27 +102,27 @@ function Chat({ id, exists, status, online, onStart }: { id: string; exists: boo
         <Loading />
       ) : missing ? (
         <div className="empty">
-          <p>Esa conversación ya no existe.</p>
+          <p>{tr("Esa conversación ya no existe.")}</p>
           <Link className="button" href={chatPath()}>
-            Nueva conversación
+            {tr("Nueva conversación")}
           </Link>
         </div>
       ) : exists && q.isError && !q.data ? (
         <Failure error={q.error} onRetry={() => void q.refetch()} />
       ) : (
-        <div className="messages" role="log" aria-label="Mensajes">
+        <div className="messages" role="log" aria-label={tr("Mensajes")}>
           {!exists && status.settings && <Welcome wide={wide} />}
           {messages.map((m) => (
             <Message key={m.id} m={m} onRetry={() => send(m.id, "", sentFiles.get(m.id) ?? { photos: [] }).catch(notifyError)} />
           ))}
-          {busy && <p className="thinking">Pensando…</p>}
+          {busy && <p className="thinking">{tr("Pensando…")}</p>}
           <div ref={end} className="chat-end" />
         </div>
       )}
       {!missing && (
         <div className="composer-place">
           {!online ? (
-            <p className="muted">{banker.the} necesita conexión. Mientras tanto puedes usar Registrar.</p>
+            <p className="muted">{tr("{the} necesita conexión. Mientras tanto puedes usar Registrar.", { the: banker.the })}</p>
           ) : block ? (
             <Blocked why={block} status={status} />
           ) : (
@@ -128,7 +130,7 @@ function Chat({ id, exists, status, online, onStart }: { id: string; exists: boo
           )}
         </div>
       )}
-      <Sheet title="Eliminar conversación" open={removing} onClose={() => setRemoving(false)}>
+      <Sheet title={tr("Eliminar conversación")} open={removing} onClose={() => setRemoving(false)}>
         <Remove id={id} onDone={() => setRemoving(false)} />
       </Sheet>
     </section>
@@ -157,7 +159,7 @@ function useMoodOf(messages: ChatMessage[] | undefined, busy: boolean) {
 const Welcome = ({ wide }: { wide: boolean }) => (
   <>
     <p className="muted">
-      Cuéntale qué compraste, mándale la foto del recibo, si quieres con una nota de voz que la explique, o pregúntale por tus finanzas. Nada se guarda hasta que lo confirmes.
+      {tr("Cuéntale qué compraste, mándale la foto del recibo, si quieres con una nota de voz que la explique, o pregúntale por tus finanzas. Nada se guarda hasta que lo confirmes.")}
     </p>
     {!wide && <Conversations current={null} />}
   </>
@@ -168,12 +170,12 @@ function Conversations({ current }: { current: string | null }) {
   if (!data?.length) return null;
   const when = (c: ConversationSummary) => (dayOf(c.updated_at) === today() ? timeOf(c.updated_at) : shortDate(dayOf(c.updated_at)));
   return (
-    <nav className="conversations" aria-label="Conversaciones anteriores">
+    <nav className="conversations" aria-label={tr("Conversaciones anteriores")}>
       <ul>
         {data.map((c) => (
           <li key={c.id}>
             <Link href={chatPath(c.id)} aria-current={c.id === current ? "page" : undefined}>
-              <span>{c.title}</span>
+              <span>{titleOf(c.title)}</span>
               <span className="muted"><time dateTime={new Date(c.updated_at * 1000).toISOString()}>{when(c)}</time></span>
             </Link>
           </li>

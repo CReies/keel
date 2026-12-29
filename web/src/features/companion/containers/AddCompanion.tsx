@@ -9,6 +9,7 @@ import { FRAMES } from "../model/companions.ts";
 import { aboutOf, friendOf, nameOf } from "../model/friends.ts";
 import { Mini } from "./Mini.tsx";
 import { Stroll } from "./Stroll.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Chosen = { file: File; preview: CompanionPreview };
 
@@ -32,7 +33,7 @@ export function AddCompanion({ onAdded }: { onAdded: (id: string) => void }) {
         ref={input}
         type="file"
         hidden
-        aria-label="Archivo de la mascota"
+        aria-label={tr("Archivo de la mascota")}
         onChange={(e) => {
           choose(e.target.files?.[0]);
           // Choosing the same one again has to be noticed.
@@ -41,9 +42,9 @@ export function AddCompanion({ onAdded }: { onAdded: (id: string) => void }) {
       />
       <button type="button" className="add-companion" disabled={read.isPending} onClick={() => input.current?.click()}>
         <Icon d="M12 5v14M5 12h14" size={20} />
-        {read.isPending ? "Leyendo…" : "Agregar una tuya"}
+        {read.isPending ? tr("Leyendo…") : tr("Agregar una tuya")}
       </button>
-      <Sheet title="Agregar mascota" open={open} onClose={() => setOpen(false)}>
+      <Sheet title={tr("Agregar mascota")} open={open} onClose={() => setOpen(false)}>
         {chosen && (
           <Preview
             {...chosen}
@@ -63,10 +64,10 @@ function Preview({ file, preview: { companion, replaces }, onAdded, onCancel }: 
   const add = useAddFriend();
   const friend = useMemo(() => friendOf(companion), [companion]);
   const { name, author, frames } = companion;
-  const verb = replaces ? "Reemplazar" : "Agregar";
+  const verb = replaces ? tr("Reemplazar") : tr("Agregar");
   function save() {
     const onSuccess = () => {
-      notify(`${name} ya te acompaña`);
+      notify(tr("{name} ya te acompaña", { name }));
       onAdded(companion.id);
     };
     add.mutate(file, { onSuccess });
@@ -77,11 +78,12 @@ function Preview({ file, preview: { companion, replaces }, onAdded, onCancel }: 
       <div>
         <h3>{name}</h3>
         <p className="muted">
-          {aboutOf(companion)} De un archivo tuyo, hecho por {author}.{replaces && ` Reemplaza la versión ${replaces} que ya tienes.`}
+          {aboutOf(companion)} {tr("De un archivo tuyo, hecho por {author}.", { author })}
+          {replaces && ` ${tr("Reemplaza la versión {replaces} que ya tienes.", { replaces })}`}
         </p>
       </div>
       <div>
-        <h3>{`Trae ${frames.length} cuadros`}</h3>
+        <h3>{tr("Trae {length} cuadros", { length: frames.length })}</h3>
         <ul className="companion-frames">
           {frames.map((f) => (
             <li key={f}>
@@ -90,9 +92,9 @@ function Preview({ file, preview: { companion, replaces }, onAdded, onCancel }: 
             </li>
           ))}
         </ul>
-        {frames.length < FRAMES.length && <p className="muted">Lo que falta, como correr o saltar, lo hace Keel con estos.</p>}
+        {frames.length < FRAMES.length && <p className="muted">{tr("Lo que falta, como correr o saltar, lo hace Keel con estos.")}</p>}
       </div>
-      <p>Solo la ves tú. Es un dibujo: no trae código.</p>
+      <p>{tr("Solo la ves tú. Es un dibujo: no trae código.")}</p>
       <footer className="sheet-foot">
         {add.isError && (
           <p className="error" role="alert">
@@ -100,10 +102,10 @@ function Preview({ file, preview: { companion, replaces }, onAdded, onCancel }: 
           </p>
         )}
         <button type="button" className="button strong" disabled={add.isPending} onClick={save}>
-          {add.isPending ? "Agregando…" : verb}
+          {add.isPending ? tr("Agregando…") : verb}
         </button>
         <button type="button" className="button quiet" onClick={onCancel}>
-          Cancelar
+          {tr("Cancelar")}
         </button>
       </footer>
     </div>

@@ -5,6 +5,7 @@ import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.parseDecimal
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.investments.domain.InvestmentAccount
 import io.creies.keel.investments.domain.Portfolio
 import io.creies.keel.session.FormModel
@@ -23,7 +24,7 @@ class PricesViewModel(tools: Tools, private val refreshPrices: suspend () -> Boo
     fun refresh() = tasks.run(REFRESH) {
         val all = refreshPrices()
         refreshPortfolio()
-        notices.say(if (all) "Precios al día" else "Una fuente no respondió. Se conservan los últimos precios.")
+        notices.say(if (all) tr("Precios al día") else tr("Una fuente no respondió. Se conservan los últimos precios."))
     }
 }
 
@@ -43,7 +44,7 @@ class ValueViewModel(tools: Tools, draft: String?, private val send: suspend (da
         val (form, value) = state.value
         submit.save(value != null) {
             send(form.date, value!!)
-            notices.say("Guardado")
+            notices.say(tr("Guardado"))
         }
     }
 }
@@ -71,10 +72,10 @@ class CorrectCashViewModel(
     fun save() {
         val (form, read) = state.value
         submit.save(read.value != null) {
-            val saved = create(TransactionInput(form.id, today(), TransactionKind.Adjustment, opened.id, amount = read.difference, description = "Ajuste del efectivo"))
-            notices.say("Efectivo corregido") {
+            val saved = create(TransactionInput(form.id, today(), TransactionKind.Adjustment, opened.id, amount = read.difference, description = tr("Ajuste del efectivo")))
+            notices.say(tr("Efectivo corregido")) {
                 delete(saved.id, saved.version)
-                notices.say("Deshecho")
+                notices.say(tr("Deshecho"))
             }
         }
     }

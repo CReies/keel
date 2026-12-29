@@ -7,6 +7,7 @@ import type { Transaction } from "../../api/types/Transaction";
 import { notifyError } from "../../shared/lib/toasts.ts";
 import { db, type NewFile, type QueuedFile } from "../storage/db.ts";
 import { codeOf, isWorthWaiting, resend } from "./outbox.ts";
+import { tr } from "../../shared/language/tr.ts";
 
 /** A photo of the phone, on a slow network. */
 const PATIENCE = 90_000;
@@ -63,7 +64,7 @@ export async function changeFiles(transaction: string, added: NewFile[], removed
       else await request<Transaction>("DELETE", `/transactions/${transaction}/files/${id}`);
     }
   } catch (e) {
-    notifyError(e instanceof ApiError ? new ApiError(e.code, `El movimiento se guardó, pero no el cambio de sus adjuntos. ${e.message}`) : e);
+    notifyError(e instanceof ApiError ? new ApiError(e.code, tr("El movimiento se guardó, pero no el cambio de sus adjuntos. {message}", { message: e.message })) : e);
   }
   resend();
 }
@@ -86,7 +87,7 @@ async function run() {
     } catch (e) {
       if (isWorthWaiting(e) || !(e instanceof ApiError && e.detail) || codeOf(e) === "internal") return;
       // Without its transaction there is nothing to say: it was deleted.
-      if (codeOf(e) !== "transaction_not_found") notifyError(new ApiError(e.code, `No se pudo adjuntar ${f.name}. ${e.message}`));
+      if (codeOf(e) !== "transaction_not_found") notifyError(new ApiError(e.code, tr("No se pudo adjuntar {name}. {message}", { name: f.name, message: e.message })));
     }
     await db().files.delete(f.id);
   }

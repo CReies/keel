@@ -14,6 +14,7 @@ import io.creies.keel.core.format.parseDecimal
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
 import io.creies.keel.core.format.unitsFor
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.parseRate
 import kotlinx.serialization.Serializable
 
@@ -36,8 +37,8 @@ class HolderReading(val form: HolderForm, accounts: List<Account>) {
     val currency = chosen?.currency ?: form.currency
     val error: String? = when {
         chosen != null -> null
-        form.name.isBlank() -> "Escribe el banco o la plataforma."
-        accounts.any { it.name.equals(form.name.trim(), ignoreCase = true) } -> "Ya hay una cuenta con ese nombre."
+        form.name.isBlank() -> tr("Escribe el banco o la plataforma.")
+        accounts.any { it.name.equals(form.name.trim(), ignoreCase = true) } -> tr("Ya hay una cuenta con ese nombre.")
         else -> null
     }
 
@@ -88,16 +89,16 @@ class CdtReading(val form: CdtForm, isNew: Boolean, renewing: Boolean, val holde
     val days = form.maturity?.let { daysBetween(form.opened, it) } ?: 0
     private val annual = parseRate(form.annual)
     private val withholding = parseRate(form.withholding)
-    val nameError = "Escribe un nombre para reconocerlo.".takeIf { form.name.isBlank() }
+    val nameError = tr("Escribe un nombre para reconocerlo.").takeIf { form.name.isBlank() }
     val capitalError = when {
-        capital == null -> "Escribe el capital."
-        renewing && got != null && capital > got -> "No puede ser más de lo que recibiste."
+        capital == null -> tr("Escribe el capital.")
+        renewing && got != null && capital > got -> tr("No puede ser más de lo que recibiste.")
         else -> null
     }
-    val annualError = "Escribe la tasa, como ${localDecimals("9.5")}.".takeIf { annual == null }
-    val withholdingError = "Escribe un porcentaje.".takeIf { withholding == null }
-    val maturityError = "Debe ser después de la apertura.".takeIf { days <= 0 }
-    val receivedError = "Escribe cuánto recibiste.".takeIf { renewing && got == null }
+    val annualError = tr("Escribe la tasa, como {number}.", "number" to localDecimals("9.5")).takeIf { annual == null }
+    val withholdingError = tr("Escribe un porcentaje.").takeIf { withholding == null }
+    val maturityError = tr("Debe ser después de la apertura.").takeIf { days <= 0 }
+    val receivedError = tr("Escribe cuánto recibiste.").takeIf { renewing && got == null }
     val isReady = listOfNotNull(nameError, capitalError, annualError, withholdingError, maturityError, receivedError, holder.error.takeIf { isNew }).isEmpty()
 
     fun terms() = CdtTerms(capital!!, annual!!, form.opened, form.maturity!!, form.dayCount, form.payout, withholding!!)
@@ -120,10 +121,10 @@ class OperationReading(val form: OperationForm, private val kind: OperationKind,
     val count: String? = if (!hasUnits) "0" else if (form.units.isNotBlank()) parseDecimal(form.units) else computed
     private val fee = if (form.fee.isBlank()) 0L else parseAmount(form.fee)
     private val fx = form.fx.takeIf { it.isNotBlank() }?.let(::parseDecimal)
-    val amountError = "Escribe el monto.".takeIf { value == null || (value == 0L && kind != OperationKind.Buy) }
-    val unitsError = "Escribe cuántas unidades.".takeIf { hasUnits && (count == null || count == "0") }
-    val feeError = "Ese monto no se puede leer.".takeIf { fee == null }
-    val fxError = "Esa tasa no se puede leer.".takeIf { form.fx.isNotBlank() && (fx == null || fx == "0") }
+    val amountError = tr("Escribe el monto.").takeIf { value == null || (value == 0L && kind != OperationKind.Buy) }
+    val unitsError = tr("Escribe cuántas unidades.").takeIf { hasUnits && (count == null || count == "0") }
+    val feeError = tr("Ese monto no se puede leer.").takeIf { fee == null }
+    val fxError = tr("Esa tasa no se puede leer.").takeIf { form.fx.isNotBlank() && (fx == null || fx == "0") }
     val isReady = listOfNotNull(amountError, unitsError, feeError, fxError).isEmpty()
 
     fun operation(id: String, version: Long) = Operation(id, version, form.date, kind, count!!, value!!, fee!!, fx)

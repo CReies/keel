@@ -9,6 +9,7 @@ import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { placeDraft, placeOf } from "../model/place.ts";
 import { PlaceFields } from "./PlaceFields.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 export type AssetDraft = { name: string; kind: AssetKind; fund_code: string | null; quote: AssetQuote | null };
 
@@ -37,12 +38,12 @@ export function AssetForm({ asset, account, kind: proposed = "fund", accounts, c
   const [place, setPlace] = useState(() => placeDraft(account));
   const [submitted, setSubmitted] = useState(false);
   const { place: target, error: placeError, currency } = placeOf(accounts, place);
-  const nameError = name.trim() ? undefined : "Escribe un nombre para reconocerla.";
+  const nameError = name.trim() ? undefined : tr("Escribe un nombre para reconocerla.");
 
   // A price comes from a single place.
   const fundCode = (kind === "fund" && fund) || null;
   const source = fundCode ? null : quote && { ...quote, code: quote.code.trim() };
-  const codeError = source && !source.code ? "Escribe el código." : undefined;
+  const codeError = source && !source.code ? tr("Escribe el código.") : undefined;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -54,21 +55,21 @@ export function AssetForm({ asset, account, kind: proposed = "fund", accounts, c
   return (
     <form className="form" onSubmit={submit} noValidate>
       <fieldset className="segment">
-        <legend className="sr-only">Tipo de inversión</legend>
+        <legend className="sr-only">{tr("Tipo de inversión")}</legend>
         {(["fund", "stock"] as const).map((k) => (
           <label key={k}>
             <input type="radio" name="asset-kind" checked={kind === k} onChange={() => setKind(k)} />
-            <span>{k === "fund" ? "Fondo" : "Acción"}</span>
+            <span>{k === "fund" ? tr("Fondo") : tr("Acción")}</span>
           </label>
         ))}
       </fieldset>
       {kind === "fund" && <FundPicker value={fund} onChange={setFund} onName={(n) => !name.trim() && setName(n)} />}
       {!fundCode && <QuotePicker value={quote} currency={asset?.currency ?? currency} error={submitted ? codeError : undefined} onChange={setQuote} />}
-      <Field label="Nombre" error={submitted ? nameError : undefined}>
+      <Field label={tr("Nombre")} error={submitted ? nameError : undefined}>
         {(a) => <input {...a} value={name} maxLength={80} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
       </Field>
       {!asset && <PlaceFields accounts={accounts} draft={place} onChange={setPlace} error={submitted ? placeError : undefined} {...(currencies && { currencies })} />}
-      <SheetFoot error={error} pending={pending} label="Guardar" />
+      <SheetFoot error={error} pending={pending} label={tr("Guardar")} />
     </form>
   );
 }

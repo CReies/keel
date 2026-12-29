@@ -1,5 +1,8 @@
+import { listed } from "../../../shared/language/listed.ts";
 import { CROSS, EYE, Icon } from "../../../shared/ui/elements/Icon.tsx";
-import { listed, originOf } from "../model/plugins.ts";
+import { originOf } from "../model/plugins.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 type Props = {
   version: string;
@@ -16,11 +19,11 @@ export function About({ version, author, official, statements, sites }: Props) {
   return (
     <>
       <p className="muted">
-        {originOf(version, official)} Hecho por {author}.
+        {tr("{originOf} Hecho por {author}.", { originOf: originOf(version, official), author })}
       </p>
       {!official && (
         <p>
-          <strong>Nadie lo ha revisado.</strong> Instálalo solo si confías en quien lo hizo.
+          {rich("{strong} Instálalo solo si confías en quien lo hizo.", { strong: <strong>{tr("Nadie lo ha revisado.")}</strong> })}
         </p>
       )}
       <ul className="plugin-reach">
@@ -28,15 +31,15 @@ export function About({ version, author, official, statements, sites }: Props) {
           <>
             <li>
               <Icon d={EYE} size={18} />
-              Verá completos los extractos que le des a leer.
+              {tr("Verá completos los extractos que le des a leer.")}
             </li>
             <li>
               <Icon d={CROSS} size={18} />
-              No puede enviarlos: no tiene internet.
+              {tr("No puede enviarlos: no tiene internet.")}
             </li>
             <li>
               <Icon d={CROSS} size={18} />
-              No guarda nada: revisas lo que leyó antes de que entre.
+              {tr("No guarda nada: revisas lo que leyó antes de que entre.")}
             </li>
           </>
         )}
@@ -44,14 +47,14 @@ export function About({ version, author, official, statements, sites }: Props) {
           <li>
             <Icon d={EYE} size={18} />
             <span>
-              Keel pedirá precios a <strong>{listed(sites)}</strong>. Le llega el código y la fecha, nunca cuánto tienes.
+              {rich("Keel pedirá precios a {strong}. Le llega el código y la fecha, nunca cuánto tienes.", { strong: <strong>{listed(sites)}</strong> })}
             </span>
           </li>
         )}
         {!statements && (
           <li>
             <Icon d={CROSS} size={18} />
-            No se conecta por su cuenta: Keel pregunta por él.
+            {tr("No se conecta por su cuenta: Keel pregunta por él.")}
           </li>
         )}
       </ul>

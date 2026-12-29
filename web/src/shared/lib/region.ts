@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Currency } from "../../api/types/Currency";
 import type { RegionView } from "../../api/types/RegionView";
+import { tr } from "../language/tr.ts";
 
 /** Where everyone was before there was a choice. */
 export const COLOMBIA: RegionView = {
@@ -36,5 +37,5 @@ const SEPARATORS = { comma: [".", ","], point: [",", "."], space: ["\u00a0", ","
 export const separators = () => SEPARATORS[current.region.numbers];
 
 /** What the banks charge on each transaction, as this person calls it. */
-export const taxName = () => current.region.tax?.name ?? "impuesto";
+export const taxName = () => current.region.tax?.name ?? tr("impuesto");
 export const isTaxed = (currency: Currency | undefined) => current.region.tax !== null && currency === current.tax_currency;

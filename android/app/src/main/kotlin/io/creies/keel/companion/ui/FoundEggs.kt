@@ -22,10 +22,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.creies.keel.companion.domain.ENOUGH
+import io.creies.keel.core.language.tr
 
 /** Only the dots, that fill up. Whoever does not see them hears how many there are. */
 class FoundEggs(val eggs: Int) : SnackbarVisuals {
-    override val message = "$eggs de $ENOUGH"
+    override val message = tr("{value} de {name}", "value" to eggs, "name" to ENOUGH)
     override val actionLabel: String? = null
     override val withDismissAction = false
     override val duration = SnackbarDuration.Short

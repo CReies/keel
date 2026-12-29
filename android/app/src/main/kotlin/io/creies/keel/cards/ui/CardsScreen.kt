@@ -64,6 +64,7 @@ import io.creies.keel.core.design.theme.turnOf
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
@@ -97,8 +98,8 @@ fun LimitBar(cards: List<CardSummary>, modifier: Modifier = Modifier, thin: Bool
 fun LimitFoot(limit: Long, available: Long, currency: Currency) {
     val left = percentLeft(available, limit)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Muted("Cupo ${said(limit, currency)}")
-        if (limit > 0 && left < LOW) Problem("Queda el $left\u00a0%") else Muted("Usado ${said(limit - available, currency)}")
+        Muted(tr("Cupo {amount}", "amount" to said(limit, currency)))
+        if (limit > 0 && left < LOW) Problem(tr("Queda el {left}\u00a0%", "left" to left)) else Muted(tr("Usado {amount}", "amount" to said(limit - available, currency)))
     }
 }
 
@@ -108,11 +109,11 @@ fun CardsScreen() {
     val navigator = LocalNavigator.current
     val cards by session.agenda.cards.collectAsState()
     val failure by session.sync.failure.collectAsState()
-    Header("Tarjetas", onBack = navigator::back) {
-        Action("Ver cuotas", Modifier.testTag("installments"), Look.Quiet) { navigator.open(Place.Installments) }
+    Header(tr("Tarjetas"), onBack = navigator::back) {
+        Action(tr("Ver cuotas"), Modifier.testTag("installments"), Look.Quiet) { navigator.open(Place.Installments) }
     }
-    val list = cards ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()
-    if (list.isEmpty()) return Empty("Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos desde Ajustes.")
+    val list = cards ?: return failure?.let { Empty(it.message.orEmpty(), action = tr("Reintentar")) { session.sync.start() } } ?: Loading()
+    if (list.isEmpty()) return Empty(tr("Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos desde Ajustes."))
     Page(Modifier.fillMaxSize().testTag("cards"), 24.dp) {
         val totals = totalsOf(list)
         totals.forEach { t ->
@@ -126,7 +127,7 @@ fun CardsScreen() {
 private fun Total(t: Totals, first: Boolean, modifier: Modifier) {
     val n = t.ready.size
     Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
-        Muted("Cupo disponible en ${if (n == 1) "tu tarjeta" else "tus $n tarjetas"}")
+        Muted(if (n == 1) tr("Cupo disponible en tu tarjeta") else tr("Cupo disponible en tus {count} tarjetas", "count" to n))
         BigFigure(t.available, t.currency, first = first)
         LimitBar(t.ready)
         LimitFoot(t.limit, t.available, t.currency)
@@ -137,13 +138,19 @@ private fun Total(t: Totals, first: Boolean, modifier: Modifier) {
 /** Whether what is in the accounts covers the minimums. */
 @Composable
 private fun ToPay(t: Totals) {
-    if (t.minimum == 0L) return Text("No tienes pagos mínimos pendientes.")
+    if (t.minimum == 0L) return Text(tr("No tienes pagos mínimos pendientes."))
     val accounts by LocalSession.current.accounts.collectAsState(null)
-    if (t.overdue) Problem("Hay un pago vencido.")
-    val until = t.due?.let { if (t.ready.count { c -> c.status?.due != null } > 1) "; el primer pago vence el ${shortDate(it)}" else " hasta el ${shortDate(it)}" }.orEmpty()
-    Text("De lo usado, debes pagar ${said(t.minimum, t.currency)}$until.")
+    if (t.overdue) Problem(tr("Hay un pago vencido."))
+    val amount = said(t.minimum, t.currency)
+    Text(
+        when {
+            t.due == null -> tr("De lo usado, debes pagar {amount}.", "amount" to amount)
+            t.ready.count { it.status?.due != null } > 1 -> tr("De lo usado, debes pagar {amount}; el primer pago vence el {date}.", "amount" to amount, "date" to shortDate(t.due))
+            else -> tr("De lo usado, debes pagar {amount} hasta el {date}.", "amount" to amount, "date" to shortDate(t.due))
+        },
+    )
     val have = accounts?.filter { !it.archived && it.currency == t.currency && sectionOf(it) == Section.Accounts }?.sumOf { it.balance } ?: return
-    if (have >= t.minimum) Muted("Tienes ${said(have, t.currency)} en cuentas, te alcanza.") else Problem("Tienes ${said(have, t.currency)} en cuentas, no te alcanza.")
+    if (have >= t.minimum) Muted(tr("Tienes {amount} en cuentas, te alcanza.", "amount" to said(have, t.currency))) else Problem(tr("Tienes {amount} en cuentas, no te alcanza.", "amount" to said(have, t.currency)))
 }
 
 @Composable
@@ -155,27 +162,33 @@ private fun CardRow(c: CardSummary, soft: Int, modifier: Modifier) {
             Badge(Pictures.Card, palette.accent)
             Column(Modifier.weight(1f)) {
                 Text(c.name, fontWeight = Strong)
-                if (!s?.last4.isNullOrEmpty()) Muted("Termina en ${s.last4}")
+                if (!s?.last4.isNullOrEmpty()) Muted(tr("Termina en {last4}", "last4" to s.last4))
             }
             Icon(Pictures.Next, null, Modifier.size(20.dp), palette.muted)
         }
         if (s == null) {
-            Muted("Debes ${said(c.debt, c.currency)}. Falta configurar el cupo y el corte.")
+            Muted(tr("Debes {amount}. Falta configurar el cupo y el corte.", "amount" to said(c.debt, c.currency)))
             return@Sheet
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
-            Muted("Disponible")
+            Muted(tr("Disponible"))
             Amount(rolling(s.available), c.currency, style = MaterialTheme.typography.titleLarge)
         }
         LimitBar(listOf(c), thin = true)
         LimitFoot(s.limit, s.available, c.currency)
         if (s.minimumPending > 0) {
             val due = s.due
-            val text = "${if (s.overdue) "Pago vencido" else "Pago mínimo"}${due?.let { " ${if (s.overdue) "del" else "hasta el"} ${shortDate(it)}, ${relativeDay(it)}" }.orEmpty()}"
+            val text = dueText(s.overdue, due)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { if (s.overdue) Problem(text) else Muted(text) }
                 Amount(s.minimumPending, c.currency, style = MaterialTheme.typography.titleMedium)
             }
-        } else Muted("Nada por pagar. Próximo corte: ${shortDate(s.nextCutoff)}")
+        } else Muted(tr("Nada por pagar. Próximo corte: {date}", "date" to shortDate(s.nextCutoff)))
     }
+}
+
+private fun dueText(overdue: Boolean, due: String?): String {
+    if (due == null) return if (overdue) tr("Pago vencido") else tr("Pago mínimo")
+    val text = if (overdue) tr("Pago vencido del {date}", "date" to shortDate(due)) else tr("Pago mínimo hasta el {date}", "date" to shortDate(due))
+    return "$text, ${relativeDay(due)}"
 }

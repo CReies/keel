@@ -5,6 +5,7 @@ import type { Transaction } from "../../../api/types/Transaction";
 import { dayName } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { type View } from "../model/transactions.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export interface Row {
   m: Transaction;
@@ -45,14 +46,14 @@ export function Table({ rows, selected, toggle, toggleAll, open, onOpen, onLook 
       <thead>
         <tr>
           <th scope="col" className="mark">
-            <input type="checkbox" aria-label="Seleccionar todos los que se ven" checked={selected.size > 0 && rows.every((f) => selected.has(f.m.id))} onChange={toggleAll} />
+            <input type="checkbox" aria-label={tr("Seleccionar todos los que se ven")} checked={selected.size > 0 && rows.every((f) => selected.has(f.m.id))} onChange={toggleAll} />
           </th>
-          <th scope="col">Fecha</th>
-          <th scope="col">Descripción</th>
-          <th scope="col">Categoría</th>
-          <th scope="col">Cuenta</th>
+          <th scope="col">{tr("Fecha")}</th>
+          <th scope="col">{tr("Descripción")}</th>
+          <th scope="col">{tr("Categoría")}</th>
+          <th scope="col">{tr("Cuenta")}</th>
           <th scope="col" className="figure">
-            Monto
+            {tr("Monto")}
           </th>
         </tr>
       </thead>
@@ -60,7 +61,7 @@ export function Table({ rows, selected, toggle, toggleAll, open, onOpen, onLook 
         {rows.map(({ m, v }) => (
           <tr key={m.id} aria-selected={selected.has(m.id)} aria-current={m.id === open || undefined} onClick={(e) => !getSelection()?.toString() && onClick(e, m)}>
             <td className="mark" onClick={(e) => e.stopPropagation()}>
-              <input type="checkbox" aria-label={`Seleccionar ${v.title}`} checked={selected.has(m.id)} onChange={() => toggle(m.id)} />
+              <input type="checkbox" aria-label={tr("Seleccionar {title}", { title: v.title })} checked={selected.has(m.id)} onChange={() => toggle(m.id)} />
             </td>
             <td className="date"><Day date={m.date} /></td>
             <td className="description">
@@ -75,7 +76,7 @@ export function Table({ rows, selected, toggle, toggleAll, open, onOpen, onLook 
               >
                 {v.title}
               </button>
-              {m.assistant && <span className="tag">Banker</span>}
+              {m.assistant && <span className="tag">{tr("Banker")}</span>}
               {m.files.length > 0 && <span className="tag">{pluralize(m.files.length, "adjunto")}</span>}
               {m.tags.map((t) => (
                 <span key={t} className="tag">
@@ -113,7 +114,7 @@ export function ByDay({ rows, selected, selecting, toggle, onOpen }: ListProps &
               <span className="row-text">
                 <span className="row-title">{v.title}</span>
                 <span className="muted">{v.title === v.category ? v.account : `${v.category}, ${v.account}`}
-                  {m.assistant && ", por el Banker"}
+                  {m.assistant && tr(", por el Banker")}
                   {m.files.length > 0 && `, ${pluralize(m.files.length, "adjunto")}`}
                 </span>
               </span>

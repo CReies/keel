@@ -16,23 +16,25 @@ import { RegionProposal } from "../../region/containers/RegionProposal.tsx";
 import { Month } from "./Month.tsx";
 import { currencyName } from "../../../shared/lib/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 export function Dashboard() {
   const q = useAccounts();
-  if (q.isPending) return <Loading title="Panel" />;
-  if (q.isError) return <Failure title="Panel" error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title={tr("Panel")} />;
+  if (q.isError) return <Failure title={tr("Panel")} error={q.error} onRetry={() => void q.refetch()} />;
   const active = q.data.filter((c) => !c.archived);
   if (!active.length) {
     return (
       <div className="empty welcome">
-        <h1>Empieza por tus cuentas</h1>
-        <p>Agrega cada banco, billetera o efectivo con su saldo de hoy, o importa tus extractos y tu historial de Actual.</p>
+        <h1>{tr("Empieza por tus cuentas")}</h1>
+        <p>{tr("Agrega cada banco, billetera o efectivo con su saldo de hoy, o importa tus extractos y tu historial de Actual.")}</p>
         <div className="actions">
           <Link className="button strong" href="/cuentas">
-            Agregar cuentas
+            {tr("Agregar cuentas")}
           </Link>
           <Link className="button" href="/importar">
-            Importar
+            {tr("Importar")}
           </Link>
         </div>
         <RegionProposal />
@@ -44,7 +46,7 @@ export function Dashboard() {
     <div className="dashboard">
       <div>
         <section className="holdings" aria-labelledby="t-holdings">
-          <h1 id="t-holdings">Tengo en cuentas</h1>
+          <h1 id="t-holdings">{tr("Tengo en cuentas")}</h1>
           {[...Map.groupBy(groups, (g) => g.currency)].map(([currency, own], i) => {
             const [only] = own;
             // Another currency with a single account fits on one line: its total is the same figure.
@@ -75,19 +77,19 @@ function InMain({ accounts }: { accounts: Account[] }) {
   return (
     <div className="in-pesos">
       <p className="line total">
-        <span>Todo en {currencyName(main)}</span>
+        <span>{tr("Todo en {currency}", { currency: currencyName(main) })}</span>
         <Amount value={total} />
       </p>
       {used.map((r) => (
         <p key={r!.currency} className="muted">
-          {rateText(r!)}, del <Day date={r!.date} />.
+          {rich("{rateText}, del {date}.", { rateText: rateText(r!), date: <Day date={r!.date} /> })}
         </p>
       ))}
     </div>
   );
 }
 
-const GROUP_NAME = { accounts: "", investments: "Inversiones", lent: "Me deben", cards: "Debo en tarjetas", borrowed: "Debo en préstamos" };
+const GROUP_NAME = { accounts: "", investments: tr("Inversiones"), lent: tr("Me deben"), cards: tr("Debo en tarjetas"), borrowed: tr("Debo en préstamos") };
 
 function CurrencyTotal({ currency, groups }: { currency: Currency; groups: AccountGroup[] }) {
   const available = groups.find((g) => g.section === "accounts");
@@ -116,22 +118,22 @@ function CurrencyTotal({ currency, groups }: { currency: Currency; groups: Accou
             ))}
             {g.section === "cards" && (
               <li className="line">
-                <Link href="/tarjetas">Ver cupos y pagos</Link>
+                <Link href="/tarjetas">{tr("Ver cupos y pagos")}</Link>
               </li>
             )}
             {(g.section === "lent" || g.section === "borrowed") && (
               <li className="line">
-                <Link href="/prestamos">Ver préstamos</Link>
+                <Link href="/prestamos">{tr("Ver préstamos")}</Link>
               </li>
             )}
             {(g.section === "cards" || g.section === "borrowed") && (
               <li className="line">
-                <Link href="/cuotas">Ver cuotas</Link>
+                <Link href="/cuotas">{tr("Ver cuotas")}</Link>
               </li>
             )}
             {g.section === "investments" && (
               <li className="line">
-                <Link href="/inversiones">Ver inversiones</Link>
+                <Link href="/inversiones">{tr("Ver inversiones")}</Link>
               </li>
             )}
           </ul>
@@ -139,7 +141,7 @@ function CurrencyTotal({ currency, groups }: { currency: Currency; groups: Accou
       ))}
       {rest.length > 0 && (
         <p className="line total">
-          <span>Patrimonio</span>
+          <span>{tr("Patrimonio")}</span>
           <Amount value={groups.reduce((a, g) => a + g.total, 0)} currency={currency} />
         </p>
       )}

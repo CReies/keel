@@ -42,6 +42,7 @@ import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayName
 import io.creies.keel.core.format.here
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.schedules.data.answer
@@ -109,7 +110,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
         // the first date. A new day that came in above it stayed out of sight, until someone pulled the list down.
         item("header") { Column(Modifier.heightIn(min = 1.dp)) { header() } }
         if (state.waiting.isNotEmpty()) {
-            item("waiting") { Title("Por enviar", Modifier.padding(start = Edge, end = Edge, top = 16.dp, bottom = 6.dp)) }
+            item("waiting") { Title(tr("Por enviar"), Modifier.padding(start = Edge, end = Edge, top = 16.dp, bottom = 6.dp)) }
             items(state.waiting, { "waiting ${it.id}" }) { q ->
                 Unsent(q, queue, describe) { m ->
                     // The date of a schedule is corrected where it was confirmed: it is not a transaction of its own yet.
@@ -118,7 +119,7 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
                 }
             }
         }
-        if (!state.isOnline) item("old") { Muted("Sin conexión solo están tus $RECENT movimientos más recientes.", Modifier.padding(horizontal = Edge, vertical = 12.dp)) }
+        if (!state.isOnline) item("old") { Muted(tr("Sin conexión solo están tus {RECENT} movimientos más recientes.", "RECENT" to RECENT), Modifier.padding(horizontal = Edge, vertical = 12.dp)) }
         val days = state.days
         days.orEmpty().forEach { (date, list) ->
             stickyHeader("day $date", DATE) { Day(date) }
@@ -128,9 +129,9 @@ fun TransactionList(filter: Filter, header: @Composable () -> Unit = {}) {
         }
         val trouble = state.error
         when {
-            trouble != null -> item("error") { Empty(trouble, action = "Reintentar", onClick = model::retry) }
+            trouble != null -> item("error") { Empty(trouble, action = tr("Reintentar"), onClick = model::retry) }
             days == null -> item("loading") { Loading() }
-            days.isEmpty() && state.waiting.isEmpty() -> item("empty") { Empty(if (filter.isEmpty) "Aún no hay movimientos." else "Ningún movimiento coincide.") }
+            days.isEmpty() && state.waiting.isEmpty() -> item("empty") { Empty(if (filter.isEmpty) tr("Aún no hay movimientos.") else tr("Ningún movimiento coincide.")) }
             next != null -> item("more") { Loading() }
         }
     }

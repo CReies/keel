@@ -9,6 +9,7 @@ import { notify } from "../../../shared/lib/toasts.ts";
 import { chatPath, parseUsd, usdInput } from "../model/banker.ts";
 import { choiceOf, FREE, hostOf, isLocal, LISTENER, originOf, pricesOf, staysHome, type Choice } from "../model/setup.ts";
 import { useSaveAssistant } from "./banker.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function useAssistantForm(s: AssistantStatus) {
   const was = s.settings;
@@ -62,13 +63,13 @@ export function useAssistantForm(s: AssistantStatus) {
   const cap = parseUsd(limit) ?? (home ? 0 : null);
   const voicePrice = voiceLocal ? 0 : parseUsd(voice.price);
   const errors = {
-    url: url.trim() ? undefined : "Escribe la dirección del servicio.",
-    model: model.trim() ? undefined : "Escribe el nombre del modelo.",
-    key: local || key.trim() || keyState === "saved" ? undefined : "Pega la clave.",
-    voiceKey: !listens || sameService || voiceLocal || voiceKey.trim() || voiceState === "saved" ? undefined : `Pega una clave de ${hostOf(voice.url)}.`,
-    limit: cap === null ? "Escribe un monto en dólares, como 5." : undefined,
-    prices: Object.values(price).includes(null) || (listens && voicePrice === null) ? "Escribe los precios en dólares, como " + formatDecimal("0.10") + "." : undefined,
-    accepted: accepted || home ? undefined : "Hace falta tu permiso para usarlo.",
+    url: url.trim() ? undefined : tr("Escribe la dirección del servicio."),
+    model: model.trim() ? undefined : tr("Escribe el nombre del modelo."),
+    key: local || key.trim() || keyState === "saved" ? undefined : tr("Pega la clave."),
+    voiceKey: !listens || sameService || voiceLocal || voiceKey.trim() || voiceState === "saved" ? undefined : tr("Pega una clave de {hostOf}.", { hostOf: hostOf(voice.url) }),
+    limit: cap === null ? tr("Escribe un monto en dólares, como 5.") : undefined,
+    prices: Object.values(price).includes(null) || (listens && voicePrice === null) ? tr("Escribe los precios en dólares, como {example}.", { example: formatDecimal("0.10") }) : undefined,
+    accepted: accepted || home ? undefined : tr("Hace falta tu permiso para usarlo."),
   };
   const shown = submitted ? errors : ({} as Partial<typeof errors>);
 
@@ -87,7 +88,7 @@ export function useAssistantForm(s: AssistantStatus) {
       },
       {
         onSuccess() {
-          notify("Banker configurado");
+          notify(tr("Banker configurado"));
           if (!was) navigate(chatPath());
           setKey("");
           setVoiceKey("");

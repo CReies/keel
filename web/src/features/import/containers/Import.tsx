@@ -15,6 +15,7 @@ import { ReviewCategories } from "./ReviewCategories.tsx";
 import { ReviewCsv } from "./ReviewCsv.tsx";
 import { ReviewPlatform } from "./ReviewPlatform.tsx";
 import { ReviewStatements } from "./ReviewStatements.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 const BankNotice = later(() => import("../../plugins/containers/BankNotice.tsx"));
 
@@ -50,7 +51,7 @@ export default function Import() {
     }
     const unrecognized = [...loaded.unrecognized, ...statements.unread, ...loaded.locked.map((b) => b.name)];
     if (parts.length) setStep({ at: "review", parts, unrecognized });
-    else setStep({ at: "start", error: "Ninguno de esos archivos se reconoce. Sirven extractos de los bancos y plataformas que tengas en Plugins, el ZIP de Actual y archivos CSV." });
+    else setStep({ at: "start", error: tr("Ninguno de esos archivos se reconoce. Sirven extractos de los bancos y plataformas que tengas en Plugins, el ZIP de Actual y archivos CSV.") });
   }
 
   async function choose(files: File[]) {
@@ -87,13 +88,13 @@ export default function Import() {
   return (
     <>
       <Link className="back" href="/datos">
-        Datos
+        {tr("Datos")}
       </Link>
       <header className="head">
-        <h1>Importar</h1>
+        <h1>{tr("Importar")}</h1>
         {step.at === "review" && (
           <button type="button" className="button quiet" onClick={() => setStep({ at: "start" })}>
-            Salir
+            {tr("Salir")}
           </button>
         )}
       </header>
@@ -108,8 +109,8 @@ export default function Import() {
       )}
       {step.at === "reading" && (
         <div className="empty" role="status">
-          <p>{step.total > 1 ? `Leyendo ${step.done + 1} de ${step.total} archivos…` : "Leyendo el archivo…"}</p>
-          <progress max={step.total} value={step.done} aria-label="Archivos leídos" />
+          <p>{step.total > 1 ? tr("Leyendo {value} de {total} archivos…", { value: step.done + 1, total: step.total }) : tr("Leyendo el archivo…")}</p>
+          <progress max={step.total} value={step.done} aria-label={tr("Archivos leídos")} />
         </div>
       )}
       {step.at === "password" && (
@@ -130,7 +131,7 @@ function Review({ part, remaining, unrecognized, onDone }: { part: ImportPart; r
     <>
       {unrecognized.length > 0 && (
         <details className="import-note">
-          <summary>{unrecognized.length === 1 ? "1 archivo queda por fuera" : `${unrecognized.length} archivos quedan por fuera`}</summary>
+          <summary>{unrecognized.length === 1 ? tr("1 archivo queda por fuera") : tr("{length} archivos quedan por fuera", { length: unrecognized.length })}</summary>
           <ul className="muted">
             {unrecognized.map((a, i) => (
               <li key={i}>{a}</li>
@@ -150,10 +151,10 @@ function Review({ part, remaining, unrecognized, onDone }: { part: ImportPart; r
 function ChooseFiles({ error, onChoose }: { error: string | undefined; onChoose: (a: File[]) => void }) {
   return (
     <div className="choose">
-      <Field label="Archivos" error={error} help="Extractos en PDF de los bancos y plataformas que tengas en Plugins, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y el CSV de cualquier banco: tú dices qué es cada columna. Del CSV de Cashew entran las categorías.">
+      <Field label={tr("Archivos")} error={error} help={tr("Extractos en PDF de los bancos y plataformas que tengas en Plugins, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y el CSV de cualquier banco: tú dices qué es cada columna. Del CSV de Cashew entran las categorías.")}>
         {(a) => <input {...a} type="file" multiple accept=".pdf,.zip,.csv,.txt" onChange={(e) => onChoose([...(e.target.files ?? [])])} />}
       </Field>
-      <p className="muted">Verás qué entra antes de guardar nada. Los PDF se abren en este dispositivo.</p>
+      <p className="muted">{tr("Verás qué entra antes de guardar nada. Los PDF se abren en este dispositivo.")}</p>
     </div>
   );
 }
@@ -167,14 +168,14 @@ function AskPassword(p: { locked: string[]; failed: boolean; onOpen: (password: 
   }
   return (
     <form className="form choose" onSubmit={submit}>
-      <p>{n === 1 ? `${p.locked[0]} pide contraseña.` : `${n} archivos piden contraseña.`} Suele ser tu número de documento.</p>
-      <Field label="Contraseña del PDF" help="Se usa aquí y no se guarda." error={p.failed ? (n === 1 ? "No abre con esa contraseña." : `${n} archivos no abren con esa contraseña.`) : undefined}>
+      <p>{n === 1 ? tr("{file} pide contraseña.", { file: p.locked[0]! }) : tr("{n} archivos piden contraseña.", { n })}{" "}{tr("Suele ser tu número de documento.")}</p>
+      <Field label={tr("Contraseña del PDF")} help={tr("Se usa aquí y no se guarda.")} error={p.failed ? (n === 1 ? tr("No abre con esa contraseña.") : tr("{n} archivos no abren con esa contraseña.", { n })) : undefined}>
         {(a) => <input {...a} type="password" autoComplete="off" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />}
       </Field>
       <div className="actions">
-        <button className="button strong">Abrir</button>
+        <button className="button strong">{tr("Abrir")}</button>
         <button type="button" className="button" onClick={p.onSkip}>
-          {n === 1 ? "Seguir sin ese archivo" : "Seguir sin esos archivos"}
+          {n === 1 ? tr("Seguir sin ese archivo") : tr("Seguir sin esos archivos")}
         </button>
       </div>
     </form>

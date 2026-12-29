@@ -9,6 +9,7 @@ import io.creies.keel.core.format.isTaxed
 import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.Suggestions
 import io.creies.keel.transactions.domain.TransactionKind
 import kotlinx.serialization.Serializable
@@ -67,11 +68,11 @@ class ScheduleReading(private val form: ScheduleForm, private val before: Schedu
     private val recurrence = recurrenceOf(form.dates, form.initial, before)
     val amount = parseAmount(form.amount)?.takeIf { it > 0 }
 
-    val nameError = "Escribe un nombre.".takeIf { form.name.isBlank() }
-    val amountError = "Escribe el monto.".takeIf { before == null && amount == null }
-    val targetError = "Necesitas otra cuenta con la misma moneda.".takeIf { isTransfer && target == null }
-    val everyError = "Entre 1 y 366.".takeIf { everyLabel != null && everyOf(form.dates.every) == null }
-    val untilError = "No puede ser antes de la próxima fecha.".takeIf { form.dates.unit != FrequencyUnit.Once && form.dates.until != null && form.dates.until < form.dates.start }
+    val nameError = tr("Escribe un nombre.").takeIf { form.name.isBlank() }
+    val amountError = tr("Escribe el monto.").takeIf { before == null && amount == null }
+    val targetError = tr("Necesitas otra cuenta con la misma moneda.").takeIf { isTransfer && target == null }
+    val everyError = tr("Entre 1 y 366.").takeIf { everyLabel != null && everyOf(form.dates.every) == null }
+    val untilError = tr("No puede ser antes de la próxima fecha.").takeIf { form.dates.unit != FrequencyUnit.Once && form.dates.until != null && form.dates.until < form.dates.start }
     val isReady = account != null && recurrence != null && listOfNotNull(nameError, amountError, targetError, everyError, untilError).isEmpty()
 
     fun data() = ScheduleData(

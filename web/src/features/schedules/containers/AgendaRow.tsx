@@ -7,6 +7,7 @@ import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { isOverdueCard, itemPath, notesOf } from "../model/schedules.ts";
 import { ConfirmButton } from "./ConfirmButton.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Something to pay or receive on a date. */
 type Props = { item: CalendarItem; schedule: Schedule | undefined; showDate?: boolean; mark?: ReactNode };
@@ -14,7 +15,7 @@ type Props = { item: CalendarItem; schedule: Schedule | undefined; showDate?: bo
 export function AgendaRow({ item: i, schedule, showDate = false, mark }: Props) {
   const { data: accounts = [] } = useAccounts();
   const now = today();
-  const card = accounts.find((a) => a.id === schedule?.account_id)?.name ?? "la tarjeta";
+  const card = accounts.find((a) => a.id === schedule?.account_id)?.name ?? tr("la tarjeta");
   const occurrence = i.status === "due" && schedule?.pending.find((o) => o.date === i.date);
   return (
     <li className="agenda-row">

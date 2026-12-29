@@ -7,6 +7,7 @@ import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { draftOfShare, readShares, shareError, type ShareDraft } from "../model/goals.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { goal: Goal; accounts: GoalAccount[]; pending: boolean; error: unknown; onSubmit: (shares: GoalShare[]) => void };
 
@@ -24,7 +25,7 @@ export function SharesForm({ goal: g, accounts, pending, error, onSubmit }: Prop
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <p className="muted">El dinero se queda en su cuenta. Con un porcentaje, el objetivo crece con ella.</p>
+      <p className="muted">{tr("El dinero se queda en su cuenta. Con un porcentaje, el objetivo crece con ella.")}</p>
       {accounts.map((a) => {
         const draft = drafts[a.account_id] ?? draftOfShare(undefined);
         return (
@@ -38,7 +39,7 @@ export function SharesForm({ goal: g, accounts, pending, error, onSubmit }: Prop
           />
         );
       })}
-      <SheetFoot error={error} pending={pending} label="Guardar reparto" />
+      <SheetFoot error={error} pending={pending} label={tr("Guardar reparto")} />
     </form>
   );
 }
@@ -47,7 +48,7 @@ type RowProps = { account: GoalAccount; draft: ShareDraft; most: number; error: 
 
 const ShareRow = ({ account: a, draft: d, most, error, onChange }: RowProps) => (
   <div className="share">
-    <Field label={a.name} help={`Puedes asignar hasta ${format(most, a.currency)}.`} error={error}>
+    <Field label={a.name} help={tr("Puedes asignar hasta {amount}.", { amount: format(most, a.currency) })} error={error}>
       {(f) =>
         d.by === "amount" ? (
           <AmountInput {...f} currency={a.currency} value={d.text} onChange={(text) => onChange({ ...d, text })} placeholder="0" />
@@ -56,8 +57,8 @@ const ShareRow = ({ account: a, draft: d, most, error, onChange }: RowProps) => 
         )
       }
     </Field>
-    <select aria-label={`Cómo asignar de ${a.name}`} value={d.by} onChange={(e) => onChange({ by: e.target.value as ShareDraft["by"], text: "" })}>
-      <option value="amount">Monto</option>
+    <select aria-label={tr("Cómo asignar de {name}", { name: a.name })} value={d.by} onChange={(e) => onChange({ by: e.target.value as ShareDraft["by"], text: "" })}>
+      <option value="amount">{tr("Monto")}</option>
       <option value="percent">%</option>
     </select>
   </div>

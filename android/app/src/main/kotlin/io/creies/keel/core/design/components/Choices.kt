@@ -50,22 +50,23 @@ import io.creies.keel.core.design.theme.edgeOf
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.onChosen
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.language.language
+import io.creies.keel.core.language.tr
 import java.text.Collator
-import java.util.Locale
 
 /** An option of a list. The indented ones belong to the one above. */
 data class Option<out T>(val value: T, val name: String, val indent: Boolean = false)
 
 /** As a dictionary would, accents aside. */
 fun <T> List<Option<T>>.byName(): List<Option<T>> {
-    val order = Collator.getInstance(Locale.forLanguageTag("es"))
+    val order = Collator.getInstance(language.locale)
     return sortedWith { a, b -> order.compare(a.name, b.name) }
 }
 
 /** What is chosen, to touch it and choose another. */
 @Composable
 internal fun PickBox(label: String, name: String, open: Boolean, tag: String, enabled: Boolean = true, isWrong: Boolean = false, onOpen: () -> Unit) = Row(
-    Modifier.clip(finish.control).clickable(enabled, onClickLabel = "Elegir", role = Role.DropdownList, onClick = onOpen)
+    Modifier.clip(finish.control).clickable(enabled, onClickLabel = tr("Elegir"), role = Role.DropdownList, onClick = onOpen)
         .boxed(open, isWrong).testTag(tag).semantics { contentDescription = "$label: $name" },
     verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -88,7 +89,7 @@ fun <T> Pick(label: String, options: List<Option<T>>, chosen: T, onPick: (T) -> 
                             open = false
                             onPick(o.value)
                         },
-                        trailingIcon = if (o.value == chosen) ({ Icon(Icons.Check, "Elegida") }) else null,
+                        trailingIcon = if (o.value == chosen) ({ Icon(Icons.Check, tr("Elegida")) }) else null,
                         contentPadding = PaddingValues(start = if (o.indent) 32.dp else 14.dp, end = 14.dp),
                     )
                 }

@@ -3,6 +3,7 @@ import { messageOf } from "../../../shared/lib/errors.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { useLocalServices, useSaveLocalServices } from "../facades/banker.ts";
 import { hostOf } from "../model/setup.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { urls: string[]; admin: boolean; value: string; error: string | undefined; onPick: (url: string) => void };
 
@@ -11,10 +12,10 @@ export function LocalServices({ urls, admin, value, error, onPick }: Props) {
   return (
     <>
       {urls.length > 0 ? (
-        <Field label="Dirección del modelo" error={error}>
+        <Field label={tr("Dirección del modelo")} error={error}>
           {(a) => (
             <select {...a} value={value} onChange={(e) => onPick(e.target.value)}>
-              {!urls.includes(value) && <option value={value}>{value || "Elige una"}</option>}
+              {!urls.includes(value) && <option value={value}>{value || tr("Elige una")}</option>}
               {urls.map((u) => (
                 <option key={u} value={u}>{u}</option>
               ))}
@@ -22,7 +23,7 @@ export function LocalServices({ urls, admin, value, error, onPick }: Props) {
           )}
         </Field>
       ) : (
-        <p className={error ? "error" : "muted"} role={error ? "alert" : undefined}>{admin ? "Agrega la dirección del equipo donde corre el modelo." : "Todavía no hay modelos locales. Los agrega quien administra este Keel."}</p>
+        <p className={error ? "error" : "muted"} role={error ? "alert" : undefined}>{admin ? tr("Agrega la dirección del equipo donde corre el modelo.") : tr("Todavía no hay modelos locales. Los agrega quien administra este Keel.")}</p>
       )}
       {admin && <Added onPick={onPick} isFirst={urls.length === 0} />}
     </>
@@ -47,20 +48,20 @@ function Added({ isFirst, onPick }: { isFirst: boolean; onPick: (url: string) =>
   }
   return (
     <details open={isFirst || save.isError}>
-      <summary>Direcciones de modelos locales</summary>
-      <p className="muted">Las que agregues las puede usar cualquier persona de este Keel.</p>
+      <summary>{tr("Direcciones de modelos locales")}</summary>
+      <p className="muted">{tr("Las que agregues las puede usar cualquier persona de este Keel.")}</p>
       {list.map((u) => (
         <div key={u} className="actions">
           <span className="wrap">{u}</span>
-          <button type="button" className="button quiet" aria-label={`Quitar ${hostOf(u)}`} disabled={save.isPending} onClick={() => save.mutate({ urls: list.filter((x) => x !== u) })}>
-            Quitar
+          <button type="button" className="button quiet" aria-label={tr("Quitar {hostOf}", { hostOf: hostOf(u) })} disabled={save.isPending} onClick={() => save.mutate({ urls: list.filter((x) => x !== u) })}>
+            {tr("Quitar")}
           </button>
         </div>
       ))}
-      <Field label="Nueva dirección" error={save.isError ? messageOf(save.error) : undefined} help="Solo de tu red. Por ejemplo, http://192.168.1.5:11434 si usas Ollama.">
+      <Field label={tr("Nueva dirección")} error={save.isError ? messageOf(save.error) : undefined} help={tr("Solo de tu red. Por ejemplo, http://192.168.1.5:11434 si usas Ollama.")}>
         {(a) => (
           <input
-            {...a} type="url" value={url} placeholder="http://" maxLength={200} autoComplete="off" spellCheck={false}
+            {...a} type="url" value={url} placeholder={tr("http://")} maxLength={200} autoComplete="off" spellCheck={false}
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => {
               if (e.key !== "Enter") return;
@@ -71,7 +72,7 @@ function Added({ isFirst, onPick }: { isFirst: boolean; onPick: (url: string) =>
         )}
       </Field>
       <button type="button" className="button" disabled={save.isPending} onClick={add}>
-        Agregar dirección
+        {tr("Agregar dirección")}
       </button>
     </details>
   );

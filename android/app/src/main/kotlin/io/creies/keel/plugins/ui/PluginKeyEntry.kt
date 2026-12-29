@@ -16,6 +16,7 @@ import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Buttons
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.TextEntry
+import io.creies.keel.core.language.tr
 import io.creies.keel.plugins.domain.PluginKey
 import io.creies.keel.session.rememberSaving
 
@@ -31,17 +32,17 @@ internal fun PluginKeyEntry(key: PluginKey, save: suspend (String) -> Unit) {
         text = ""
     }) { save(next) }
     if (key.state == KeyState.Saved && !writing) {
-        Text("${key.label}: guardada y cifrada.")
+        Text(tr("{label}: guardada y cifrada.", "label" to key.label))
         Buttons {
-            Action("Cambiar la clave", look = Look.Quiet) { writing = true }
-            Action("Borrarla", look = Look.Quiet, enabled = !saving.busy) { send("") }
+            Action(tr("Cambiar la clave"), look = Look.Quiet) { writing = true }
+            Action(tr("Borrarla"), look = Look.Quiet, enabled = !saving.busy) { send("") }
         }
         return
     }
     TextEntry(
         key.label, text, { text = it }, "plugin-key", error = saving.error, limit = 500, look = PasswordVisualTransformation(),
-        help = "${if (key.state == KeyState.Unreadable) "La que había no se puede leer: escríbela otra vez. " else ""}Es la clave que te da el sitio. Se guarda cifrada y el plugin no la ve.",
+        help = listOfNotNull(tr("La que había no se puede leer: escríbela otra vez.").takeIf { key.state == KeyState.Unreadable }, tr("Es la clave que te da el sitio. Se guarda cifrada y el plugin no la ve.")).joinToString(" "),
         keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
     )
-    Action(if (saving.busy) "Guardando…" else "Guardar la clave", Modifier.testTag("save-plugin-key"), enabled = !saving.busy && text.isNotBlank()) { send(text.trim()) }
+    Action(if (saving.busy) tr("Guardando…") else tr("Guardar la clave"), Modifier.testTag("save-plugin-key"), enabled = !saving.busy && text.isNotBlank()) { send(text.trim()) }
 }

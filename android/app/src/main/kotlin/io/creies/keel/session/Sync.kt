@@ -3,6 +3,7 @@ package io.creies.keel.session
 import android.content.Context
 import io.creies.keel.companion.domain.isUnlocked
 import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.closes
 import io.creies.keel.panel.domain.Period
@@ -45,7 +46,7 @@ class Sync(private val app: Context, private val session: Session) {
     private suspend fun round() = refreshing.withLock {
         try {
             val sent = session.outbox.flush()
-            if (sent > 0) session.notices.say(if (sent == 1) "1 movimiento enviado" else "${pluralize(sent, "movimiento")} enviados")
+            if (sent > 0) session.notices.say(tr("Se envió lo pendiente: {count}", "count" to pluralize(sent, "movimiento")))
             // With nothing kept, the first amounts would be written as in another place.
             val isNew = !session.regions.isKnown
             if (isNew) apart(session.regions::refresh)
@@ -55,6 +56,7 @@ class Sync(private val app: Context, private val session: Session) {
             session.agenda.refreshFirst()
             round.value++
             if (!isNew) apart(session.regions::refresh)
+            apart(session.languages::refresh)
             untellPaid(app, session.agenda.reminders())
             session.dresser.dress()
             // After the amounts: a photo may take a while.

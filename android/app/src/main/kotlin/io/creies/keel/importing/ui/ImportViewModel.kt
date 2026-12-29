@@ -5,6 +5,7 @@ import io.creies.keel.accounts.data.AccountsApi
 import io.creies.keel.accounts.domain.NewAccount
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.language.tr
 import io.creies.keel.importing.data.ImportsApi
 import io.creies.keel.importing.domain.ActualOptions
 import io.creies.keel.importing.domain.ChosenCategory
@@ -34,7 +35,7 @@ class ImportViewModel(
 
     suspend fun undo(id: String) {
         val u = imports.undoImport(id)
-        notices.say(if (u.kept.isEmpty()) "Importación deshecha" else "Importación deshecha. Quedan en uso: ${u.kept.joinToString(", ")}")
+        notices.say(if (u.kept.isEmpty()) tr("Importación deshecha") else tr("Importación deshecha. Quedan en uso: {join}", "join" to u.kept.joinToString(", ")))
     }
 
     suspend fun preview(part: ImportPart.Actual, options: ActualOptions) = imports.actual(part.file.data, options, confirm = false)
@@ -48,7 +49,7 @@ class ImportViewModel(
     suspend fun preview(part: ImportPart.Categories) = imports.previewCategories(part.text)
     suspend fun saveCategories(chosen: List<ChosenCategory>) {
         val saved = imports.saveCategories(chosen)
-        notices.say("${pluralize(saved.created, "categoría")} en Keel")
+        notices.say(tr("{count} en Keel", "count" to pluralize(saved.created, "categoría")))
     }
 
     suspend fun preview(body: Readings) = if (body.readings.isEmpty()) emptyList() else imports.previewReading(body)
@@ -60,7 +61,7 @@ class ImportViewModel(
     suspend fun createAccount(p: ProductStatements): String {
         val (balance, date) = openingFor(p.statements.first())
         val a = accounts.addAccount(NewAccount(newId(), p.name, p.kind, p.currency, chargesGmf = false, balance, date))
-        notices.say("Cuenta ${a.name} creada")
+        notices.say(tr("Cuenta {name} creada", "name" to a.name))
         return a.id
     }
 }

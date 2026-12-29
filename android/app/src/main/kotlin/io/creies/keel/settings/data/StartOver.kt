@@ -1,5 +1,6 @@
 package io.creies.keel.settings.data
 
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.transactions.data.QueuedFile
 import io.creies.keel.transactions.domain.Queued
@@ -8,8 +9,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Also checked under the queue lock, just before sending the request. */
 fun startOverBlock(online: Boolean, entries: List<Queued>, files: List<QueuedFile>): String? = when {
-    entries.isNotEmpty() || files.isNotEmpty() -> "Antes de empezar de cero, envía o descarta los movimientos y adjuntos pendientes."
-    !online -> "Para empezar de cero necesitas conexión con Keel."
+    entries.isNotEmpty() || files.isNotEmpty() -> tr("Antes de empezar de cero, envía o descarta los movimientos y adjuntos pendientes.")
+    !online -> tr("Para empezar de cero necesitas conexión con Keel.")
     else -> null
 }
 

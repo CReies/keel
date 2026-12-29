@@ -9,24 +9,25 @@ import { Totals } from "../ui/Totals.tsx";
 import { Notices } from "./Notices.tsx";
 import { PendingRow } from "./PendingRow.tsx";
 import { ScheduleSheet } from "./ScheduleSheet.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 const GROUPS: [string, (s: Schedule) => boolean][] = [
-  ["Suscripciones", (s) => s.subscription],
-  ["Otros pagos", (s) => s.kind === "expense" && !s.subscription],
-  ["Ingresos", (s) => s.kind === "income"],
-  ["Transferencias", (s) => s.kind === "transfer"],
+  [tr("Suscripciones"), (s) => s.subscription],
+  [tr("Otros pagos"), (s) => s.kind === "expense" && !s.subscription],
+  [tr("Ingresos"), (s) => s.kind === "income"],
+  [tr("Transferencias"), (s) => s.kind === "transfer"],
 ];
 
 export function Schedules() {
   const q = useSchedules();
   const [adding, setAdding] = useState(false);
-  if (q.isPending) return <Loading title="Programados" />;
-  if (q.isError) return <Failure title="Programados" error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title={tr("Programados")} />;
+  if (q.isError) return <Failure title={tr("Programados")} error={q.error} onRetry={() => void q.refetch()} />;
   // The form stays in the same place when the first one is saved: if it moved, it would start over.
   return (
     <>
       <Link className="back" href="/calendario">
-        Calendario
+        {tr("Calendario")}
       </Link>
       {q.data.schedules.length ? <List data={q.data} onAdd={() => setAdding(true)} /> : <Empty onAdd={() => setAdding(true)} />}
       <ScheduleSheet open={adding} onClose={() => setAdding(false)} />
@@ -36,15 +37,15 @@ export function Schedules() {
 
 const AddButton = ({ onAdd }: { onAdd: () => void }) => (
   <button type="button" className="button strong" onClick={onAdd}>
-    Programar
+    {tr("Programar")}
   </button>
 );
 
 function Empty({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="empty">
-      <h1>Programados</h1>
-      <p>Agrega tus suscripciones, el arriendo o la nómina. Keel los registra en su fecha, solo o preguntándote, y te muestra cuándo toca pagar.</p>
+      <h1>{tr("Programados")}</h1>
+      <p>{tr("Agrega tus suscripciones, el arriendo o la nómina. Keel los registra en su fecha, solo o preguntándote, y te muestra cuándo toca pagar.")}</p>
       <div className="actions">
         <AddButton onAdd={onAdd} />
       </div>
@@ -59,7 +60,7 @@ function List({ data: { schedules, totals }, onAdd }: { data: ScheduleList; onAd
   return (
     <>
       <header className="head">
-        <h1>Programados</h1>
+        <h1>{tr("Programados")}</h1>
         <div className="steps">
           <AddButton onAdd={onAdd} />
         </div>
@@ -70,7 +71,7 @@ function List({ data: { schedules, totals }, onAdd }: { data: ScheduleList; onAd
           <Notices schedules={schedules} />
           {pending.length > 0 && (
             <section aria-labelledby="t-pending">
-              <h2 id="t-pending">Por confirmar</h2>
+              <h2 id="t-pending">{tr("Por confirmar")}</h2>
               <ul>
                 {pending.map(({ s, o }) => (
                   <PendingRow key={`${s.id}${o.date}`} schedule={s} occurrence={o} />
@@ -85,7 +86,7 @@ function List({ data: { schedules, totals }, onAdd }: { data: ScheduleList; onAd
           ))}
           {rest.length > 0 && (
             <details open={!live.length}>
-              <summary>En pausa, cancelados y terminados ({rest.length})</summary>
+              <summary>{tr("En pausa, cancelados y terminados ({length})", { length: rest.length })}</summary>
               <ul>
                 {rest.map((s) => (
                   <ScheduleRow key={s.id} schedule={s} />

@@ -3,6 +3,11 @@ package io.creies.keel
 import android.app.Application
 import androidx.work.Configuration
 import io.creies.keel.core.database.Database
+import io.creies.keel.core.language.choose
+import io.creies.keel.core.language.isLanguageChosen
+import io.creies.keel.core.language.language
+import io.creies.keel.core.language.loadLanguage
+import io.creies.keel.core.language.tr
 import io.creies.keel.people.data.Access
 import io.creies.keel.session.Device
 import io.creies.keel.session.Pass
@@ -25,6 +30,8 @@ class KeelApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        // Before anything is written.
+        loadLanguage(this, wasHere = device.address != null)
         // Read ahead: when the first screen asks for them they are already there.
         session.restore()
     }
@@ -43,7 +50,10 @@ class KeelApp : Application(), Configuration.Provider {
 
     /** `greeting` is told on the first screen. */
     @Synchronized
-    fun enter(e: Access, greeting: String? = null) = replace(Session(this, device.logIn(e), greeting))
+    fun enter(e: Access, greeting: String? = null) {
+        if (!isLanguageChosen(this)) choose(this, language)
+        replace(Session(this, device.logIn(e), greeting))
+    }
 
     /** What was left running from a session that already ended does not close the next one. */
     @Synchronized
@@ -58,7 +68,7 @@ class KeelApp : Application(), Configuration.Provider {
     fun startedOver(k: Session, pass: Pass) {
         if (k !== session) return
         device.forgetEarlierNotices()
-        val next = Session(this, pass, "Todo eliminado")
+        val next = Session(this, pass, tr("Todo eliminado"))
         replace(next)
         if (!isOnScreen) {
             next.sync.start()

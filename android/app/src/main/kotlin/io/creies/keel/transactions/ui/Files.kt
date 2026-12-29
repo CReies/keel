@@ -45,6 +45,7 @@ import io.creies.keel.core.files.uriOf
 import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.data.NewFile
@@ -90,10 +91,10 @@ fun FileList(files: List<FileView>, local: (String) -> File? = { null }, end: @C
         files.forEach { f ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 Row(
-                    Modifier.weight(1f).clickable(onClickLabel = "Abrir") {
+                    Modifier.weight(1f).clickable(onClickLabel = tr("Abrir")) {
                         scope.launch {
                             try {
-                                if (!show(context, f, local(f.id) ?: session.bring(f))) session.notices.say("Este celular no tiene una app para abrir ese archivo.")
+                                if (!show(context, f, local(f.id) ?: session.bring(f))) session.notices.say(tr("Este celular no tiene una app para abrir ese archivo."))
                             } catch (e: ApiError) {
                                 session.forgetIfClosed(e)
                                 session.notices.say(e.message.orEmpty())
@@ -178,9 +179,9 @@ fun Attachments(files: List<FileView>, local: (String) -> File?, reading: Boolea
             }
             val failures = read.mapNotNull { it.exceptionOrNull() }
             error = when {
-                failures.any { it is WrongSize } -> "Cada archivo puede pesar hasta 10 MB y no puede estar vacío."
-                failures.isNotEmpty() -> "Ese archivo no se pudo leer. Prueba con otro."
-                list.size > room -> "Un movimiento admite hasta $MAX_FILES adjuntos."
+                failures.any { it is WrongSize } -> tr("Cada archivo puede pesar hasta 10 MB y no puede estar vacío.")
+                failures.isNotEmpty() -> tr("Ese archivo no se pudo leer. Prueba con otro.")
+                list.size > room -> tr("Un movimiento admite hasta {MAX_FILES} adjuntos.", "MAX_FILES" to MAX_FILES)
                 else -> null
             }
             onAdd(read.mapNotNull { it.getOrNull() })
@@ -188,24 +189,24 @@ fun Attachments(files: List<FileView>, local: (String) -> File?, reading: Boolea
         }
     }
 
-    val camera = rememberCamera(onMissing = { error = "Este celular no tiene una app de cámara." }) { add(listOf(it), "Foto ${today()}.jpg") }
+    val camera = rememberCamera(onMissing = { error = tr("Este celular no tiene una app de cámara.") }) { add(listOf(it), tr("Foto {value}.jpg", "value" to today())) }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_FILES)) { add(it) }
     val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { add(it) }
     Column(Modifier.testTag("attachments"), Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
             val enabled = !reading && files.size < MAX_FILES
-            Muted(if (reading) "Leyendo…" else "Adjuntos", Modifier.weight(1f))
-            IconAction(Icons.Camera, "Adjuntar una foto con la cámara", Modifier.testTag("attach-camera"), enabled = enabled, onClick = camera)
-            IconAction(Icons.Gallery, "Adjuntar fotos", Modifier.testTag("attach-gallery"), enabled = enabled) {
+            Muted(if (reading) tr("Leyendo…") else tr("Adjuntos"), Modifier.weight(1f))
+            IconAction(Icons.Camera, tr("Adjuntar una foto con la cámara"), Modifier.testTag("attach-camera"), enabled = enabled, onClick = camera)
+            IconAction(Icons.Gallery, tr("Adjuntar fotos"), Modifier.testTag("attach-gallery"), enabled = enabled) {
                 gate.isOutOnPurpose = true
                 gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
-            IconAction(Icons.Paper, "Adjuntar documentos", Modifier.testTag("attach-document"), enabled = enabled) {
+            IconAction(Icons.Paper, tr("Adjuntar documentos"), Modifier.testTag("attach-document"), enabled = enabled) {
                 gate.isOutOnPurpose = true
-                if (runCatching { documents.launch(arrayOf("*/*")) }.isFailure) error = "Este celular no tiene una app para elegir documentos."
+                if (runCatching { documents.launch(arrayOf("*/*")) }.isFailure) error = tr("Este celular no tiene una app para elegir documentos.")
             }
         }
-        FileList(files, local) { f -> IconAction(Icons.Close, "Quitar ${f.name}") { onRemove(f.id) } }
+        FileList(files, local) { f -> IconAction(Icons.Close, tr("Quitar {hostOf}", "hostOf" to f.name)) { onRemove(f.id) } }
         error?.let { Problem(it) }
     }
 }

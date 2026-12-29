@@ -49,6 +49,7 @@ import io.creies.keel.core.design.components.Part
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.language.tr
 import io.creies.keel.session.LocalSession
 
 private const val IN_A_ROW = 3
@@ -102,11 +103,11 @@ private fun CompanyFields(
                 repeat(IN_A_ROW - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        if (withNobody) Candidate("Ninguna", chosen == NOBODY, "pet-$NOBODY", Modifier.fillMaxWidth(), { onChoose(NOBODY) })
+        if (withNobody) Candidate(tr("Ninguna"), chosen == NOBODY, "pet-$NOBODY", Modifier.fillMaxWidth(), { onChoose(NOBODY) })
     }
     (friends.find { it.id == chosen } as? OwnPet)?.let { about(it) }
     TextEntry(
-        "Nombre", name, onName, "banker-name", help = "Déjalo vacío para que siga siendo «Banker».", limit = LONGEST_NAME,
+        tr("Nombre"), name, onName, "banker-name", help = tr("Déjalo vacío para que siga siendo «Banker»."), limit = LONGEST_NAME,
         keyboard = KeyboardOptions(KeyboardCapitalization.Words),
     )
 }
@@ -120,12 +121,12 @@ internal fun FirstTime(onAnswer: (name: String, pet: String?) -> Unit) {
         onDismissRequest = { onAnswer("", null) },
         // It is another window: what the app says of its tags does not reach it.
         modifier = Modifier.semantics { testTagsAsResourceId = true },
-        title = { Text("¿Quién te acompaña?") },
+        title = { Text(tr("¿Quién te acompaña?")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(16.dp)) { CompanyFields(name, { name = it }, pet, { pet = it }, withNobody = false) }
         },
-        confirmButton = { Action("Guardar", Modifier.testTag("save-company"), Look.Strong) { onAnswer(name, pet.takeIf { it != NOBODY }) } },
-        dismissButton = { Action("Ahora no", look = Look.Quiet) { onAnswer("", null) } },
+        confirmButton = { Action(tr("Guardar"), Modifier.testTag("save-company"), Look.Strong) { onAnswer(name, pet.takeIf { it != NOBODY }) } },
+        dismissButton = { Action(tr("Ahora no"), look = Look.Quiet) { onAnswer("", null) } },
     )
 }
 
@@ -144,13 +145,13 @@ fun CompanySettings() {
     val shown by model.shown.collectAsState()
     // One of their own may be gone.
     val here = pet.takeIf { id -> friends().any { it.id == id } } ?: NOBODY
-    Part("Nombre y mascota") {
+    Part(tr("Nombre y mascota")) {
         CompanyFields(name, { name = it }, here, { pet = it }, withNobody = true, more = { AddOwn(model, it) }) { AboutOwn(it, model) }
-        Action("Guardar", Modifier.testTag("save-company"), Look.Strong) {
+        Action(tr("Guardar"), Modifier.testTag("save-company"), Look.Strong) {
             session.dresser.change(chosen(name, here.takeIf { it != NOBODY }))
-            session.notices.say("Guardado")
+            session.notices.say(tr("Guardado"))
         }
-        if (company.pet != null && here != NOBODY) Check("Que ande por la pantalla en este celular", out, Modifier.testTag("companion-out")) { session.device.setCompanionOut(it) }
+        if (company.pet != null && here != NOBODY) Check(tr("Que ande por la pantalla en este celular"), out, Modifier.testTag("companion-out")) { session.device.setCompanionOut(it) }
     }
     shown?.let { PetDialog(it, model) }
 }

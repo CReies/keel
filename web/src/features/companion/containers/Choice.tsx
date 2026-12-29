@@ -6,6 +6,7 @@ import { AddCompanion } from "./AddCompanion.tsx";
 import { CompanyForm } from "./CompanyForm.tsx";
 import { OwnCompanion } from "./OwnCompanion.tsx";
 import "./companion.css";
+import { tr } from "../../../shared/language/tr.ts";
 
 export default function Choice() {
   const { asked, name, companion } = useCompany();
@@ -13,7 +14,7 @@ export default function Choice() {
   const own = useOwnFriends();
   return (
     <section>
-      <h2>Nombre y mascota</h2>
+      <h2>{tr("Nombre y mascota")}</h2>
       {/* What arrives from another device is seen here too. */}
       <CompanyForm
         key={`${name} ${companion}`}
@@ -24,13 +25,13 @@ export default function Choice() {
         about={(f) => f.own && <OwnCompanion key={f.id} companion={f.own} />}
         onSave={(...what) => {
           choose(...what);
-          notify("Guardado");
+          notify(tr("Guardado"));
         }}
       />
       {companion && (
         <label className="check">
           <input type="checkbox" checked={out} onChange={(e) => setOut(e.target.checked ? "out" : "away")} />
-          Que ande por la pantalla en este dispositivo
+          {tr("Que ande por la pantalla en este dispositivo")}
         </label>
       )}
     </section>

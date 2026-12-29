@@ -49,6 +49,7 @@ import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.importing.domain.ImportPart
 import io.creies.keel.importing.domain.ImportRecord
 import io.creies.keel.importing.domain.Step
@@ -64,13 +65,13 @@ fun ImportScreen() {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val step by session.importing.step.collectAsState()
-    Header("Importar", onBack = navigator::back) {
-        if (step is Step.Review) Action("Salir", Modifier.testTag("leave-import"), Look.Quiet) { session.importing.leave() }
+    Header(tr("Importar"), onBack = navigator::back) {
+        if (step is Step.Review) Action(tr("Salir"), Modifier.testTag("leave-import"), Look.Quiet) { session.importing.leave() }
     }
     when (val s = step) {
         is Step.Start -> Choose(s.error)
         is Step.Reading -> Column(Modifier.padding(Edge), Arrangement.spacedBy(12.dp)) {
-            Text(if (s.total > 1) "Leyendo ${s.done + 1} de ${s.total} archivos…" else "Leyendo el archivo…")
+            Text(if (s.total > 1) tr("Leyendo {value} de {total} archivos…", "value" to s.done + 1, "total" to s.total) else tr("Leyendo el archivo…"))
             Gauge((s.done + 0.5f) / s.total, palette.accent, height = 10.dp)
         }
         is Step.Password -> AskPassword(s)
@@ -86,7 +87,7 @@ private fun Review(part: ImportPart, unrecognized: List<String>, hasNext: Boolea
     val left: LazyListScope.() -> Unit = {
         if (unrecognized.isNotEmpty()) item("unrecognized") {
             Sheet(Modifier.padding(bottom = 12.dp)) {
-                Text(if (unrecognized.size == 1) "1 archivo queda por fuera" else "${unrecognized.size} archivos quedan por fuera", fontWeight = Strong)
+                Text(if (unrecognized.size == 1) tr("1 archivo queda por fuera") else tr("{length} archivos quedan por fuera", "length" to unrecognized.size), fontWeight = Strong)
                 unrecognized.take(12).forEach { Muted(it) }
             }
         }
@@ -113,17 +114,17 @@ private fun Choose(error: String?) {
         item("choose") {
             if (connection.online) BankNotice()
             Column(Modifier.padding(start = Edge, end = Edge, bottom = 20.dp), Arrangement.spacedBy(12.dp)) {
-                Text("Extractos en PDF de los bancos y plataformas que tengas en Plugins, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y el CSV de cualquier banco: tú dices qué es cada columna. Del CSV de Cashew entran las categorías.")
+                Text(tr("Extractos en PDF de los bancos y plataformas que tengas en Plugins, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y el CSV de cualquier banco: tú dices qué es cada columna. Del CSV de Cashew entran las categorías."))
                 if (error != null) Problem(error)
                 // By name: each app calls the type of a CSV in its own way.
-                Action("Elegir archivos", Modifier.testTag("choose-files"), Look.Strong, connection.online) { picker.launch(arrayOf("*/*")) }
-                Muted(if (connection.online) "Verás qué entra antes de guardar nada. Los PDF se abren en este celular y no salen de él: Keel solo recibe su texto." else "Para importar necesitas conexión con Keel.")
+                Action(tr("Elegir archivos"), Modifier.testTag("choose-files"), Look.Strong, connection.online) { picker.launch(arrayOf("*/*")) }
+                Muted(if (connection.online) tr("Verás qué entra antes de guardar nada. Los PDF se abren en este celular y no salen de él: Keel solo recibe su texto.") else tr("Para importar necesitas conexión con Keel."))
             }
         }
         val list = history
         if (list == null) item("wait") { Unseen(asked) }
         else if (list.isNotEmpty()) {
-            item("title") { Title("Importaciones anteriores", Modifier.padding(start = Edge, end = Edge, bottom = 10.dp)) }
+            item("title") { Title(tr("Importaciones anteriores"), Modifier.padding(start = Edge, end = Edge, bottom = 10.dp)) }
             items(list, { it.id }) { PastImport(it) }
         }
     }
@@ -141,20 +142,20 @@ private fun PastImport(i: ImportRecord) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
         LineRow(
             icon = { Badge(Pictures.Import, if (i.undone) palette.muted else palette.accent) },
-            end = { if (!i.undone && !confirming) Action("Deshacer", Modifier.testTag("undo-import"), Look.Quiet) { confirming = true } },
+            end = { if (!i.undone && !confirming) Action(tr("Deshacer"), Modifier.testTag("undo-import"), Look.Quiet) { confirming = true } },
         ) {
             Text(i.file)
-            Muted("${shortDate(dayOf(i.createdAt))}. ${if (i.undone) "Deshecha." else if (many.isNotEmpty()) "Creó $many." else "No creó movimientos."}")
+            Muted("${shortDate(dayOf(i.createdAt))}. ${if (i.undone) tr("Deshecha.") else if (many.isNotEmpty()) tr("Creó {what}.", "what" to many) else tr("No creó movimientos.")}")
         }
         if (confirming && !i.undone) Column(Modifier.padding(horizontal = Edge)) {
-            Text("${if (many.isNotEmpty()) "Se eliminan $many" else "Se quita"} y todo lo que creó esta importación. Antes se guarda una copia.")
+            Text((if (many.isNotEmpty()) tr("Se eliminan {count} y todo lo que creó esta importación.", "count" to many) else tr("Se quita todo lo que creó esta importación.")) + " " + tr("Antes se guarda una copia."))
             Buttons {
-                Action(if (doing.busy) "Deshaciendo…" else "Deshacer importación", Modifier.testTag("undo-import-yes"), Look.Danger, !doing.busy && connection.online) {
+                Action(if (doing.busy) tr("Deshaciendo…") else tr("Deshacer importación"), Modifier.testTag("undo-import-yes"), Look.Danger, !doing.busy && connection.online) {
                     doing.run(then = { confirming = false }) {
                         model.undo(i.id)
                     }
                 }
-                Action("Conservar", look = Look.Quiet) { confirming = false }
+                Action(tr("Conservar"), look = Look.Quiet) { confirming = false }
             }
         }
     }
@@ -172,15 +173,15 @@ private fun AskPassword(s: Step.Password) {
         if (password.isNotEmpty()) importing.unlock(context, s.loaded, password)
     }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = Edge), Arrangement.spacedBy(16.dp)) {
-        Text("${if (one) "${locked[0].name} pide contraseña." else "${locked.size} archivos piden contraseña."} Suele ser tu número de documento.")
+        Text((if (one) tr("{file} pide contraseña.", "file" to locked[0].name) else tr("{n} archivos piden contraseña.", "n" to locked.size)) + " " + tr("Suele ser tu número de documento."))
         TextEntry(
-            "Contraseña del PDF", password, { password = it }, "pdf-password", help = "Se usa aquí y no se guarda.", look = PasswordVisualTransformation(),
-            error = if (!s.failed) null else if (one) "No abre con esa contraseña." else "${locked.size} archivos no abren con esa contraseña.",
+            tr("Contraseña del PDF"), password, { password = it }, "pdf-password", help = tr("Se usa aquí y no se guarda."), look = PasswordVisualTransformation(),
+            error = if (!s.failed) null else if (one) tr("No abre con esa contraseña.") else tr("{n} archivos no abren con esa contraseña.", "n" to locked.size),
             keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Go), actions = KeyboardActions(onGo = { open() }),
         )
         Buttons {
-            Action("Abrir", Modifier.testTag("open-pdf"), Look.Strong, password.isNotEmpty(), ::open)
-            Action(if (one) "Seguir sin ese archivo" else "Seguir sin esos archivos") { importing.skipLocked(s.loaded) }
+            Action(tr("Abrir"), Modifier.testTag("open-pdf"), Look.Strong, password.isNotEmpty(), ::open)
+            Action(if (one) tr("Seguir sin ese archivo") else tr("Seguir sin esos archivos")) { importing.skipLocked(s.loaded) }
         }
     }
 }

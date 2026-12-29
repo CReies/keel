@@ -26,6 +26,7 @@ import io.creies.keel.companion.domain.isUnlocked
 import io.creies.keel.core.design.effects.TALL
 import io.creies.keel.core.design.effects.below
 import io.creies.keel.core.design.effects.scenery
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.isForm
 import io.creies.keel.session.LocalSession
@@ -41,8 +42,8 @@ val LocalAttendance = staticCompositionLocalOf { Attendance() }
 /** How the Banker is called, and how something is told to it. */
 @Immutable
 class BankerName(private val given: String?) {
-    val name get() = given ?: "Banker"
-    val the get() = given ?: "El Banker"
+    val name get() = given ?: tr("Banker")
+    val the get() = given ?: tr("El Banker")
     val to get() = if (given == null) "al Banker" else "a $given"
 }
 

@@ -7,6 +7,7 @@ import io.creies.keel.categories.domain.CategoryForm
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.categories.domain.formOf
 import io.creies.keel.categories.domain.parentsFor
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.json
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.Attempt
@@ -59,8 +60,8 @@ class EditCategoryViewModel(
             is EditCategoryEvent.Name -> show(form.copy(name = e.text))
             is EditCategoryEvent.Kind -> show(form.copy(kind = e.kind, parent = null))
             is EditCategoryEvent.Parent -> show(form.copy(parent = e.id))
-            EditCategoryEvent.Save -> save(form, current.value.category?.archived ?: false, "Categoría guardada")
-            EditCategoryEvent.Archive -> current.value.category?.let { save(form, !it.archived, if (it.archived) "Categoría reactivada" else "Categoría archivada") }
+            EditCategoryEvent.Save -> save(form, current.value.category?.archived ?: false, tr("Categoría guardada"))
+            EditCategoryEvent.Archive -> current.value.category?.let { save(form, !it.archived, if (it.archived) tr("Categoría reactivada") else tr("Categoría archivada")) }
         }
     }
 

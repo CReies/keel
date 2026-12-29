@@ -3,6 +3,7 @@ package io.creies.keel.transactions.ui
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import io.creies.keel.categories.domain.Category
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.schedules.domain.Candidate
 import io.creies.keel.session.Link
@@ -135,17 +136,17 @@ class QueuedViewModel(tools: Tools, private val send: QueuedWriter) : PageModel(
 
     fun discard(q: Queued) = choices.run(q.id) {
         send.discard(q.id)
-        notices.say("Movimiento descartado")
+        notices.say(tr("Movimiento descartado"))
     }
 
     fun keepMine(q: Queued) = choices.run(q.id) {
         send.keepMine(q)
-        notices.say("Quedó el de este celular")
+        notices.say(tr("Quedó el de este celular"))
     }
 
     fun keepTheirs(q: Queued) = choices.run(q.id) {
         send.keepTheirs(q)
-        notices.say("Quedó el de Keel")
+        notices.say(tr("Quedó el de Keel"))
     }
 
     fun link(q: Queued, o: Occurrence, c: Candidate) = tasks.run(q.id) { send.link(q, o, c) }

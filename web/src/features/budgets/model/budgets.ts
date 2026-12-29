@@ -2,6 +2,7 @@ import type { AverageExpense } from "../../../api/types/AverageExpense";
 import type { BudgetLine } from "../../../api/types/BudgetLine";
 import type { Category } from "../../../api/types/Category";
 import type { Currency } from "../../../api/types/Currency";
+import { locale } from "../../../shared/language/current.ts";
 
 /** What a category costs a month, with its subcategories. */
 export function averageOf(category: string, currency: Currency, averages: AverageExpense[], categories: Category[]): number {
@@ -18,7 +19,7 @@ export function sortLines(lines: BudgetLine[], categories: Category[]): BudgetRo
   const nameOf = (id: string) => categories.find((c) => c.id === id)?.name ?? "?";
   const parentOf = (id: string) => categories.find((c) => c.id === id)?.parent_id ?? null;
   const key = (l: BudgetLine) => (l.inside ? `${nameOf(parentOf(l.category_id) ?? "")}\u0000${nameOf(l.category_id)}` : nameOf(l.category_id));
-  return lines.map((l) => ({ ...l, name: nameOf(l.category_id) })).sort((a, b) => key(a).localeCompare(key(b), "es"));
+  return lines.map((l) => ({ ...l, name: nameOf(l.category_id) })).sort((a, b) => key(a).localeCompare(key(b), locale));
 }
 
 /** What can be spent each day until the end of the month, without cents. */

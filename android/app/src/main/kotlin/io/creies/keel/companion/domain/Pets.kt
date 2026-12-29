@@ -1,15 +1,17 @@
 package io.creies.keel.companion.domain
 
+import io.creies.keel.core.language.tr
+
 enum class Kind { Dog, Cat, Dragon }
 
 /** Who Keel has to keep the Banker company. The web has the same ones, in `companions.ts`. */
 enum class Pet(override val id: String, override val label: String, kind: Kind) : Friend {
-    Mutt("mutt", "Criollo", Kind.Dog),
-    Collie("collie", "Border collie", Kind.Dog),
-    Tabby("tabby", "Atigrado", Kind.Cat),
-    Calico("calico", "Carey", Kind.Cat),
-    Siamese("siamese", "Siamés", Kind.Cat),
-    Dragon("dragon", "Dragón", Kind.Dragon),
+    Mutt("mutt", tr("Criollo"), Kind.Dog),
+    Collie("collie", tr("Border collie"), Kind.Dog),
+    Tabby("tabby", tr("Atigrado"), Kind.Cat),
+    Calico("calico", tr("Carey"), Kind.Cat),
+    Siamese("siamese", tr("Siamés"), Kind.Cat),
+    Dragon("dragon", tr("Dragón"), Kind.Dragon),
     ;
 
     override val says = wordsOf(kind)

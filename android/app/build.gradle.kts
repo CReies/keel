@@ -75,10 +75,11 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
-    // The texts are in Spanish and nothing else.
+    // Those of `res/xml/locales.xml`. The texts of Keel are in `languages`, which the web and the server share.
     androidResources {
-        localeFilters += "es"
+        localeFilters += listOf("es", "en", "fr", "de", "ru")
     }
+    sourceSets["main"].assets.srcDir("../../languages")
 }
 
 detekt {

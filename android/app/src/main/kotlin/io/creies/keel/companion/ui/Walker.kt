@@ -41,6 +41,7 @@ import io.creies.keel.companion.domain.TALL
 import io.creies.keel.companion.domain.WIDE
 import io.creies.keel.core.design.effects.rememberEffects
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
 
@@ -102,7 +103,7 @@ internal fun Walker(friend: Friend, name: String?, here: Place, around: Surround
     if (stage.offers) Above(stage, 92) {
         PutAway {
             session.device.setCompanionOut(false)
-            session.notices.say("${name ?: "Tu mascota"} te espera en Ajustes → Banker") { session.device.setCompanionOut(true) }
+            session.notices.say(tr("{name} te espera en Ajustes → Banker", "name" to name ?: tr("Tu mascota"))) { session.device.setCompanionOut(true) }
         }
     }
 }
@@ -135,7 +136,7 @@ private fun PutAway(onClick: () -> Unit) {
         Modifier.clip(round).background(palette.paper).border(1.dp, palette.rule, round).clickable(role = Role.Button, onClick = onClick)
             .testTag("put-away").heightIn(min = 44.dp).padding(horizontal = 16.dp),
         Alignment.Center,
-    ) { Text("Guardar", color = palette.ink, fontSize = 15.sp) }
+    ) { Text(tr("Guardar"), color = palette.ink, fontSize = 15.sp) }
 }
 
 /** A touch makes it answer, and with the finger it goes wherever it is taken or thrown. */

@@ -10,6 +10,7 @@ import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useInvestments } from "../../investments/facades/investments.ts";
 import { assetFor, draftOf, NEW, newIdsOf, readingOf, type PlatformDraft } from "../model/platforms.ts";
 import { ReviewOperations } from "./ReviewOperations.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { platform: PlatformStatements; hasNext: boolean; onDone: () => void };
 
@@ -30,8 +31,8 @@ export function ReviewPlatform({ platform: p, hasNext, onDone }: Props) {
         <h2>{p.name}</h2>
         <div className="imported-account">
           <Field
-            label="Cuenta de inversión"
-            help={`${pluralize(p.statements.length, "extracto")}, del ${shortDate(p.statements[0]!.from)} al ${shortDate(last.to)}.${p.duplicates ? ` Repetidos: ${p.duplicates}.` : ""}`}
+            label={tr("Cuenta de inversión")}
+            help={[tr("{count}, del {date} al {date2}.", { count: pluralize(p.statements.length, "extracto"), date: shortDate(p.statements[0]!.from), date2: shortDate(last.to) }), p.duplicates && tr("Repetidos: {count}.", { count: p.duplicates })].filter(Boolean).join(" ")}
           >
             {(a) => (
               <select {...a} value={draft.account} onChange={(e) => change({ account: e.target.value, assets: {} })}>
@@ -40,18 +41,18 @@ export function ReviewPlatform({ platform: p, hasNext, onDone }: Props) {
                     {o.name}
                   </option>
                 ))}
-                <option value={NEW}>Crear una cuenta</option>
+                <option value={NEW}>{tr("Crear una cuenta")}</option>
               </select>
             )}
           </Field>
           {draft.account === NEW && (
-            <Field label="Nombre de la cuenta" error={draft.name.trim() ? undefined : "Escribe un nombre."}>
+            <Field label={tr("Nombre de la cuenta")} error={draft.name.trim() ? undefined : tr("Escribe un nombre.")}>
               {(a) => <input {...a} value={draft.name} maxLength={60} autoComplete="off" onChange={(e) => change({ name: e.target.value })} />}
             </Field>
           )}
           {p.gaps.map(([a, b]) => (
             <p key={a} className="error">
-              Falta un extracto entre el {shortDate(a)} y el {shortDate(b)}.
+              {tr("Falta un extracto entre el {date} y el {date2}.", { date: shortDate(a), date2: shortDate(b) })}
             </p>
           ))}
           {held.length > 0 && <Assets platform={p} draft={draft} held={held} onChange={(assets) => change({ assets })} />}
@@ -69,9 +70,9 @@ type AssetsProps = { platform: PlatformStatements; draft: PlatformDraft; held: A
 /** Which one of Keel is each one of the platform. They can be called different. */
 const Assets = ({ platform: p, draft, held, onChange }: AssetsProps) => (
   <details>
-    <summary>Tus inversiones ({p.assets.length})</summary>
+    <summary>{tr("Tus inversiones ({length})", { length: p.assets.length })}</summary>
     {p.assets.map((x) => (
-      <Field key={x.code} label={x.name} help={x.code === x.name ? undefined : `En la plataforma, ${x.code}.`}>
+      <Field key={x.code} label={x.name} help={x.code === x.name ? undefined : tr("En la plataforma, {code}.", { code: x.code })}>
         {(a) => (
           <select {...a} value={assetFor(p, draft, held, x.code)} onChange={(e) => onChange({ ...draft.assets, [x.code]: e.target.value })}>
             {held.map((h) => (
@@ -79,7 +80,7 @@ const Assets = ({ platform: p, draft, held, onChange }: AssetsProps) => (
                 {h.name}
               </option>
             ))}
-            <option value={NEW}>Crearla</option>
+            <option value={NEW}>{tr("Crearla")}</option>
           </select>
         )}
       </Field>

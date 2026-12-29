@@ -9,6 +9,7 @@ import io.creies.keel.bank.domain.BankForm
 import io.creies.keel.bank.domain.formOf
 import io.creies.keel.bank.domain.newBank
 import io.creies.keel.bank.domain.on
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.json
 import io.creies.keel.plugins.data.PluginsApi
 import io.creies.keel.plugins.domain.NoticeRules
@@ -72,7 +73,7 @@ class EditBankViewModel(private val app: BankApp, accounts: List<Account>, priva
             now.rules.zip(form.rules).forEach { (rule, r) -> r.account?.let { inbox.match(rule.source, it) } }
             if (!now.ignoresRest) form.rest?.let { inbox.match(now.label, it) }
             inbox.reread(now)
-            tools.notices.say("Avisos de ${now.label} guardados")
+            tools.notices.say(tr("Avisos de {label} guardados", "label" to now.label))
         }
     }
 }

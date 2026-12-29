@@ -11,11 +11,13 @@ import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
-const stateOf = (u: User) => (u.admin ? "Administra este Keel" : !u.active ? "Desactivado, no puede entrar" : u.invited ? "Falta que use su código" : "Con acceso");
+const stateOf = (u: User) => (u.admin ? tr("Administra este Keel") : !u.active ? tr("Desactivado, no puede entrar") : u.invited ? tr("Falta que use su código") : tr("Con acceso"));
 
 /** Only the administrator gets here. */
-export function Users() {
+export default function Users() {
   const q = useUsers();
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState<{ key: string; user?: User }>({ key: "" });
@@ -28,10 +30,10 @@ export function Users() {
   const close = () => setOpen(false);
   return (
     <section>
-      <p className="muted">Cada persona tiene su propio Keel: sus cuentas, su Banker y su clave. Aquí no ves nada de eso, aunque quien administra el servidor sí puede leer sus archivos.</p>
+      <p className="muted">{tr("Cada persona tiene su propio Keel: sus cuentas, su Banker y su clave. Aquí no ves nada de eso, aunque quien administra el servidor sí puede leer sus archivos.")}</p>
       <button type="button" className="button strong" onClick={() => openSheet()}>
         <Icon d={ADD_USER} size={20} />
-        Invitar a alguien
+        {tr("Invitar a alguien")}
       </button>
       <ul className="item-list">
         {q.data.map((u) => {
@@ -58,7 +60,7 @@ export function Users() {
           );
         })}
       </ul>
-      <Sheet title={current.user?.name ?? "Invitar a alguien"} open={open} onClose={close}>
+      <Sheet title={current.user?.name ?? tr("Invitar a alguien")} open={open} onClose={close}>
         {current.user ? <Person key={current.key} user={current.user} onDone={close} /> : <Invite key={current.key} onDone={close} />}
       </Sheet>
     </section>
@@ -75,13 +77,13 @@ function Invite({ onDone }: { onDone: () => void }) {
   }
   return (
     <form className="form" onSubmit={onSubmit}>
-      <Field label="Usuario" error={invite.isError ? messageOf(invite.error) : undefined} help="Con ese nombre va a entrar. Después lo puede cambiar.">
+      <Field label={tr("Usuario")} error={invite.isError ? messageOf(invite.error) : undefined} help={tr("Con ese nombre va a entrar. Después lo puede cambiar.")}>
         {(a) => <input {...a} required maxLength={40} value={name} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => setName(e.target.value)} />}
       </Field>
-      <p className="muted">Keel te da un código para que se lo pases. Con él crea su contraseña, que tú no ves.</p>
+      <p className="muted">{tr("Keel te da un código para que se lo pases. Con él crea su contraseña, que tú no ves.")}</p>
       <footer className="sheet-foot">
         <button className="button strong" disabled={invite.isPending}>
-          {invite.isPending ? "Creando…" : "Crear el código"}
+          {invite.isPending ? tr("Creando…") : tr("Crear el código")}
         </button>
       </footer>
     </form>
@@ -98,18 +100,18 @@ function Person({ user, onDone }: { user: User; onDone: () => void }) {
       <p className="muted">{stateOf(user)}</p>
       {user.active && (
         <section>
-          <h3>Dar un código nuevo</h3>
+          <h3>{tr("Dar un código nuevo")}</h3>
           <p className="muted">
-            {user.invited ? "El código anterior deja de servir." : "Si olvidó su contraseña. La actual deja de servir y se cierran sus sesiones; sus finanzas quedan igual."}
+            {user.invited ? tr("El código anterior deja de servir.") : tr("Si olvidó su contraseña. La actual deja de servir y se cierran sus sesiones; sus finanzas quedan igual.")}
           </p>
           <button type="button" className="button" disabled={busy} onClick={() => renew.mutate(undefined, { onSuccess: done, onError: notifyError })}>
-            Dar un código nuevo
+            {tr("Dar un código nuevo")}
           </button>
         </section>
       )}
       <section>
-        <h3>{user.active ? "Desactivar" : "Reactivar"}</h3>
-        <p className="muted">{user.active ? "No podrá entrar y se cierran sus sesiones. Sus finanzas se quedan guardadas por si vuelve." : "Vuelve a entrar con su usuario y encuentra todo como lo dejó."}</p>
+        <h3>{user.active ? tr("Desactivar") : tr("Reactivar")}</h3>
+        <p className="muted">{user.active ? tr("No podrá entrar y se cierran sus sesiones. Sus finanzas se quedan guardadas por si vuelve.") : tr("Vuelve a entrar con su usuario y encuentra todo como lo dejó.")}</p>
         <button
           type="button"
           className={user.active ? "button danger outlined" : "button"}
@@ -121,14 +123,14 @@ function Person({ user, onDone }: { user: User; onDone: () => void }) {
                 onSuccess() {
                   done();
                   onDone();
-                  notify(user.active ? `${user.name} ya no puede entrar` : `${user.name} puede entrar de nuevo`);
+                  notify(user.active ? tr("{name} ya no puede entrar", { name: user.name }) : tr("{name} puede entrar de nuevo", { name: user.name }));
                 },
                 onError: notifyError,
               },
             )
           }
         >
-          {user.active ? "Desactivar" : "Reactivar"}
+          {user.active ? tr("Desactivar") : tr("Reactivar")}
         </button>
       </section>
     </div>
@@ -138,10 +140,10 @@ function Person({ user, onDone }: { user: User; onDone: () => void }) {
 /** The only time the code is seen. */
 function Code({ invitation: { user, code, expires_at }, onDone }: { invitation: Invitation; onDone: () => void }) {
   const until = shortDate(dayOf(expires_at));
-  const message = `Entra a Keel en ${location.origin}, toca «Tengo un código» y escribe ${code}. Tu usuario es «${user.name}». El código sirve una vez, hasta el ${until}.`;
+  const message = tr("Entra a Keel en {origin}, toca «Tengo un código» y escribe {code}. Tu usuario es «{name}». El código sirve una vez, hasta el {until}.", { origin: location.origin, code, name: user.name, until });
   const copy = () => {
     tick();
-    void navigator.clipboard.writeText(message).then(() => notify("Invitación copiada"), notifyError);
+    void navigator.clipboard.writeText(message).then(() => notify(tr("Invitación copiada")), notifyError);
   };
   const share = () => {
     tick();
@@ -151,14 +153,14 @@ function Code({ invitation: { user, code, expires_at }, onDone }: { invitation: 
   return (
     <div className="form">
       <p>
-        Pásale este código a <strong>{user.name}</strong>. No se vuelve a mostrar.
+        {rich("Pásale este código a {strong}. No se vuelve a mostrar.", { strong: <strong>{user.name}</strong> })}
       </p>
-      <p className="invitation-code" role="status" aria-label={`Código: ${code}`}>
+      <p className="invitation-code" role="status" aria-label={tr("Código: {code}", { code })}>
         <span>{code.slice(0, 5)}</span>
         <span>{code.slice(5)}</span>
       </p>
       <p className="muted">
-        En {location.host} toca «Tengo un código» y crea su contraseña. Sirve una vez, hasta el {until}.
+        {tr("En {host} toca «Tengo un código» y crea su contraseña. Sirve una vez, hasta el {until}.", { host: location.host, until })}
       </p>
       {/* Both need HTTPS. Without it the code is copied by hand. */}
       {isSecureContext && (
@@ -166,18 +168,18 @@ function Code({ invitation: { user, code, expires_at }, onDone }: { invitation: 
           {"share" in navigator && (
             <button type="button" className="button" onClick={share}>
               <Icon d={SHARE} size={20} />
-              Compartir
+              {tr("Compartir")}
             </button>
           )}
           <button type="button" className="button" onClick={copy}>
             <Icon d={COPY} size={20} />
-            Copiar la invitación
+            {tr("Copiar la invitación")}
           </button>
         </div>
       )}
       <footer className="sheet-foot">
         <button type="button" className="button strong" onClick={onDone}>
-          Listo
+          {tr("Listo")}
         </button>
       </footer>
     </div>

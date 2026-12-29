@@ -2,13 +2,14 @@ package io.creies.keel.schedules.domain
 
 import io.creies.keel.core.format.dayAndMonth
 import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.Queued
 import io.creies.keel.transactions.domain.Transaction
 import io.creies.keel.transactions.domain.TransactionKind
 import io.creies.keel.transactions.domain.asTransaction
 
 /** What asks for an answer, what is coming and what already happened. */
-enum class DayState(val label: String) { Due("Por confirmar"), Upcoming("Programado"), Recorded("Registrado") }
+enum class DayState(val label: String) { Due(tr("Por confirmar")), Upcoming(tr("Programado")), Recorded(tr("Registrado")) }
 
 /** What there is on a day. */
 data class DayThings(val coming: List<CalendarItem> = emptyList(), val recorded: List<Transaction> = emptyList()) {
@@ -52,7 +53,7 @@ fun dayLabel(date: String, things: DayThings?): String {
     val upcoming = (things?.coming?.size ?: 0) - due
     val recorded = things?.recorded?.size ?: 0
     val parts = listOfNotNull(
-        "$due por confirmar".takeIf { due > 0 },
+        tr("{count} por confirmar", "count" to due).takeIf { due > 0 },
         pluralize(upcoming, "programado").takeIf { upcoming > 0 },
         pluralize(recorded, "registrado").takeIf { recorded > 0 },
     )

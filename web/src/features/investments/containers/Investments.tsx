@@ -10,14 +10,15 @@ import { CdtSheet } from "./CdtSheet.tsx";
 import { InvestmentAccountView } from "./InvestmentAccountView.tsx";
 import { PortfolioView } from "./PortfolioView.tsx";
 import { Prices } from "./Prices.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Everything invested, or a single account. */
 export function Investments() {
   const id = new URLSearchParams(useSearch()).get("id");
   const q = useInvestments();
   const [adding, setAdding] = useState<Addable | null>(null);
-  if (q.isPending) return <Loading title="Inversiones" />;
-  if (q.isError) return <Failure title="Inversiones" error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title={tr("Inversiones")} />;
+  if (q.isError) return <Failure title={tr("Inversiones")} error={q.error} onRetry={() => void q.refetch()} />;
   const one = q.data.accounts.find((a) => a.id === id);
   // The forms stay in the same place when the first one is saved: if they moved, they would start over.
   return (
@@ -39,8 +40,8 @@ function Empty({ portfolio, onAdd }: { portfolio: Portfolio; onAdd: Add }) {
   return (
     <>
       <div className="empty">
-        <h1>Inversiones</h1>
-        <p>Agrega tus CDT, fondos y acciones para ver cuánto valen hoy y cuánto han ganado.</p>
+        <h1>{tr("Inversiones")}</h1>
+        <p>{tr("Agrega tus CDT, fondos y acciones para ver cuánto valen hoy y cuánto han ganado.")}</p>
         <AddButtons onAdd={onAdd} strong />
       </div>
       <Prices portfolio={portfolio} />

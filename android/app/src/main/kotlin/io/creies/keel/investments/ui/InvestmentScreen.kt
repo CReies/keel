@@ -18,6 +18,7 @@ import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Header
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Page
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -35,9 +36,9 @@ fun InvestmentScreen(id: String) {
     val a = portfolio?.accounts?.find { it.id == id }
     val account = accounts?.find { it.id == id }
     Header(a?.name ?: account?.name.orEmpty(), onBack = navigator::back) {
-        Action("Movimientos", look = Look.Quiet) { navigator.open(Place.AccountPage(id)) }
+        Action(tr("Movimientos"), look = Look.Quiet) { navigator.open(Place.AccountPage(id)) }
     }
-    if (account != null && (account.archived || account.kind != AccountKind.Investment)) return Empty("Esta cuenta no tiene inversiones activas.")
+    if (account != null && (account.archived || account.kind != AccountKind.Investment)) return Empty(tr("Esta cuenta no tiene inversiones activas."))
     // One that was just created takes a moment to be in the portfolio.
     if (a == null) return Unseen(asked)
     Page(Modifier.fillMaxSize().testTag("investment-page"), 32.dp) {
@@ -49,7 +50,7 @@ fun InvestmentScreen(id: String) {
             }
         }
         item("holdings") { Holdings(a) }
-        item("cash") { Action("Corregir el efectivo", Modifier.padding(start = 10.dp, top = 4.dp).testTag("correct-cash"), Look.Quiet) { navigator.open(Place.CorrectCash(a.id, now())) } }
+        item("cash") { Action(tr("Corregir el efectivo"), Modifier.padding(start = 10.dp, top = 4.dp).testTag("correct-cash"), Look.Quiet) { navigator.open(Place.CorrectCash(a.id, now())) } }
         item("add") { AddActions(a.id) }
     }
 }

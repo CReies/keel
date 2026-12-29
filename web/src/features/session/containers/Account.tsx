@@ -13,6 +13,7 @@ import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function Account() {
   const user = useSession().data?.user;
@@ -23,7 +24,7 @@ export function Account() {
     <>
       <Name user={user} />
       <section>
-        <h2>Contraseña</h2>
+        <h2>{tr("Contraseña")}</h2>
         <button
           type="button"
           className="button"
@@ -32,9 +33,9 @@ export function Account() {
             setOpen(true);
           }}
         >
-          Cambiar la contraseña
+          {tr("Cambiar la contraseña")}
         </button>
-        <Sheet title="Cambiar la contraseña" open={open} onClose={() => setOpen(false)}>
+        <Sheet title={tr("Cambiar la contraseña")} open={open} onClose={() => setOpen(false)}>
           <Password key={changing} user={user} onDone={() => setOpen(false)} />
         </Sheet>
       </section>
@@ -57,7 +58,7 @@ function Name({ user }: { user: Person }) {
         onSuccess(p) {
           setName(p.name);
           done();
-          notify(`Ahora entras como «${p.name}»`);
+          notify(tr("Ahora entras como «{name}»", { name: p.name }));
         },
       },
     );
@@ -65,13 +66,13 @@ function Name({ user }: { user: Person }) {
   return (
     <section>
       <form className="form user-name" onSubmit={onSubmit}>
-        <Field label="Usuario" error={save.isError ? messageOf(save.error) : undefined} help={user.admin ? "Con este nombre entras a Keel. Tú lo administras." : "Con este nombre entras a Keel."}>
+        <Field label={tr("Usuario")} error={save.isError ? messageOf(save.error) : undefined} help={user.admin ? tr("Con este nombre entras a Keel. Tú lo administras.") : tr("Con este nombre entras a Keel.")}>
           {(a) => (
             <span className="with-button">
               <input {...a} required maxLength={40} value={name} autoComplete="username" autoCapitalize="none" spellCheck={false} onChange={(e) => setName(e.target.value)} />
               {changed && (
                 <button className="button" disabled={save.isPending || !name.trim()}>
-                  {save.isPending ? "Guardando…" : "Guardar"}
+                  {save.isPending ? tr("Guardando…") : tr("Guardar")}
                 </button>
               )}
             </span>
@@ -98,7 +99,7 @@ function Password({ user, onDone }: { user: Person; onDone: () => void }) {
         onSuccess() {
           done();
           onDone();
-          notify("Contraseña cambiada");
+          notify(tr("Contraseña cambiada"));
         },
       },
     );
@@ -108,20 +109,20 @@ function Password({ user, onDone }: { user: Person; onDone: () => void }) {
       {/* So that the password manager updates the right one. */}
       <input type="text" name="username" autoComplete="username" value={user.name} readOnly hidden />
       <PasswordField
-        label="Contraseña actual"
+        label={tr("Contraseña actual")}
         value={current}
         onChange={setCurrent}
-        error={submitted && !current ? "Escribe la que usas hoy." : wrong ? "Esa no es tu contraseña actual." : undefined}
+        error={submitted && !current ? tr("Escribe la que usas hoy.") : wrong ? tr("Esa no es tu contraseña actual.") : undefined}
       />
       <PasswordField
-        label="Contraseña nueva"
+        label={tr("Contraseña nueva")}
         value={password}
         onChange={setPassword}
         fresh
-        error={submitted && password.length < MIN_PASSWORD ? `Le faltan caracteres: mínimo ${MIN_PASSWORD}.` : undefined}
-        help={`Mínimo ${MIN_PASSWORD} caracteres.`}
+        error={submitted && password.length < MIN_PASSWORD ? tr("Le faltan caracteres: mínimo {MIN_PASSWORD}.", { MIN_PASSWORD }) : undefined}
+        help={tr("Mínimo {MIN_PASSWORD} caracteres.", { MIN_PASSWORD })}
       />
-      <p className="muted">Se cierran tus demás sesiones: en esos celulares y navegadores tendrás que entrar de nuevo.</p>
+      <p className="muted">{tr("Se cierran tus demás sesiones: en esos celulares y navegadores tendrás que entrar de nuevo.")}</p>
       <footer className="sheet-foot">
         {save.isError && !wrong && (
           <p className="error" role="alert">
@@ -129,7 +130,7 @@ function Password({ user, onDone }: { user: Person; onDone: () => void }) {
           </p>
         )}
         <button className="button strong" disabled={save.isPending}>
-          {save.isPending ? "Cambiando…" : "Cambiar la contraseña"}
+          {save.isPending ? tr("Cambiando…") : tr("Cambiar la contraseña")}
         </button>
       </footer>
     </form>
@@ -145,36 +146,36 @@ function Sessions() {
   const list = q.data.toSorted((a, b) => Number(b.current) - Number(a.current));
   return (
     <section>
-      <h2>Dónde está abierta tu cuenta</h2>
+      <h2>{tr("Dónde está abierta tu cuenta")}</h2>
       <ul className="item-list">
         {list.map((d) => {
-          const name = d.name || "Navegador";
+          const name = d.name || tr("Navegador");
           return (
             <li key={d.id} className="item">
               <Icon d={d.app ? PHONE : BROWSER} />
               <span className="item-text">
                 {name}
-                <span className="status muted">{d.current ? "Esta sesión" : `${d.app ? "App de Android. " : ""}Último uso: ${dayName(dayOf(d.seen_at)).toLowerCase()}`}</span>
+                <span className="status muted">{d.current ? tr("Esta sesión") : [d.app && tr("App de Android."), tr("Último uso: {day}", { day: dayName(dayOf(d.seen_at)).toLowerCase() })].filter(Boolean).join(" ")}</span>
               </span>
               {!d.current && (
                 <button
                   type="button"
                   className="button quiet"
                   disabled={close.isPending}
-                  aria-label={`Cerrar la sesión de ${name}`}
+                  aria-label={tr("Cerrar la sesión de {name}", { name })}
                   onClick={() => {
                     tick();
-                    close.mutate(d, { onSuccess: () => notify("Sesión cerrada"), onError: notifyError });
+                    close.mutate(d, { onSuccess: () => notify(tr("Sesión cerrada")), onError: notifyError });
                   }}
                 >
-                  Cerrar
+                  {tr("Cerrar")}
                 </button>
               )}
             </li>
           );
         })}
       </ul>
-      <p className="muted">Si pierdes un celular, cierra aquí su sesión: cuando se conecte, borra lo que tenía guardado y pide la contraseña.</p>
+      <p className="muted">{tr("Si pierdes un celular, cierra aquí su sesión: cuando se conecte, borra lo que tenía guardado y pide la contraseña.")}</p>
     </section>
   );
 }
@@ -186,7 +187,7 @@ function Leave() {
     <section>
       {waiting > 0 && (
         <p>
-          Tienes {pluralize(waiting, "movimiento")} por enviar. Si cierras sesión, {waiting === 1 ? "se queda" : "se quedan"} en este dispositivo y solo {waiting === 1 ? "se envía" : "se envían"} cuando vuelvas a entrar tú.
+          {tr("Tienes {count} por enviar. Si cierras sesión, eso se queda en este dispositivo y solo se envía cuando vuelvas a entrar tú.", { count: pluralize(waiting, "movimiento") })}
         </p>
       )}
       <button
@@ -198,7 +199,7 @@ function Leave() {
           logout.mutate(undefined, { onError: notifyError });
         }}
       >
-        Cerrar sesión
+        {tr("Cerrar sesión")}
       </button>
     </section>
   );

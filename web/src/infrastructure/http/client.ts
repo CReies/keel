@@ -2,13 +2,14 @@ import { reportOnline } from "../offline/connection.ts";
 import { ownerId } from "../storage/owner.ts";
 import { ApiError, errorText } from "../../shared/lib/errors.ts";
 import type { ErrorCode } from "../../api/types/ErrorCode";
+import { tr } from "../../shared/language/tr.ts";
 
 /** Beyond this, in milliseconds, it is taken as out of reach. */
 export const PATIENCE = 8_000;
 
 function outOfReach() {
   reportOnline(false);
-  return new ApiError("offline", "No hay conexión con Keel. Revisa tu red e intenta de nuevo.");
+  return new ApiError("offline", tr("No hay conexión con Keel. Revisa tu red e intenta de nuevo."));
 }
 
 /** With `patience`, in milliseconds, it does not wait longer for an answer. */
@@ -38,7 +39,7 @@ export async function request<T>(method: string, path: string, body?: unknown, p
   reportOnline(true);
   if (!r.ok) {
     const e = data as ErrorCode | null;
-    throw new ApiError(e?.code ?? "internal", (e?.code && errorText(e)) ?? "El servidor no respondió bien. Intenta de nuevo.", e?.code ? e : undefined);
+    throw new ApiError(e?.code ?? "internal", (e?.code && errorText(e)) ?? tr("El servidor no respondió bien. Intenta de nuevo."), e?.code ? e : undefined);
   }
   return data as T;
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Запишите расход, доход или перевод либо поговорите с Банкиром. Остатки не показываются.</string>
+    <string name="widget_label">Записать</string>
+    <string name="widget_expense">Расход</string>
+    <string name="widget_income">Доход</string>
+    <string name="widget_transfer">Перевод</string>
+</resources>

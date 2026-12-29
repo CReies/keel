@@ -65,6 +65,7 @@ import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.format
+import io.creies.keel.core.language.tr
 import io.creies.keel.panel.domain.Breakdown
 import io.creies.keel.panel.domain.Part
 import io.creies.keel.panel.domain.Piece
@@ -111,7 +112,7 @@ internal fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, k
                 if (s.hue != null) Name(only, Modifier.weight(1f))
                 else Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(s.name)
-                    Icon(Icons.Down, if (open) "Ocultar" else "Ver cuáles", Modifier.padding(start = 4.dp).size(20.dp), p.muted)
+                    Icon(Icons.Down, if (open) tr("Ocultar") else tr("Ver cuáles"), Modifier.padding(start = 4.dp).size(20.dp), p.muted)
                 }
                 Figures(s.total, s.percent, currency)
             }

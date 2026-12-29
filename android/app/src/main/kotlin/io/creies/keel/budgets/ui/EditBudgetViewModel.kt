@@ -7,6 +7,7 @@ import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.toInput
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.FormModel
 import io.creies.keel.session.Tools
@@ -21,8 +22,8 @@ class BudgetReading(form: BudgetForm, val categories: List<Category>, month: Bud
     val name = categories.find { it.id == form.category }?.name.orEmpty()
     /** What the category costs a month. */
     val average = form.category?.let { averageOf(it, form.currency, month?.averages.orEmpty(), categories) } ?: 0
-    val categoryError = "Elige una categoría.".takeIf { form.category == null }
-    val amountError = "Escribe cuánto quieres gastar.".takeIf { value == null }
+    val categoryError = tr("Elige una categoría.").takeIf { form.category == null }
+    val amountError = tr("Escribe cuánto quieres gastar.").takeIf { value == null }
     val isReady = categoryError == null && amountError == null
 }
 
@@ -47,9 +48,9 @@ class EditBudgetViewModel(
         edit { copy(amount = toInput((average + 50) / 100 * 100)) }
     }
 
-    fun save() = state.value.read.let { send(it.isReady, it.value, "Presupuesto guardado") }
+    fun save() = state.value.read.let { send(it.isReady, it.value, tr("Presupuesto guardado")) }
 
-    fun remove() = send(isReady = true, limit = null, "Presupuesto quitado")
+    fun remove() = send(isReady = true, limit = null, tr("Presupuesto quitado"))
 
     private fun send(isReady: Boolean, limit: Long?, notice: String) {
         val form = state.value.form

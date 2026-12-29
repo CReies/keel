@@ -7,6 +7,7 @@ import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useImports } from "../facades/imports.ts";
 import { useUndoImport } from "../facades/review.ts";
 import { createdBy } from "../model/platforms.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** What was imported before, to take it back. */
 export function ImportHistory() {
@@ -16,7 +17,7 @@ export function ImportHistory() {
   if (!q.data.length) return null;
   return (
     <section className="history">
-      <h2>Importaciones anteriores</h2>
+      <h2>{tr("Importaciones anteriores")}</h2>
       <ul>
         {q.data.map((i) => (
           <PastImport key={i.id} i={i} />
@@ -35,17 +36,18 @@ function PastImport({ i }: { i: ImportRecord }) {
       <span>
         {i.file}
         <span className="status muted">
-          <Day date={dayOf(i.created_at)} />. {i.undone ? "Deshecha." : `${howMany ? `Creó ${howMany}` : "No creó movimientos"}.`}
+          <Day date={dayOf(i.created_at)} />. {i.undone ? tr("Deshecha.") : `${howMany ? tr("Creó {howMany}", { howMany }) : tr("No creó movimientos")}.`}
         </span>
       </span>
       {!i.undone && !confirming && (
-        <button type="button" className="button quiet" aria-label={`Deshacer la importación de ${i.file}`} onClick={() => setConfirming(true)}>
-          Deshacer
+        <button type="button" className="button quiet" aria-label={tr("Deshacer la importación de {file}", { file: i.file })} onClick={() => setConfirming(true)}>
+          {tr("Deshacer")}
         </button>
       )}
       {confirming && !i.undone && (
         <div className="confirm">
-          <p>{howMany ? `Se eliminan ${howMany}` : "Se quita"} y todo lo que creó esta importación. Antes se guarda una copia.</p>
+          <p>{howMany ? tr("Se eliminan {count} y todo lo que creó esta importación.", { count: howMany }) : tr("Se quita todo lo que creó esta importación.")}{" "}
+            {tr("Antes se guarda una copia.")}</p>
           <div className="actions">
             <button
               type="button"
@@ -53,15 +55,15 @@ function PastImport({ i }: { i: ImportRecord }) {
               disabled={undo.isPending}
               onClick={() =>
                 undo.mutate(undefined, {
-                  onSuccess: (d) => notify(d.kept.length ? `Importación deshecha. Quedan en uso: ${d.kept.join(", ")}` : "Importación deshecha"),
+                  onSuccess: (d) => notify(d.kept.length ? tr("Importación deshecha. Quedan en uso: {join}", { join: d.kept.join(", ") }) : tr("Importación deshecha")),
                   onError: notifyError,
                 })
               }
             >
-              {undo.isPending ? "Deshaciendo…" : "Deshacer importación"}
+              {undo.isPending ? tr("Deshaciendo…") : tr("Deshacer importación")}
             </button>
             <button type="button" className="button" onClick={() => setConfirming(false)}>
-              Conservar
+              {tr("Conservar")}
             </button>
           </div>
         </div>

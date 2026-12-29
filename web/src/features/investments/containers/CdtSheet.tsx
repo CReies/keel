@@ -12,10 +12,11 @@ import { useChangeCdt, useCreateCdt, useRenewCdt } from "../facades/cdts.ts";
 import { cdtPath } from "../model/investments.ts";
 import { termsOf, type TermsDraft, type TermsMode } from "../model/terms.ts";
 import { TermsForm } from "../ui/TermsForm.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { cdt?: CdtView; account?: string | undefined; mode: TermsMode; onClose: () => void };
 
-const TITLE: Record<TermsMode, string> = { add: "Agregar CDT", edit: "Editar CDT", renew: "Renovar CDT" };
+const TITLE: Record<TermsMode, string> = { add: tr("Agregar CDT"), edit: tr("Editar CDT"), renew: tr("Renovar CDT") };
 const EDITORS = { add: Add, edit: Edit, renew: Renew };
 
 /** Opens one, corrects it or renews it. */
@@ -38,7 +39,7 @@ function Add({ account, onClose }: Props) {
       {
         onSuccess(saved) {
           onClose();
-          notify("CDT agregado");
+          notify(tr("CDT agregado"));
           navigate(cdtPath(saved.id));
         },
       },
@@ -55,7 +56,7 @@ function Edit({ cdt, onClose }: Props) {
       {
         onSuccess() {
           onClose();
-          notify("CDT guardado");
+          notify(tr("CDT guardado"));
         },
       },
     );
@@ -72,7 +73,7 @@ function Renew({ cdt, onClose }: Props) {
       {
         onSuccess(saved) {
           onClose();
-          notify("CDT renovado");
+          notify(tr("CDT renovado"));
           navigate(cdtPath(saved.id));
         },
       },

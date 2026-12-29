@@ -34,6 +34,7 @@ import io.creies.keel.banker.data.Attached
 import io.creies.keel.banker.domain.AssistantStatus
 import io.creies.keel.banker.domain.ChatMessage
 import io.creies.keel.banker.domain.ProposalStatus
+import io.creies.keel.banker.domain.titleOf
 import io.creies.keel.companion.domain.Mood
 import io.creies.keel.companion.ui.LocalAttendance
 import io.creies.keel.companion.ui.bankerName
@@ -56,6 +57,7 @@ import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.timeOf
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
@@ -87,8 +89,8 @@ fun BankerScreen(conversation: String?, notice: String? = null) {
         val desk by session.inbox.desk.collectAsState()
         if (!connection.online || why != null) desk?.notices?.find { it.id == notice && !it.done }?.let { Column(Modifier.padding(horizontal = Edge)) { ToExplain(it) } }
         when {
-            !connection.online -> Empty("${banker.the} necesita conexión. Mientras tanto puedes usar Registrar.")
-            why != null -> Empty(why.message.orEmpty(), action = "Reintentar") { tries++ }
+            !connection.online -> Empty(tr("{the} necesita conexión. Mientras tanto puedes usar Registrar.", "the" to banker.the))
+            why != null -> Empty(why.message.orEmpty(), action = tr("Reintentar")) { tries++ }
             else -> Loading()
         }
         return
@@ -145,17 +147,17 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
     val now = chat
     val why = error
     val missing = why?.code == "conversation_not_found"
-    Header(if (exists) now?.title ?: banker.name else banker.name) {
-        if (exists) Action("Otras", Modifier.testTag("conversations"), Look.Quiet) { navigator.replace(Place.Banker()) }
-        if (exists && now != null) Action("Eliminar", look = Look.Quiet) { removing = true }
+    Header(if (exists) now?.title?.let(::titleOf) ?: banker.name else banker.name) {
+        if (exists) Action(tr("Otras"), Modifier.testTag("conversations"), Look.Quiet) { navigator.replace(Place.Banker()) }
+        if (exists && now != null) Action(tr("Eliminar"), look = Look.Quiet) { removing = true }
     }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
-                missing -> Empty("Esa conversación ya no existe.", action = "Nueva conversación") { navigator.replace(Place.Banker(null, asked ?: notice?.id)) }
+                missing -> Empty(tr("Esa conversación ya no existe."), action = tr("Nueva conversación")) { navigator.replace(Place.Banker(null, asked ?: notice?.id)) }
                 !exists -> if (status.settings != null) Welcome(online)
                 now != null -> Messages(now, onChanged = { round++ }, onRetry = ::again)
-                why != null -> Empty(why.message.orEmpty(), action = "Reintentar") { round++ }
+                why != null -> Empty(why.message.orEmpty(), action = tr("Reintentar")) { round++ }
                 else -> Loading()
             }
         }
@@ -165,9 +167,9 @@ private fun Chat(id: String, exists: Boolean, asked: String?, status: AssistantS
                 val settings = status.settings
                 notice?.takeIf { !it.done }?.let { ToExplain(it) }
                 when {
-                    !online -> Muted("${banker.the} necesita conexión. Mientras tanto puedes usar Registrar.")
-                    settings == null -> Setup("El Banker registra gastos por ti a partir de un mensaje, una foto o una nota de voz, y responde preguntas sobre tus finanzas. Se configura con tu propia clave de un proveedor.")
-                    !status.ready -> Setup("Falta la clave del proveedor, o se guardó en otra instalación y hay que escribirla de nuevo.")
+                    !online -> Muted(tr("{the} necesita conexión. Mientras tanto puedes usar Registrar.", "the" to banker.the))
+                    settings == null -> Setup(tr("El Banker registra gastos por ti a partir de un mensaje, una foto o una nota de voz, y responde preguntas sobre tus finanzas. Se configura con tu propia clave de un proveedor."))
+                    !status.ready -> Setup(tr("Falta la clave del proveedor, o se guardó en otra instalación y hay que escribirla de nuevo."))
                     status.stopped -> Limit(status.spent, settings.monthlyLimit, onStatus)
                     else -> Composer(now?.isAnswering == true, settings.readsImages, status.listens, explains = notice?.done == false, ::say)
                 }
@@ -199,12 +201,12 @@ private fun Welcome(online: Boolean) {
     val list by model.conversations.collectAsState()
     LaunchedEffect(online) { if (online) model.welcome() }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item { Muted("Cuéntale qué compraste, mándale la foto del recibo, si quieres con una nota de voz que la explique, o pregúntale por tus finanzas. Nada se guarda hasta que lo confirmes.", Modifier.padding(horizontal = Edge)) }
-        if (list.isNotEmpty()) item { Title("Conversaciones", Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 8.dp)) }
+        item { Muted(tr("Cuéntale qué compraste, mándale la foto del recibo, si quieres con una nota de voz que la explique, o pregúntale por tus finanzas. Nada se guarda hasta que lo confirmes."), Modifier.padding(horizontal = Edge)) }
+        if (list.isNotEmpty()) item { Title(tr("Conversaciones"), Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 8.dp)) }
         items(list, { it.id }) { c ->
             Column(Modifier.padding(horizontal = Edge)) { Rule() }
             val day = dayOf(c.updatedAt)
-            LineRow(onClick = { navigator.replace(Place.Banker(c.id)) }, end = { Muted(if (day == today()) timeOf(c.updatedAt) else shortDate(day)) }) { Text(c.title, maxLines = 2) }
+            LineRow(onClick = { navigator.replace(Place.Banker(c.id)) }, end = { Muted(if (day == today()) timeOf(c.updatedAt) else shortDate(day)) }) { Text(titleOf(c.title), maxLines = 2) }
         }
     }
 }

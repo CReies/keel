@@ -1,5 +1,7 @@
 package io.creies.keel.companion.domain
 
+import io.creies.keel.core.language.tr
+
 /** What a pet stands on. */
 data class Ledge(val id: Any, val top: Double, val left: Double, val right: Double)
 
@@ -27,7 +29,7 @@ interface World {
 }
 
 internal fun wordsOf(kind: Kind) = when (kind) {
-    Kind.Dog -> listOf("¡Guau!", "¿Jugamos?", "¡Guau, guau!")
-    Kind.Cat -> listOf("Miau", "Prrr…", "¿Y mi comida?")
-    Kind.Dragon -> listOf("¡Grrr!", "¡Fuego!", "Cuido tu tesoro")
+    Kind.Dog -> listOf(tr("¡Guau!"), tr("¿Jugamos?"), tr("¡Guau, guau!"))
+    Kind.Cat -> listOf(tr("Miau"), tr("Prrr…"), tr("¿Y mi comida?"))
+    Kind.Dragon -> listOf(tr("¡Grrr!"), tr("¡Fuego!"), tr("Cuido tu tesoro"))
 }

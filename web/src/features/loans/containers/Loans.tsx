@@ -9,31 +9,32 @@ import { LoanRow } from "../ui/LoanRow.tsx";
 import { NewLoanSheet } from "./NewLoanSheet.tsx";
 import { currencyName } from "../../../shared/lib/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function Loans() {
   const q = useLoans();
   const [adding, setAdding] = useState(false);
-  if (q.isPending) return <Loading title="Préstamos" />;
-  if (q.isError) return <Failure title="Préstamos" error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title={tr("Préstamos")} />;
+  if (q.isError) return <Failure title={tr("Préstamos")} error={q.error} onRetry={() => void q.refetch()} />;
   const active = q.data.filter((l) => !l.archived);
   const archived = q.data.filter((l) => l.archived);
   const groups = [...Map.groupBy(active, (l) => `${l.direction} ${l.currency}`).values()].sort((a, b) => b[0]!.direction.localeCompare(a[0]!.direction));
   return (
     <>
       <header className="head">
-        <h1>Préstamos</h1>
+        <h1>{tr("Préstamos")}</h1>
         <button type="button" className={active.length ? "button" : "button strong"} onClick={() => setAdding(true)}>
-          Agregar préstamo
+          {tr("Agregar préstamo")}
         </button>
       </header>
       {!active.length && (
         <div className="empty">
-          <p>Anota lo que debes y lo que te deben. Los abonos no son gastos ni ingresos: solo los intereses.</p>
+          <p>{tr("Anota lo que debes y lo que te deben. Los abonos no son gastos ni ingresos: solo los intereses.")}</p>
         </div>
       )}
       {groups.map((list) => {
         const { direction, currency } = list[0]!;
-        const title = DIRECTION_NAME[direction] + (currency === mainCurrency() ? "" : ` en ${currencyName(currency)}`);
+        const title = currency === mainCurrency() ? DIRECTION_NAME[direction] : tr("{section} en {currency}", { section: DIRECTION_NAME[direction], currency: currencyName(currency) });
         return (
           <section key={title} className="sum" aria-labelledby={`t-${direction}-${currency}`}>
             <h2 id={`t-${direction}-${currency}`}>{title}</h2>
@@ -48,7 +49,7 @@ export function Loans() {
       })}
       {archived.length > 0 && (
         <details className="archived">
-          <summary>Archivados ({archived.length})</summary>
+          <summary>{tr("Archivados ({length})", { length: archived.length })}</summary>
           <ul>
             {archived.map((l) => (
               <li key={l.id}>

@@ -40,6 +40,7 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.language.tr
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.rememberDoing
 import io.creies.keel.session.rememberSaving
@@ -56,7 +57,7 @@ internal fun AddOwn(model: OwnPetsModel, modifier: Modifier) {
         if (uri != null) doing.run { model.choose { content.openInputStream(uri) } }
     }
     // Android does not know the type of a plugin.
-    AddTile(if (doing.busy) "Leyendo…" else "Agregar una tuya", modifier.testTag("add-pet"), isEnabled = connection.online && !doing.busy, { picker.launch(arrayOf("*/*")) }) {
+    AddTile(if (doing.busy) tr("Leyendo…") else tr("Agregar una tuya"), modifier.testTag("add-pet"), isEnabled = connection.online && !doing.busy, { picker.launch(arrayOf("*/*")) }) {
         Icon(Pictures.Plus, null)
     }
 }
@@ -66,8 +67,8 @@ internal fun AddOwn(model: OwnPetsModel, modifier: Modifier) {
 internal fun AboutOwn(pet: OwnPet, model: OwnPetsModel) {
     var sure by remember(pet.id) { mutableStateOf(false) }
     val doing = rememberDoing()
-    Muted("${pet.about()} Solo la ves tú.")
-    Action(if (sure) "Sí, quitar ${pet.label}" else "Quitar ${pet.label}", Modifier.testTag("remove-pet"), Look.Quiet, !doing.busy) {
+    Muted(tr("{aboutOf} Solo la ves tú.", "aboutOf" to pet.about()))
+    Action(if (sure) tr("Sí, quitar {name}", "name" to pet.label) else tr("Quitar {hostOf}", "hostOf" to pet.label), Modifier.testTag("remove-pet"), Look.Quiet, !doing.busy) {
         if (sure) doing.run { model.remove(pet) } else sure = true
     }
 }
@@ -77,28 +78,33 @@ internal fun AboutOwn(pet: OwnPet, model: OwnPetsModel) {
 internal fun PetDialog(chosen: ChosenPet, model: OwnPetsModel) {
     val saving = rememberSaving()
     val (pet, replaces) = chosen.preview
-    val verb = if (replaces == null) "Agregar" else "Reemplazar"
+    val verb = if (replaces == null) tr("Agregar") else tr("Reemplazar")
     AlertDialog(
         onDismissRequest = model::close,
         // It is another window: what the app says of its tags does not reach it.
         modifier = Modifier.semantics { testTagsAsResourceId = true },
-        title = { Text("Agregar mascota") },
+        title = { Text(tr("Agregar mascota")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
                 Stroll(pet)
                 Text(pet.label, fontWeight = Strong)
-                Muted("${pet.about()} De un archivo tuyo, hecho por ${pet.author}." + if (replaces == null) "" else " Reemplaza la versión $replaces que ya tienes.")
-                Text("Trae ${pet.frames.size} cuadros", fontWeight = Strong)
+                Muted(
+                    listOfNotNull(
+                        pet.about(), tr("De un archivo tuyo, hecho por {author}.", "author" to pet.author),
+                        replaces?.let { tr("Reemplaza la versión {replaces} que ya tienes.", "replaces" to it) },
+                    ).joinToString(" "),
+                )
+                Text(tr("Trae {length} cuadros", "length" to pet.frames.size), fontWeight = Strong)
                 Drawn(pet)
-                if (pet.frames.size < Frame.entries.size) Muted("Lo que falta, como correr o saltar, lo hace Keel con estos.")
-                Text("Solo la ves tú. Es un dibujo: no trae código.")
+                if (pet.frames.size < Frame.entries.size) Muted(tr("Lo que falta, como correr o saltar, lo hace Keel con estos."))
+                Text(tr("Solo la ves tú. Es un dibujo: no trae código."))
                 saving.error?.let { Problem(it) }
             }
         },
         confirmButton = {
-            Action(if (saving.busy) "Agregando…" else verb, Modifier.testTag("pet-yes"), Look.Strong, !saving.busy) { saving.save(isReady = true, then = model::close) { model.add(chosen) } }
+            Action(if (saving.busy) tr("Agregando…") else verb, Modifier.testTag("pet-yes"), Look.Strong, !saving.busy) { saving.save(isReady = true, then = model::close) { model.add(chosen) } }
         },
-        dismissButton = { Action("Cancelar", look = Look.Quiet, onClick = model::close) },
+        dismissButton = { Action(tr("Cancelar"), look = Look.Quiet, onClick = model::close) },
     )
 }
 

@@ -1,6 +1,7 @@
 import { Drawer } from "@base-ui/react/drawer";
 import type { ReactNode, RefObject } from "react";
 import { useWide } from "../../lib/media.ts";
+import { tr } from "../../language/tr.ts";
 
 /** On the phone it rises from the bottom and closes by swiping. On the computer it enters from the right. */
 export function Sheet(p: {
@@ -19,7 +20,7 @@ export function Sheet(p: {
           <Drawer.Popup className={`sheet ${side}`} {...(p.focusRef && { initialFocus: p.focusRef })}>
             <header className="sheet-head">
               <Drawer.Title className="sheet-title">{p.title}</Drawer.Title>
-              <Drawer.Close className="button quiet">Cerrar</Drawer.Close>
+              <Drawer.Close className="button quiet">{tr("Cerrar")}</Drawer.Close>
             </header>
             <Drawer.Content className="sheet-body">{p.children}</Drawer.Content>
           </Drawer.Popup>

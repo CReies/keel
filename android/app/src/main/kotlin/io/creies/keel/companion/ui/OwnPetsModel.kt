@@ -7,6 +7,7 @@ import io.creies.keel.companion.domain.PetPreview
 import io.creies.keel.companion.domain.chosen
 import io.creies.keel.companion.domain.company
 import io.creies.keel.core.files.readUpTo
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.look.data.Dresser
@@ -45,12 +46,12 @@ class OwnPetsModel(private val companions: Companions, private val wardrobe: War
     suspend fun add(pet: ChosenPet) {
         val added = companions.add(pet.file)
         dresser.change(chosen(wardrobe.look.value.company.name.orEmpty(), added.id))
-        notices.say("${added.label} ya te acompaña")
+        notices.say(tr("{name} ya te acompaña", "name" to added.label))
     }
 
     suspend fun remove(pet: OwnPet) {
         companions.remove(pet)
-        notices.say("${pet.label} se quitó")
+        notices.say(tr("{name} se quitó", "name" to pet.label))
     }
 }
 

@@ -60,6 +60,7 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -84,26 +85,26 @@ fun BanksScreen() {
     val desk by session.inbox.desk.collectAsState()
     val icons = remember { mutableStateMapOf<String, ImageBitmap>() }
     var search by rememberSaveable { mutableStateOf("") }
-    Header("Bancos", onBack = navigator::back)
+    Header(tr("Bancos"), onBack = navigator::back)
     val all = apps ?: return Loading()
     val known = banks.associateBy { it.id }
     val (read, rest) = all.called(search).partition { known[it.id]?.reads == true }
     Page(Modifier.fillMaxSize().testTag("banks"), 24.dp, sides = Edge) {
-        item("why") { Muted("Marca las apps cuyos avisos lee Keel. Esta lista no sale de tu celular.", Modifier.padding(bottom = 16.dp)) }
+        item("why") { Muted(tr("Marca las apps cuyos avisos lee Keel. Esta lista no sale de tu celular."), Modifier.padding(bottom = 16.dp)) }
         item("search") {
-            TextEntry("Buscar una app", search, { search = it }, "search-app", Modifier.padding(bottom = 8.dp), showsLabel = false, placeholder = "Buscar una app", keyboard = KeyboardOptions(KeyboardCapitalization.Words))
+            TextEntry(tr("Buscar una app"), search, { search = it }, "search-app", Modifier.padding(bottom = 8.dp), showsLabel = false, placeholder = tr("Buscar una app"), keyboard = KeyboardOptions(KeyboardCapitalization.Words))
         }
-        if (read.isNotEmpty()) item("read") { Title("Las que lee", Modifier.animateItem().padding(top = 16.dp, bottom = 4.dp)) }
+        if (read.isNotEmpty()) item("read") { Title(tr("Las que lee"), Modifier.animateItem().padding(top = 16.dp, bottom = 4.dp)) }
         items(read, { it.id }) { a ->
             val bank = known.getValue(a.id)
             val about = productsOf(bank).mapNotNull { source -> accountOf(source, accounts.orEmpty(), desk?.memory ?: Memory())?.name }.distinct()
-            AppRow(a, icons, true, about.joinToString(", ").ifEmpty { "Te pregunta la cuenta la primera vez" }, Modifier.animateItem(), { model.read(a, false) }) {
+            AppRow(a, icons, true, about.joinToString(", ").ifEmpty { tr("Te pregunta la cuenta la primera vez") }, Modifier.animateItem(), { model.read(a, false) }) {
                 navigator.open(Place.EditBank(a.id, now()))
             }
         }
-        if (rest.isNotEmpty()) item("rest") { Title(if (read.isEmpty()) "Tus apps" else "Las demás", Modifier.animateItem().padding(top = 16.dp, bottom = 4.dp)) }
+        if (rest.isNotEmpty()) item("rest") { Title(if (read.isEmpty()) tr("Tus apps") else tr("Las demás"), Modifier.animateItem().padding(top = 16.dp, bottom = 4.dp)) }
         items(rest, { it.id }) { a -> AppRow(a, icons, false, null, Modifier.animateItem(), { model.read(a, true) }) { model.read(a, true) } }
-        if (read.isEmpty() && rest.isEmpty()) item("none") { Muted("Ninguna app se llama así.", Modifier.padding(top = 16.dp)) }
+        if (read.isEmpty() && rest.isEmpty()) item("none") { Muted(tr("Ninguna app se llama así."), Modifier.padding(top = 16.dp)) }
     }
 }
 
@@ -114,7 +115,7 @@ private fun productsOf(app: BankApp) = app.rules.map { it.source } + if (app.ign
 private fun AppRow(a: InstalledApp, icons: MutableMap<String, ImageBitmap>, on: Boolean, about: String?, modifier: Modifier, onCheck: () -> Unit, onOpen: () -> Unit) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).clickable(onClickLabel = if (on) "Elegir sus cuentas" else "Leer sus avisos", role = Role.Button, onClick = onOpen).heightIn(min = 60.dp).padding(vertical = 8.dp).testTag("app-${a.id}"),
+            Modifier.weight(1f).clickable(onClickLabel = if (on) tr("Elegir sus cuentas") else tr("Leer sus avisos"), role = Role.Button, onClick = onOpen).heightIn(min = 60.dp).padding(vertical = 8.dp).testTag("app-${a.id}"),
             Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
         ) {
             AppIcon(a.id, icons)
@@ -123,7 +124,7 @@ private fun AppRow(a: InstalledApp, icons: MutableMap<String, ImageBitmap>, on: 
                 if (about != null) Muted(about)
             }
         }
-        Checkbox(on, { onCheck() }, Modifier.testTag("reads-${a.id}").semantics { contentDescription = "Leer los avisos de ${a.label}" })
+        Checkbox(on, { onCheck() }, Modifier.testTag("reads-${a.id}").semantics { contentDescription = tr("Leer los avisos de {label}", "label" to a.label) })
     }
 }
 
@@ -146,7 +147,7 @@ fun EditBankScreen(place: Place.EditBank) {
     val all = accounts
     val memory = desk?.memory
     if (app == null || all == null || memory == null) {
-        Header(app?.label ?: "Bancos", onBack = navigator::back, close = true)
+        Header(app?.label ?: tr("Bancos"), onBack = navigator::back, close = true)
         return Loading()
     }
     val model = screenModel { draft -> EditBankViewModel(app, all, inbox, device, tools, draft) }
@@ -154,27 +155,27 @@ fun EditBankScreen(place: Place.EditBank) {
     val form by model.form.collectAsState()
     val attempt by model.submit.state.collectAsState()
     // Once an account is known it is changed for another one: there is no way back to not knowing it.
-    fun options(source: String?) = listOfNotNull(Option<String?>(null, "Preguntar la primera vez").takeIf { source == null || notifiable(all).none { it.id == memory.account(source) } }) + notifiable(all).map { Option<String?>(it.id, it.name) }
+    fun options(source: String?) = listOfNotNull(Option<String?>(null, tr("Preguntar la primera vez")).takeIf { source == null || notifiable(all).none { it.id == memory.account(source) } }) + notifiable(all).map { Option<String?>(it.id, it.name) }
     fun change(i: Int, f: RuleForm.() -> RuleForm) = model.edit { copy(rules = rules.mapIndexed { at, r -> if (at == i) r.f() else r }) }
-    FormPage(app.label, "Guardar", navigator::back, model::save, attempt.busy, attempt.error, isIncomplete = attempt.submitted && !form.isReady && !form.readsNothing) {
-        Muted("Dile a Keel a qué cuenta va cada aviso. Si coinciden varias reglas, gana la primera.")
+    FormPage(app.label, tr("Guardar"), navigator::back, model::save, attempt.busy, attempt.error, isIncomplete = attempt.submitted && !form.isReady && !form.readsNothing) {
+        Muted(tr("Dile a Keel a qué cuenta va cada aviso. Si coinciden varias reglas, gana la primera."))
         form.rules.forEachIndexed { i, r ->
             Card(Modifier, "rule") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextEntry("Si dice", r.words, { change(i) { copy(words = it) } }, "words-$i", help = "Puedes escribir varias palabras o frases, separadas por comas.".takeIf { i == 0 }, error = attempt.said(r.error), limit = 200)
-                    Pick("Va a", options(r.source), r.account, { change(i) { copy(account = it) } }, "account-$i")
-                    Action("Quitar regla", Modifier.testTag("remove-$i"), Look.Quiet) { model.edit { copy(rules = rules.filterIndexed { at, _ -> at != i }) } }
+                    TextEntry(tr("Si dice"), r.words, { change(i) { copy(words = it) } }, "words-$i", help = tr("Puedes escribir varias palabras o frases, separadas por comas.").takeIf { i == 0 }, error = attempt.said(r.error), limit = 200)
+                    Pick(tr("Va a"), options(r.source), r.account, { change(i) { copy(account = it) } }, "account-$i")
+                    Action(tr("Quitar regla"), Modifier.testTag("remove-$i"), Look.Quiet) { model.edit { copy(rules = rules.filterIndexed { at, _ -> at != i }) } }
                 }
             }
         }
-        Action("Agregar regla", Modifier.testTag("add-rule")) { model.edit { copy(rules = rules + RuleForm()) } }
-        val ignore = Option<String?>("", "Ignorar")
+        Action(tr("Agregar regla"), Modifier.testTag("add-rule")) { model.edit { copy(rules = rules + RuleForm()) } }
+        val ignore = Option<String?>("", tr("Ignorar"))
         Pick(
-            if (form.rules.isEmpty()) "Todos sus avisos van a" else "Los demás avisos van a", options(app.label) + listOfNotNull(ignore.takeIf { form.rules.isNotEmpty() || form.ignoresRest }), if (form.ignoresRest) "" else form.rest,
+            if (form.rules.isEmpty()) tr("Todos sus avisos van a") else tr("Los demás avisos van a"), options(app.label) + listOfNotNull(ignore.takeIf { form.rules.isNotEmpty() || form.ignoresRest }), if (form.ignoresRest) "" else form.rest,
             { id -> model.edit { if (id == "") copy(ignoresRest = true) else copy(ignoresRest = false, rest = id) } }, "rest",
-            help = "Las ofertas, los códigos y las compras rechazadas nunca cuentan.",
+            help = tr("Las ofertas, los códigos y las compras rechazadas nunca cuentan."),
         )
-        if (attempt.submitted && form.readsNothing) Problem("Así Keel no leería ningún aviso. Agrega una regla o elige una cuenta.")
-        Muted("Lo que hable de dinero y Keel no entienda queda en «Por revisar».")
+        if (attempt.submitted && form.readsNothing) Problem(tr("Así Keel no leería ningún aviso. Agrega una regla o elige una cuenta."))
+        Muted(tr("Lo que hable de dinero y Keel no entienda queda en «Por revisar»."))
     }
 }

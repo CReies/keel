@@ -11,6 +11,7 @@ import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { amountIn } from "../model/accounts.ts";
 import { describe } from "../../transactions/model/transactions.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function Unverified({ account }: { account: Account }) {
   const { data: accounts = [] } = useAccounts();
@@ -23,7 +24,7 @@ export function Unverified({ account }: { account: Account }) {
       { list: txs, verified: true },
       {
         onSuccess: () =>
-          notify(txs.length === 1 ? "Movimiento verificado" : `${pluralize(txs.length, "movimiento")} verificados`, () =>
+          notify(txs.length === 1 ? tr("Movimiento verificado") : `${pluralize(txs.length, "movimiento")} verificados`, () =>
             mark.mutateAsync({ list: txs, verified: false }),
           ),
         onError: notifyError,
@@ -31,14 +32,14 @@ export function Unverified({ account }: { account: Account }) {
     );
   return (
     <section aria-labelledby="t-verify">
-      <h2 id="t-verify">Sin verificar</h2>
+      <h2 id="t-verify">{tr("Sin verificar")}</h2>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
         <Failure error={q.error} onRetry={() => void q.refetch()} />
       ) : list.length ? (
         <>
-          <p className="muted">Marca los que ya viste en el banco.</p>
+          <p className="muted">{tr("Marca los que ya viste en el banco.")}</p>
           <ul className="verify">
             {list.map((m) => {
               const v = describe(m, accounts, categories);
@@ -59,18 +60,18 @@ export function Unverified({ account }: { account: Account }) {
           <div className="actions">
             {list.length > 1 && (
               <button type="button" className="button" disabled={mark.isPending} onClick={() => verify(list)}>
-                Verificar {q.hasNextPage ? `estos ${list.length}` : "todos"}
+                {q.hasNextPage ? tr("Verificar estos {count}", { count: list.length }) : tr("Verificar todos")}
               </button>
             )}
             {q.hasNextPage && (
               <button type="button" className="button quiet" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
-                Ver más
+                {tr("Ver más")}
               </button>
             )}
           </div>
         </>
       ) : (
-        <p className="muted">{account.transactions ? "Todos los movimientos están verificados." : "Esta cuenta aún no tiene movimientos."}</p>
+        <p className="muted">{account.transactions ? tr("Todos los movimientos están verificados.") : tr("Esta cuenta aún no tiene movimientos.")}</p>
       )}
     </section>
   );

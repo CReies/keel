@@ -9,13 +9,14 @@ import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useCategories } from "../../categories/facades/categories.ts";
 import { useCloseGoal, useReopenGoal } from "../facades/goals.ts";
 import { CloseForm } from "../ui/CloseForm.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { goal: Goal; onClose: () => void };
 
 /** Ends a goal, with what was bought or without buying anything. */
 export function CloseSheet({ open, ...p }: Props & { open: boolean }) {
   return (
-    <Sheet title={`Terminar ${p.goal.name}`} open={open} onClose={p.onClose}>
+    <Sheet title={tr("Terminar {name}", { name: p.goal.name })} open={open} onClose={p.onClose}>
       <Editor {...p} />
     </Sheet>
   );
@@ -31,7 +32,7 @@ function Editor({ goal: g, onClose }: Props) {
     mutate(d, {
       onSuccess() {
         onClose();
-        notify(`${g.name} terminado`, () => reopen.mutateAsync(undefined).then(() => notify("Objetivo abierto de nuevo")));
+        notify(`${g.name} terminado`, () => reopen.mutateAsync(undefined).then(() => notify(tr("Objetivo abierto de nuevo"))));
       },
     });
   return (

@@ -1,5 +1,6 @@
 package io.creies.keel.companion.domain
 
+import io.creies.keel.core.language.tr
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.min
@@ -87,10 +88,10 @@ class Life(private val friend: Friend, private val world: World) {
         mood = value
         when (value) {
             Mood.Calm -> say("", 0.0)
-            Mood.Thinking -> say("Mmm…", 60.0)
-            Mood.Asking -> say("¿Así está bien?", 4.0)
+            Mood.Thinking -> say(tr("Mmm…"), 60.0)
+            Mood.Asking -> say(tr("¿Así está bien?"), 4.0)
             Mood.Happy -> {
-                say("¡Listo!", 2.0)
+                say(tr("¡Listo!"), 2.0)
                 jump()
             }
         }
@@ -106,7 +107,7 @@ class Life(private val friend: Friend, private val world: World) {
     fun hold(x: Double, y: Double) {
         if (state != State.Held) {
             go(State.Held, FOREVER)
-            say("¡Epa!", 0.9)
+            say(tr("¡Epa!"), 0.9)
         }
         this.x = x
         this.y = y
@@ -252,7 +253,7 @@ class Life(private val friend: Friend, private val world: World) {
         if (abs(x - corner) > 6) return walkTo(corner, seat, State.Run)
         x = corner
         direction = -1
-        if (!greeted && mood == Mood.Calm) say("¡Hola!", 2.0)
+        if (!greeted && mood == Mood.Calm) say(tr("¡Hola!"), 2.0)
         greeted = true
         go(State.Sit, 3.0)
     }

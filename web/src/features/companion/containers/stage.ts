@@ -2,6 +2,7 @@ import { COMPANIONS, EXTRAS, HEIGHT, WIDTH, type Extra } from "../model/companio
 import { cellOf, type Friend } from "../model/friends.ts";
 import { Life } from "../model/life.ts";
 import { TALL, WIDE, type Place, type World } from "../model/world.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** What may have an edge to stand on. */
 const PIECES = "main :is(section, article, form, li, table, .button, .track, .chart, .card-row, .panel)";
@@ -181,7 +182,7 @@ export class Stage {
     e.addEventListener("click", () => {
       clearTimeout(timer);
       this.#take(e);
-      this.#say("Uy, gracias", 1.5);
+      this.#say(tr("Uy, gracias"), 1.5);
     });
     return true;
   }

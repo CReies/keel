@@ -8,18 +8,19 @@ import { inCurrency } from "../model/investments.ts";
 import { ValueForm } from "../ui/ValueForm.tsx";
 import { currencyTitle, oneName } from "../../../shared/lib/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 type SheetProps = { open: boolean; onClose: () => void };
 
 const doneWith = (onClose: () => void) => ({
   onSuccess() {
     onClose();
-    notify("Guardado");
+    notify(tr("Guardado"));
   },
 });
 
 export const PriceSheet = ({ asset, open, onClose }: { asset: AssetView } & SheetProps) => (
-  <Sheet title="Escribir precio" open={open} onClose={onClose}>
+  <Sheet title={tr("Escribir precio")} open={open} onClose={onClose}>
     <PriceEditor asset={asset} onClose={onClose} />
   </Sheet>
 );
@@ -28,8 +29,8 @@ function PriceEditor({ asset, onClose }: { asset: AssetView; onClose: () => void
   const { mutate, isPending, error } = useSavePrice(asset.id);
   return (
     <ValueForm
-      label={`Valor de la unidad en ${inCurrency(asset.currency)}`}
-      help="Vale desde esa fecha, hasta que haya uno más nuevo."
+      label={tr("Valor de la unidad en {inCurrency}", { inCurrency: inCurrency(asset.currency) })}
+      help={tr("Vale desde esa fecha, hasta que haya uno más nuevo.")}
       pending={isPending}
       error={error}
       onSubmit={(date, price) => mutate({ date, price }, doneWith(onClose))}
@@ -38,7 +39,7 @@ function PriceEditor({ asset, onClose }: { asset: AssetView; onClose: () => void
 }
 
 export const RateSheet = ({ currency, open, onClose }: { currency: Currency } & SheetProps) => (
-  <Sheet title="Escribir tasa" open={open} onClose={onClose}>
+  <Sheet title={tr("Escribir tasa")} open={open} onClose={onClose}>
     <RateEditor currency={currency} onClose={onClose} />
   </Sheet>
 );
@@ -47,8 +48,8 @@ function RateEditor({ currency, onClose }: { currency: Currency; onClose: () => 
   const { mutate, isPending, error } = useSaveRate();
   return (
     <ValueForm
-      label={`${currencyTitle(mainCurrency())} por ${oneName(currency)}`}
-      help={currency === "USD" && mainCurrency() === "COP" ? "Reemplaza la TRM de ese día." : "Reemplaza la publicada de ese día."}
+      label={tr("{currencyTitle} por {oneName}", { currencyTitle: currencyTitle(mainCurrency()), oneName: oneName(currency) })}
+      help={currency === "USD" && mainCurrency() === "COP" ? tr("Reemplaza la TRM de ese día.") : tr("Reemplaza la publicada de ese día.")}
       pending={isPending}
       error={error}
       onSubmit={(date, rate) => mutate({ currency, date, rate }, doneWith(onClose))}

@@ -8,10 +8,12 @@ import { OPERATION_NAME } from "../../investments/model/investments.ts";
 import { Units } from "../../../shared/ui/elements/Units.tsx";
 import { cashOf } from "../model/platforms.ts";
 import { RowLine } from "./Review.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 /** "Compra de Demo Corp", with its units and its commission. */
 export const OperationLine = ({ o, name, kind, currency }: { o: StatedOperation; name: string; kind: AssetKind; currency: Currency }) => (
-  <RowLine row={{ date: o.date, amount: cashOf(o), description: `${OPERATION_NAME[kind][o.kind]} de ${name}` }} currency={currency}>
+  <RowLine row={{ date: o.date, amount: cashOf(o), description: tr("{value} de {name}", { value: OPERATION_NAME[kind][o.kind], name }) }} currency={currency}>
     {o.kind !== "dividend" && (
       <>
         , <Units count={o.units} />
@@ -19,7 +21,7 @@ export const OperationLine = ({ o, name, kind, currency }: { o: StatedOperation;
     )}
     {o.fee > 0 && (
       <>
-        , comisión <Amount value={o.fee} currency={currency} />
+        {rich(", comisión {amount}", { amount: <Amount value={o.fee} currency={currency} /> })}
       </>
     )}
   </RowLine>
@@ -29,14 +31,14 @@ export const OperationLine = ({ o, name, kind, currency }: { o: StatedOperation;
 export function UnitsCompared({ list }: { list: UnitsComparison[] }) {
   if (!list.length) return null;
   const different = list.filter((u) => u.platform !== u.keel);
-  if (!different.length) return <p className="matches">Las unidades coinciden con la plataforma.</p>;
+  if (!different.length) return <p className="matches">{tr("Las unidades coinciden con la plataforma.")}</p>;
   return (
     <div className="mismatches">
-      <p className="error">Las unidades no coinciden con la plataforma.</p>
+      <p className="error">{tr("Las unidades no coinciden con la plataforma.")}</p>
       <ul>
         {different.map((u) => (
           <li key={u.code}>
-            {u.name}, al {shortDate(u.to)}: la plataforma dice <Units count={u.platform} /> y Keel, <Units count={u.keel} />.
+            {rich("{name}, al {date}: la plataforma dice {units} y Keel, {units2}.", { name: u.name, date: shortDate(u.to), units: <Units count={u.platform} />, units2: <Units count={u.keel} /> })}
           </li>
         ))}
       </ul>

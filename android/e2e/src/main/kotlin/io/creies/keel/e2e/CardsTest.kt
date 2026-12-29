@@ -8,6 +8,7 @@ import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.Until
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.regex.Pattern
@@ -189,7 +190,8 @@ class CardsTest : Phone() {
         down("calendar-page", By.text("Internet"))
         shot("41-calendario-lista")
         toTheTop()
-        val today = LocalDate.now()
+        // The day it is where the made-up person lives, not on the emulator.
+        val today = LocalDate.now(ZoneId.of("America/Bogota"))
         if (today.dayOfMonth > 1) {
             find(By.desc(dayStarting(today.minusDays(1)))).click()
             down("calendar-page", By.text("Taxi"))

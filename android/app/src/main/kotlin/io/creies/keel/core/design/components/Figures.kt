@@ -29,13 +29,15 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.format
 import io.creies.keel.core.format.formatDecimal
+import io.creies.keel.core.language.plural
+import io.creies.keel.core.language.tr
 
 val LocalHidden = staticCompositionLocalOf { false }
 
 @Composable
 fun Amount(cents: Long, currency: Currency, modifier: Modifier = Modifier, signed: Boolean = false, style: TextStyle = MaterialTheme.typography.bodyLarge, color: Color = palette.ink) {
     if (LocalHidden.current) {
-        Text("•••••", modifier.semantics { contentDescription = "Monto oculto" }, color, style = style, maxLines = 1)
+        Text("•••••", modifier.semantics { contentDescription = tr("Monto oculto") }, color, style = style, maxLines = 1)
     } else {
         Text(format(cents, currency, signed), modifier, color, style = style, maxLines = 1, softWrap = false)
     }
@@ -52,7 +54,7 @@ fun BigFigure(cents: Long, currency: Currency, modifier: Modifier = Modifier, /*
     val assembled = if (finish.figures == Figures.Dots) rememberDrawing("figure") else null
     BasicText(
         text = if (hidden) "•••••" else format(rolling(cents), currency),
-        modifier = modifier.turningOn().fillMaxWidth().semantics { if (hidden) contentDescription = "Monto oculto" },
+        modifier = modifier.turningOn().fillMaxWidth().semantics { if (hidden) contentDescription = tr("Monto oculto") },
         style = MaterialTheme.typography.displayLarge.copy(color = palette.ink).leading(assembled?.invoke() ?: 1f),
         maxLines = 1,
         softWrap = false,
@@ -62,8 +64,8 @@ fun BigFigure(cents: Long, currency: Currency, modifier: Modifier = Modifier, /*
 
 /** For the middle of a sentence. */
 @Composable
-fun said(cents: Long, currency: Currency) = if (LocalHidden.current) "monto oculto" else format(cents, currency)
+fun said(cents: Long, currency: Currency) = if (LocalHidden.current) tr("monto oculto") else format(cents, currency)
 
 /** How many of something. It says as much as an amount. */
 @Composable
-fun saidUnits(count: String) = if (LocalHidden.current) "unidades ocultas" else "${formatDecimal(count)} ${if (count == "1") "unidad" else "unidades"}"
+fun saidUnits(count: String) = if (LocalHidden.current) tr("unidades ocultas") else "${formatDecimal(count)} ${plural(if (count == "1") 1 else 2, "unidad", "unidades")}"

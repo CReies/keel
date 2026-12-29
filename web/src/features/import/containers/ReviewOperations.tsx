@@ -10,10 +10,11 @@ import { ROW_GROUPS } from "../model/statements.ts";
 import { OperationLine, UnitsCompared } from "../ui/Platform.tsx";
 import { Comparisons, ImportFooter, ImportResult, List, RowLine } from "../ui/Review.tsx";
 import { MatchedWith } from "./MatchedWith.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { platform: PlatformStatements; body: PlatformReading; draft: PlatformDraft; onChange: (d: Partial<PlatformDraft>) => void; hasNext: boolean; onDone: () => void };
 
-const WHO = "la plataforma";
+const WHO = tr("la plataforma");
 const toggled = (list: number[], i: number) => (list.includes(i) ? list.filter((x) => x !== i) : [...list, i]);
 
 /** Preview and confirmation of what a platform says that happened. */
@@ -51,7 +52,7 @@ function Operations({ platform: p, list, onToggle }: { platform: PlatformStateme
     const missing = status === "missing_units";
     return (
       <Fragment key={status}>
-        {missing && own.length > 0 && <p className="error">Vendes más de lo que Keel sabe que tenías. Importa también los extractos de antes, o registra esas compras.</p>}
+        {missing && own.length > 0 && <p className="error">{tr("Vendes más de lo que Keel sabe que tenías. Importa también los extractos de antes, o registra esas compras.")}</p>}
         <List title={`${title} (${own.length})`} items={own} open={missing || (status === "new" && own.length <= 20)}>
           {({ o, i }) => (
             <li key={i} className="row">
@@ -71,7 +72,7 @@ function Cash({ platform: p, list, onToggle, onSeparate }: CashProps) {
   return ROW_GROUPS.map(({ status, title }) => {
     const own = list.map((f, i) => ({ f, i })).filter((x) => x.f.status === status);
     return (
-      <List key={status} title={`Efectivo. ${title} (${own.length})`} items={own} open={status === "new" && own.length <= 20}>
+      <List key={status} title={tr("Efectivo. {title} ({length})", { title, length: own.length })} items={own} open={status === "new" && own.length <= 20}>
         {({ f, i }) => (
           <li key={i} className="row">
             <RowLine row={f.row} currency={p.currency}>
@@ -80,7 +81,7 @@ function Cash({ platform: p, list, onToggle, onSeparate }: CashProps) {
             {(status === "new" || status === "skipped") && <Choose skipped={status === "skipped"} onClick={() => onToggle(i)} />}
             {(status === "matches" || status === "transfer") && (
               <button type="button" className="button quiet" onClick={() => onSeparate(i)}>
-                Es otro
+                {tr("Es otro")}
               </button>
             )}
           </li>
@@ -92,6 +93,6 @@ function Cash({ platform: p, list, onToggle, onSeparate }: CashProps) {
 
 const Choose = ({ skipped, onClick }: { skipped: boolean; onClick: () => void }) => (
   <button type="button" className="button quiet" onClick={onClick}>
-    {skipped ? "Incluir" : "Omitir"}
+    {skipped ? tr("Incluir") : tr("Omitir")}
   </button>
 );

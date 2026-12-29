@@ -3,6 +3,7 @@ package io.creies.keel.banker.domain
 import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.parseUsd
 import io.creies.keel.core.format.usdInput
+import io.creies.keel.core.language.tr
 import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -20,7 +21,7 @@ fun originOf(url: String): String = url.trim().toHttpUrlOrNull()?.let { u ->
     "${u.scheme}://${u.host}${if (u.port == HttpUrl.defaultPort(u.scheme)) "" else ":${u.port}"}"
 }.orEmpty()
 
-fun hostOf(url: String): String = originOf(url).substringAfter("://").ifEmpty { "tu proveedor" }
+fun hostOf(url: String): String = originOf(url).substringAfter("://").ifEmpty { tr("tu proveedor") }
 
 /** What is typed about the Banker. The keys are not here: they are never kept in the phone. */
 @Serializable
@@ -94,13 +95,13 @@ class SetupReading(val form: SetupForm, private val key: String, private val voi
     private val prices = if (form.isLocal) listOf(0L, 0L, 0L) else listOf(form.input, form.cached, form.output).map(::parseUsd)
     private val voicePrice = if (voiceIsLocal) 0L else parseUsd(form.voicePrice)
     private val limit = parseUsd(form.limit) ?: 0L.takeIf { staysHome }
-    val urlError = "Escribe la dirección del servicio.".takeIf { form.url.isBlank() }
-    val modelError = "Escribe el nombre del modelo.".takeIf { form.model.isBlank() }
-    val keyError = "Pega la clave.".takeIf { !form.isLocal && key.isBlank() && keyState != KeyState.Saved }
-    val voiceKeyError = "Pega una clave de ${hostOf(form.voiceUrl)}.".takeIf { asksVoiceKey && voiceKey.isBlank() && voiceState != KeyState.Saved }
-    val limitError = "Escribe un monto en dólares, como 5.".takeIf { limit == null }
-    val pricesError = "Escribe los precios en dólares, como ${localDecimals("0.10")}.".takeIf { prices.any { it == null } || (form.listens && voicePrice == null) }
-    val acceptedError = "Hace falta tu permiso para usarlo.".takeIf { !form.accepted && !staysHome }
+    val urlError = tr("Escribe la dirección del servicio.").takeIf { form.url.isBlank() }
+    val modelError = tr("Escribe el nombre del modelo.").takeIf { form.model.isBlank() }
+    val keyError = tr("Pega la clave.").takeIf { !form.isLocal && key.isBlank() && keyState != KeyState.Saved }
+    val voiceKeyError = tr("Pega una clave de {hostOf}.", "hostOf" to hostOf(form.voiceUrl)).takeIf { asksVoiceKey && voiceKey.isBlank() && voiceState != KeyState.Saved }
+    val limitError = tr("Escribe un monto en dólares, como 5.").takeIf { limit == null }
+    val pricesError = tr("Escribe los precios en dólares, como {example}.", "example" to localDecimals("0.10")).takeIf { prices.any { it == null } || (form.listens && voicePrice == null) }
+    val acceptedError = tr("Hace falta tu permiso para usarlo.").takeIf { !form.accepted && !staysHome }
     val isReady = listOfNotNull(urlError, modelError, keyError, voiceKeyError, limitError, pricesError, acceptedError).isEmpty()
 
     fun input() = AssistantInput(

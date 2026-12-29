@@ -9,6 +9,7 @@ import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.daysBetween
 import io.creies.keel.core.format.toInput
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.EntryRole
 import io.creies.keel.transactions.domain.Form
 import io.creies.keel.transactions.domain.Reading
@@ -110,6 +111,6 @@ fun outcomeOf(n: Notice, proposals: List<Proposal>): Outcome? {
 }
 
 /** «¿Qué fue este pago?» */
-val Movement.asked get() = if (kind == TransactionKind.Income) "este ingreso" else if (refund) "esta devolución" else "este pago"
+val Movement.asked get() = if (kind == TransactionKind.Income) tr("este ingreso") else if (refund) tr("esta devolución") else tr("este pago")
 
-val Movement.said get() = if (kind == TransactionKind.Income) "Ingreso" else if (refund) "Devolución" else "Gasto"
+val Movement.said get() = if (kind == TransactionKind.Income) tr("Ingreso") else if (refund) tr("Devolución") else tr("Gasto")

@@ -3,6 +3,7 @@ package io.creies.keel.plugins.ui
 import androidx.compose.runtime.Composable
 import io.creies.keel.core.files.readUpTo
 import io.creies.keel.core.format.listed
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.plugins.data.PluginsApi
@@ -64,27 +65,27 @@ class PluginsViewModel(private val api: PluginsApi, private val notices: Notices
 
     private fun installed(done: List<Plugin>) {
         val said = "${done.map { it.name }.listed()} ${if (done.size == 1) "instalado" else "instalados"}"
-        notices.say(if (done.any { it.missesKey }) "$said. Ábrelo para escribir su clave" else said)
+        notices.say(if (done.any { it.missesKey }) tr("{said}. Ábrelo para escribir su clave", "said" to said) else said)
     }
 
     /** With one touch, unless it wants to ask another site: that is seen first. */
     suspend fun update(offer: OfferedPlugin) {
         if (offer.newSites.isNotEmpty()) return show(Shown.Offer(offer))
         val now = api.install(offer.id, emptyList())
-        notices.say("${now.name} quedó en la versión ${now.version}")
+        notices.say(tr("{name} quedó en la versión {version}", "name" to now.name, "version" to now.version))
     }
 
     /** An empty one deletes it. */
     suspend fun saveKey(plugin: Plugin, key: String) {
         val state = api.saveKey(plugin.id, key)
-        notices.say(if (key.isEmpty()) "Clave borrada" else "Clave guardada")
+        notices.say(if (key.isEmpty()) tr("Clave borrada") else tr("Clave guardada"))
         val prices = plugin.prices ?: return
         if ((current.value as? Shown.Installed)?.plugin?.id == plugin.id) show(Shown.Installed(plugin.copy(prices = prices.copy(key = prices.key?.copy(state = state)))))
     }
 
     suspend fun remove(plugin: Plugin) {
         api.remove(plugin.id)
-        notices.say("${plugin.name} se quitó")
+        notices.say(tr("{name} se quitó", "name" to plugin.name))
     }
 }
 

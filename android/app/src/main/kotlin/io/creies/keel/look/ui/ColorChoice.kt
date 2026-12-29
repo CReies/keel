@@ -52,6 +52,8 @@ import io.creies.keel.core.design.theme.isDark
 import io.creies.keel.core.design.theme.isHex
 import io.creies.keel.core.design.theme.lchOf
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.inside
+import io.creies.keel.core.language.tr
 
 /** One of the colors of a theme: its own, one of those suggested, or any. `used` is the one it ends up being. */
 @Composable
@@ -59,7 +61,7 @@ fun ColorChoice(label: String, tag: String, value: String?, own: Color, used: Co
     val haptic = LocalHapticFeedback.current
     val dark = isDark
     val free = value != null && isHex(value)
-    val name = if (free) "Otro color" else suggestions.find { it.id == value }?.name ?: "Del tema"
+    val name = if (free) tr("Otro color") else suggestions.find { it.id == value }?.name?.let { tr(it) } ?: tr("Del tema")
     fun choose(v: String?) {
         haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
         onChange(v)
@@ -70,11 +72,11 @@ fun ColorChoice(label: String, tag: String, value: String?, own: Color, used: Co
             Muted(name, Modifier.alignByBaseline())
         }
         FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
-            Swatch("$label: del tema", "$tag-own", own, name == "Del tema") { choose(null) }
-            suggestions.forEach { s -> Swatch("$label: ${s.name.lowercase()}", "$tag-${s.id}", if (dark) s.dark else s.light, value == s.id) { choose(s.id) } }
-            Swatch("$label: otro color", "$tag-any", if (free) colorOf(value) else palette.paper, free, isAny = true) { if (!free) choose(used.hex()) }
+            Swatch(tr("{label}: del tema", "label" to label), "$tag-own", own, name == tr("Del tema")) { choose(null) }
+            suggestions.forEach { s -> Swatch("$label: ${tr(s.name).inside()}", "$tag-${s.id}", if (dark) s.dark else s.light, value == s.id) { choose(s.id) } }
+            Swatch(tr("{label}: otro color", "label" to label), "$tag-any", if (free) colorOf(value) else palette.paper, free, isAny = true) { if (!free) choose(used.hex()) }
         }
-        if (free) AnyColor(label.lowercase(), tag, value, onChange)
+        if (free) AnyColor(label.inside(), tag, value, onChange)
         if (note.isNotEmpty()) Muted(note, Modifier.testTag("$tag-note"))
     }
 }
@@ -106,11 +108,11 @@ private fun AnyColor(label: String, tag: String, value: String, onChange: (Strin
         onChange(code)
     }
     Column(Modifier.fillMaxWidth()) {
-        Level("Tono", label, at.hue / 360, HUES) { move(at.copy(hue = it * 360)) }
-        Level("Intensidad", label, at.chroma / MOST, remember(at) { listOf(0.0, 0.5, 1.0).map { colorOf(at.copy(chroma = it * MOST)) } }) { move(at.copy(chroma = it * MOST)) }
-        Level("Claridad", label, at.lightness, remember(at) { List(5) { colorOf(at.copy(lightness = it / 4.0)) } }) { move(at.copy(lightness = it)) }
+        Level(tr("Tono"), label, at.hue / 360, HUES) { move(at.copy(hue = it * 360)) }
+        Level(tr("Intensidad"), label, at.chroma / MOST, remember(at) { listOf(0.0, 0.5, 1.0).map { colorOf(at.copy(chroma = it * MOST)) } }) { move(at.copy(chroma = it * MOST)) }
+        Level(tr("Claridad"), label, at.lightness, remember(at) { List(5) { colorOf(at.copy(lightness = it / 4.0)) } }) { move(at.copy(lightness = it)) }
         TextEntry(
-            "Código", code,
+            tr("Código"), code,
             {
                 code = it
                 val hex = "#" + it.trim().removePrefix("#").lowercase()
@@ -132,7 +134,7 @@ private fun Level(name: String, of: String, value: Double, colors: List<Color>, 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Muted(name, Modifier.width(92.dp))
         Slider(
-            state, { onChange(it.toDouble()) }, Modifier.weight(1f).semantics { contentDescription = "$name de $of" },
+            state, { onChange(it.toDouble()) }, Modifier.weight(1f).semantics { contentDescription = tr("{value} de {name}", "value" to name, "name" to of) },
             thumb = { Box(Modifier.size(26.dp).background(p.paper, CircleShape).border(3.dp, p.ink, CircleShape)) },
             track = { Box(Modifier.fillMaxWidth().height(14.dp).background(Brush.horizontalGradient(colors), CircleShape)) },
         )

@@ -97,7 +97,7 @@ test("one is recorded after another, and what the list deletes is not left open"
   await row(page, "Series five").getByRole("checkbox").check();
   await page.locator(".batch").getByRole("button", { name: "Eliminar" }).click();
   await expect(row(page, "Series five")).toHaveCount(0);
-  await expect(page.getByText("1 movimiento eliminado")).toBeVisible();
+  await expect(page.getByText("Eliminaste 1 movimiento.")).toBeVisible();
   await expect(panel(page).getByRole("heading", { name: "Registrar" })).toBeVisible();
 });
 

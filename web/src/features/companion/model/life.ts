@@ -1,14 +1,13 @@
 import type { Frame } from "../../../api/types/Frame";
 import { LEAVES, type Character } from "./friends.ts";
-import { frameOf, type Mood, type State } from "./pictures.ts";
+import { frameOf, SAID, type Mood, type State } from "./pictures.ts";
 import { arc, between, fly, HALF, highest, within, type Flight } from "./steps.ts";
+import { tr } from "../../../shared/language/tr.ts";
 import { TALL, type Place, type World } from "./world.ts";
 
 const [WALKS, RUNS] = [58, 190];
 const FASTEST = 900;
 const FARTHEST = 330;
-/** What happens in the chat, and for how long it is said. */
-const SAID: Record<Mood, [text: string, seconds: number]> = { calm: ["", 0], thinking: ["Mmm…", 60], asking: ["¿Así está bien?", 4], happy: ["¡Listo!", 2] };
 /** Between one mess and the next. */
 const CLEAN = 90;
 
@@ -86,7 +85,7 @@ export class Life {
   hold(x: number, y: number) {
     if (this.state !== "held") {
       this.#go("held", Infinity);
-      this.#say("¡Epa!", 0.9);
+      this.#say(tr("¡Epa!"), 0.9);
     }
     this.x = x;
     this.y = y;
@@ -238,7 +237,7 @@ export class Life {
       if (Math.abs(this.x - corner) > 6) return this.#walkTo(corner, seat, "run");
       this.x = corner;
       this.direction = -1;
-      if (!this.#greeted && this.#mood === "calm") this.#say("¡Hola!", 2);
+      if (!this.#greeted && this.#mood === "calm") this.#say(tr("¡Hola!"), 2);
       this.#greeted = true;
       return this.#go("sit", 3);
     }

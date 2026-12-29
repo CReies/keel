@@ -28,6 +28,7 @@ import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.investments.domain.Payout
 import io.creies.keel.investments.domain.find
 import io.creies.keel.navigation.LocalNavigator
@@ -41,7 +42,7 @@ fun EditCdtScreen(place: Place.EditCdt) {
     val navigator = LocalNavigator.current
     val portfolio by LocalSession.current.investments.portfolio.collectAsState()
     val renewing = place.isRenewal
-    val title = if (place.before == null) "Agregar CDT" else if (renewing) "Renovar CDT" else "Editar CDT"
+    val title = if (place.before == null) tr("Agregar CDT") else if (renewing) tr("Renovar CDT") else tr("Editar CDT")
     val c = place.before?.let { portfolio?.find(it)?.second ?: return MissingForm(title, portfolio != null) }
     val model = screenModel { draft -> EditCdtViewModel(place, investments.portfolio, accounts, tools, draft, investments::save) }
     val state by model.state.collectAsState()
@@ -52,29 +53,29 @@ fun EditCdtScreen(place: Place.EditCdt) {
     val holder = state.read.holder
     val currency = place.before?.let { portfolio?.find(it)?.first?.currency } ?: holder.currency
     FormPage(
-        title, if (renewing) "Renovar" else "Guardar CDT", navigator::back, model::save,
+        title, if (renewing) tr("Renovar") else tr("Guardar CDT"), navigator::back, model::save,
         state.attempt.busy, state.attempt.error, isIncomplete = state.attempt.submitted && !read.isReady, isOffline = !state.isOnline,
     ) {
         if (renewing) AmountEntry(
-            "Recibiste, con el capital", form.received, { v -> model.edit { copy(received = v) } }, "received", large = true,
-            help = "Lo que dice el banco, ya descontada la retención.", error = state.said(read.receivedError),
+            tr("Recibiste, con el capital"), form.received, { v -> model.edit { copy(received = v) } }, "received", large = true,
+            help = tr("Lo que dice el banco, ya descontada la retención."), error = state.said(read.receivedError),
             currency = currency,
         )
-        TextEntry("Nombre", form.name, { v -> model.edit { copy(name = v) } }, "name", error = state.said(read.nameError), placeholder = "CDT 180 días", limit = 80, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences))
+        TextEntry(tr("Nombre"), form.name, { v -> model.edit { copy(name = v) } }, "name", error = state.said(read.nameError), placeholder = tr("CDT 180 días"), limit = 80, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences))
         if (c == null) HolderFields(holder, { v -> model.edit { copy(holder = v) } }, state.said(holder.error))
-        AmountEntry(if (renewing) "Capital del nuevo" else "Capital", form.principal, { v -> model.edit { copy(principal = v) } }, "amount", error = state.said(read.capitalError), currency = currency)
-        TextEntry("Tasa E.A. (%)", form.annual, { v -> model.edit { copy(annual = v) } }, "rate", error = state.said(read.annualError), placeholder = localDecimals("9.5"), limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        DateEntry(if (renewing) "Renovado el" else "Abierto el", form.opened, { v -> model.edit { copy(opened = v) } }, "opened", last = today())
-        DateEntry("Vence el", form.maturity, { v -> model.edit { copy(maturity = v) } }, "maturity", help = if (read.days > 0) pluralize(read.days, "día") else null, error = state.said(read.maturityError))
-        if (form.maturity == null) Chips { listOf(90, 180, 360).forEach { n -> Chip("$n días", on = false, Modifier.testTag("days-$n")) { model.edit { copy(maturity = addDays(opened, n.toLong())) } } } }
-        Pick("Paga los intereses", Payout.entries.map { Option(it, it.label) }, form.payout, { v -> model.edit { copy(payout = v) } }, "payout")
-        if (c == null) MoneyAccount("El dinero salió de", "Ya está en la cuenta de inversión", holder.currency, state.read.source?.id) { v -> model.edit { copy(hasSource = true, source = v) } }
+        AmountEntry(if (renewing) tr("Capital del nuevo") else tr("Capital"), form.principal, { v -> model.edit { copy(principal = v) } }, "amount", error = state.said(read.capitalError), currency = currency)
+        TextEntry(tr("Tasa E.A. (%)"), form.annual, { v -> model.edit { copy(annual = v) } }, "rate", error = state.said(read.annualError), placeholder = localDecimals("9.5"), limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        DateEntry(if (renewing) tr("Renovado el") else tr("Abierto el"), form.opened, { v -> model.edit { copy(opened = v) } }, "opened", last = today())
+        DateEntry(tr("Vence el"), form.maturity, { v -> model.edit { copy(maturity = v) } }, "maturity", help = if (read.days > 0) pluralize(read.days, "día") else null, error = state.said(read.maturityError))
+        if (form.maturity == null) Chips { listOf(90, 180, 360).forEach { n -> Chip(tr("{day_count} días", "day_count" to n), on = false, Modifier.testTag("days-$n")) { model.edit { copy(maturity = addDays(opened, n.toLong())) } } } }
+        Pick(tr("Paga los intereses"), Payout.entries.map { Option(it, it.label) }, form.payout, { v -> model.edit { copy(payout = v) } }, "payout")
+        if (c == null) MoneyAccount(tr("El dinero salió de"), tr("Ya está en la cuenta de inversión"), holder.currency, state.read.source?.id) { v -> model.edit { copy(hasSource = true, source = v) } }
         // Something wrong in there has to be seen.
         val isOpen = showsMore || (state.attempt.submitted && read.withholdingError != null)
-        Action(if (isOpen) "Menos detalles" else "Más detalles", look = Look.Quiet) { showsMore = !isOpen }
+        Action(if (isOpen) tr("Menos detalles") else tr("Más detalles"), look = Look.Quiet) { showsMore = !isOpen }
         if (isOpen) {
-            Pick("Año de", listOf("365", "360").map { Option(it, "$it días") }, form.dayCount, { v -> model.edit { copy(dayCount = v) } }, "day-count", help = "Lo dice el certificado.")
-            TextEntry("Retención (%)", form.withholding, { v -> model.edit { copy(withholding = v) } }, "withholding", error = state.said(read.withholdingError), limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            Pick(tr("Año de"), listOf("365", "360").map { Option(it, tr("{day_count} días", "day_count" to it)) }, form.dayCount, { v -> model.edit { copy(dayCount = v) } }, "day-count", help = tr("Lo dice el certificado."))
+            TextEntry(tr("Retención (%)"), form.withholding, { v -> model.edit { copy(withholding = v) } }, "withholding", error = state.said(read.withholdingError), limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         }
     }
 }

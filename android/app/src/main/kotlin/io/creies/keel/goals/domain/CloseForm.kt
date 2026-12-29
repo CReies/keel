@@ -7,11 +7,12 @@ import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.TransactionInput
 import io.creies.keel.transactions.domain.TransactionKind
 import kotlinx.serialization.Serializable
 
-enum class How(val label: String) { New("Registrar la compra"), Existing("Ya la registré"), None("Sin compra") }
+enum class How(val label: String) { New(tr("Registrar la compra")), Existing(tr("Ya la registré")), None(tr("Sin compra")) }
 
 /** What is typed to end a goal. */
 @Serializable
@@ -34,9 +35,9 @@ class CloseReading(private val form: CloseForm, private val goal: Goal, accounts
     val payable = accounts.filter { !it.archived && it.currency == goal.currency && it.kind != AccountKind.Loan && it.kind != AccountKind.Investment }
     val from: Account? = payable.find { it.id == (form.account ?: goal.places.firstOrNull()?.accountId) } ?: payable.firstOrNull()
     private val value = parseAmount(form.amount)?.takeIf { it > 0 }
-    val movementError = "Elige la compra.".takeIf { form.movement == null }
-    val amountError = "Escribe cuánto costó.".takeIf { value == null }
-    val accountError = "Necesitas una cuenta en ${goal.currency.inWords}.".takeIf { from == null }
+    val movementError = tr("Elige la compra.").takeIf { form.movement == null }
+    val amountError = tr("Escribe cuánto costó.").takeIf { value == null }
+    val accountError = tr("Necesitas una cuenta en {inWords}.", "inWords" to goal.currency.inWords).takeIf { from == null }
     val isReady = when (form.how) {
         How.New -> amountError == null && accountError == null
         How.Existing -> movementError == null

@@ -13,6 +13,7 @@ import { useRecordingBeside } from "./useRecording.ts";
 import { type Row, Table, ByDay } from "../ui/Rows.tsx";
 import { BatchBar } from "./BatchBar.tsx";
 import { Filters, SearchBox } from "./Filters.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function Transactions() {
   const search = useSearch();
@@ -57,7 +58,7 @@ export function Transactions() {
   // It is asked to Keel and not to this device, which only keeps the most recent ones.
   const exportLink = online && rows.length > 0 && (
     <a className="button quiet" href={exportPath(filter)} download>
-      Exportar a CSV
+      {tr("Exportar a CSV")}
     </a>
   );
 
@@ -78,10 +79,10 @@ export function Transactions() {
   return (
     <>
       <header className="head">
-        <h1>Movimientos</h1>
+        <h1>{tr("Movimientos")}</h1>
         {!wide && rows.length > 0 && (
           <button type="button" className="button quiet" onClick={() => (selecting ? finish() : setSelecting(true))}>
-            {selecting ? "Cancelar" : "Seleccionar"}
+            {selecting ? tr("Cancelar") : tr("Seleccionar")}
           </button>
         )}
       </header>
@@ -92,12 +93,12 @@ export function Transactions() {
           <Filters filter={filter} applyFilter={applyFilter} />
         ) : (
           <button type="button" className="button" onClick={() => setFiltering(true)}>
-            Filtros{activeFilters ? ` (${activeFilters})` : ""}
+            {tr("Filtros{value}", { value: activeFilters ? ` (${activeFilters})` : "" })}
           </button>
         )}
         {activeFilters + (filter.text ? 1 : 0) > 0 && (
           <button type="button" className="button quiet" onClick={() => navigate("/movimientos", { replace: true })}>
-            Quitar filtros
+            {tr("Quitar filtros")}
           </button>
         )}
         {wide && exportLink}
@@ -106,7 +107,7 @@ export function Transactions() {
       {(selectedTxs.length > 0 || selecting) && <BatchBar selectedTxs={selectedTxs} onDone={finish} />}
 
       <Waiting listed={new Set(rows.map((f) => f.m.id))} />
-      {!online && <p className="muted">Sin conexión solo están tus {RECENT} movimientos más recientes.</p>}
+      {!online && <p className="muted">{tr("Sin conexión solo están tus {RECENT} movimientos más recientes.", { RECENT })}</p>}
 
       {q.isPending ? (
         <Loading />
@@ -117,30 +118,30 @@ export function Transactions() {
           {list}
           {q.hasNextPage && (
             <button type="button" className="button more" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
-              {q.isFetchingNextPage ? "Cargando…" : "Ver más movimientos"}
+              {q.isFetchingNextPage ? tr("Cargando…") : tr("Ver más movimientos")}
             </button>
           )}
         </>
       ) : (
         <div className="empty">
           {search ? (
-            <p>Ningún movimiento coincide con estos filtros.</p>
+            <p>{tr("Ningún movimiento coincide con estos filtros.")}</p>
           ) : (
             <>
-              <p>Aún no hay movimientos.</p>
+              <p>{tr("Aún no hay movimientos.")}</p>
               <button type="button" className="button strong" onClick={() => record()}>
-                Registrar el primero
+                {tr("Registrar el primero")}
               </button>
             </>
           )}
         </div>
       )}
 
-      <Sheet title="Filtros" open={filtering} onClose={() => setFiltering(false)}>
+      <Sheet title={tr("Filtros")} open={filtering} onClose={() => setFiltering(false)}>
         <div className="form">
           <Filters filter={filter} applyFilter={applyFilter} />
           <button type="button" className="button strong" onClick={() => setFiltering(false)}>
-            Ver movimientos
+            {tr("Ver movimientos")}
           </button>
           {exportLink}
         </div>

@@ -11,13 +11,14 @@ import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { ReviewReadings } from "./ReviewReadings.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
-const FORMATS: Record<DateFormat, string> = { dmy: "Día, mes, año", mdy: "Mes, día, año", ymd: "Año, mes, día" };
+const FORMATS: Record<DateFormat, string> = { dmy: tr("Día, mes, año"), mdy: tr("Mes, día, año"), ymd: tr("Año, mes, día") };
 const DECIMALS: Record<Decimal, string> = { comma: "1.234,50", dot: "1,234.50" };
 const IGNORED: Record<IgnoreReason, string> = {
-  date: "La fecha no se entiende.",
-  amount: "El monto no se entiende.",
-  zero_amount: "El monto es cero.",
+  date: tr("La fecha no se entiende."),
+  amount: tr("El monto no se entiende."),
+  zero_amount: tr("El monto es cero."),
 };
 type AmountLayout = "single" | "inverted" | "split";
 
@@ -41,15 +42,15 @@ export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
   if (!accounts.length) {
     return (
       <div className="empty">
-        <p>Para importar un CSV necesitas la cuenta a la que pertenece.</p>
+        <p>{tr("Para importar un CSV necesitas la cuenta a la que pertenece.")}</p>
         <Link className="button strong" href="/cuentas">
-          Agregar cuenta
+          {tr("Agregar cuenta")}
         </Link>
       </div>
     );
   }
   const o = d.options;
-  const headers = d.headers.map((t, i) => t || `Columna ${i + 1}`);
+  const headers = d.headers.map((t, i) => t || tr("Columna {value}", { value: i + 1 }));
   const update = (c: Partial<CsvOptions>) => setOptions({ ...o, ...c });
   const layout: AmountLayout = o.amount.layout === "split" ? "split" : o.amount.invert ? "inverted" : "single";
   const [first, second] = o.amount.layout === "split" ? [o.amount.outflow, o.amount.inflow] : [o.amount.column, o.amount.column];
@@ -59,7 +60,7 @@ export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
     <Field label={label}>
       {(a) => (
         <select {...a} value={value ?? ""} onChange={(e) => set(e.target.value === "" ? null : Number(e.target.value))}>
-          {optional && <option value="">Ninguna</option>}
+          {optional && <option value="">{tr("Ninguna")}</option>}
           {headers.map((t, i) => (
             <option key={i} value={i}>
               {t}
@@ -74,10 +75,10 @@ export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
     <>
       <section className="columns" aria-busy={q.isFetching}>
         <h2>{name}</h2>
-        <Field label="Cuenta" className="csv-account">
+        <Field label={tr("Cuenta")} className="csv-account">
           {(a) => (
             <select {...a} value={account} onChange={(e) => setAccount(e.target.value)}>
-              <option value="">Elige la cuenta</option>
+              <option value="">{tr("Elige la cuenta")}</option>
               {accounts.filter((c) => !c.archived && c.kind !== "loan").map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -87,10 +88,10 @@ export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
           )}
         </Field>
         <Sample headers={headers} rows={d.sample} />
-        <p className="muted">{d.template ? `Columnas de la plantilla ${d.template}.` : "Keel dedujo las columnas. Revísalas."}</p>
+        <p className="muted">{d.template ? tr("Columnas de la plantilla {template}.", { template: d.template }) : tr("Keel dedujo las columnas. Revísalas.")}</p>
         <div className="csv-options">
-          {column("Fecha", o.date, (n) => n !== null && update({ date: n }))}
-          <Field label="Orden de la fecha">
+          {column(tr("Fecha"), o.date, (n) => n !== null && update({ date: n }))}
+          <Field label={tr("Orden de la fecha")}>
             {(a) => (
               <select {...a} value={o.date_format} onChange={(e) => update({ date_format: e.target.value as DateFormat })}>
                 {Object.entries(FORMATS).map(([k, n]) => (
@@ -101,26 +102,26 @@ export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
               </select>
             )}
           </Field>
-          {column("Descripción", o.description, (n) => update({ description: n }), true)}
-          <Field label="Los montos vienen">
+          {column(tr("Descripción"), o.description, (n) => update({ description: n }), true)}
+          <Field label={tr("Los montos vienen")}>
             {(a) => (
               <select {...a} value={layout} onChange={(e) => setLayout(e.target.value as AmountLayout)}>
-                <option value="single">Con signo: menos es gasto</option>
-                <option value="inverted">Con signo: más es gasto</option>
-                <option value="split">En dos columnas</option>
+                <option value="single">{tr("Con signo: menos es gasto")}</option>
+                <option value="inverted">{tr("Con signo: más es gasto")}</option>
+                <option value="split">{tr("En dos columnas")}</option>
               </select>
             )}
           </Field>
           {o.amount.layout === "split" ? (
             <>
-              {column("Sale", o.amount.outflow, (n) => n !== null && update({ amount: { layout: "split", outflow: n, inflow: second } }))}
-              {column("Entra", o.amount.inflow, (n) => n !== null && update({ amount: { layout: "split", outflow: first, inflow: n } }))}
+              {column(tr("Sale"), o.amount.outflow, (n) => n !== null && update({ amount: { layout: "split", outflow: n, inflow: second } }))}
+              {column(tr("Entra"), o.amount.inflow, (n) => n !== null && update({ amount: { layout: "split", outflow: first, inflow: n } }))}
             </>
           ) : (
-            column("Monto", first, (n) => n !== null && update({ amount: { layout: "single", column: n, invert: layout === "inverted" } }))
+            column(tr("Monto"), first, (n) => n !== null && update({ amount: { layout: "single", column: n, invert: layout === "inverted" } }))
           )}
-          {column("Saldo", o.balance, (n) => update({ balance: n }), true)}
-          <Field label="Los números se escriben">
+          {column(tr("Saldo"), o.balance, (n) => update({ balance: n }), true)}
+          <Field label={tr("Los números se escriben")}>
             {(a) => (
               <select {...a} value={o.decimal} onChange={(e) => update({ decimal: e.target.value as Decimal })}>
                 {Object.entries(DECIMALS).map(([k, n]) => (
@@ -132,16 +133,16 @@ export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
             )}
           </Field>
         </div>
-        <Field label="Guardar estas columnas como" help="La próxima vez, un archivo con los mismos títulos se lee solo." className="csv-account">
-          {(a) => <input {...a} value={template} maxLength={60} autoComplete="off" placeholder={d.template ?? "Nombre del banco"} onChange={(e) => setTemplate(e.target.value)} />}
+        <Field label={tr("Guardar estas columnas como")} help={tr("La próxima vez, un archivo con los mismos títulos se lee solo.")} className="csv-account">
+          {(a) => <input {...a} value={template} maxLength={60} autoComplete="off" placeholder={d.template ?? tr("Nombre del banco")} onChange={(e) => setTemplate(e.target.value)} />}
         </Field>
         {d.ignored.length > 0 && (
           <details>
-            <summary>{d.ignored.length === 1 ? "1 fila no se puede leer" : `${d.ignored.length} filas no se pueden leer`}</summary>
+            <summary>{d.ignored.length === 1 ? tr("1 fila no se puede leer") : tr("{length} filas no se pueden leer", { length: d.ignored.length })}</summary>
             <ul className="muted">
               {d.ignored.slice(0, 50).map((i) => (
                 <li key={i.line}>
-                  Fila {i.line}: {IGNORED[i.reason]}
+                  {tr("Fila {line}: {value}", { line: i.line, value: IGNORED[i.reason] })}
                 </li>
               ))}
             </ul>
@@ -159,7 +160,7 @@ export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
           onDone={onDone}
         />
       ) : (
-        <p className="muted">{d.rows.length ? `${pluralize(d.rows.length, "movimiento")} por importar. Elige la cuenta para seguir.` : "Ninguna fila se puede leer con estas columnas."}</p>
+        <p className="muted">{d.rows.length ? tr("{count} por importar. Elige la cuenta para seguir.", { count: pluralize(d.rows.length, "movimiento") }) : tr("Ninguna fila se puede leer con estas columnas.")}</p>
       )}
     </>
   );
@@ -167,7 +168,7 @@ export function ReviewCsv({ name, text, hasNext, onDone }: Props) {
 
 function Sample({ headers, rows }: { headers: string[]; rows: string[][] }) {
   return (
-    <section className="sample" aria-label="Primeras filas del archivo" tabIndex={0}>
+    <section className="sample" aria-label={tr("Primeras filas del archivo")} tabIndex={0}>
       <table>
         <thead>
           <tr>

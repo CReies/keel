@@ -16,6 +16,7 @@ import { placeDraft, placeOf } from "../model/place.ts";
 import { daysOf, draftOfTerms, termsErrors, type TermsDraft, type TermsMode } from "../model/terms.ts";
 import { MoneyAccount } from "./MoneyAccount.tsx";
 import { PlaceFields } from "./PlaceFields.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = {
   mode: TermsMode;
@@ -53,27 +54,27 @@ export function TermsForm({ mode, cdt, account, accounts, pending, error, onSubm
   return (
     <form className="form" onSubmit={submit} noValidate>
       {renewing && (
-        <Field className="large" label="Recibiste, con el capital" error={shown(errors.received)} help="Lo que dice el banco, ya descontada la retención.">
+        <Field className="large" label={tr("Recibiste, con el capital")} error={shown(errors.received)} help={tr("Lo que dice el banco, ya descontada la retención.")}>
           {(a) => <AmountInput {...a} currency={currency} value={draft.received} onChange={(received) => change({ received })} placeholder="0" />}
         </Field>
       )}
-      <Field label="Nombre" error={shown(errors.name)}>
-        {(a) => <input {...a} value={draft.name} maxLength={80} autoComplete="off" placeholder="CDT 180 días" onChange={(e) => change({ name: e.target.value })} />}
+      <Field label={tr("Nombre")} error={shown(errors.name)}>
+        {(a) => <input {...a} value={draft.name} maxLength={80} autoComplete="off" placeholder={tr("CDT 180 días")} onChange={(e) => change({ name: e.target.value })} />}
       </Field>
       {!cdt && <PlaceFields accounts={accounts} draft={place} onChange={setPlace} error={shown(errors.place)} />}
       <div className="pair">
-        <Field label={renewing ? "Capital del nuevo" : "Capital"} error={shown(errors.capital)}>
+        <Field label={renewing ? tr("Capital del nuevo") : tr("Capital")} error={shown(errors.capital)}>
           {(a) => <AmountInput {...a} currency={currency} value={draft.principal} onChange={(principal) => change({ principal })} placeholder="0" />}
         </Field>
-        <Percent label="Tasa E.A. (%)" value={draft.annual} error={shown(errors.annual)} onChange={(annual) => change({ annual })} />
+        <Percent label={tr("Tasa E.A. (%)")} value={draft.annual} error={shown(errors.annual)} onChange={(annual) => change({ annual })} />
       </div>
       <div className="pair">
-        <PastDate label={renewing ? "Renovado el" : "Abierto el"} value={draft.opened} onChange={(opened) => change({ opened })} />
-        <Field label="Vence el" error={shown(errors.maturity)} help={days > 0 ? pluralize(days, "día") : undefined}>
+        <PastDate label={renewing ? tr("Renovado el") : tr("Abierto el")} value={draft.opened} onChange={(opened) => change({ opened })} />
+        <Field label={tr("Vence el")} error={shown(errors.maturity)} help={days > 0 ? pluralize(days, "día") : undefined}>
           {(a) => <input {...a} type="date" min={addDays(draft.opened, 1)} max="2100-12-31" value={draft.maturity} onChange={(e) => change({ maturity: e.target.value })} />}
         </Field>
       </div>
-      <Field label="Paga los intereses">
+      <Field label={tr("Paga los intereses")}>
         {(a) => (
           <select {...a} value={draft.payout} onChange={(e) => change({ payout: e.target.value as Payout })}>
             {Object.entries(PAYOUT_NAME).map(([k, n]) => (
@@ -84,22 +85,22 @@ export function TermsForm({ mode, cdt, account, accounts, pending, error, onSubm
           </select>
         )}
       </Field>
-      {!cdt && <MoneyAccount label="El dinero salió de" stays="Ya está en la cuenta de inversión" options={cash} value={source} onChange={setSource} />}
+      {!cdt && <MoneyAccount label={tr("El dinero salió de")} stays={tr("Ya está en la cuenta de inversión")} options={cash} value={source} onChange={setSource} />}
       <details>
-        <summary>Más detalles</summary>
+        <summary>{tr("Más detalles")}</summary>
         <div className="pair">
-          <Field label="Año de" help="Lo dice el certificado.">
+          <Field label={tr("Año de")} help={tr("Lo dice el certificado.")}>
             {(a) => (
               <select {...a} value={draft.dayCount} onChange={(e) => change({ dayCount: e.target.value as CdtTerms["day_count"] })}>
-                <option value="365">365 días</option>
-                <option value="360">360 días</option>
+                <option value="365">{tr("365 días")}</option>
+                <option value="360">{tr("360 días")}</option>
               </select>
             )}
           </Field>
-          <Percent label="Retención (%)" value={draft.withholding} error={shown(errors.withholding)} onChange={(withholding) => change({ withholding })} />
+          <Percent label={tr("Retención (%)")} value={draft.withholding} error={shown(errors.withholding)} onChange={(withholding) => change({ withholding })} />
         </div>
       </details>
-      <SheetFoot error={error} pending={pending} label={renewing ? "Renovar" : "Guardar CDT"} />
+      <SheetFoot error={error} pending={pending} label={renewing ? tr("Renovar") : tr("Guardar CDT")} />
     </form>
   );
 }

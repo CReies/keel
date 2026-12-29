@@ -35,6 +35,7 @@ import io.creies.keel.core.design.theme.ChartKind
 import io.creies.keel.core.design.theme.Medium
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.language.tr
 
 /** The margin of every screen. */
 val Edge = 20.dp
@@ -43,11 +44,11 @@ val Edge = 20.dp
 @Composable
 fun Header(title: String, onBack: (() -> Unit)? = null, close: Boolean = false, mark: ImageVector? = null, onTitle: () -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = if (onBack == null) Edge else 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconAction(if (close) Icons.Close else Icons.Back, if (close) "Cerrar" else "Volver", onClick = onBack)
+        if (onBack != null) IconAction(if (close) Icons.Close else Icons.Back, if (close) tr("Cerrar") else tr("Volver"), onClick = onBack)
         if (mark == null) Text(title, Modifier.weight(1f).padding(vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 2)
         else Box(Modifier.weight(1f)) {
             Row(
-                Modifier.clickable(onClickLabel = "Ir al inicio", role = Role.Button, onClick = onTitle).heightIn(min = 48.dp).padding(end = 8.dp).semantics { heading() }.testTag("brand"),
+                Modifier.clickable(onClickLabel = tr("Ir al inicio"), role = Role.Button, onClick = onTitle).heightIn(min = 48.dp).padding(end = 8.dp).semantics { heading() }.testTag("brand"),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 Icon(mark, null, Modifier.size(28.dp))
@@ -78,7 +79,7 @@ fun Problem(text: String, modifier: Modifier = Modifier) {
 fun Rule(color: Color = palette.rule, thickness: Dp = 1.dp) = HorizontalDivider(Modifier.solid(Solid.Line), thickness, color)
 
 @Composable
-fun Loading(modifier: Modifier = Modifier) = Muted("Cargando…", modifier.padding(Edge).testTag("loading"))
+fun Loading(modifier: Modifier = Modifier) = Muted(tr("Cargando…"), modifier.padding(Edge).testTag("loading"))
 
 @Composable
 fun Empty(text: String, modifier: Modifier = Modifier, action: String? = null, look: Look = Look.Plain, onClick: () -> Unit = {}) {

@@ -30,6 +30,7 @@ import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.format.isTaxed
 import io.creies.keel.core.format.taxName
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -47,8 +48,8 @@ fun EditAccountScreen(place: Place.EditAccount) {
     val all by LocalSession.current.accounts.collectAsState(null)
     val a = if (place.isNew) null else all?.find { it.id == place.id }
     if (a == null && !place.isNew) {
-        Header("Editar cuenta", onBack = navigator::back, close = true)
-        return if (all == null) Loading() else Empty("Esa cuenta no existe.")
+        Header(tr("Editar cuenta"), onBack = navigator::back, close = true)
+        return if (all == null) Loading() else Empty(tr("Esa cuenta no existe."))
     }
     val model = screenModel { draft ->
         val writer = AccountWriter(client.accounts::addAccount, client.accounts::changeAccount) { id ->
@@ -69,26 +70,26 @@ fun EditAccountScreen(place: Place.EditAccount) {
     val read = state.read
     val enabled = !state.attempt.busy && state.isOnline
     FormPage(
-        if (a == null) "Agregar cuenta" else "Editar cuenta", "Guardar cuenta", navigator::back, model::save,
+        if (a == null) tr("Agregar cuenta") else tr("Editar cuenta"), tr("Guardar cuenta"), navigator::back, model::save,
         state.attempt.busy, state.attempt.error, isIncomplete = state.attempt.submitted && !read.isReady, isOffline = !state.isOnline,
     ) {
-        TextEntry("Nombre", form.name, { v -> model.edit { copy(name = v) } }, "name", error = state.said(read.nameError), limit = 60, keyboard = KeyboardOptions(KeyboardCapitalization.Words))
-        Labelled("Tipo") {
+        TextEntry(tr("Nombre"), form.name, { v -> model.edit { copy(name = v) } }, "name", error = state.said(read.nameError), limit = 60, keyboard = KeyboardOptions(KeyboardCapitalization.Words))
+        Labelled(tr("Tipo")) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // A loan is only created from the loans.
                 AccountKind.entries.filter { it != AccountKind.Loan }.forEach { k -> Chip(k.label, k == form.kind, Modifier.testTag("kind-${k.name}")) { model.edit { copy(kind = k) } } }
             }
         }
-        if (a == null && form.kind == AccountKind.Investment) Muted("Un comisionista o una plataforma. Al guardarla agregas lo que tienes ahí.")
+        if (a == null && form.kind == AccountKind.Investment) Muted(tr("Un comisionista o una plataforma. Al guardarla agregas lo que tienes ahí."))
         if (a == null) {
             CurrencyPick(form.currency) { v -> model.edit { copy(currency = v) } }
-            AmountEntry("Saldo inicial", form.balance, { v -> model.edit { copy(balance = v) } }, "amount", help = "Con signo menos si debes.", error = state.said(read.balanceError), signed = true, large = true, currency = form.currency)
-            DateEntry("Saldo a la fecha", form.date, { v -> model.edit { copy(date = v) } }, "date")
+            AmountEntry(tr("Saldo inicial"), form.balance, { v -> model.edit { copy(balance = v) } }, "amount", help = tr("Con signo menos si debes."), error = state.said(read.balanceError), signed = true, large = true, currency = form.currency)
+            DateEntry(tr("Saldo a la fecha"), form.date, { v -> model.edit { copy(date = v) } }, "date")
         }
-        if (isTaxed(form.currency)) Check("Cobra ${taxName()}", form.chargesGmf, Modifier.testTag("gmf")) { v -> model.edit { copy(chargesGmf = v) } }
+        if (isTaxed(form.currency)) Check(tr("Cobra {taxName}", "taxName" to taxName()), form.chargesGmf, Modifier.testTag("gmf")) { v -> model.edit { copy(chargesGmf = v) } }
         if (a != null) Buttons {
-            if (!a.archived) Action("Corregir saldo inicial", Modifier.testTag("fix-opening"), enabled = enabled) { model.fixOpening(a) }
-            Action(if (a.archived) "Reactivar cuenta" else "Archivar cuenta", Modifier.testTag("archive"), Look.Quiet, enabled) { model.archive(a) }
+            if (!a.archived) Action(tr("Corregir saldo inicial"), Modifier.testTag("fix-opening"), enabled = enabled) { model.fixOpening(a) }
+            Action(if (a.archived) tr("Reactivar cuenta") else tr("Archivar cuenta"), Modifier.testTag("archive"), Look.Quiet, enabled) { model.archive(a) }
         }
     }
 }

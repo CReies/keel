@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Loading
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 
 class Asked(val error: ApiError?, val retry: () -> Unit)
@@ -40,8 +41,8 @@ fun rememberAsked(vararg keys: Any?, ask: suspend () -> Unit): Asked {
 fun Unseen(asked: Asked) {
     val connection by LocalSession.current.connection.state.collectAsState()
     when {
-        !connection.online -> Empty("Se ve cuando haya conexión.")
-        asked.error != null -> Empty(asked.error.message.orEmpty(), action = "Reintentar", onClick = asked.retry)
+        !connection.online -> Empty(tr("Se ve cuando haya conexión."))
+        asked.error != null -> Empty(asked.error.message.orEmpty(), action = tr("Reintentar"), onClick = asked.retry)
         else -> Loading()
     }
 }

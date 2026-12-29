@@ -1,6 +1,5 @@
 import type { ComponentType } from "react";
 import { useSession } from "../../session/facades/session.ts";
-import { BankerSettings } from "../../banker/containers/BankerSettings.tsx";
 import { useLook } from "../../appearance/facades/look.ts";
 import { CHAT, CONTRAST, DISKS, HEART, Icon, NEXT, PLUG, SERVER, TAG, USER } from "../../../shared/ui/elements/Icon.tsx";
 import { worn } from "../../appearance/model/look.ts";
@@ -9,27 +8,28 @@ import { usePath } from "../../../shared/lib/route.ts";
 import { useMode } from "../../appearance/facades/preferences.ts";
 import { useWide } from "../../../shared/lib/media.ts";
 import { Account } from "../../session/containers/Account.tsx";
+import { LanguageSettings } from "../../language/containers/LanguageSettings.tsx";
 import { Appearance, MODE_NAME } from "../../appearance/containers/Appearance.tsx";
 import { Categories } from "../../categories/containers/Categories.tsx";
 import { PluginSettings } from "../../plugins/containers/PluginSettings.tsx";
 import { RegionLink } from "../../region/containers/RegionLink.tsx";
-import { RegionSettings } from "../../region/containers/RegionSettings.tsx";
 import { Data } from "./Data.tsx";
 import { System } from "./System.tsx";
-import { Users } from "../../session/containers/Users.tsx";
+import { BankerSettings, RegionSettings, Users } from "./rare.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Section = { path: string; name: string; icon: string; View: ComponentType; admin?: true };
 
-const ACCOUNT: Section = { path: "/mi-cuenta", name: "Mi cuenta", icon: USER, View: Account };
-const SYSTEM: Section = { path: "/sistema", name: "Sistema", icon: SERVER, View: System };
-const FINANCES: Section = { path: "/finanzas", name: "Finanzas", icon: TAG, View: Finances };
+const ACCOUNT: Section = { path: "/mi-cuenta", name: tr("Mi cuenta"), icon: USER, View: Mine };
+const SYSTEM: Section = { path: "/sistema", name: tr("Sistema"), icon: SERVER, View: System };
+const FINANCES: Section = { path: "/finanzas", name: tr("Finanzas"), icon: TAG, View: Finances };
 const SECTIONS: Section[] = [
   ACCOUNT,
-  { path: "/apariencia", name: "Apariencia", icon: CONTRAST, View: Appearance },
+  { path: "/apariencia", name: tr("Apariencia"), icon: CONTRAST, View: Appearance },
   FINANCES,
-  { path: "/asistente", name: "Banker", icon: CHAT, View: BankerSettings },
-  { path: "/datos", name: "Datos", icon: DISKS, View: Data },
-  { path: "/plugins", name: "Plugins", icon: PLUG, View: PluginSettings, admin: true },
+  { path: "/asistente", name: tr("Banker"), icon: CHAT, View: BankerSettings },
+  { path: "/datos", name: tr("Datos"), icon: DISKS, View: Data },
+  { path: "/plugins", name: tr("Plugins"), icon: PLUG, View: PluginSettings, admin: true },
   SYSTEM,
 ];
 
@@ -37,9 +37,18 @@ const sectionsFor = (admin: boolean) => SECTIONS.filter((s) => admin || !s.admin
 
 /** Screens inside a section. */
 const INNER: Record<string, { name: string; of: Section; View: ComponentType; admin?: true }> = {
-  "/usuarios": { name: "Usuarios", of: SYSTEM, View: Users, admin: true },
-  "/pais": { name: "País y moneda", of: FINANCES, View: RegionSettings },
+  "/usuarios": { name: tr("Usuarios"), of: SYSTEM, View: Users, admin: true },
+  "/pais": { name: tr("País y moneda"), of: FINANCES, View: RegionSettings },
 };
+
+function Mine() {
+  return (
+    <>
+      <LanguageSettings />
+      <Account />
+    </>
+  );
+}
 
 function Finances() {
   return (
@@ -59,12 +68,12 @@ export function Settings() {
   const inner = asked && (admin || !asked.admin) ? asked : undefined;
   const section = asked?.of ?? sectionsFor(admin).find((s) => s.path === path) ?? (wide ? ACCOUNT : undefined);
   const View = inner?.View ?? section?.View;
-  const back = inner?.of ?? (wide ? undefined : { path: "/ajustes", name: "Ajustes" });
+  const back = inner?.of ?? (wide ? undefined : { path: "/ajustes", name: tr("Ajustes") });
   return (
     <div className="settings">
       {(wide || !section) && (
         <div className="settings-menu">
-          {wide ? <p className="settings-title">Ajustes</p> : <h1 className="settings-title">Ajustes</h1>}
+          {wide ? <p className="settings-title">{tr("Ajustes")}</p> : <h1 className="settings-title">{tr("Ajustes")}</h1>}
           <Menu here={section?.path} />
         </div>
       )}
@@ -91,15 +100,15 @@ function Menu({ here }: { here: string | undefined }) {
   const look = worn(useLook());
   const about: Record<string, string> = {
     "/mi-cuenta": user?.name ?? "",
-    "/apariencia": `Tema ${look.name}, modo ${MODE_NAME[mode].toLowerCase()} y montos`,
-    "/finanzas": "País, moneda y categorías",
-    "/asistente": "Proveedor, tope, conversaciones, Discord y Telegram",
-    "/datos": "Importar, exportar y copias",
-    "/plugins": "Extractos y precios que Keel sabe leer",
-    "/sistema": user?.admin ? "Usuarios, versión y uso sin conexión" : "Versión y uso sin conexión",
+    "/apariencia": tr("Tema {name}, modo {name2} y montos", { name: look.name, name2: MODE_NAME[mode].toLowerCase() }),
+    "/finanzas": tr("País, moneda y categorías"),
+    "/asistente": tr("Proveedor, tope, conversaciones, Discord y Telegram"),
+    "/datos": tr("Importar, exportar y copias"),
+    "/plugins": tr("Extractos y precios que Keel sabe leer"),
+    "/sistema": user?.admin ? tr("Usuarios, versión y uso sin conexión") : tr("Versión y uso sin conexión"),
   };
   return (
-    <nav aria-label="Ajustes">
+    <nav aria-label={tr("Ajustes")}>
       <ul className="item-list">
         {sectionsFor(user?.admin ?? false).map((s) => (
           <li key={s.path}>
@@ -116,7 +125,7 @@ function Menu({ here }: { here: string | undefined }) {
       </ul>
       <a className="button support" href="https://github.com/sponsors/CReies" target="_blank" rel="noreferrer">
         <Icon d={HEART} size={20} />
-        Apoyar Keel
+        {tr("Apoyar Keel")}
       </a>
     </nav>
   );

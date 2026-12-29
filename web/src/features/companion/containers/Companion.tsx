@@ -9,6 +9,7 @@ import type { Friend } from "../model/friends.ts";
 import { PICTURES } from "./Mini.tsx";
 import { Stage } from "./stage.ts";
 import "./companion.css";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Who was chosen, on its own around the page. It only decorates: whoever does not see it misses nothing. */
 export default function Companion({ friend, inChat }: { friend: Friend; inChat: boolean }) {
@@ -40,14 +41,14 @@ export default function Companion({ friend, inChat }: { friend: Friend; inChat: 
 
   function putAway() {
     setOut("away");
-    notify(`${name ?? "Tu mascota"} te espera en Ajustes → Banker`, async () => setOut("out"));
+    notify(tr("{name} te espera en Ajustes → Banker", { name: name ?? tr("Tu mascota") }), async () => setOut("out"));
   }
   return createPortal(
     <div ref={host} className="companion" aria-hidden="true">
       <canvas />
       <span className="says" />
       <button type="button" tabIndex={-1} className="put-away" onClick={putAway}>
-        Guardar
+        {tr("Guardar")}
       </button>
     </div>,
     document.body,

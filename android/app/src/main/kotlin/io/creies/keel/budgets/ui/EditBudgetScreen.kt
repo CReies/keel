@@ -20,6 +20,7 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.core.format.inWords
 import io.creies.keel.core.format.label
 import io.creies.keel.core.format.monthName
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
@@ -36,22 +37,22 @@ fun EditBudgetScreen(place: Place.EditBudget) {
     val form = state.form
     val read = state.read
     FormPage(
-        if (model.isNew) "Agregar presupuesto" else "Presupuesto de ${read.name}", "Guardar presupuesto", navigator::back, model::save,
+        if (model.isNew) tr("Agregar presupuesto") else tr("Presupuesto de {name}", "name" to read.name), tr("Guardar presupuesto"), navigator::back, model::save,
         state.attempt.busy, state.attempt.error, isIncomplete = state.attempt.submitted && !read.isReady, isOffline = !state.isOnline,
     ) {
         if (model.isNew) {
             val spending = inOrder(read.categories.filter { it.kind == CategoryKind.Expense && !it.system && !it.archived })
-            Pick("Categoría", listOf(Option<String?>(null, "Elige…")) + categoryOptions(spending), form.category, { v -> model.edit { copy(category = v) } }, "category", error = state.said(read.categoryError))
+            Pick(tr("Categoría"), listOf(Option<String?>(null, tr("Elige…"))) + categoryOptions(spending), form.category, { v -> model.edit { copy(category = v) } }, "category", error = state.said(read.categoryError))
             val currencies = currenciesOf(accounts.orEmpty())
-            if (currencies.size > 1) Pick("Moneda", currencies.map { Option(it, it.label) }, form.currency, { v -> model.edit { copy(currency = v) } }, "currency")
+            if (currencies.size > 1) Pick(tr("Moneda"), currencies.map { Option(it, it.label) }, form.currency, { v -> model.edit { copy(currency = v) } }, "currency")
         }
         AmountEntry(
-            "Al mes en ${form.currency.inWords}", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, error = state.said(read.amountError),
-            help = if (read.average > 0) "Gastas en promedio ${said(read.average, form.currency)} al mes." else null,
+            tr("Al mes en {inWords}", "inWords" to form.currency.inWords), form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, error = state.said(read.amountError),
+            help = if (read.average > 0) tr("Gastas en promedio {amount} al mes.", "amount" to said(read.average, form.currency)) else null,
             currency = form.currency,
         )
-        if (read.average > 0 && read.value == null) Action("Usar el promedio", Modifier.testTag("use-average"), onClick = model::useAverage)
-        Muted("Vale desde ${monthName(place.month)}. Los meses anteriores no cambian.")
-        if (!model.isNew) Action("Quitar desde ${monthName(place.month)}", Modifier.testTag("remove-budget"), Look.Danger, !state.attempt.busy && state.isOnline, model::remove)
+        if (read.average > 0 && read.value == null) Action(tr("Usar el promedio"), Modifier.testTag("use-average"), onClick = model::useAverage)
+        Muted(tr("Vale desde {month}. Los meses anteriores no cambian.", "month" to monthName(place.month)))
+        if (!model.isNew) Action(tr("Quitar desde {month}", "month" to monthName(place.month)), Modifier.testTag("remove-budget"), Look.Danger, !state.attempt.busy && state.isOnline, model::remove)
     }
 }

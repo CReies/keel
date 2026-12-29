@@ -5,6 +5,7 @@ import { useStill } from "../shared/lib/media.ts";
 import { countTaps } from "../shared/lib/taps.ts";
 import { notify } from "../shared/lib/toasts.ts";
 import { Link } from "../shared/ui/elements/Link.tsx";
+import { tr } from "../shared/language/tr.ts";
 
 /** The hull of `public/icon.svg`. */
 const HULL = "M96 176h320M96 176c0 112 64 176 160 192c96-16 160-80 160-192M256 176v256";
@@ -20,7 +21,7 @@ export function Brand() {
       <Link
         className="brand"
         href="/"
-        aria-label="Keel, ir al inicio"
+        aria-label={tr("Keel, ir al inicio")}
         translate="no"
         onClick={(e) => {
           // Already there, nothing is added to where to go back.
@@ -30,13 +31,13 @@ export function Brand() {
           }
           if (!tap(e.timeStamp)) return;
           if (!still && effects === "on") setSails(true);
-          else notify("¡Buen viento y buena mar!");
+          else notify(tr("¡Buen viento y buena mar!"));
         }}
       >
         <svg viewBox="64 144 384 320" aria-hidden="true">
           <path d={HULL} />
         </svg>
-        Keel
+        {tr("Keel")}
       </Link>
       {sails && !still && createPortal(<Voyage onEnd={() => setSails(false)} />, document.body)}
     </>

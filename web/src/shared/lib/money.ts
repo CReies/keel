@@ -1,5 +1,7 @@
 import type { Currency } from "../../api/types/Currency";
 import { hasCents, roundIn, signOf } from "./currencies.ts";
+import { locale } from "../language/current.ts";
+import { plural } from "../language/tr.ts";
 import { mainCurrency, separators } from "./region.ts";
 
 const MAX_CENTS = 9_007_199_254_740_991n;
@@ -23,7 +25,7 @@ export const localNumber = (n: number, places = 1, least = 0) => {
   return groupThousands(integer) + (fraction ? separators()[1] + fraction : "");
 };
 
-const COMPACT = new Intl.NumberFormat("es-CO", { notation: "compact", maximumFractionDigits: 1 });
+const COMPACT = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
 /** For the axis of a chart: `4,5 M`. */
 export const compact = (cents: number) =>
   COMPACT.formatToParts(cents / 100)
@@ -31,7 +33,7 @@ export const compact = (cents: number) =>
     .join("");
 
 /** `1 movimiento`, `1.250 movimientos`. */
-export const pluralize = (n: number, one: string, many = `${one}s`) => `${groupThousands(String(n))} ${n === 1 ? one : many}`;
+export const pluralize = (n: number, one: string, many = `${one}s`) => `${groupThousands(String(n))} ${plural(n, one, many)}`;
 
 /** Tidies what is being typed: groups thousands and leaves one separator with its decimals. */
 export function formatInput(text: string, signed = false, places = 2): string {

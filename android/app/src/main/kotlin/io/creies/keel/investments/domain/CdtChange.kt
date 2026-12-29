@@ -6,6 +6,7 @@ import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import kotlinx.serialization.Serializable
 
 /** What the form of a CDT asks Keel for. */
@@ -60,7 +61,7 @@ fun receiveFormOf(c: Cdt, payment: String?) = ReceiveForm(
 class ReceiveReading(private val form: ReceiveForm, holder: InvestmentAccount, accounts: List<Account>) {
     private val value = parseAmount(form.amount)?.takeIf { it > 0 }
     val to = if (form.hasChosen) form.account else cashAccounts(accounts, holder.currency).firstOrNull()?.id
-    val amountError = "Escribe cuánto recibiste.".takeIf { value == null }
+    val amountError = tr("Escribe cuánto recibiste.").takeIf { value == null }
 
     fun receipt() = CdtReceipt(form.date, value!!, form.id, to)
 }

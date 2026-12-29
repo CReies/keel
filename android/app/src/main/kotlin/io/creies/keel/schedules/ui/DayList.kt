@@ -19,6 +19,7 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.format.capital
 import io.creies.keel.core.format.dayName
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.schedules.domain.CalendarItem
@@ -36,7 +37,7 @@ import io.creies.keel.transactions.ui.rememberDescribe
 internal fun LazyListScope.dayList(date: String, things: DayThings?, scheduleOf: (CalendarItem) -> Schedule?) {
     item("day") { DayHeading(dayName(date).capital()) }
     if (things == null) {
-        item("none") { Muted("Nada este día.", Modifier.padding(horizontal = Edge, vertical = 12.dp)) }
+        item("none") { Muted(tr("Nada este día."), Modifier.padding(horizontal = Edge, vertical = 12.dp)) }
         return
     }
     if (things.coming.isNotEmpty()) item("coming") { Key(things.states.filter { it != DayState.Recorded }) }
@@ -75,5 +76,5 @@ private fun Recorded(m: Transaction, modifier: Modifier) {
         val o = waiting?.occurrence
         navigator.open(if (o != null) Place.Confirm(o.schedule, o.due, SystemClock.elapsedRealtime()) else Place.Record(formOf(m), SystemClock.elapsedRealtime()))
     }
-    if (waiting != null) Muted("Por enviar", modifier.padding(horizontal = Edge))
+    if (waiting != null) Muted(tr("Por enviar"), modifier.padding(horizontal = Edge))
 }

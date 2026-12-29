@@ -7,6 +7,7 @@ import { newId } from "../../../shared/lib/id.ts";
 import { useWide } from "../../../shared/lib/media.ts";
 import { clock, type Attached } from "../model/banker.ts";
 import { useRecorder } from "../facades/recorder.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 const MAX_PHOTOS = 4;
 type Photo = { key: string; blob: Blob; url: string };
@@ -65,7 +66,7 @@ export function Composer(p: {
   async function add(list: Iterable<File>) {
     const images = [...list].filter((f) => f.type.startsWith("image/"));
     if (!images.length) return;
-    setError(photos.length + images.length > MAX_PHOTOS ? `Hasta ${MAX_PHOTOS} fotos por mensaje.` : "");
+    setError(photos.length + images.length > MAX_PHOTOS ? tr("Hasta {MAX_PHOTOS} fotos por mensaje.", { MAX_PHOTOS }) : "");
     try {
       const read = await Promise.all(
         images.slice(0, MAX_PHOTOS - photos.length).map(async (f) => {
@@ -75,7 +76,7 @@ export function Composer(p: {
       );
       setPhotos((prev) => [...prev, ...read].slice(0, MAX_PHOTOS));
     } catch {
-      setError("Esa imagen no se pudo leer. Prueba con otra.");
+      setError(tr("Esa imagen no se pudo leer. Prueba con otra."));
     }
   }
 
@@ -98,9 +99,9 @@ export function Composer(p: {
         <ul className="previews">
           {photos.map((f, i) => (
             <li key={f.key}>
-              <img src={f.url} alt={`Foto ${i + 1}`} />
-              <button type="button" className="button" aria-label={`Quitar la foto ${i + 1}`} onClick={() => setPhotos(photos.filter((x) => x !== f))}>
-                Quitar
+              <img src={f.url} alt={tr("Foto {value}", { value: i + 1 })} />
+              <button type="button" className="button" aria-label={tr("Quitar la foto {value}", { value: i + 1 })} onClick={() => setPhotos(photos.filter((x) => x !== f))}>
+                {tr("Quitar")}
               </button>
             </li>
           ))}
@@ -113,11 +114,11 @@ export function Composer(p: {
       )}
       <textarea
         ref={area}
-        aria-label="Mensaje"
+        aria-label={tr("Mensaje")}
         rows={1}
         value={text}
         maxLength={4000}
-        placeholder={sending ? "Enviando…" : "Almuerzo, 25.000 en efectivo"}
+        placeholder={sending ? tr("Enviando…") : tr("Almuerzo, 25.000 en efectivo")}
         onChange={(e) => setText(e.target.value)}
         onPaste={(e) => {
           if (p.reads && e.clipboardData.files.length) void add(e.clipboardData.files);
@@ -134,24 +135,24 @@ export function Composer(p: {
             accept="image/*"
             multiple
             hidden
-            aria-label="Fotos"
+            aria-label={tr("Fotos")}
             onChange={(e) => {
               void add(e.target.files ?? []);
               e.target.value = "";
             }}
           />
-          <button type="button" className="button icon" aria-label="Agregar una foto" disabled={disabled} onClick={() => files.current?.click()}>
+          <button type="button" className="button icon" aria-label={tr("Agregar una foto")} disabled={disabled} onClick={() => files.current?.click()}>
             <Icon d={PHOTO} />
           </button>
         </>
       )}
       {p.listens && !text.trim() && (
-        <button type="button" className={`button icon ${empty ? "strong" : ""}`} aria-label="Grabar una nota de voz" disabled={disabled} onClick={start}>
+        <button type="button" className={`button icon ${empty ? "strong" : ""}`} aria-label={tr("Grabar una nota de voz")} disabled={disabled} onClick={start}>
           <Icon d={MIC} />
         </button>
       )}
       {(!p.listens || !empty) && (
-        <button className="button strong icon" aria-label="Enviar" disabled={disabled || empty}>
+        <button className="button strong icon" aria-label={tr("Enviar")} disabled={disabled || empty}>
           <Icon d={SEND} />
         </button>
       )}
@@ -165,8 +166,8 @@ function RetryVoice({ error, sending, disabled, onDiscard, onRetry }: {
   return (
     <div className="composer recording">
       {error && <p role="alert" className="error">{error}</p>}
-      <button type="button" className="button quiet" disabled={sending} onClick={onDiscard}>Descartar</button>
-      <button type="button" className="button strong" disabled={disabled} onClick={onRetry}>Reintentar</button>
+      <button type="button" className="button quiet" disabled={sending} onClick={onDiscard}>{tr("Descartar")}</button>
+      <button type="button" className="button strong" disabled={disabled} onClick={onRetry}>{tr("Reintentar")}</button>
     </div>
   );
 }
@@ -174,15 +175,14 @@ function RetryVoice({ error, sending, disabled, onDiscard, onRetry }: {
 function Recording({ seconds, photos, stop }: { seconds: number; photos: number; stop: (send: boolean) => void }) {
     return (
       <div className="composer recording">
-        <p role="timer" aria-label="Grabando">
-          Grabando {clock(seconds)}
-          {photos > 0 && `, con ${pluralize(photos, "foto")}`}
+        <p role="timer" aria-label={tr("Grabando")}>
+          {photos > 0 ? tr("Grabando {time}, con {count}", { time: clock(seconds), count: pluralize(photos, "foto") }) : tr("Grabando {time}", { time: clock(seconds) })}
         </p>
         <button type="button" className="button quiet" onClick={() => stop(false)}>
-          Descartar
+          {tr("Descartar")}
         </button>
         <button type="button" className="button strong" onClick={() => stop(true)}>
-          Enviar
+          {tr("Enviar")}
         </button>
       </div>
     );

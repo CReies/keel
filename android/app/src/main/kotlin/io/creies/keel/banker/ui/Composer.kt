@@ -47,6 +47,7 @@ import io.creies.keel.core.files.rememberCamera
 import io.creies.keel.core.files.shrink
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +57,8 @@ import kotlinx.coroutines.withContext
 
 private const val MAX_PHOTOS = 4
 
-private fun withPhotos(n: Int) = if (n > 0) ", con ${pluralize(n, "foto")}" else ""
+private fun recordingText(seconds: Int, photos: Int) =
+    if (photos == 0) tr("Grabando {time}", "time" to clock(seconds)) else tr("Grabando {time}, con {count}", "time" to clock(seconds), "count" to pluralize(photos, "foto"))
 
 /** What is said to the assistant: text or a recording, with or without photos. It is kept while the camera is open, even if the phone closes the app. */
 @Composable
@@ -98,16 +100,16 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
     fun add(list: List<Uri>) {
         if (list.isEmpty()) return
         val room = MAX_PHOTOS - photos.size
-        error = if (list.size > room) "Hasta $MAX_PHOTOS fotos por mensaje." else null
+        error = if (list.size > room) tr("Hasta {MAX_PHOTOS} fotos por mensaje.", "MAX_PHOTOS" to MAX_PHOTOS) else null
         scope.launch {
             val read = withContext(Dispatchers.IO) { list.take(room).map { runCatching { shrink(context, it).path } } }
-            if (read.any { it.isFailure }) error = "Esa imagen no se pudo leer. Prueba con otra."
+            if (read.any { it.isFailure }) error = tr("Esa imagen no se pudo leer. Prueba con otra.")
             photos = ArrayList(photos + read.mapNotNull { it.getOrNull() })
         }
     }
 
     fun record() {
-        error = if (voice.start(attachedFile(context, "ogg"))) null else "No se pudo usar el micrófono. Quizá otra app lo está usando."
+        error = if (voice.start(attachedFile(context, "ogg"))) null else tr("No se pudo usar el micrófono. Quizá otra app lo está usando.")
     }
 
     fun finish(keep: Boolean) {
@@ -117,10 +119,10 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
         send()
     }
 
-    val camera = rememberCamera(onMissing = { error = "Este celular no tiene una app de cámara." }) { add(listOf(it)) }
+    val camera = rememberCamera(onMissing = { error = tr("Este celular no tiene una app de cámara.") }) { add(listOf(it)) }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PHOTOS)) { add(it) }
     val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
-        if (allowed) record() else error = "Keel no tiene permiso para usar el micrófono. Actívalo en los ajustes de Android."
+        if (allowed) record() else error = tr("Keel no tiene permiso para usar el micrófono. Actívalo en los ajustes de Android.")
     }
     LaunchedEffect(voice.isRecording) {
         while (voice.isRecording) {
@@ -135,9 +137,9 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
 
     if (voice.isRecording) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Text("Grabando ${clock(voice.seconds)}${withPhotos(photos.size)}", Modifier.weight(1f).testTag("recording"))
-            Action("Descartar", look = Look.Quiet) { finish(false) }
-            Action("Enviar", Modifier.testTag("send-voice"), Look.Strong) { finish(true) }
+            Text(recordingText(voice.seconds, photos.size), Modifier.weight(1f).testTag("recording"))
+            Action(tr("Descartar"), look = Look.Quiet) { finish(false) }
+            Action(tr("Enviar"), Modifier.testTag("send-voice"), Look.Strong) { finish(true) }
         }
         return
     }
@@ -146,13 +148,13 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
         error?.let { Problem(it, Modifier.testTag("error")) }
         if (unsent != null) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Text(if (sending) "Enviando la nota de voz…" else "Nota de voz sin enviar${withPhotos(photos.size)}", Modifier.weight(1f))
+                Text(if (sending) tr("Enviando la nota de voz…") else if (photos.isEmpty()) tr("Nota de voz sin enviar") else tr("Nota de voz sin enviar, con {count}", "count" to pluralize(photos.size, "foto")), Modifier.weight(1f))
                 if (!sending) {
-                    Action("Descartar", look = Look.Quiet) {
+                    Action(tr("Descartar"), look = Look.Quiet) {
                         unsent = null
                         error = null
                     }
-                    Action("Reintentar", look = Look.Strong, enabled = !busy, onClick = ::send)
+                    Action(tr("Reintentar"), look = Look.Strong, enabled = !busy, onClick = ::send)
                 }
             }
         } else {
@@ -160,21 +162,21 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     photos.forEachIndexed { i, path ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Thumbnail(path, "Foto ${i + 1}", 64.dp)
-                            IconAction(Icons.Close, "Quitar la foto ${i + 1}", enabled = !sending) { photos = ArrayList(photos - path) }
+                            Thumbnail(path, tr("Foto {value}", "value" to i + 1), 64.dp)
+                            IconAction(Icons.Close, tr("Quitar la foto {value}", "value" to i + 1), enabled = !sending) { photos = ArrayList(photos - path) }
                         }
                     }
                 }
             }
             TextEntry(
-                "Mensaje", text, { text = it }, "message", placeholder = if (sending) "Enviando…" else rememberExample(text.isEmpty(), reads, listens, explains),
+                tr("Mensaje"), text, { text = it }, "message", placeholder = if (sending) tr("Enviando…") else rememberExample(text.isEmpty(), reads, listens, explains),
                 lines = 2, grows = 6, showsLabel = false, limit = 4000, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences),
             )
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 val room = photos.size < MAX_PHOTOS
                 if (reads) {
-                    IconAction(Icons.Camera, "Tomar una foto", Modifier.testTag("camera"), enabled = !disabled && room, onClick = camera)
-                    IconAction(Icons.Gallery, "Elegir fotos", Modifier.testTag("gallery"), enabled = !disabled && room) {
+                    IconAction(Icons.Camera, tr("Tomar una foto"), Modifier.testTag("camera"), enabled = !disabled && room, onClick = camera)
+                    IconAction(Icons.Gallery, tr("Elegir fotos"), Modifier.testTag("gallery"), enabled = !disabled && room) {
                         gate.isOutOnPurpose = true
                         gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
@@ -182,13 +184,13 @@ fun Composer(busy: Boolean, reads: Boolean, listens: Boolean, explains: Boolean,
                 Spacer(Modifier.weight(1f))
                 val isEmpty = text.isBlank() && photos.isEmpty()
                 if (listens && text.isBlank()) {
-                    IconAction(Icons.Mic, "Grabar una nota de voz", Modifier.testTag("voice"), strong = isEmpty, enabled = !disabled) {
+                    IconAction(Icons.Mic, tr("Grabar una nota de voz"), Modifier.testTag("voice"), strong = isEmpty, enabled = !disabled) {
                         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) record()
                         else microphone.launch(Manifest.permission.RECORD_AUDIO)
                     }
                 }
                 if (!listens || !isEmpty) {
-                    IconAction(Icons.Send, "Enviar", Modifier.testTag("send"), strong = true, enabled = !disabled && !isEmpty, onClick = ::send)
+                    IconAction(Icons.Send, tr("Enviar"), Modifier.testTag("send"), strong = true, enabled = !disabled && !isEmpty, onClick = ::send)
                 }
             }
         }

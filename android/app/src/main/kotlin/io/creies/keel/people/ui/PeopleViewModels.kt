@@ -1,6 +1,7 @@
 package io.creies.keel.people.ui
 
 import androidx.compose.runtime.Composable
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.people.data.PeopleApi
@@ -29,7 +30,7 @@ class UsersViewModel(private val api: PeopleApi, private val notices: Notices) :
 
     suspend fun toggle(user: User) {
         users.value = api.setActive(user.id, !user.active)
-        notices.say(if (user.active) "${user.name} ya no puede entrar" else "${user.name} puede entrar de nuevo")
+        notices.say(if (user.active) tr("{name} ya no puede entrar", "name" to user.name) else tr("{name} puede entrar de nuevo", "name" to user.name))
     }
 }
 
@@ -43,22 +44,22 @@ class AccountSettingsViewModel(private val api: PeopleApi, private val notices: 
 
     suspend fun close(id: String) {
         devices.value = api.closeSession(id)
-        notices.say("Sesión cerrada")
+        notices.say(tr("Sesión cerrada"))
     }
 
     suspend fun rename(name: String) {
         val now = api.rename(name.trim())
         know(now)
-        notices.say("Ahora entras como «${now.name}»")
+        notices.say(tr("Ahora entras como «{name}»", "name" to now.name))
     }
 
     suspend fun changePassword(current: String, password: String) {
         try {
             api.changePassword(current, password)
         } catch (e: ApiError) {
-            throw if (e.code == "wrong_password") ApiError(e.code, "Esa no es tu contraseña actual.") else e
+            throw if (e.code == "wrong_password") ApiError(e.code, tr("Esa no es tu contraseña actual.")) else e
         }
-        notices.say("Contraseña cambiada")
+        notices.say(tr("Contraseña cambiada"))
     }
 }
 

@@ -1,5 +1,6 @@
 package io.creies.keel.login.ui
 
+import io.creies.keel.core.language.tr
 import io.creies.keel.people.data.Access
 import io.creies.keel.people.data.SessionApi
 import io.creies.keel.session.ScreenModel
@@ -33,7 +34,7 @@ class LoginViewModel(
                 else api.login(address, name.trim(), password, phone)
             }
             accepted()
-            val greeting = if (invitation != null) "Para entrar otra vez, tu usuario es «${entry.person.name}»" else null
+            val greeting = if (invitation != null) tr("Para entrar otra vez, tu usuario es «{name}»", "name" to entry.person.name) else null
             // From here on there is another screen, and this one no longer exists.
             withContext(Dispatchers.IO) { enter(entry, greeting) }
         } finally {

@@ -24,6 +24,7 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.NumberStyle
 import io.creies.keel.core.format.fullLabel
 import io.creies.keel.core.format.here
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.region.domain.RegionForm
@@ -39,7 +40,7 @@ import io.creies.keel.session.WhenSaved
 import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.screenModel
 
-private const val TITLE = "País y moneda"
+private val TITLE = tr("País y moneda")
 
 /** Whoever has not said where they are starts from what fits their phone. */
 @Composable
@@ -57,7 +58,7 @@ fun RegionScreen(place: Place.EditRegion) {
     val state by model.state.collectAsState()
     WhenSaved(model.submit) { navigator.leave(place) }
     FormPage(
-        TITLE, "Guardar", navigator::back, model::save,
+        TITLE, tr("Guardar"), navigator::back, model::save,
         state.attempt.busy, state.attempt.error, isIncomplete = state.attempt.submitted && !state.read.isReady, isOffline = !state.isOnline,
     ) {
         PlaceFields(state.form, known, model)
@@ -67,32 +68,32 @@ fun RegionScreen(place: Place.EditRegion) {
 
 @Composable
 private fun PlaceFields(form: RegionForm, options: RegionOptions, model: RegionViewModel) {
-    val countries = remember(options) { options.countries.map { Option(it.region.country, countryName(it.region.country)) }.byName() + Option(null, "Otro") }
+    val countries = remember(options) { options.countries.map { Option(it.region.country, countryName(it.region.country)) }.byName() + Option(null, tr("Otro")) }
     val own = options.countries.find { it.region.country == form.country }?.zones.orEmpty()
-    Pick("País", countries, form.country, model::choose, "country", help = "Pone lo demás. Puedes cambiar cada cosa.")
+    Pick(tr("País"), countries, form.country, model::choose, "country", help = tr("Pone lo demás. Puedes cambiar cada cosa."))
     LongPick(
-        "Moneda principal", form.currency.fullLabel, form.currency, { Currency.entries.map { Option(it, it.fullLabel) }.byName() },
-        { v -> model.edit { copy(currency = v) } }, "main-currency", help = "En ella se suman tus totales. Tus movimientos no cambian.",
+        tr("Moneda principal"), form.currency.fullLabel, form.currency, { Currency.entries.map { Option(it, it.fullLabel) }.byName() },
+        { v -> model.edit { copy(currency = v) } }, "main-currency", help = tr("En ella se suman tus totales. Tus movimientos no cambian."),
     )
     // Those of the country first. Whoever lives elsewhere also finds theirs.
     LongPick(
-        "Zona horaria", zoneName(form.zone), form.zone, { own.map { Option(it, zoneName(it)) } + (allZones() - own.toSet()).map { Option(it, zoneName(it)) }.byName() },
+        tr("Zona horaria"), zoneName(form.zone), form.zone, { own.map { Option(it, zoneName(it)) } + (allZones() - own.toSet()).map { Option(it, zoneName(it)) }.byName() },
         { v -> model.edit { copy(zone = v) } }, "zone",
     )
-    Pick("Números", NumberStyle.entries.map { Option(it, it.sample) }, form.numbers, { v -> model.edit { copy(numbers = v) } }, "numbers")
+    Pick(tr("Números"), NumberStyle.entries.map { Option(it, it.sample) }, form.numbers, { v -> model.edit { copy(numbers = v) } }, "numbers")
 }
 
 @Composable
 private fun TaxFields(state: FormState<RegionForm, RegionReading>, model: RegionViewModel) {
     val form = state.form
-    Check("Impuesto por transacción", form.taxed, Modifier.testTag("taxed")) { v -> model.edit { copy(taxed = v) } }
+    Check(tr("Impuesto por transacción"), form.taxed, Modifier.testTag("taxed")) { v -> model.edit { copy(taxed = v) } }
     if (!form.taxed) return
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextEntry("Nombre", form.taxName, { v -> model.edit { copy(taxName = v) } }, "tax-name", Modifier.weight(1f), error = state.said(state.read.nameError), limit = 60)
+        TextEntry(tr("Nombre"), form.taxName, { v -> model.edit { copy(taxName = v) } }, "tax-name", Modifier.weight(1f), error = state.said(state.read.nameError), limit = 60)
         TextEntry(
-            "Porcentaje", form.percent, { v -> model.edit { copy(percent = v) } }, "tax-percent", Modifier.weight(1f), error = state.said(state.read.percentError),
+            tr("Porcentaje"), form.percent, { v -> model.edit { copy(percent = v) } }, "tax-percent", Modifier.weight(1f), error = state.said(state.read.percentError),
             limit = 9, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
     }
-    Muted("Se cobra en las cuentas en ${model.taxedIn.one}. Cambiarlo no toca lo ya registrado.")
+    Muted(tr("Se cobra en las cuentas en {currency}. Cambiarlo no toca lo ya registrado.", "currency" to model.taxedIn.one))
 }

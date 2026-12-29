@@ -4,12 +4,13 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { OPERATION_NAME } from "../model/investments.ts";
 import { Units } from "../../../shared/ui/elements/Units.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { asset: AssetView; list: OperationView[]; onEdit: (o: OperationView) => void };
 
 export const Operations = ({ asset: a, list, onEdit }: Props) => (
   <section aria-labelledby="t-operations">
-    <h2 id="t-operations">Operaciones</h2>
+    <h2 id="t-operations">{tr("Operaciones")}</h2>
     {list.length ? (
       <ul className="breakdown">
         {list.map((o) => (
@@ -25,7 +26,7 @@ export const Operations = ({ asset: a, list, onEdit }: Props) => (
         ))}
       </ul>
     ) : (
-      <p className="muted">Registra lo que compraste, con su fecha y lo que costó.</p>
+      <p className="muted">{tr("Registra lo que compraste, con su fecha y lo que costó.")}</p>
     )}
   </section>
 );

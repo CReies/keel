@@ -9,12 +9,13 @@ import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useChangeLoan } from "../facades/loans.ts";
 import { termErrors } from "../model/loans.ts";
 import { TermFields } from "../ui/TermFields.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { loan: Loan; onClose: () => void };
 
 export function EditLoanSheet({ open, ...p }: Props & { open: boolean }) {
   return (
-    <Sheet title="Editar préstamo" open={open} onClose={p.onClose}>
+    <Sheet title={tr("Editar préstamo")} open={open} onClose={p.onClose}>
       <EditLoanForm {...p} />
     </Sheet>
   );
@@ -25,7 +26,7 @@ function EditLoanForm({ loan: l, onClose }: Props) {
   const [terms, setTerms] = useState({ annual: l.annual ? formatDecimal(l.annual) : "", due: l.due ?? "", installment: l.installment && !l.installment_guessed ? toInput(l.installment) : "" });
   const [submitted, setSubmitted] = useState(false);
   const save = useChangeLoan(l.id);
-  const nameError = name.trim() ? undefined : "Escribe un nombre.";
+  const nameError = name.trim() ? undefined : tr("Escribe un nombre.");
   const errors = termErrors(terms);
 
   function submit(e: FormEvent) {
@@ -37,7 +38,7 @@ function EditLoanForm({ loan: l, onClose }: Props) {
       {
         onSuccess() {
           onClose();
-          notify("Préstamo guardado");
+          notify(tr("Préstamo guardado"));
         },
       },
     );
@@ -45,7 +46,7 @@ function EditLoanForm({ loan: l, onClose }: Props) {
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <Field label="Nombre" error={submitted ? nameError : undefined}>
+      <Field label={tr("Nombre")} error={submitted ? nameError : undefined}>
         {(a) => <input {...a} value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
       </Field>
       <TermFields
@@ -53,9 +54,9 @@ function EditLoanForm({ loan: l, onClose }: Props) {
         terms={terms}
         onChange={setTerms}
         errors={submitted ? errors : {}}
-        help={l.installment && l.installment_guessed ? `Según tus abonos es de ${format(l.installment, l.currency)}.` : undefined}
+        help={l.installment && l.installment_guessed ? tr("Según tus abonos es de {amount}.", { amount: format(l.installment, l.currency) }) : undefined}
       />
-      <SheetFoot error={save.error} pending={save.isPending} label="Guardar préstamo" />
+      <SheetFoot error={save.error} pending={save.isPending} label={tr("Guardar préstamo")} />
     </form>
   );
 }

@@ -9,6 +9,8 @@ import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useForgetPayment } from "../facades/loans.ts";
 import { movementName } from "../model/loans.ts";
 import { InterestSheet } from "./InterestSheet.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 /** One of the payments, charges and adjustments of a loan. */
 export function MovementRow({ loan: l, movement: m }: { loan: Loan; movement: LoanMovement }) {
@@ -25,7 +27,7 @@ export function MovementRow({ loan: l, movement: m }: { loan: Loan; movement: Lo
           {account && `, ${account}`}
           {m.interest > 0 && (
             <>
-              . Intereses: <Amount value={m.interest} currency={l.currency} />
+              {rich(". Intereses: {amount}", { amount: <Amount value={m.interest} currency={l.currency} /> })}
             </>
           )}
         </p>
@@ -33,17 +35,17 @@ export function MovementRow({ loan: l, movement: m }: { loan: Loan; movement: Lo
       <Amount value={m.amount} currency={l.currency} signed={m.kind === "adjustment"} />
       {m.kind === "payment" && !l.archived && (
         <div className="row-actions">
-          <button type="button" className="button quiet" aria-label={`Intereses del abono del ${shortDate(m.date)}`} onClick={() => setOpen(true)}>
-            Intereses
+          <button type="button" className="button quiet" aria-label={tr("Intereses del abono del {date}", { date: shortDate(m.date) })} onClick={() => setOpen(true)}>
+            {tr("Intereses")}
           </button>
           <button
             type="button"
             className="button quiet"
             disabled={forget.isPending}
-            aria-label={`Quitar el abono del ${shortDate(m.date)}`}
-            onClick={() => void forget.mutateAsync(undefined).then(() => notify("Abono quitado"), notifyError)}
+            aria-label={tr("Quitar el abono del {date}", { date: shortDate(m.date) })}
+            onClick={() => void forget.mutateAsync(undefined).then(() => notify(tr("Abono quitado")), notifyError)}
           >
-            Quitar
+            {tr("Quitar")}
           </button>
           <InterestSheet loan={l} movement={m} open={open} onClose={() => setOpen(false)} />
         </div>

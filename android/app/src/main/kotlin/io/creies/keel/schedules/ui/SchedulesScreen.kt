@@ -39,6 +39,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.schedules.domain.Schedule
@@ -50,10 +51,10 @@ import io.creies.keel.session.LocalSession
 import io.creies.keel.transactions.domain.TransactionKind
 
 private val GROUPS = listOf<Pair<String, (Schedule) -> Boolean>>(
-    "Suscripciones" to { it.subscription },
-    "Otros pagos" to { it.kind == TransactionKind.Expense && !it.subscription },
-    "Ingresos" to { it.kind == TransactionKind.Income },
-    "Transferencias" to { it.kind == TransactionKind.Transfer },
+    tr("Suscripciones") to { it.subscription },
+    tr("Otros pagos") to { it.kind == TransactionKind.Expense && !it.subscription },
+    tr("Ingresos") to { it.kind == TransactionKind.Income },
+    tr("Transferencias") to { it.kind == TransactionKind.Transfer },
 )
 
 @Composable
@@ -64,12 +65,12 @@ fun SchedulesScreen() {
     val failure by session.sync.failure.collectAsState()
     var showsRest by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditSchedule(newId(), isNew = true, SystemClock.elapsedRealtime()))
-    Header("Programados", onBack = navigator::back) {
-        IconAction(Pictures.Plus, "Programar", Modifier.testTag("add-schedule")) { add() }
+    Header(tr("Programados"), onBack = navigator::back) {
+        IconAction(Pictures.Plus, tr("Programar"), Modifier.testTag("add-schedule")) { add() }
     }
-    val (schedules, totals) = data ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()
+    val (schedules, totals) = data ?: return failure?.let { Empty(it.message.orEmpty(), action = tr("Reintentar")) { session.sync.start() } } ?: Loading()
     if (schedules.isEmpty()) {
-        return Empty("Agrega tus suscripciones, el arriendo o la nómina. Keel los registra en su fecha, solo o preguntándote, y te muestra cuándo toca pagar.", action = "Programar", look = Look.Strong) { add() }
+        return Empty(tr("Agrega tus suscripciones, el arriendo o la nómina. Keel los registra en su fecha, solo o preguntándote, y te muestra cuándo toca pagar."), action = tr("Programar"), look = Look.Strong) { add() }
     }
     val (live, rest) = schedules.partition { it.isLive }
     val pending = schedules.flatMap { s -> s.pending.map { s to it } }.sortedBy { it.second.date }
@@ -77,7 +78,7 @@ fun SchedulesScreen() {
         if (totals.isNotEmpty()) item("totals") { Totals(totals, Modifier.padding(bottom = 20.dp)) }
         item("notices") { PriceNotices(schedules, Modifier.padding(bottom = 20.dp)) }
         if (pending.isNotEmpty()) {
-            item("pending") { Heading("Por confirmar") }
+            item("pending") { Heading(tr("Por confirmar")) }
             items(pending, { (s, o) -> "pending ${s.id} ${o.date}" }) { (s, o) -> PendingRow(s, o, Modifier.animateItem()) }
         }
         GROUPS.forEach { (title, belongs) ->
@@ -89,7 +90,7 @@ fun SchedulesScreen() {
         if (rest.isNotEmpty()) {
             val open = showsRest || live.isEmpty()
             item("rest") {
-                Action("${if (open) "Ocultar" else "Ver"} en pausa, cancelados y terminados (${rest.size})", Modifier.padding(start = 10.dp, top = 16.dp), Look.Quiet, enabled = live.isNotEmpty()) { showsRest = !showsRest }
+                Action(if (open) tr("Ocultar en pausa, cancelados y terminados ({count})", "count" to rest.size) else tr("Ver en pausa, cancelados y terminados ({count})", "count" to rest.size), Modifier.padding(start = 10.dp, top = 16.dp), Look.Quiet, enabled = live.isNotEmpty()) { showsRest = !showsRest }
             }
             if (open) items(rest, { it.id }) { ScheduleRow(it, Modifier.animateItem()) }
         }
@@ -103,19 +104,19 @@ private fun Heading(text: String) = Title(text, Modifier.padding(start = Edge, e
 private fun Totals(totals: List<ScheduleTotal>, modifier: Modifier) {
     val subscriptions = totals.filter { it.group == ScheduleGroup.Subscriptions }
     Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(6.dp)) {
-        Muted(if (subscriptions.isEmpty()) "Al mes" else "Suscripciones al mes")
+        Muted(if (subscriptions.isEmpty()) tr("Al mes") else tr("Suscripciones al mes"))
         subscriptions.forEach { t ->
             BigFigure(rounded(t.monthly, t.currency), t.currency, first = t == subscriptions.first())
-            Muted("${pluralize(t.count, "suscripción", "suscripciones")}, ${said(rounded(t.yearly, t.currency), t.currency)} al año.")
+            Muted(tr("{count}, {amount} al año.", "count" to pluralize(t.count, "suscripción", "suscripciones"), "amount" to said(rounded(t.yearly, t.currency), t.currency)))
         }
         totals.groupBy { it.currency }.forEach { (currency, list) ->
             // Against the largest of its currency: what comes in and what is already committed.
             val most = list.maxOf { it.monthly }.coerceAtLeast(1)
             if (list.size > 1 || list.single().group != ScheduleGroup.Subscriptions) list.forEach { t ->
                 val (name, color) = when (t.group) {
-                    ScheduleGroup.Subscriptions -> "Suscripciones" to palette.accent
-                    ScheduleGroup.Payments -> "Otros pagos" to palette.spend
-                    ScheduleGroup.Income -> "Ingresos" to palette.income
+                    ScheduleGroup.Subscriptions -> tr("Suscripciones") to palette.accent
+                    ScheduleGroup.Payments -> tr("Otros pagos") to palette.spend
+                    ScheduleGroup.Income -> tr("Ingresos") to palette.income
                 }
                 Column(Modifier.padding(top = 6.dp), Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
@@ -136,7 +137,7 @@ private fun ScheduleRow(s: Schedule, modifier: Modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
         LineRow(onClick = { navigator.open(Place.SchedulePage(s.id)) }, icon = { ScheduleBadge(s) }, end = { Amount(s.amount, s.currency, signed = s.kind == TransactionKind.Income) }) {
             Text(s.name)
-            Muted("${frequencyText(s.recurrence)}. ${s.next?.let { "Próximo: ${shortDate(it.date)}" } ?: if (s.finished) "Terminado" else s.status.label}")
+            Muted("${frequencyText(s.recurrence)}. ${s.next?.let { tr("Próximo: {date}", "date" to shortDate(it.date)) } ?: if (s.finished) tr("Terminado") else s.status.label}")
         }
     }
 }

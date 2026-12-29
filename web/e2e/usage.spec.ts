@@ -127,7 +127,7 @@ test("changes several at once and filters", async ({ page, isMobile }) => {
   await page.getByRole("button", { name: "Cambiar", exact: true }).click();
   await page.getByRole("dialog").getByLabel("Categoría", { exact: true }).selectOption({ label: "Salud" });
   await page.getByRole("button", { name: "Cambiar categoría" }).click();
-  await expect(page.getByText("2 movimientos actualizados")).toBeVisible();
+  await expect(page.getByText("Cambiaste 2 movimientos.")).toBeVisible();
   if (isMobile) await page.getByRole("button", { name: /^Filtros/ }).click();
   await page.getByLabel("Categoría", { exact: true }).selectOption({ label: "Salud" });
   if (isMobile) await page.getByRole("button", { name: "Ver movimientos" }).click();
@@ -137,7 +137,7 @@ test("changes several at once and filters", async ({ page, isMobile }) => {
   if (isMobile) await page.getByRole("button", { name: "Seleccionar" }).click();
   for (const n of [1, 2]) await page.getByRole("checkbox", { name: new RegExp(`Batch ${m} ${n}`) }).click();
   await page.getByRole("button", { name: "Eliminar", exact: true }).click();
-  await expect(page.getByText("2 movimientos eliminados")).toBeVisible();
+  await expect(page.getByText("Eliminaste 2 movimientos.")).toBeVisible();
   await page.getByRole("button", { name: "Deshacer" }).click();
   await expect(page.getByText(new RegExp(`Batch ${m} \\d`))).toHaveCount(2);
 });

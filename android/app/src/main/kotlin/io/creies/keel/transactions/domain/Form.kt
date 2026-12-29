@@ -12,6 +12,7 @@ import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import kotlin.math.abs
 import kotlinx.serialization.Serializable
 
@@ -165,17 +166,17 @@ class Reading(val form: Form, all: List<Account>, categories: List<Category>, pr
     /** What is left to share out among the parts. */
     val remaining = (value ?: 0) - splitAmounts.sumOf { it ?: 0 }
 
-    val amountError = "Escribe el monto.".takeIf { value == null || (value == 0L && form.kind != TransactionKind.Opening) }
-    val targetError = "Necesitas otra cuenta para transferir.".takeIf { isTransfer && target == null }
-    val toAmountError = "Escribe cuánto llegó.".takeIf { changesCurrency && (toValue ?: 0) == 0L }
+    val amountError = tr("Escribe el monto.").takeIf { value == null || (value == 0L && form.kind != TransactionKind.Opening) }
+    val targetError = tr("Necesitas otra cuenta para transferir.").takeIf { isTransfer && target == null }
+    val toAmountError = tr("Escribe cuánto llegó.").takeIf { changesCurrency && (toValue ?: 0) == 0L }
     val splitsError = when {
         !isSplit -> null
-        splitAmounts.any { it == null || it == 0L } -> "Escribe el monto de cada parte."
-        remaining != 0L -> "Las partes deben sumar el monto total."
+        splitAmounts.any { it == null || it == 0L } -> tr("Escribe el monto de cada parte.")
+        remaining != 0L -> tr("Las partes deben sumar el monto total.")
         else -> null
     }
-    val installmentsError = "Entre 1 y 120 cuotas.".takeIf { defers && installmentsOf(form.card.installments) == null }
-    val rateError = "Escribe un porcentaje, como ${localDecimals("25.5")}.".takeIf { defers && form.card.rate.isNotBlank() && parseRate(form.card.rate) == null }
+    val installmentsError = tr("Entre 1 y 120 cuotas.").takeIf { defers && installmentsOf(form.card.installments) == null }
+    val rateError = tr("Escribe un porcentaje, como {number}.", "number" to localDecimals("25.5")).takeIf { defers && form.card.rate.isNotBlank() && parseRate(form.card.rate) == null }
     val isReady = account != null &&
         listOfNotNull(amountError, targetError, toAmountError, splitsError, installmentsError, rateError).isEmpty()
 

@@ -5,12 +5,13 @@ import { notify } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useSaveCard } from "../facades/cards.ts";
 import { SettingsForm } from "../ui/SettingsForm.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { id: string; currency: Currency; settings: CardSettings | null; onClose: () => void };
 
 export function SettingsSheet({ open, ...p }: Props & { open: boolean }) {
   return (
-    <Sheet title="Configurar tarjeta" open={open} onClose={p.onClose}>
+    <Sheet title={tr("Configurar tarjeta")} open={open} onClose={p.onClose}>
       <Editor {...p} />
     </Sheet>
   );
@@ -24,7 +25,7 @@ function Editor({ id, currency, settings, onClose }: Props) {
       {
         onSuccess() {
           onClose();
-          notify("Tarjeta guardada");
+          notify(tr("Tarjeta guardada"));
         },
       },
     );

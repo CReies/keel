@@ -7,6 +7,8 @@ import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 /** The same assistant through the bot of this Keel, which is one for everyone. */
 export function Bot({ service, admin }: { service: Service; admin: boolean }) {
@@ -16,7 +18,7 @@ export function Bot({ service, admin }: { service: Service; admin: boolean }) {
     <section className="discord" aria-labelledby={`t-${service}`}>
       <h2 id={`t-${service}`}>{name}</h2>
       <p className="muted">
-        Háblale también desde {name}, por mensaje privado con el bot de este Keel. A cada persona le responde sobre lo suyo. Lo que escribas ahí, las fotos y las notas de voz quedan además en {name}.
+        {tr("Háblale también desde {name}, por mensaje privado con el bot de este Keel. A cada persona le responde sobre lo suyo. Lo que escribas ahí, las fotos y las notas de voz quedan además en {name}.", { name })}
       </p>
       {q.isPending ? <Loading /> : q.isError ? <Failure error={q.error} onRetry={() => void q.refetch()} /> : <Settings s={q.data} service={service} admin={admin} />}
     </section>
@@ -31,7 +33,7 @@ function Settings({ s, service, admin }: Props) {
   const code = useCreateCode(service);
   const remove = useRemoveBot(service);
   const unlink = useUnlinkBot(service);
-  if (s.token === "missing") return admin ? <Token service={service} /> : <p>Todavía no hay un bot. Lo configura quien administra este Keel.</p>;
+  if (s.token === "missing") return admin ? <Token service={service} /> : <p>{tr("Todavía no hay un bot. Lo configura quien administra este Keel.")}</p>;
   const name = SERVICE_NAME[service];
   const problem = problemOf(s, service, admin);
   const broken = problem !== null;
@@ -42,18 +44,18 @@ function Settings({ s, service, admin }: Props) {
           <span className="error">{problem}</span>
         ) : (
           <>
-            <strong>{s.bot_name}</strong> {s.connected ? "está conectado" : "se está conectando"}
-            {s.linked ? `. Te responde a ti, ${s.linked}.` : ". Falta que te reconozca."}
+            {rich(s.connected ? "{name} está conectado." : "{name} se está conectando.", { name: <strong>{s.bot_name}</strong> })}{" "}
+            {s.linked ? tr("Te responde a ti, {name}.", { name: s.linked }) : tr("Falta que te reconozca.")}
           </>
         )}
       </p>
       {!broken && s.code && <Steps service={service} code={s.code} invite={s.invite} />}
-      {!broken && s.code && <p className="help">Sirve durante 15 minutos. A quien lo escriba, el bot le responderá sobre tus finanzas: no lo compartas.</p>}
+      {!broken && s.code && <p className="help">{tr("Sirve durante 15 minutos. A quien lo escriba, el bot le responderá sobre tus finanzas: no lo compartas.")}</p>}
       {admin && (broken || changing) && <Token service={service} onDone={() => setChanging(false)} />}
       <div className="steps">
         {!broken && !s.code && (
           <button type="button" className="button" disabled={code.isPending} onClick={() => code.mutate(undefined, { onError: notifyError })}>
-            {s.linked ? "Vincular otra cuenta" : "Vincular mi cuenta"}
+            {s.linked ? tr("Vincular otra cuenta") : tr("Vincular mi cuenta")}
           </button>
         )}
         {s.linked && (
@@ -61,25 +63,25 @@ function Settings({ s, service, admin }: Props) {
             type="button"
             className="button"
             disabled={unlink.isPending}
-            onClick={() => unlink.mutate(undefined, { onSuccess: () => notify("El bot ya no te responde"), onError: notifyError })}
+            onClick={() => unlink.mutate(undefined, { onSuccess: () => notify(tr("El bot ya no te responde")), onError: notifyError })}
           >
-            Desvincular
+            {tr("Desvincular")}
           </button>
         )}
         {admin && !broken && !changing && (
           <button type="button" className="button" onClick={() => setChanging(true)}>
-            Cambiar el token
+            {tr("Cambiar el token")}
           </button>
         )}
         {admin && (
           <button type="button" className="button quiet" onClick={() => setRemoving(true)}>
-            Quitar {name}
+            {tr("Quitar {name}", { name })}
           </button>
         )}
       </div>
-      <Sheet title={`Quitar ${name}`} open={removing} onClose={() => setRemoving(false)}>
+      <Sheet title={tr("Quitar {name}", { name })} open={removing} onClose={() => setRemoving(false)}>
         <div className="form">
-          <p>Keel borra el token y el bot deja de responderles a todos. Las conversaciones y los movimientos se quedan.</p>
+          <p>{tr("Keel borra el token y el bot deja de responderles a todos. Las conversaciones y los movimientos se quedan.")}</p>
           <footer className="sheet-foot">
             {remove.isError && (
               <p className="error" role="alert">
@@ -97,7 +99,7 @@ function Settings({ s, service, admin }: Props) {
                 )
               }
             >
-              Quitar el bot
+              {tr("Quitar el bot")}
             </button>
           </footer>
         </div>
@@ -114,23 +116,22 @@ function Steps({ service, code, invite }: { service: Service; code: string; invi
       <>
         {invite && (
           <a className="button strong" href={invite} target="_blank" rel="noreferrer">
-            Abrir el bot en Telegram
+            {tr("Abrir el bot en Telegram")}
           </a>
         )}
-        <p>Ahí toca «Iniciar». Si ya habías hablado con él, mándale este código: {written}</p>
+        <p>{rich("Ahí toca «Iniciar». Si ya habías hablado con él, mándale este código: {written}", { written })}</p>
       </>
     );
   return (
     <ol className="link-steps">
       {invite && (
         <li>
-          <a href={invite} target="_blank" rel="noreferrer">
-            Agrega el bot a un servidor tuyo
-          </a>
-          , para poder escribirle. Si ya comparten uno, sáltate este paso.
+          {rich("{link}, para poder escribirle. Si ya comparten uno, sáltate este paso.", { link: <a href={invite} target="_blank" rel="noreferrer">
+            {tr("Agrega el bot a un servidor tuyo")}
+          </a> })}
         </li>
       )}
-      <li>Mándale este código por mensaje privado: {written}</li>
+      <li>{rich("Mándale este código por mensaje privado: {written}", { written })}</li>
     </ol>
   );
 }
@@ -153,8 +154,8 @@ function Token({ service, onDone }: { service: Service; onDone?: () => void }) {
   return (
     <form className="form" onSubmit={onSubmit} noValidate>
       <Field
-        label="Token del bot"
-        error={submitted && !token.trim() ? "Pega el token." : undefined}
+        label={tr("Token del bot")}
+        error={submitted && !token.trim() ? tr("Pega el token.") : undefined}
         help={TOKEN_HELP[service]}
       >
         {(a) => <input {...a} type="password" autoComplete="off" spellCheck={false} maxLength={200} value={token} onChange={(e) => setToken(e.target.value)} />}
@@ -166,7 +167,7 @@ function Token({ service, onDone }: { service: Service; onDone?: () => void }) {
       )}
       <div className="actions">
         <button className="button strong" disabled={save.isPending}>
-          {save.isPending ? "Comprobando…" : "Guardar el bot"}
+          {save.isPending ? tr("Comprobando…") : tr("Guardar el bot")}
         </button>
       </div>
     </form>

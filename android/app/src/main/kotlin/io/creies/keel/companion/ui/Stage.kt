@@ -13,6 +13,7 @@ import io.creies.keel.companion.domain.Ledge
 import io.creies.keel.companion.domain.Life
 import io.creies.keel.companion.domain.State
 import io.creies.keel.companion.domain.World
+import io.creies.keel.core.language.tr
 import kotlin.math.min
 import kotlin.random.Random
 import kotlinx.coroutines.channels.Channel
@@ -107,7 +108,7 @@ internal class Stage(friend: Friend, private val around: Surroundings, private v
 
     fun clean(mess: Small) {
         messes.remove(mess)
-        say("Uy, gracias", 1.5)
+        say(tr("Uy, gracias"), 1.5)
         nudge()
     }
 

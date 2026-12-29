@@ -1,5 +1,6 @@
 package io.creies.keel.transactions.data
 
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.transactions.domain.FileView
 import java.io.File
@@ -72,7 +73,7 @@ class FileQueue(
                 }
             }
         } catch (_: IOException) {
-            throw ApiError("not_kept", "No se pudo guardar un adjunto en este celular. Revisa si queda espacio, o quítalo y vuelve a elegirlo.")
+            throw ApiError("not_kept", tr("No se pudo guardar un adjunto en este celular. Revisa si queda espacio, o quítalo y vuelve a elegirlo."))
         }
     }
 

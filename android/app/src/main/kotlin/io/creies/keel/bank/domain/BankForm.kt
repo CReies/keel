@@ -1,6 +1,7 @@
 package io.creies.keel.bank.domain
 
 import io.creies.keel.accounts.domain.Account
+import io.creies.keel.core.language.tr
 import io.creies.keel.plugins.domain.NoticeRules
 import kotlinx.serialization.Serializable
 
@@ -8,7 +9,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class RuleForm(val words: String = "", val account: String? = null, /** Of one that was already there. */ val source: String? = null) {
     val says get() = words.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-    val error get() = "Escribe qué dice el aviso.".takeIf { says.isEmpty() }
+    val error get() = tr("Escribe qué dice el aviso.").takeIf { says.isEmpty() }
 }
 
 /** What is chosen about the notifications of an app. Without an account, it is asked the first time. */

@@ -3,12 +3,13 @@ import { notify } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useSetPrice } from "../facades/schedules.ts";
 import { PriceForm } from "../ui/PriceForm.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { schedule: Schedule; onClose: () => void };
 
 export function PriceSheet({ open, ...p }: Props & { open: boolean }) {
   return (
-    <Sheet title="Cambiar el monto" open={open} onClose={p.onClose}>
+    <Sheet title={tr("Cambiar el monto")} open={open} onClose={p.onClose}>
       <Editor {...p} />
     </Sheet>
   );
@@ -20,7 +21,7 @@ function Editor({ schedule, onClose }: Props) {
     mutate(d, {
       onSuccess() {
         onClose();
-        notify("Monto cambiado");
+        notify(tr("Monto cambiado"));
       },
     });
   return <PriceForm schedule={schedule} pending={isPending} error={error} onSubmit={save} />;

@@ -7,16 +7,17 @@ import { AddButtons, type Add } from "../ui/AddButtons.tsx";
 import { Gain } from "../ui/Gain.tsx";
 import { Holdings } from "../ui/Holdings.tsx";
 import { Prices } from "./Prices.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Everything invested, account by account. */
 export function PortfolioView({ portfolio, onAdd }: { portfolio: Portfolio; onAdd: Add }) {
   return (
     <>
       <header className="head">
-        <h1>Inversiones</h1>
+        <h1>{tr("Inversiones")}</h1>
       </header>
       {portfolio.totals.map((t) => (
-        <section key={t.currency} className="invested" aria-label={`Total en ${inCurrency(t.currency)}`}>
+        <section key={t.currency} className="invested" aria-label={tr("Total en {inCurrency}", { inCurrency: inCurrency(t.currency) })}>
           <BigFigure className="grand-total" value={t.value} currency={t.currency} />
           <Gain gain={t.gain} value={t.value} currency={t.currency} />
         </section>

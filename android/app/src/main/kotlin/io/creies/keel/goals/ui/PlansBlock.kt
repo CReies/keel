@@ -49,6 +49,7 @@ import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.percentOf
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.goals.domain.GoalList
 import io.creies.keel.investments.domain.Portfolio
 import io.creies.keel.loans.domain.Loan
@@ -68,13 +69,13 @@ private fun portion(part: Long, whole: Long) = if (whole > 0) (part.toDouble() /
 private fun figureOf(list: GoalList?): Figure? {
     val total = list?.totals?.firstOrNull { it.assigned > 0 } ?: return null
     val own = list.goals.filter { it.currency == total.currency }
-    return Figure(total.assigned, total.currency, "Ahorrado", portion(own.sumOf { minOf(it.saved, it.target) }, own.sumOf { it.target }))
+    return Figure(total.assigned, total.currency, tr("Ahorrado"), portion(own.sumOf { minOf(it.saved, it.target) }, own.sumOf { it.target }))
 }
 
 private fun figureOf(month: BudgetMonth?): Figure? {
     val c = month?.currencies?.firstOrNull() ?: return null
     val left = c.limit - c.spent
-    return Figure(abs(left), c.currency, if (left < 0) "Te pasaste este mes" else "Te queda este mes", portion(c.spent, c.limit), isOver = left < 0)
+    return Figure(abs(left), c.currency, if (left < 0) tr("Te pasaste este mes") else tr("Te queda este mes"), portion(c.spent, c.limit), isOver = left < 0)
 }
 
 private fun figureOf(loans: List<Loan>?): Figure? {
@@ -82,12 +83,12 @@ private fun figureOf(loans: List<Loan>?): Figure? {
     // What is owed weighs more than what is to be received.
     val first = open.firstOrNull { it.direction == LoanDirection.Borrowed } ?: open.firstOrNull() ?: return null
     val own = open.filter { it.direction == first.direction && it.currency == first.currency }
-    return Figure(own.sumOf { it.owed }, first.currency, if (first.direction == LoanDirection.Borrowed) "Debes" else "Te deben", portion(own.sumOf { it.repaid }, own.sumOf { it.total }))
+    return Figure(own.sumOf { it.owed }, first.currency, if (first.direction == LoanDirection.Borrowed) tr("Debes") else tr("Te deben"), portion(own.sumOf { it.repaid }, own.sumOf { it.total }))
 }
 
 private fun figureOf(p: Portfolio?): Figure? {
     val t = p?.totals?.firstOrNull() ?: return null
-    return Figure(t.value, t.currency, if (t.gain == 0L) "Valen hoy" else "${if (t.gain > 0) "Has ganado" else "Has perdido"} ${percentOf(abs(t.gain), t.value - t.gain)}".trimEnd())
+    return Figure(t.value, t.currency, if (t.gain == 0L) tr("Valen hoy") else percentOf(abs(t.gain), t.value - t.gain).let { if (t.gain > 0) tr("Has ganado {amount}", "amount" to it) else tr("Has perdido {amount}", "amount" to it) }.trimEnd())
 }
 
 /** On the first screen: the way into what is planned, with how it is going. */
@@ -101,16 +102,16 @@ fun PlansBlock(modifier: Modifier = Modifier) {
     val portfolio by session.investments.portfolio.collectAsState()
     val p = palette
     Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(10.dp)) {
-        Title("Mis planes", Modifier.padding(bottom = 2.dp))
+        Title(tr("Mis planes"), Modifier.padding(bottom = 2.dp))
         Side {
-            Tile("Objetivos", Pictures.Savings, p.income, figureOf(goals), "Ahorra para algo", 1, 2, Modifier.weight(1f).testTag("goals")) { navigator.open(Place.Goals) }
-            Tile("Presupuestos", Pictures.Pie, p.accent, figureOf(months[monthOffset(today(), 0)]), "Cuánto gastar al mes", 0, 0, Modifier.weight(1f).testTag("budgets")) { navigator.open(Place.Budgets()) }
+            Tile(tr("Objetivos"), Pictures.Savings, p.income, figureOf(goals), tr("Ahorra para algo"), 1, 2, Modifier.weight(1f).testTag("goals")) { navigator.open(Place.Goals) }
+            Tile(tr("Presupuestos"), Pictures.Pie, p.accent, figureOf(months[monthOffset(today(), 0)]), tr("Cuánto gastar al mes"), 0, 0, Modifier.weight(1f).testTag("budgets")) { navigator.open(Place.Budgets()) }
         }
         Side {
-            Tile("Inversiones", Pictures.Growth, p.inflow, figureOf(portfolio), "CDT, fondos y acciones", 3, 3, Modifier.weight(1f).testTag("investments")) { navigator.open(Place.Investments) }
-            Tile("Préstamos", Pictures.Loan, p.spend, figureOf(loans), "Lo que debes y te deben", 4, 1, Modifier.weight(1f).testTag("loans")) { navigator.open(Place.Loans) }
+            Tile(tr("Inversiones"), Pictures.Growth, p.inflow, figureOf(portfolio), tr("CDT, fondos y acciones"), 3, 3, Modifier.weight(1f).testTag("investments")) { navigator.open(Place.Investments) }
+            Tile(tr("Préstamos"), Pictures.Loan, p.spend, figureOf(loans), tr("Lo que debes y te deben"), 4, 1, Modifier.weight(1f).testTag("loans")) { navigator.open(Place.Loans) }
         }
-        CardAction("Ver cuotas", Pictures.Card, 2, Modifier.testTag("installments"), note = "De tus tarjetas y préstamos") { navigator.open(Place.Installments) }
+        CardAction(tr("Ver cuotas"), Pictures.Card, 2, Modifier.testTag("installments"), note = tr("De tus tarjetas y préstamos")) { navigator.open(Place.Installments) }
     }
 }
 
@@ -154,14 +155,14 @@ fun PlansLines(month: String, modifier: Modifier = Modifier) {
         list.forEach { c ->
             val left = c.limit - c.spent
             Sheet(Modifier.padding(bottom = 12.dp).testTag("budget-card"), onClick = { navigator.open(Place.Budgets(month)) }) {
-                Muted("Presupuesto de ${monthName(month)}")
-                Text("${if (left < 0) "Te pasaste por" else "Te quedan"} ${said(abs(left), c.currency)}", fontWeight = Strong)
+                Muted(tr("Presupuesto de {name}", "name" to monthName(month)))
+                Text(if (left < 0) tr("Te pasaste por {amount}", "amount" to said(abs(left), c.currency)) else tr("Te quedan {amount}", "amount" to said(abs(left), c.currency)), fontWeight = Strong)
                 Gauge(portion(c.spent, c.limit), if (left < 0) palette.alert else palette.chart(), height = 8.dp)
             }
         }
-        if (list.isEmpty()) Action("Presupuestos", Modifier.padding(start = 10.dp), Look.Quiet) { navigator.open(Place.Budgets(month)) }
+        if (list.isEmpty()) Action(tr("Presupuestos"), Modifier.padding(start = 10.dp), Look.Quiet) { navigator.open(Place.Budgets(month)) }
         val saved = goals?.totals.orEmpty().filter { it.assigned > 0 }
-        saved.forEach { t -> ReadRow(if (t.currency == mainCurrency()) "Ahorrado para objetivos" else "Ahorrado para objetivos, aparte", t.assigned, t.currency) { navigator.open(Place.Goals) } }
-        if (saved.isEmpty()) Action("Objetivos de ahorro", Modifier.padding(start = 10.dp), Look.Quiet) { navigator.open(Place.Goals) }
+        saved.forEach { t -> ReadRow(if (t.currency == mainCurrency()) tr("Ahorrado para objetivos") else tr("Ahorrado para objetivos, aparte"), t.assigned, t.currency) { navigator.open(Place.Goals) } }
+        if (saved.isEmpty()) Action(tr("Objetivos de ahorro"), Modifier.padding(start = 10.dp), Look.Quiet) { navigator.open(Place.Goals) }
     }
 }

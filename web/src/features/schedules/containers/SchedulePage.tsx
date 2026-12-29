@@ -16,12 +16,14 @@ import { Notices } from "./Notices.tsx";
 import { PendingRow } from "./PendingRow.tsx";
 import { PriceSheet } from "./PriceSheet.tsx";
 import { ScheduleSheet } from "./ScheduleSheet.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 export function SchedulePage() {
   const id = new URLSearchParams(useSearch()).get("id") ?? "";
   const q = useSchedule(id);
-  if (q.isPending) return <Loading title="Programado" />;
-  if (q.isError) return <Failure title="Programado" error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title={tr("Programado")} />;
+  if (q.isError) return <Failure title={tr("Programado")} error={q.error} onRetry={() => void q.refetch()} />;
   return <Page key={id} detail={q.data} />;
 }
 
@@ -29,20 +31,20 @@ function Page({ detail: { schedule: s, prices, history } }: { detail: ScheduleDe
   const { data: accounts = [] } = useAccounts();
   const [sheet, setSheet] = useState<"edit" | "price" | null>(null);
   const nameOf = (id: string | null) => accounts.find((a) => a.id === id)?.name ?? "";
-  const place = s.to_account_id ? `De ${nameOf(s.account_id)} a ${nameOf(s.to_account_id)}` : `En ${nameOf(s.account_id)}`;
+  const place = s.to_account_id ? tr("De {nameOf} a {nameOf2}", { nameOf: nameOf(s.account_id), nameOf2: nameOf(s.to_account_id) }) : tr("En {nameOf}", { nameOf: nameOf(s.account_id) });
   return (
     <>
       <Link className="back" href="/calendario">
-        Calendario
+        {tr("Calendario")}
       </Link>
       <header className="head">
         <h1>{s.name}</h1>
         <div className="steps">
           <button type="button" className="button quiet" onClick={() => setSheet("edit")}>
-            Editar
+            {tr("Editar")}
           </button>
           <button type="button" className="button quiet" onClick={() => setSheet("price")}>
-            Cambiar monto
+            {tr("Cambiar monto")}
           </button>
         </div>
       </header>
@@ -51,18 +53,18 @@ function Page({ detail: { schedule: s, prices, history } }: { detail: ScheduleDe
         {frequencyText(s.recurrence)}
         {s.recurrence.until && (
           <>
-            , hasta el <Day date={s.recurrence.until} />
+            {rich(", hasta el {date}", { date: <Day date={s.recurrence.until} /> })}
           </>
         )}
         . {place}.
       </p>
-      <p className="muted">{s.automatic ? "Se registra solo en su fecha." : "Te pregunta antes de registrarlo."}</p>
+      <p className="muted">{s.automatic ? tr("Se registra solo en su fecha.") : tr("Te pregunta antes de registrarlo.")}</p>
       <div className="reconciliation card-detail">
         <div>
           <Notices schedules={[s]} />
           {s.pending.length > 0 && (
             <section aria-labelledby="t-pending">
-              <h2 id="t-pending">Por confirmar</h2>
+              <h2 id="t-pending">{tr("Por confirmar")}</h2>
               <ul>
                 {s.pending.map((o) => (
                   <PendingRow key={o.date} schedule={s} occurrence={o} linked={false} />
@@ -75,10 +77,10 @@ function Page({ detail: { schedule: s, prices, history } }: { detail: ScheduleDe
         <div>
           {prices.length > 1 && (
             <section aria-labelledby="t-prices">
-              <h2 id="t-prices">Cambios de monto</h2>
+              <h2 id="t-prices">{tr("Cambios de monto")}</h2>
               <dl className="breakdown">
                 {prices.map((p) => (
-                  <Pair key={p.from} name={<>Desde el <Day date={p.from} /></>}>
+                  <Pair key={p.from} name={<>{rich("Desde el {date}", { date: <Day date={p.from} /> })}</>}>
                     <Amount value={p.amount} currency={s.currency} />
                   </Pair>
                 ))}
@@ -86,7 +88,7 @@ function Page({ detail: { schedule: s, prices, history } }: { detail: ScheduleDe
             </section>
           )}
           <section aria-labelledby="t-history">
-            <h2 id="t-history">Historial</h2>
+            <h2 id="t-history">{tr("Historial")}</h2>
             {history.length ? (
               <ul className="breakdown">
                 {history.map((o) => (
@@ -94,7 +96,7 @@ function Page({ detail: { schedule: s, prices, history } }: { detail: ScheduleDe
                 ))}
               </ul>
             ) : (
-              <p className="muted">Todavía no se ha registrado ninguno.</p>
+              <p className="muted">{tr("Todavía no se ha registrado ninguno.")}</p>
             )}
           </section>
         </div>

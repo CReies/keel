@@ -5,6 +5,7 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useCategories } from "../../categories/facades/categories.ts";
 import { describe } from "../../transactions/model/transactions.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Which Keel transaction the row joins. */
 export function MatchedWith({ f }: { f: { row: { date: string; amount: number }; status: RowStatus; transaction: Transaction | null } }) {
@@ -14,12 +15,12 @@ export function MatchedWith({ f }: { f: { row: { date: string; amount: number };
   const v = describe(f.transaction, accounts, categories);
   return (
     <>
-      , con {v.title}
+      {tr(", con {name}", { name: v.title })}
       {f.status === "transfer" && `, ${v.account}`}
-      {f.transaction.date !== f.row.date && ` del ${shortDate(f.transaction.date)}`}
+      {f.transaction.date !== f.row.date && `, ${shortDate(f.transaction.date)}`}
       {f.status === "matches" && Math.abs(v.amount) !== Math.abs(f.row.amount) && (
         <>
-          {" "}por <Amount value={v.amount} currency={v.currency} />
+          {", "}<Amount value={v.amount} currency={v.currency} />
         </>
       )}
     </>

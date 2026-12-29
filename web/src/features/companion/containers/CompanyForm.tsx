@@ -3,6 +3,7 @@ import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { LONGEST_NAME, type Company } from "../model/company.ts";
 import type { Friend } from "../model/friends.ts";
 import { Mini } from "./Mini.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = {
   company: Company;
@@ -32,7 +33,7 @@ export function CompanyForm(p: Props) {
       }}
     >
       <fieldset className="companions">
-        <legend>Mascota</legend>
+        <legend>{tr("Mascota")}</legend>
         {p.friends.map((c) => (
           <label key={c.id}>
             <input type="radio" name="companion" checked={companion === c.id} onChange={() => setCompanion(c.id)} />
@@ -44,17 +45,17 @@ export function CompanyForm(p: Props) {
         {p.withNobody && (
           <label className="nobody">
             <input type="radio" name="companion" checked={!companion} onChange={() => setCompanion(undefined)} />
-            Ninguna
+            {tr("Ninguna")}
           </label>
         )}
       </fieldset>
       {friend && p.about?.(friend)}
-      <Field label="Nombre" help="Déjalo vacío para que siga siendo «Banker».">
+      <Field label={tr("Nombre")} help={tr("Déjalo vacío para que siga siendo «Banker».")}>
         {(a) => <input {...a} value={name} maxLength={LONGEST_NAME} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
       </Field>
       <div className="company-foot">
         <button type="submit" className="button strong">
-          Guardar
+          {tr("Guardar")}
         </button>
         {p.children}
       </div>

@@ -1,3 +1,4 @@
+import { tr } from "../../../shared/language/tr.ts";
 import type { Frame } from "../../../api/types/Frame";
 
 export type State = "walk" | "run" | "fall" | "sit" | "lie" | "squat" | "poke" | "held";
@@ -21,3 +22,6 @@ export function frameOf(p: { state: State; clock: number; age: number; breathesF
   if (p.isTalking) return every(["talk", "sit0"], 6);
   return p.age % 3.7 < 0.14 ? "blink" : every(["sit0", "sit0", "sit0", "sit1"], 2);
 }
+
+/** What happens in the chat, and for how long it is said. */
+export const SAID: Record<Mood, [text: string, seconds: number]> = { calm: ["", 0], thinking: ["Mmm…", 60], asking: [tr("¿Así está bien?"), 4], happy: [tr("¡Listo!"), 2] };

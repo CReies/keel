@@ -8,8 +8,9 @@ import { chatPath, usd } from "../model/banker.ts";
 import { staysHome } from "../model/setup.ts";
 import { useAssistant } from "../facades/banker.ts";
 import { Form } from "./AssistantForm.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
-export function BankerSettings() {
+export default function BankerSettings() {
   const q = useAssistant();
   const admin = useSession().data?.user?.admin;
   if (q.isPending) return <Loading />;
@@ -20,17 +21,17 @@ export function BankerSettings() {
         <section>
           <p className="muted">
             {staysHome(q.data)
-              ? "Usas un modelo de tu red: no tiene costo y nada de lo que le escribas sale de ahí."
-              : `Este mes: ${usd(q.data.spent)} de ${usd(q.data.settings.monthly_limit)}. Es un cálculo de Keel; el cobro real lo ves en tu proveedor.`}
+              ? tr("Usas un modelo de tu red: no tiene costo y nada de lo que le escribas sale de ahí.")
+              : tr("Este mes: {usd} de {usd2}. Es un cálculo de Keel; el cobro real lo ves en tu proveedor.", { usd: usd(q.data.spent), usd2: usd(q.data.settings.monthly_limit) })}
           </p>
           {q.data.ready && (
             <Link className="button" href={chatPath()}>
-              Abrir el chat
+              {tr("Abrir el chat")}
             </Link>
           )}
         </section>
       ) : (
-        <p className="muted">El asistente que registra lo que le cuentas y responde sobre tus finanzas. Funciona con tu propia clave o con un modelo de tu red.</p>
+        <p className="muted">{tr("El asistente que registra lo que le cuentas y responde sobre tus finanzas. Funciona con tu propia clave o con un modelo de tu red.")}</p>
       )}
       <CompanySettings />
       <Form s={q.data} admin={admin ?? false} />

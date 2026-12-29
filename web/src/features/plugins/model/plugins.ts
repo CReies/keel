@@ -1,5 +1,7 @@
 import type { OfferedPlugin } from "../../../api/types/OfferedPlugin";
 import type { Plugin } from "../../../api/types/Plugin";
+import { listed } from "../../../shared/language/listed.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** What is installed, with the one that would replace it if there is a newer one. */
 export const withUpdates = (installed: Plugin[], offers: OfferedPlugin[]) =>
@@ -7,20 +9,16 @@ export const withUpdates = (installed: Plugin[], offers: OfferedPlugin[]) =>
 
 export const available = (offers: OfferedPlugin[]) => offers.filter((o) => !o.installed);
 
-/** "Nequi, Nu y Rappi" */
-export const listed = (names: string[]) => new Intl.ListFormat("es", { type: "conjunction" }).format(names);
-
-const COUNT = ["", "", " los dos", " los tres", " los cuatro", " los cinco"];
-/** "Instalar los tres" */
-export const installAll = (n: number) => `Instalar${n > 5 ? " todos" : COUNT[n]}`;
+/** "Instalar los 3" */
+export const installAll = (n: number) => (n === 1 ? tr("Instalar") : tr("Instalar los {count}", { count: n }));
 
 /** Where it came from, before or after installing it. */
-export const originOf = (version: string, official: boolean) => `Versión ${version}, ${official ? "de la lista oficial. Revisado." : "desde un archivo."}`;
+export const originOf = (version: string, official: boolean) => (official ? tr("Versión {version}, de la lista oficial. Revisado.", { version }) : tr("Versión {version}, desde un archivo.", { version }));
 
 /** What it is for, without repeating its own name: "Cuenta de ahorros. Versión 1.0.0". */
 export function summaryOf(p: Pick<Plugin, "description" | "version" | "prices">, update?: string) {
   const about = p.description.replace(/\.$/, "");
-  return [about, missesKey(p) && "Falta su clave", update ? `Hay una versión nueva, la ${update}` : `Versión ${p.version}`].filter(Boolean).join(". ");
+  return [about, missesKey(p) && tr("Falta su clave"), update ? tr("Hay una versión nueva, la {update}", { update }) : tr("Versión {version}", { version: p.version })].filter(Boolean).join(". ");
 }
 
 /** Its site asks for a key and Keel has none that works. */
@@ -32,5 +30,5 @@ export const readBy = (p: Plugin) => [...p.products.map((x) => x.name), ...p.pla
 /** "Lee Nequi. Trae precios." */
 export function doneBy(p: Plugin) {
   const read = readBy(p);
-  return [read.length && `Lee ${listed(read)}.`, p.prices && `Trae precios de códigos como ${p.prices.example}.`].filter(Boolean).join(" ");
+  return [read.length && tr("Lee {listed}.", { listed: listed(read) }), p.prices && tr("Trae precios de códigos como {example}.", { example: p.prices.example })].filter(Boolean).join(" ");
 }

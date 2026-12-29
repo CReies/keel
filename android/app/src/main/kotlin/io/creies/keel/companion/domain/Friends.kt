@@ -1,5 +1,6 @@
 package io.creies.keel.companion.domain
 
+import io.creies.keel.core.language.tr
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -71,23 +72,23 @@ data class PetPreview(val companion: OwnPet, val replaces: String?)
 fun isOwn(id: String) = id.startsWith("own-")
 
 val Frame.label get() = when (this) {
-    Frame.Walk0 -> "Camina 1"
-    Frame.Walk1 -> "Camina 2"
-    Frame.Walk2 -> "Camina 3"
-    Frame.Walk3 -> "Camina 4"
-    Frame.Run0 -> "Corre 1"
-    Frame.Run1 -> "Corre 2"
-    Frame.Sit0 -> "Sentada"
-    Frame.Sit1 -> "Sentada 2"
-    Frame.Blink -> "Parpadea"
-    Frame.Talk -> "Habla"
-    Frame.Think -> "Piensa"
-    Frame.Sleep0 -> "Dormida"
-    Frame.Sleep1 -> "Dormida 2"
-    Frame.Held0 -> "Alzada 1"
-    Frame.Held1 -> "Alzada 2"
-    Frame.Fall -> "Salta"
-    Frame.Happy -> "Feliz"
-    Frame.Squat -> "Agachada"
-    Frame.Roar -> "Ruge"
+    Frame.Walk0 -> tr("Camina 1")
+    Frame.Walk1 -> tr("Camina 2")
+    Frame.Walk2 -> tr("Camina 3")
+    Frame.Walk3 -> tr("Camina 4")
+    Frame.Run0 -> tr("Corre 1")
+    Frame.Run1 -> tr("Corre 2")
+    Frame.Sit0 -> tr("Sentada")
+    Frame.Sit1 -> tr("Sentada 2")
+    Frame.Blink -> tr("Parpadea")
+    Frame.Talk -> tr("Habla")
+    Frame.Think -> tr("Piensa")
+    Frame.Sleep0 -> tr("Dormida")
+    Frame.Sleep1 -> tr("Dormida 2")
+    Frame.Held0 -> tr("Alzada 1")
+    Frame.Held1 -> tr("Alzada 2")
+    Frame.Fall -> tr("Salta")
+    Frame.Happy -> tr("Feliz")
+    Frame.Squat -> tr("Agachada")
+    Frame.Roar -> tr("Ruge")
 }

@@ -1,7 +1,8 @@
+import { listed } from "../../../shared/language/listed.ts";
 import { expect, test } from "vitest";
 import type { OfferedPlugin } from "../../../api/types/OfferedPlugin";
 import type { Plugin } from "../../../api/types/Plugin";
-import { available, doneBy, installAll, listed, summaryOf, withUpdates } from "./plugins.ts";
+import { available, doneBy, installAll, summaryOf, withUpdates } from "./plugins.ts";
 
 const offer = (id: string, installed: string | null, update = false): OfferedPlugin => ({
   id, kind: "bank", name: id, version: "1.1.0", author: "Keel", description: "", installed, update, used: false, statements: true, sites: [], new_sites: [],
@@ -18,7 +19,7 @@ test("what is installed says its new version, and is not offered again", () => {
 
 test("reads as it is said", () => {
   expect(listed(["Nequi", "Nu", "Rappi"])).toBe("Nequi, Nu y Rappi");
-  expect([1, 2, 3, 9].map(installAll)).toEqual(["Instalar", "Instalar los dos", "Instalar los tres", "Instalar todos"]);
+  expect([1, 2, 3, 9].map(installAll)).toEqual(["Instalar", "Instalar los 2", "Instalar los 3", "Instalar los 9"]);
   expect(summaryOf(plugin("one"))).toBe("Savings. Versión 1.0.0");
   expect(summaryOf({ description: "", version: "1.0.0", prices: null }, "1.1.0")).toBe("Hay una versión nueva, la 1.1.0");
 });

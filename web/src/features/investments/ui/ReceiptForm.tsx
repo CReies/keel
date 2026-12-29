@@ -10,6 +10,7 @@ import { PastDate } from "../../../shared/ui/blocks/PastDate.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import type { DuePayment } from "../model/investments.ts";
 import { MoneyAccount } from "./MoneyAccount.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = {
   cdt: CdtView;
@@ -42,15 +43,15 @@ export function ReceiptForm({ cdt, currency, payment, options, pending, error, o
     <form className="form" onSubmit={submit} noValidate>
       <Field
         className="large"
-        label={payment ? "Recibiste" : "Recibiste, con el capital"}
-        error={submitted && !value ? "Escribe cuánto recibiste." : undefined}
-        help="Es un cálculo, ya descontada la retención. Cámbialo por lo que dice el banco."
+        label={payment ? tr("Recibiste") : tr("Recibiste, con el capital")}
+        error={submitted && !value ? tr("Escribe cuánto recibiste.") : undefined}
+        help={tr("Es un cálculo, ya descontada la retención. Cámbialo por lo que dice el banco.")}
       >
         {(a) => <AmountInput {...a} currency={currency} value={amount} onChange={setAmount} placeholder="0" />}
       </Field>
-      <PastDate label="Fecha" value={date} onChange={setDate} help={early ? "Es antes del vencimiento." : undefined} />
-      <MoneyAccount label="El dinero llegó a" stays="Se quedó en la cuenta de inversión" options={options} value={to} onChange={setChosen} />
-      <SheetFoot error={error} pending={pending} label="Registrar" />
+      <PastDate label={tr("Fecha")} value={date} onChange={setDate} help={early ? tr("Es antes del vencimiento.") : undefined} />
+      <MoneyAccount label={tr("El dinero llegó a")} stays={tr("Se quedó en la cuenta de inversión")} options={options} value={to} onChange={setChosen} />
+      <SheetFoot error={error} pending={pending} label={tr("Registrar")} />
     </form>
   );
 }

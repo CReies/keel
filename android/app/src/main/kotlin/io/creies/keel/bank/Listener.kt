@@ -20,6 +20,7 @@ import io.creies.keel.bank.domain.of
 import io.creies.keel.bank.domain.said
 import io.creies.keel.bank.domain.tidyPlace
 import io.creies.keel.core.format.format
+import io.creies.keel.core.language.tr
 import kotlinx.coroutines.launch
 
 const val REVIEW = "io.creies.keel.REVIEW"
@@ -105,8 +106,8 @@ private fun builder(context: Context, n: Notice, owner: String?, channel: String
 fun tell(context: Context, n: Notice, m: Movement, isKnown: Boolean, hidden: Boolean, owner: String?) {
     if (!manager(context).areNotificationsEnabled()) return
     val place = tidyPlace(m.place).ifEmpty { m.source }
-    val what = builder(context, n, owner, REVIEWS, "Por revisar")
-        .setContentTitle(if (isKnown) "${m.said} por revisar" else "¿Qué fue ${m.asked}?")
+    val what = builder(context, n, owner, REVIEWS, tr("Por revisar"))
+        .setContentTitle(if (isKnown) tr("{count} por revisar", "count" to m.said) else tr("¿Qué fue {asked}?", "asked" to m.asked))
         .setContentText(if (hidden) place else "$place, ${format(m.amount, m.currency)}")
     manager(context).notify(n.id, 1, what.build())
 }
@@ -115,10 +116,10 @@ fun tell(context: Context, n: Notice, m: Movement, isKnown: Boolean, hidden: Boo
 fun tellSaved(context: Context, n: Notice, m: Movement, description: String, hidden: Boolean, owner: String?) {
     val name = description.ifEmpty { tidyPlace(m.place) }
     val undo = PendingIntent.getBroadcast(context, n.id.hashCode(), Intent(context, Undo::class.java).putExtra(NOTICE, n.id).putExtra(OWNER, owner), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    val what = builder(context, n, owner, SAVED, "Guardados solos")
-        .setContentTitle("${m.said} guardado: $name")
-        .setContentText(if (hidden) tidyPlace(m.place) else "${format(m.amount, m.currency)} en ${tidyPlace(m.place)}")
-        .addAction(Notification.Action.Builder(null, "Deshacer", undo).setAuthenticationRequired(true).build())
+    val what = builder(context, n, owner, SAVED, tr("Guardados solos"))
+        .setContentTitle(tr("{said} guardado: {name}", "said" to m.said, "name" to name))
+        .setContentText(if (hidden) tidyPlace(m.place) else tr("{section} en {currency}", "section" to format(m.amount, m.currency), "currency" to tidyPlace(m.place)))
+        .addAction(Notification.Action.Builder(null, tr("Deshacer"), undo).setAuthenticationRequired(true).build())
     manager(context).notify(n.id, 1, what.build())
 }
 

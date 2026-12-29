@@ -4,6 +4,7 @@ import { newId } from "../../../shared/lib/id.ts";
 import { useRoomy, useWide } from "../../../shared/lib/media.ts";
 import { holdLeaving, usePath } from "../../../shared/lib/route.ts";
 import type { Draft } from "./useRecordForm.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** What the form has open. The key starts it over, and is the id of what gets recorded. */
 export interface Recorded {
@@ -164,6 +165,6 @@ export const RecordingContext = createContext<Recording | null>(null);
 /** The form of the transactions, for the pages that have it beside them. */
 export function useRecordingBeside() {
   const recording = useContext(RecordingContext);
-  if (!recording) throw new Error("There is no RecordProvider");
+  if (!recording) throw new Error(tr("There is no RecordProvider"));
   return recording;
 }

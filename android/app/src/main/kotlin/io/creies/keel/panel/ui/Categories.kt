@@ -53,6 +53,7 @@ import io.creies.keel.core.design.theme.groove
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.format
+import io.creies.keel.core.language.tr
 import io.creies.keel.panel.domain.Breakdown
 import io.creies.keel.panel.domain.Part
 import io.creies.keel.panel.domain.Period
@@ -71,15 +72,15 @@ fun CategoryBreakdown(b: Breakdown, currency: Currency, categories: List<Categor
         if (b.parts.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Edge), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 if (title != null) Title(title, Modifier.weight(1f))
-                Segment(listOf(true to "Torta", false to "Barras"), pie, session.device::setPie, if (title != null) Modifier.widthIn(max = 180.dp) else Modifier)
+                Segment(listOf(true to tr("Torta"), false to tr("Barras")), pie, session.device::setPie, if (title != null) Modifier.widthIn(max = 180.dp) else Modifier)
             }
             val key = "$period $currency"
             if (pie) Pie(b, currency, categories, key, onOpen) else Bars(b, currency, categories, key, onOpen)
         } else if (b.refunds.isEmpty()) {
-            Muted("Sin gastos en estas fechas.", Modifier.padding(horizontal = Edge))
+            Muted(tr("Sin gastos en estas fechas."), Modifier.padding(horizontal = Edge))
         }
         if (b.refunds.isNotEmpty()) {
-            Muted("Con más devoluciones que gastos. No entran en los porcentajes.", Modifier.padding(start = Edge, end = Edge, top = 16.dp))
+            Muted(tr("Con más devoluciones que gastos. No entran en los porcentajes."), Modifier.padding(start = Edge, end = Edge, top = 16.dp))
             b.refunds.forEach { r -> LineRow(onClick = { onOpen(r) }, end = { Amount(r.total, currency) }) { Text(r.name) } }
         }
     }
@@ -97,7 +98,7 @@ internal fun Figures(total: Long, percent: Int, currency: Currency) {
 internal fun Name(part: Part, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(part.name, Modifier.weight(1f, fill = false), maxLines = 2)
-        if (part.opens) Icon(Pictures.Next, "Ver subcategorías", Modifier.padding(start = 4.dp).size(18.dp), palette.muted)
+        if (part.opens) Icon(Pictures.Next, tr("Ver subcategorías"), Modifier.padding(start = 4.dp).size(18.dp), palette.muted)
     }
 }
 
@@ -138,13 +139,13 @@ private fun Bars(b: Breakdown, currency: Currency, categories: List<Category>, k
                     )
                     if (part.previous > 0) {
                         val hidden = LocalHidden.current
-                        Muted("antes ${if (hidden) "•••••" else format(part.previous, currency)}")
+                        Muted(tr("antes, {amount}", "amount" to if (hidden) "•••••" else format(part.previous, currency)))
                     }
                 }
             }
         }
         if (b.parts.size > SHOWN) {
-            Action(if (all) "Ver menos" else "Ver las ${b.parts.size} categorías", Modifier.padding(start = 10.dp), Look.Quiet) { all = !all }
+            Action(if (all) tr("Ver menos") else tr("Ver las {length} categorías", "length" to b.parts.size), Modifier.padding(start = 10.dp), Look.Quiet) { all = !all }
         }
     }
 }

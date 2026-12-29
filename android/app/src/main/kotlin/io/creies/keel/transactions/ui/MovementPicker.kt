@@ -39,6 +39,7 @@ import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.WhenEnded
 import io.creies.keel.session.screenModel
@@ -66,21 +67,21 @@ fun MovementPicker(
     LaunchedEffect(model, filter) { model.look(filter) }
     DisposableEffect(model) { onDispose(model::forget) }
     WhenEnded(model.tasks)
-    TextEntry("Buscar el movimiento", text, { text = it }, "movement-search", error = error)
+    TextEntry(tr("Buscar el movimiento"), text, { text = it }, "movement-search", error = error)
     val trouble = found.error
     val page = found.page
     when {
         trouble != null && page == null -> {
             Problem(trouble)
-            Action("Reintentar", onClick = model::retry)
+            Action(tr("Reintentar"), onClick = model::retry)
         }
-        page == null -> Muted("Cargando…")
+        page == null -> Muted(tr("Cargando…"))
         else -> Column(Modifier.selectableGroup()) {
             val list = choosable(page.transactions, accounts.orEmpty(), kind, currency, cards)
             list.forEach { m -> key(m.id) { Choice(describe(m), m.date, m.id == chosen) { onChoose(m) } } }
-            if (list.isEmpty()) Muted("No hay movimientos que coincidan.")
+            if (list.isEmpty()) Muted(tr("No hay movimientos que coincidan."))
             val next = page.next
-            if (next != null) Action("Ver más", look = Look.Quiet, enabled = MORE !in doing.busy) { model.more(filter, next) }
+            if (next != null) Action(tr("Ver más"), look = Look.Quiet, enabled = MORE !in doing.busy) { model.more(filter, next) }
         }
     }
 }

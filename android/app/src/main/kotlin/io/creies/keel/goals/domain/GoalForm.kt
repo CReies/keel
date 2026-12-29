@@ -8,6 +8,7 @@ import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.toInput
+import io.creies.keel.core.language.tr
 import kotlinx.serialization.Serializable
 
 /** The same rules as `web/src/goals/model.ts`. */
@@ -46,19 +47,19 @@ fun readShares(drafts: Map<String, ShareDraft>): List<GoalShare>? {
 
 /** `2,5 meses`, `1 mes`. */
 fun monthsText(tenths: Long): String =
-    if (tenths % 10 != 0L) "${localDecimals("${tenths / 10}.${tenths % 10}")} meses" else pluralize((tenths / 10).toInt(), "mes", "meses")
+    if (tenths % 10 != 0L) tr("{value} meses", "value" to localDecimals("${tenths / 10}.${tenths % 10}")) else pluralize((tenths / 10).toInt(), "mes", "meses")
 
 /** Open or already ended. */
 fun GoalList.find(id: String): Goal? = (goals + closed).find { it.id == id }
 
 fun lastsText(tenths: Long): String? = when {
     tenths <= 0 -> null
-    tenths < 10 -> "unos ${tenths * 3} días"
+    tenths < 10 -> tr("unos {value} días", "value" to tenths * 3)
     else -> monthsText(tenths)
 }
 
 fun stageName(m: Milestone, currency: Currency, hidden: Boolean = false): String =
-    m.months?.let { pluralize(it, "mes", "meses") } ?: if (hidden) "monto oculto" else format(m.amount, currency)
+    m.months?.let { pluralize(it, "mes", "meses") } ?: if (hidden) tr("monto oculto") else format(m.amount, currency)
 
 fun nextStage(g: Goal): Milestone? = g.milestones.firstOrNull { !it.reached }
 
@@ -93,13 +94,13 @@ fun formOf(g: Goal?): GoalForm = if (g == null) GoalForm() else GoalForm(
 /** What the form means with what is spent in a month. */
 class GoalReading(val form: GoalForm, private val expenses: Long?) {
     val isEmergency = form.kind == GoalKind.Emergency
-    val name = form.name.ifEmpty { if (isEmergency) "Fondo de emergencia" else "" }
+    val name = form.name.ifEmpty { if (isEmergency) tr("Fondo de emergencia") else "" }
     val target: String = form.target ?: if (isEmergency && expenses != null && expenses > 0) toInput((expenses * form.months + 50) / 100 * 100) else ""
     private val value = parseAmount(target)?.takeIf { it > 0 }
-    val nameError = "Escribe para qué ahorras.".takeIf { name.isBlank() }
-    val targetError = "Escribe cuánto necesitas.".takeIf { value == null }
+    val nameError = tr("Escribe para qué ahorras.").takeIf { name.isBlank() }
+    val targetError = tr("Escribe cuánto necesitas.").takeIf { value == null }
     private val milestones = if (isEmergency) form.stops.filter { it < form.months }.map { it.toLong() } else readStages(form.amounts, value)
-    val stagesError = "Cada etapa es un monto menor que la meta.".takeIf { milestones == null }
+    val stagesError = tr("Cada etapa es un monto menor que la meta.").takeIf { milestones == null }
     val isReady = nameError == null && targetError == null && stagesError == null
 
     /** An older cached goal may not know its stages. Keel still filters them when the target or kind changes. */

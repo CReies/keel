@@ -5,6 +5,7 @@ import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.taxName
+import io.creies.keel.core.language.tr
 import kotlin.math.abs
 
 /** How a transaction is read in a list. */
@@ -31,8 +32,8 @@ fun describe(m: Transaction, accounts: Map<String, Account>, categories: Map<Str
     if (m.kind == TransactionKind.Transfer) {
         val target = accounts[main.getOrNull(1)?.accountId]
         return Line(
-            title = m.description.ifEmpty { "Transferencia" },
-            category = if (m.entries.any { it.role == EntryRole.Gmf }) "Transferencia con ${taxName()}" else "Transferencia",
+            title = m.description.ifEmpty { tr("Transferencia") },
+            category = if (m.entries.any { it.role == EntryRole.Gmf }) tr("Transferencia con {taxName}", "taxName" to taxName()) else tr("Transferencia"),
             account = "${source?.name ?: "?"} a ${target?.name ?: "?"}",
             amount = abs(first?.amount ?: 0),
             currency = currency,
@@ -44,9 +45,9 @@ fun describe(m: Transaction, accounts: Map<String, Account>, categories: Map<Str
     val total = m.entries.sumOf { it.amount }
     val name = when {
         !m.kind.hasCategory -> m.kind.label
-        main.size > 1 -> "Dividido en ${main.size}"
-        else -> categories[first?.categoryId]?.name ?: "Sin categoría"
+        main.size > 1 -> tr("Dividido en {length}", "length" to main.size)
+        else -> categories[first?.categoryId]?.name ?: tr("Sin categoría")
     }
-    val category = if (m.kind == TransactionKind.Expense && total > 0) "$name (devolución)" else name
+    val category = if (m.kind == TransactionKind.Expense && total > 0) tr("{ownName} (devolución)", "ownName" to name) else name
     return Line(m.description.ifEmpty { category }, category, source?.name.orEmpty(), total, currency, signed = true, m.kind, first?.categoryId?.takeIf { main.size == 1 })
 }

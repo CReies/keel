@@ -27,6 +27,7 @@ import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.timeOf
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
@@ -45,13 +46,18 @@ internal fun ConnectionNotice(place: Place) {
         Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
             Column(Modifier.padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(4.dp)) {
                 if (!connection.online) {
-                    Text("Sin conexión con Keel.", fontWeight = Strong, modifier = Modifier.testTag("offline"))
+                    Text(tr("Sin conexión con Keel."), fontWeight = Strong, modifier = Modifier.testTag("offline"))
                     val seen = connection.seenAt / 1000
-                    val at = if (seen == 0L) "" else "Ves los datos de las ${timeOf(seen)}${dayOf(seen).let { if (it == today()) "" else " del ${shortDate(it)}" }}".removeSuffix(".") + ". "
-                    Muted("${at}Lo que registres se envía cuando vuelva.")
+                    val day = dayOf(seen)
+                    val at = when {
+                        seen == 0L -> null
+                        day == today() -> tr("Ves los datos de las {time}.", "time" to timeOf(seen).removeSuffix("."))
+                        else -> tr("Ves los datos de las {time} del {date}.", "time" to timeOf(seen), "date" to shortDate(day))
+                    }
+                    Muted(listOfNotNull(at, tr("Lo que registres se envía cuando vuelva.")).joinToString(" "))
                 }
                 if (pending > 0) {
-                    val text = if (stuck > 0) "${pluralize(stuck, "movimiento")} por revisar" else "${pluralize(pending, "movimiento")} por enviar"
+                    val text = if (stuck > 0) tr("{count} por revisar", "count" to pluralize(stuck, "movimiento")) else tr("{count} por enviar", "count" to pluralize(pending, "movimiento"))
                     if (place is Place.Movements) Text(text, fontWeight = Strong)
                     else Text(text, Modifier.clickable { navigator.tab(Place.Movements()) }.padding(vertical = 8.dp), color = palette.accent, fontWeight = Strong)
                 }

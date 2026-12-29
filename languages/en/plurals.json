@@ -1,0 +1,70 @@
+{
+  "adjunto": {
+    "one": "attachment",
+    "other": "attachments"
+  },
+  "aviso": {
+    "one": "notification",
+    "other": "notifications"
+  },
+  "categoría": {
+    "one": "category",
+    "other": "categories"
+  },
+  "corte": {
+    "one": "statement",
+    "other": "statements"
+  },
+  "cuota": {
+    "one": "installment",
+    "other": "installments"
+  },
+  "día": {
+    "one": "day",
+    "other": "days"
+  },
+  "extracto": {
+    "one": "statement",
+    "other": "statements"
+  },
+  "foto": {
+    "one": "photo",
+    "other": "photos"
+  },
+  "mes": {
+    "one": "month",
+    "other": "months"
+  },
+  "movimiento": {
+    "one": "transaction",
+    "other": "transactions"
+  },
+  "operación": {
+    "one": "trade",
+    "other": "trades"
+  },
+  "persona": {
+    "one": "person",
+    "other": "people"
+  },
+  "programado": {
+    "one": "scheduled",
+    "other": "scheduled"
+  },
+  "registrado": {
+    "one": "recorded",
+    "other": "recorded"
+  },
+  "seleccionado": {
+    "one": "selected",
+    "other": "selected"
+  },
+  "suscripción": {
+    "one": "subscription",
+    "other": "subscriptions"
+  },
+  "unidad": {
+    "one": "unit",
+    "other": "units"
+  }
+}

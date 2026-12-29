@@ -15,6 +15,8 @@ import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { ACCOUNT_KINDS } from "../../accounts/model/accounts.ts";
 import { Comparisons, List, ImportFooter, ImportResult, RowLine } from "../ui/Review.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 type Props = { file: File; statements: ProductStatements[]; hasNext: boolean; onDone: () => void };
 
@@ -41,12 +43,12 @@ export function ReviewActual({ file, statements, hasNext, onDone }: Props) {
   const update = (updated: AccountTarget) => setAccounts(d.accounts.map((x) => (x.target.key === updated.key ? updated : x.target)));
   return (
     <div className="review" aria-busy={q.isFetching}>
-      <h2>Historial de Actual</h2>
+      <h2>{tr("Historial de Actual")}</h2>
       <p className="muted">
         {statements.length
-          ? "Los extractos mandan: cada cuenta entra hasta la fecha del último."
-          : "Si agregas también los extractos, cada cuenta se compara con ellos y entra hasta la fecha del último."}
-        {d.already_imported > 0 && ` ${pluralize(d.already_imported, "movimiento")} ya ${d.already_imported === 1 ? "estaba" : "estaban"} y no ${d.already_imported === 1 ? "se repite" : "se repiten"}.`}
+          ? tr("Los extractos mandan: cada cuenta entra hasta la fecha del último.")
+          : tr("Si agregas también los extractos, cada cuenta se compara con ellos y entra hasta la fecha del último.")}
+        {d.already_imported > 0 && ` ${tr("Ya estaban y no se repiten: {count}.", { count: pluralize(d.already_imported, "movimiento") })}`}
       </p>
       <ul>
         {d.accounts.map((x) => (
@@ -59,18 +61,18 @@ export function ReviewActual({ file, statements, hasNext, onDone }: Props) {
         <ul className="muted import-notices">
           {d.new_categories.length > 0 && (
             <li>
-              {d.new_categories.length === 1 ? "Se crea la categoría" : "Se crean las categorías"} {d.new_categories.join(", ")}.
+              {d.new_categories.length === 1 ? tr("Se crea la categoría") : tr("Se crean las categorías")} {d.new_categories.join(", ")}.
             </li>
           )}
           {d.zero_amounts > 0 && (
-            <li>{d.zero_amounts === 1 ? "Un movimiento en cero no se importa." : `${d.zero_amounts} movimientos en cero no se importan.`}</li>
+            <li>{d.zero_amounts === 1 ? tr("Un movimiento en cero no se importa.") : tr("{zero_amounts} movimientos en cero no se importan.", { zero_amounts: d.zero_amounts })}</li>
           )}
         </ul>
       )}
       <ImportFooter
         included={d.created}
         busy={importMutation.isPending || q.isPlaceholderData}
-        blockedBy={d.accounts.every((x) => x.target.target.action === "skip") ? "Elige al menos una cuenta." : undefined}
+        blockedBy={d.accounts.every((x) => x.target.target.action === "skip") ? tr("Elige al menos una cuenta.") : undefined}
         error={importMutation.isError ? messageOf(importMutation.error) : undefined}
         onImport={() => importMutation.mutate()}
       />
@@ -97,21 +99,21 @@ function ActualAccountReview({ x, onChange }: { x: ActualAccount; onChange: (d: 
         {!skipped && <Amount value={x.keel_balance} currency={mainCurrency()} />}
       </header>
       <div className="target">
-        <Field label="Destino">
+        <Field label={tr("Destino")}>
           {(a) => (
             <select {...a} value={value} onChange={(e) => choose(e.target.value)}>
-              <option value="create">Cuenta nueva</option>
+              <option value="create">{tr("Cuenta nueva")}</option>
               {accounts.filter((c) => c.kind !== "loan").map((c) => (
                 <option key={c.id} value={c.id}>
-                  Unir con {c.name}
+                  {tr("Unir con {name}", { name: c.name })}
                 </option>
               ))}
-              <option value="skip">No importar</option>
+              <option value="skip">{tr("No importar")}</option>
             </select>
           )}
         </Field>
         {target.action === "create" && (
-          <Field label="Tipo">
+          <Field label={tr("Tipo")}>
             {(a) => (
               <select {...a} value={target.kind} onChange={(e) => onChange({ ...x.target, target: { ...target, kind: e.target.value as AccountKind } })}>
                 {ACCOUNT_KINDS.map(([k, n]) => (
@@ -124,35 +126,40 @@ function ActualAccountReview({ x, onChange }: { x: ActualAccount; onChange: (d: 
           </Field>
         )}
         {!skipped && !x.has_statements && (
-          <Field label="Hasta">
+          <Field label={tr("Hasta")}>
             {(a) => <input {...a} type="date" value={x.target.to ?? ""} onChange={(e) => e.target.value && onChange({ ...x.target, to: e.target.value })} />}
           </Field>
         )}
       </div>
       <p className="muted">
-        {skipped ? "No entra." : `${x.included === 1 ? "Entra" : "Entran"} ${pluralize(x.included, "movimiento")}${x.target.to ? ` hasta el ${shortDate(x.target.to)}` : ""}.`}
-        {x.after > 0 && !skipped && ` ${x.after === 1 ? "Queda 1 posterior" : `Quedan ${x.after} posteriores`} por fuera.`}
-        {!skipped && !x.has_statements && " Sin extracto para comparar."}
+        {skipped ? tr("No entra.") : entersText(x)}
+        {x.after > 0 && !skipped && ` ${tr("Posteriores que quedan por fuera: {count}.", { count: x.after })}`}
+        {!skipped && !x.has_statements && ` ${tr("Sin extracto para comparar.")}`}
       </p>
       {!skipped && (
         <>
           <Comparisons list={x.comparisons} currency={mainCurrency()} />
           {x.gaps.map(([a, b]) => (
             <p key={a} className="muted">
-              Falta un extracto entre el <Day date={a} /> y el <Day date={b} />.
+              {rich("Falta un extracto entre el {date} y el {date2}.", { date: <Day date={a} />, date2: <Day date={b} /> })}
             </p>
           ))}
-          <List title={`Solo en el extracto, entran (${x.statement_only.length})`} items={x.statement_only}>
+          <List title={tr("Solo en el extracto, entran ({length})", { length: x.statement_only.length })} items={x.statement_only}>
             {(f) => <li key={f.date + f.description + f.amount} className="row"><RowLine row={f} currency={mainCurrency()} /></li>}
           </List>
-          <List title={`Solo en Actual, quedan por fuera (${x.actual_only.length})`} items={x.actual_only}>
+          <List title={tr("Solo en Actual, quedan por fuera ({length})", { length: x.actual_only.length })} items={x.actual_only}>
             {(f) => <li key={f.date + f.description + f.amount} className="row"><RowLine row={f} currency={mainCurrency()} /></li>}
           </List>
-          <List title={`El extracto no los detalla, pero su saldo los confirma (${x.confirmed_by_balance.length})`} items={x.confirmed_by_balance}>
+          <List title={tr("El extracto no los detalla, pero su saldo los confirma ({length})", { length: x.confirmed_by_balance.length })} items={x.confirmed_by_balance}>
             {(f) => <li key={f.date + f.description + f.amount} className="row"><RowLine row={f} currency={mainCurrency()} /></li>}
           </List>
         </>
       )}
     </section>
   );
+}
+
+function entersText({ included, target }: ActualAccount) {
+  const count = pluralize(included, "movimiento");
+  return target.to ? tr("Entran {count} hasta el {date}.", { count, date: shortDate(target.to) }) : tr("Entran {count}.", { count });
 }

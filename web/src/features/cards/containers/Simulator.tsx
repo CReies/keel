@@ -9,6 +9,7 @@ import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { useSimulation } from "../facades/cards.ts";
 import { SimulationResult } from "../ui/SimulationResult.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { id: string; currency: Currency; next: Bill; purchases: PendingPurchase[]; minimum: number };
 
@@ -27,23 +28,23 @@ export function Simulator({ id, currency, next, purchases, minimum }: Props) {
   const deferred = purchases.filter((p) => p.installments_left > 0);
   return (
     <section aria-labelledby="t-simulate" className="simulator">
-      <h2 id="t-simulate">Simular un pago</h2>
+      <h2 id="t-simulate">{tr("Simular un pago")}</h2>
       <div className="pair">
-        <Field label="Si pago">
+        <Field label={tr("Si pago")}>
           {(a) => <AmountInput {...a} currency={currency} value={text} onChange={setText} placeholder="0" />}
         </Field>
-        <Field label="El día">
+        <Field label={tr("El día")}>
           {(a) => <input {...a} type="date" min={today()} max={next.cutoff} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />}
         </Field>
       </div>
       {deferred.length > 0 && (
-        <Field label="Lo que sobre del mínimo abona a">
+        <Field label={tr("Lo que sobre del mínimo abona a")}>
           {(a) => (
             <select {...a} value={target} onChange={(e) => setTarget(e.target.value)}>
-              <option value="">Lo que decida el banco</option>
+              <option value="">{tr("Lo que decida el banco")}</option>
               {deferred.map((p) => (
                 <option key={p.transaction_id} value={p.transaction_id}>
-                  {p.description || "Compra"}, {shortDate(p.date)}
+                  {p.description || tr("Compra")}, {shortDate(p.date)}
                 </option>
               ))}
             </select>
@@ -52,7 +53,7 @@ export function Simulator({ id, currency, next, purchases, minimum }: Props) {
       )}
       {!text && minimum > 0 && (
         <button type="button" className="button" onClick={() => setText(toInput(minimum))}>
-          Probar con el mínimo
+          {tr("Probar con el mínimo")}
         </button>
       )}
       <div aria-live="polite" aria-atomic="true" className="verdict">

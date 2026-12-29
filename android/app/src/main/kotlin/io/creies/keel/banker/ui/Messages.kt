@@ -44,6 +44,7 @@ import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.usd
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.errorText
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
@@ -62,7 +63,7 @@ internal fun Messages(chat: Conversation, onChanged: () -> Unit, onRetry: (ChatM
         Modifier.fillMaxSize(), state, PaddingValues(Edge, 12.dp, Edge, 12.dp + if (hasCompany()) TALL.dp else 0.dp),
         reverseLayout = true, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
     ) {
-        if (chat.isAnswering) item("thinking") { Muted("Pensando…", Modifier.breathing().testTag("thinking").semantics { liveRegion = LiveRegionMode.Polite }) }
+        if (chat.isAnswering) item("thinking") { Muted(tr("Pensando…"), Modifier.breathing().testTag("thinking").semantics { liveRegion = LiveRegionMode.Polite }) }
         items(chat.messages.asReversed(), { it.id }) { m -> Box(Modifier.animateItem()) { Message(m, onChanged) { onRetry(m) } } }
     }
 }
@@ -76,15 +77,15 @@ private fun Message(m: ChatMessage, onChanged: () -> Unit, onRetry: () -> Unit) 
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), if (mine) Alignment.End else Alignment.Start) {
         if (m.text.isNotEmpty() || m.attachment != null) {
             val bubble = Modifier.widthIn(max = 300.dp).background(palette.track, finish.bubble).padding(horizontal = 14.dp, vertical = 10.dp)
-            Column((if (mine) bubble else Modifier).semantics { contentDescription = if (mine) "Tú" else banker.name }) {
+            Column((if (mine) bubble else Modifier).semantics { contentDescription = if (mine) tr("Tú") else banker.name }) {
                 FileList(m.files)
                 m.attachment?.takeIf { it == Attachment.Voice || m.files.isEmpty() }?.let { Muted(it.label) }
                 if (m.text.isNotEmpty()) SelectionContainer { Text(m.text) }
             }
         }
         if (m.status == MessageStatus.Failed) {
-            Problem(m.error?.let(::errorText) ?: "No se pudo responder.")
-            if (canRetry) Action("Reintentar", onClick = onRetry) else Muted("Vuelve a enviarla para intentarlo de nuevo.")
+            Problem(m.error?.let(::errorText) ?: tr("No se pudo responder."))
+            if (canRetry) Action(tr("Reintentar"), onClick = onRetry) else Muted(tr("Vuelve a enviarla para intentarlo de nuevo."))
         }
         m.proposals.forEach { p -> key(p.id) { ProposalCard(p, onChanged) } }
     }
@@ -95,7 +96,7 @@ internal fun Setup(why: String) {
     val navigator = LocalNavigator.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(why)
-        Action("Configurar el Banker", Modifier.testTag("set-up-banker"), Look.Strong) { navigator.open(Place.SetUpBanker(now())) }
+        Action(tr("Configurar el Banker"), Modifier.testTag("set-up-banker"), Look.Strong) { navigator.open(Place.SetUpBanker(now())) }
     }
 }
 
@@ -104,9 +105,9 @@ internal fun Limit(spent: Long, limit: Long, onStatus: () -> Unit) {
     val model = chatModel()
     val session = LocalSession.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Llegaste al tope del mes", fontWeight = Strong)
-        Muted("Llevas ${usd(spent)} de ${usd(limit)}. El resto de Keel sigue igual. El tope se cambia en los ajustes del Banker.")
-        Action("Seguir usándolo este mes", look = Look.Strong) { session.writer.act(done = { onStatus() }) { model.unlock() } }
+        Text(tr("Llegaste al tope del mes"), fontWeight = Strong)
+        Muted(tr("Llevas {amount} de {amount2}. El resto de Keel sigue igual. El tope se cambia en los ajustes del Banker.", "amount" to usd(spent), "amount2" to usd(limit)))
+        Action(tr("Seguir usándolo este mes"), look = Look.Strong) { session.writer.act(done = { onStatus() }) { model.unlock() } }
     }
 }
 
@@ -115,17 +116,17 @@ internal fun Remove(session: Session, id: String, onClose: () -> Unit, onRemoved
     val model = chatModel()
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Eliminar conversación") },
-        text = { Text("Se borran los mensajes y las propuestas sin confirmar. Los movimientos que confirmaste se quedan. No se puede deshacer.") },
+        title = { Text(tr("Eliminar conversación")) },
+        text = { Text(tr("Se borran los mensajes y las propuestas sin confirmar. Los movimientos que confirmaste se quedan. No se puede deshacer.")) },
         confirmButton = {
-            Action("Eliminar conversación", look = Look.Danger) {
+            Action(tr("Eliminar conversación"), look = Look.Danger) {
                 onClose()
                 session.writer.act(done = { if (it == null) onRemoved() }) {
                     model.remove(id)
-                    session.notices.say("Conversación eliminada")
+                    session.notices.say(tr("Conversación eliminada"))
                 }
             }
         },
-        dismissButton = { Action("Volver", look = Look.Quiet, onClick = onClose) },
+        dismissButton = { Action(tr("Volver"), look = Look.Quiet, onClick = onClose) },
     )
 }

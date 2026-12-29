@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { tr } from "../../../shared/language/tr.ts";
 
 const LONGEST = 5 * 60;
 const TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
@@ -30,12 +31,12 @@ export function useRecorder(onReady: (voice: Blob, seconds: number) => void, onE
   }
 
   async function start() {
-    if (!canRecord()) return onError("Para grabar, abre Keel por su dirección segura (https).");
+    if (!canRecord()) return onError(tr("Para grabar, abre Keel por su dirección segura (https)."));
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      return onError("Keel no tiene permiso para usar el micrófono. Actívalo en los permisos del navegador.");
+      return onError(tr("Keel no tiene permiso para usar el micrófono. Actívalo en los permisos del navegador."));
     }
     const mimeType = TYPES.find((t) => MediaRecorder.isTypeSupported(t));
     const recorder = new MediaRecorder(stream, { ...(mimeType && { mimeType }), audioBitsPerSecond: 32_000 });

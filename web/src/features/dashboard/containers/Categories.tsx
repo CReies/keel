@@ -9,9 +9,10 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { transactionsPath } from "../../transactions/model/transactions.ts";
 import { breakdown, percentText, readInside, withInside, type Part } from "../model/breakdown.ts";
 import { Bars, Pie, Table } from "./Charts.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 const VIEWS = ["bars", "pie"] as const;
-const VIEW_NAME = { bars: "Barras", pie: "Torta" };
+const VIEW_NAME = { bars: tr("Barras"), pie: tr("Torta") };
 const [useView, setView] = createPreference("keel-categories", VIEWS, () => {});
 /** How much each category weighs in what was spent, as bars or as a pie. */
 export function Categories({ m, period }: { m: CurrencySummary; period: DateRange }) {
@@ -46,16 +47,16 @@ export function Categories({ m, period }: { m: CurrencySummary; period: DateRang
     <section className="by-category">
       {group && (
         <Link className="back" href={withInside(here, null)} stay>
-          Todas las categorías
+          {tr("Todas las categorías")}
         </Link>
       )}
       <header className="head">
         <h3 ref={title} tabIndex={-1}>
-          {group ? group.name : "Por categoría"}
+          {group ? group.name : tr("Por categoría")}
         </h3>
         {shown.parts.length > 0 && (
           <fieldset className="segment">
-            <legend className="sr-only">Ver como</legend>
+            <legend className="sr-only">{tr("Ver como")}</legend>
             {VIEWS.map((v) => (
               <label key={v}>
                 <input type="radio" name={`view-${m.currency}`} checked={view === v} onChange={() => setView(v)} />
@@ -67,17 +68,17 @@ export function Categories({ m, period }: { m: CurrencySummary; period: DateRang
       </header>
       {group && (
         <p className="line inside-total">
-          <Link href={transactionsPath({ category_id: group.id, ...period })}>Ver sus movimientos</Link>
+          <Link href={transactionsPath({ category_id: group.id, ...period })}>{tr("Ver sus movimientos")}</Link>
           <span>
             <Amount value={own?.total ?? 0} currency={m.currency} />
-            {own && own.total > 0 && <span className="muted"> {percentText(own.percent)} del total</span>}
+            {own && own.total > 0 && <span className="muted"> {tr("{percentText} del total", { percentText: percentText(own.percent) })}</span>}
           </span>
         </p>
       )}
-      {shown.parts.length > 0 ? view === "bars" ? <Bars key={id} {...list} /> : <Pie key={id} {...list} /> : !shown.refunds.length && <p className="muted">Sin gastos en estas fechas.</p>}
+      {shown.parts.length > 0 ? view === "bars" ? <Bars key={id} {...list} /> : <Pie key={id} {...list} /> : !shown.refunds.length && <p className="muted">{tr("Sin gastos en estas fechas.")}</p>}
       {shown.refunds.length > 0 && (
         <div className="refunds">
-          <p className="muted">Con más devoluciones que gastos. No entran en los porcentajes.</p>
+          <p className="muted">{tr("Con más devoluciones que gastos. No entran en los porcentajes.")}</p>
           <ul>
             {shown.refunds.map((p) => (
               <li key={p.id ?? "none"} className="line">

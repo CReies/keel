@@ -28,6 +28,7 @@ import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.importing.domain.AccountTarget
 import io.creies.keel.importing.domain.ActualAccount
 import io.creies.keel.importing.domain.ActualImport
@@ -53,13 +54,13 @@ fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNex
         return ImportResult(d.created, d.accounts.mapNotNull { x -> (x.target.target as? Target.Use)?.let { ImportedAccount(x.name, Place.AccountPage(it.accountId), mainCurrency(), x.comparisons) } }, hasNext, onDone)
     }
     val d = preview.value
-    if (d == null) return preview.error?.let { Empty(it.message.orEmpty(), action = "Reintentar", onClick = preview.retry) } ?: Loading()
+    if (d == null) return preview.error?.let { Empty(it.message.orEmpty(), action = tr("Reintentar"), onClick = preview.retry) } ?: Loading()
     fun change(t: AccountTarget) {
         targets = d.accounts.map { if (it.target.key == t.key) t else it.target }
     }
     ReviewPage({
         ImportFooter(
-            d.created, saving.busy || preview.isStale && preview.error == null, "Elige al menos una cuenta.".takeIf { d.accounts.all { it.target.target == Target.Skip } },
+            d.created, saving.busy || preview.isStale && preview.error == null, tr("Elige al menos una cuenta.").takeIf { d.accounts.all { it.target.target == Target.Skip } },
             saving.error ?: preview.error?.message,
         ) {
             var answer: ActualImport? = null
@@ -69,11 +70,11 @@ fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNex
         left()
         item("title") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(6.dp)) {
-                Title("Historial de Actual")
-                Muted(if (statements.isEmpty()) "Si agregas también los extractos, cada cuenta se compara con ellos y entra hasta la fecha del último." else "Los extractos mandan: cada cuenta entra hasta la fecha del último.")
-                if (d.alreadyImported > 0) Muted("${pluralize(d.alreadyImported, "movimiento")} ya ${if (d.alreadyImported == 1) "estaba y no se repite" else "estaban y no se repiten"}.")
-                if (d.newCategories.isNotEmpty()) Muted("${if (d.newCategories.size == 1) "Se crea la categoría" else "Se crean las categorías"} ${d.newCategories.joinToString(", ")}.")
-                if (d.zeroAmounts > 0) Muted(if (d.zeroAmounts == 1) "Un movimiento en cero no se importa." else "${d.zeroAmounts} movimientos en cero no se importan.")
+                Title(tr("Historial de Actual"))
+                Muted(if (statements.isEmpty()) tr("Si agregas también los extractos, cada cuenta se compara con ellos y entra hasta la fecha del último.") else tr("Los extractos mandan: cada cuenta entra hasta la fecha del último."))
+                if (d.alreadyImported > 0) Muted(tr("Ya estaban y no se repiten: {count}.", "count" to pluralize(d.alreadyImported, "movimiento")))
+                if (d.newCategories.isNotEmpty()) Muted(tr("Se crean las categorías: {names}.", "names" to d.newCategories.joinToString(", ")))
+                if (d.zeroAmounts > 0) Muted(if (d.zeroAmounts == 1) tr("Un movimiento en cero no se importa.") else tr("{zero_amounts} movimientos en cero no se importan.", "zero_amounts" to d.zeroAmounts))
             }
         }
         d.accounts.forEach { x ->
@@ -81,9 +82,9 @@ fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNex
             val skipped = x.target.target == Target.Skip
             item(key) { AccountReview(x, all.orEmpty(), ::change) }
             if (!skipped) {
-                group("$key only", "Solo en el extracto, entran", x.statementOnly, open) { RowLine(it, mainCurrency()) }
-                group("$key left", "Solo en Actual, quedan por fuera", x.actualOnly, open) { RowLine(it, mainCurrency()) }
-                group("$key balance", "El extracto no los detalla, pero su saldo los confirma", x.confirmedByBalance, open) { RowLine(it, mainCurrency()) }
+                group("$key only", tr("Solo en el extracto, entran"), x.statementOnly, open) { RowLine(it, mainCurrency()) }
+                group("$key left", tr("Solo en Actual, quedan por fuera"), x.actualOnly, open) { RowLine(it, mainCurrency()) }
+                group("$key balance", tr("El extracto no los detalla, pero su saldo los confirma"), x.confirmedByBalance, open) { RowLine(it, mainCurrency()) }
             }
         }
     }
@@ -102,22 +103,22 @@ private fun AccountReview(x: ActualAccount, accounts: List<Account>, onChange: (
             }
             // An account of its own keeps the kind that was chosen.
             val create = target as? Target.Create ?: Target.Create(x.name, AccountKind.Bank)
-            val options = listOf(Option<Target>(create, "Cuenta nueva")) + accounts.filter { it.kind != AccountKind.Loan }.map { Option<Target>(Target.Use(it.id), "Unir con ${it.name}") } + Option<Target>(Target.Skip, "No importar")
-            Pick("Destino", options, target, { onChange(t.copy(target = it)) }, "actual-target")
-            if (target is Target.Create) Pick("Tipo", AccountKind.entries.filter { it != AccountKind.Loan }.map { Option(it, it.label) }, target.kind, { onChange(t.copy(target = target.copy(kind = it))) }, "actual-kind")
-            if (!skipped && !x.hasStatements) DateEntry("Hasta", t.to, { onChange(t.copy(to = it)) }, "actual-to")
+            val options = listOf(Option<Target>(create, tr("Cuenta nueva"))) + accounts.filter { it.kind != AccountKind.Loan }.map { Option<Target>(Target.Use(it.id), tr("Unir con {name}", "name" to it.name)) } + Option<Target>(Target.Skip, tr("No importar"))
+            Pick(tr("Destino"), options, target, { onChange(t.copy(target = it)) }, "actual-target")
+            if (target is Target.Create) Pick(tr("Tipo"), AccountKind.entries.filter { it != AccountKind.Loan }.map { Option(it, it.label) }, target.kind, { onChange(t.copy(target = target.copy(kind = it))) }, "actual-kind")
+            if (!skipped && !x.hasStatements) DateEntry(tr("Hasta"), t.to, { onChange(t.copy(to = it)) }, "actual-to")
             Muted(
-                if (skipped) "No entra."
+                if (skipped) tr("No entra.")
                 else listOfNotNull(
-                    "${if (x.included == 1) "Entra" else "Entran"} ${pluralize(x.included, "movimiento")}${t.to?.let { " hasta el ${shortDate(it)}" }.orEmpty()}.",
-                    if (x.after == 0) null else if (x.after == 1) "Queda 1 posterior por fuera." else "Quedan ${x.after} posteriores por fuera.",
-                    if (x.hasStatements) null else "Sin extracto para comparar.",
+                    pluralize(x.included, "movimiento").let { n -> t.to?.let { tr("Entran {count} hasta el {date}.", "count" to n, "date" to shortDate(it)) } ?: tr("Entran {count}.", "count" to n) },
+                    if (x.after == 0) null else tr("Posteriores que quedan por fuera: {count}.", "count" to x.after),
+                    if (x.hasStatements) null else tr("Sin extracto para comparar."),
                 ).joinToString(" "),
             )
         }
         if (!skipped) {
             Comparisons(x.comparisons, mainCurrency())
-            x.gaps.forEach { (a, b) -> Muted("Falta un extracto entre el ${shortDate(a)} y el ${shortDate(b)}.", Modifier.padding(horizontal = Edge)) }
+            x.gaps.forEach { (a, b) -> Muted(tr("Falta un extracto entre el {date} y el {date2}.", "date" to shortDate(a), "date2" to shortDate(b)), Modifier.padding(horizontal = Edge)) }
         }
     }
 }

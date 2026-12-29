@@ -5,8 +5,9 @@ import io.creies.keel.core.design.theme.Colors
 import io.creies.keel.core.design.theme.THEMES
 import io.creies.keel.core.design.theme.Theme
 import io.creies.keel.core.design.theme.on
+import io.creies.keel.core.language.language
+import io.creies.keel.core.language.tr
 import java.text.Collator
-import java.util.Locale
 import kotlinx.serialization.Serializable
 
 /**
@@ -43,14 +44,14 @@ fun LookState.outfitsOn(date: String?): List<Outfit> {
         val theme = THEMES.find { it.id == e.value.theme } ?: return@mapNotNull null
         Outfit(id, name, theme.on(date), e.value.colors, mine = true)
     }
-    return THEMES.map { Outfit(it.id, it.name, it.on(date), pieces[it.id]?.value.colors, mine = false) } + made
+    return THEMES.map { Outfit(it.id, tr(it.name), it.on(date), pieces[it.id]?.value.colors, mine = false) } + made
 }
 
 /** To choose among them. The order of the language takes long to load, and the first screen does not need it. */
 val LookState.gallery: List<Outfit> get() {
     val (made, own) = outfits.partition { it.mine }
     if (made.size < 2) return own + made
-    val order = Collator.getInstance(Locale.forLanguageTag("es"))
+    val order = Collator.getInstance(language.locale)
     return own + made.sortedWith { a, b -> order.compare(a.name, b.name).takeIf { it != 0 } ?: a.id.compareTo(b.id) }
 }
 

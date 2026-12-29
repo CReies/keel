@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Enregistrez une dépense, un revenu ou un virement, ou parlez au Banker. Vos soldes ne s’affichent pas.</string>
+    <string name="widget_label">Enregistrer</string>
+    <string name="widget_expense">Dépense</string>
+    <string name="widget_income">Revenu</string>
+    <string name="widget_transfer">Virement</string>
+</resources>

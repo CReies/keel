@@ -1,6 +1,7 @@
 import type { Category } from "../../../api/types/Category";
 import type { CategoryExpense } from "../../../api/types/CategoryExpense";
 import type { Currency } from "../../../api/types/Currency";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Expenses of a main category with its subcategories, or of a single one. */
 export interface Part {
@@ -53,7 +54,7 @@ export function breakdown(expenses: CategoryExpense[], categories: Category[], i
     const id = inside === null ? group : e.category_id;
     const direct = inside !== null && id === inside;
     const category = id === null ? undefined : known.get(id);
-    const name = id === null ? "Sin categoría" : (category?.name ?? "Otra categoría");
+    const name = id === null ? tr("Sin categoría") : (category?.name ?? tr("Otra categoría"));
     const own = groups.get(id) ?? { id, name: direct ? `${name} (general)` : name, total: 0, previous: 0, opens: false, direct, place: placeOf(category, categories) };
     own.total += e.total;
     own.previous += e.previous;
@@ -115,7 +116,7 @@ export function slicesOf({ parts, spent }: Breakdown): Slice[] {
     return { key, name, total, previous: sum("previous", list), percent: sum("percent", list), hue, parts: list, from, to: end };
   };
   const slices = shown.map((p) => slice(p.id ?? "none", p.name, hues.get(p)!, [p]));
-  if (rest.length) slices.push(slice("rest", `Otras (${rest.length})`, null, rest));
+  if (rest.length) slices.push(slice("rest", tr("Otras ({length})", { length: rest.length }), null, rest));
   return slices;
 }
 

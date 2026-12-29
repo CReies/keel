@@ -3,6 +3,8 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { LimitBar, LimitFoot } from "./Limit.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 export function CardRow({ card: c }: { card: CardSummary }) {
   const s = c.status;
@@ -11,7 +13,7 @@ export function CardRow({ card: c }: { card: CardSummary }) {
       <h2>
         <Link href={`/tarjeta?id=${c.account_id}`}>{c.name}</Link>
       </h2>
-      {s?.last4 && <p className="muted">Termina en {s.last4}</p>}
+      {s?.last4 && <p className="muted">{tr("Termina en {last4}", { last4: s.last4 })}</p>}
     </div>
   );
   if (!s) {
@@ -19,7 +21,7 @@ export function CardRow({ card: c }: { card: CardSummary }) {
       <article className="card-row">
         {name}
         <p className="muted">
-          Debes <Amount value={c.debt} currency={c.currency} />. Falta configurar el cupo y el corte.
+          {rich("Debes {amount}. Falta configurar el cupo y el corte.", { amount: <Amount value={c.debt} currency={c.currency} /> })}
         </p>
       </article>
     );
@@ -29,7 +31,7 @@ export function CardRow({ card: c }: { card: CardSummary }) {
       {name}
       <div>
         <p className="available">
-          <Amount value={s.available} currency={c.currency} /> <span className="muted">disponible</span>
+          <Amount value={s.available} currency={c.currency} /> <span className="muted">{tr("disponible")}</span>
         </p>
         <LimitBar cards={[c]} thin />
         <LimitFoot limit={s.credit_limit} available={s.available} currency={c.currency} />
@@ -38,13 +40,13 @@ export function CardRow({ card: c }: { card: CardSummary }) {
         {s.minimum_pending > 0 ? (
           <>
             <p className={s.overdue ? "error" : "muted"}>
-              {s.overdue ? "Pago vencido" : "Pago mínimo"}
-              {s.due && <> {s.overdue ? "del" : "hasta el"} <Day date={s.due} /></>}
+              {!s.due && (s.overdue ? tr("Pago vencido") : tr("Pago mínimo"))}
+              {s.due && rich(s.overdue ? "Pago vencido del {date}" : "Pago mínimo hasta el {date}", { date: <Day date={s.due} /> })}
             </p>
             <strong><Amount value={s.minimum_pending} currency={c.currency} /></strong>
           </>
         ) : (
-          <p className="muted">Nada por pagar. Próximo corte: <Day date={s.next_cutoff} /></p>
+          <p className="muted">{rich("Nada por pagar. Próximo corte: {date}", { date: <Day date={s.next_cutoff} /> })}</p>
         )}
       </div>
     </article>

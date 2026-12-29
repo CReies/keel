@@ -4,6 +4,7 @@ import type { Payout } from "../../../api/types/Payout";
 import { addDays, daysBetween } from "../../../shared/lib/dates.ts";
 import { isPercent, formatDecimal } from "../../../shared/lib/decimal.ts";
 import { parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export type TermsMode = "add" | "edit" | "renew";
 
@@ -36,18 +37,18 @@ export const daysOf = (d: TermsDraft) => (d.maturity ? daysBetween(d.opened, d.m
 export function termsErrors(d: TermsDraft, renewing: boolean) {
   const got = parseAmount(d.received);
   return {
-    name: d.name.trim() ? undefined : "Escribe un nombre para reconocerlo.",
+    name: d.name.trim() ? undefined : tr("Escribe un nombre para reconocerlo."),
     capital: capitalError(parseAmount(d.principal), renewing ? got : null),
-    annual: isPercent(d.annual) ? undefined : `Escribe la tasa, como ${formatDecimal("9.5")}.`,
-    withholding: isPercent(d.withholding) ? undefined : "Escribe un porcentaje.",
-    maturity: daysOf(d) > 0 ? undefined : "Debe ser después de la apertura.",
-    received: !renewing || got ? undefined : "Escribe cuánto recibiste.",
+    annual: isPercent(d.annual) ? undefined : tr("Escribe la tasa, como {number}.", { number: formatDecimal("9.5") }),
+    withholding: isPercent(d.withholding) ? undefined : tr("Escribe un porcentaje."),
+    maturity: daysOf(d) > 0 ? undefined : tr("Debe ser después de la apertura."),
+    received: !renewing || got ? undefined : tr("Escribe cuánto recibiste."),
   };
 }
 
 function capitalError(capital: number | null, got: number | null) {
-  if (!capital || capital < 0) return "Escribe el capital.";
-  return got && capital > got ? "No puede ser más de lo que recibiste." : undefined;
+  if (!capital || capital < 0) return tr("Escribe el capital.");
+  return got && capital > got ? tr("No puede ser más de lo que recibiste.") : undefined;
 }
 
 export const termsOf = (d: TermsDraft): CdtTerms => ({

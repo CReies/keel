@@ -1,5 +1,6 @@
 import type { Category } from "../../../api/types/Category";
 import type { CategoryKind } from "../../../api/types/CategoryKind";
+import { tr } from "../../language/tr.ts";
 
 export function CategoryOptions({ categories, kind }: { categories: Category[]; kind?: CategoryKind }) {
   const visible = categories.filter((c) => !c.archived && (!kind || c.kind === kind));
@@ -9,7 +10,7 @@ export function CategoryOptions({ categories, kind }: { categories: Category[]; 
     .map((c) =>
       childrenOf(c.id).length ? (
         <optgroup key={c.id} label={c.name}>
-          <option value={c.id}>{c.name} (general)</option>
+          <option value={c.id}>{tr("{name} (general)", { name: c.name })}</option>
           {childrenOf(c.id).map((h) => (
             <option key={h.id} value={h.id}>
               {h.name}

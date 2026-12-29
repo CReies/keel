@@ -26,6 +26,16 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - Cada registro lleva versión. Editar sobre una versión vieja se rechaza en lugar de pisar la nueva.
 - Eliminar marca el movimiento y se puede deshacer.
 
+## Idiomas: decisiones
+
+- El español del código es la clave. Quien lee en español no descarga ni carga nada más.
+- El idioma es de la persona y se guarda en Keel, para que también lo sepan el Banker y los bots. Quien ya usaba Keel sigue en español.
+- Al cambiarlo, la página o la app se abren de nuevo: muchos textos se leen una sola vez.
+- En Android lo guarda el sistema (idioma por app), así aparece en los ajustes del teléfono.
+- Los títulos «Nota de voz» y «Foto» de las conversaciones se guardan en español y se traducen al mostrarlos.
+- Donde la moneda pide género o caso, los otros idiomas usan su código (USD).
+- Quedan fuera los países con monedas de tres decimales. Ahí se elige «Otro».
+
 ## País y monedas: decisiones
 
 - Son de cada persona, no del servidor. Quien ya usaba Keel sigue en Colombia sin que se le pregunte; a quien llega nuevo se le propone lo que dice su dispositivo, y no cambia nada hasta que acepta.

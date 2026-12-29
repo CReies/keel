@@ -22,6 +22,7 @@ import { Loans } from "../features/loans/containers/Loans.tsx";
 import { CalendarPage } from "../features/schedules/containers/Calendar.tsx";
 import { SchedulePage } from "../features/schedules/containers/SchedulePage.tsx";
 import { Schedules } from "../features/schedules/containers/Schedules.tsx";
+import { useLanguageSync } from "../features/language/facades/language.ts";
 import { useRegionReady } from "../features/region/facades/region.ts";
 import { useSession } from "../features/session/facades/session.ts";
 import { ImportPage } from "../features/import/containers/ImportPage.tsx";
@@ -38,53 +39,55 @@ import { Link } from "../shared/ui/elements/Link.tsx";
 import { RecordPanel } from "../features/transactions/containers/RecordPanel.tsx";
 import { RecordProvider, useRecord } from "../features/transactions/containers/RecordSheet.tsx";
 import { Transactions } from "../features/transactions/containers/Transactions.tsx";
+import { tr } from "../shared/language/tr.ts";
+import { rich } from "../shared/language/Rich.tsx";
 
 const VIEWS = [
-  { path: "/", name: "Panel", View: Dashboard },
-  { path: "/movimientos", name: "Movimientos", View: Transactions },
-  { path: "/cuentas", name: "Cuentas", View: Accounts },
-  { path: "/ajustes", name: "Ajustes", View: Settings },
+  { path: "/", name: tr("Panel"), View: Dashboard },
+  { path: "/movimientos", name: tr("Movimientos"), View: Transactions },
+  { path: "/cuentas", name: tr("Cuentas"), View: Accounts },
+  { path: "/ajustes", name: tr("Ajustes"), View: Settings },
 ];
 
 /** On the phone the bar is full: these are reached from the dashboard and the accounts. */
-const CALENDAR = { path: "/calendario", name: "Calendario", View: CalendarPage, parent: "/" };
-const CARDS = { path: "/tarjetas", name: "Tarjetas", View: Cards, parent: "/cuentas" };
-const INVESTMENTS = { path: "/inversiones", name: "Inversiones", View: Investments, parent: "/cuentas" };
-const LOANS = { path: "/prestamos", name: "Préstamos", View: Loans, parent: "/cuentas" };
-const INSTALLMENTS = { path: "/cuotas", name: "Cuotas", View: InstallmentsPage, parent: "/cuentas" };
-const GOALS = { path: "/objetivos", name: "Objetivos", View: Goals, parent: "/" };
-const BANKER = { path: "/banker", name: "Banker", View: Banker, parent: "/" };
-const BUDGETS = { path: "/presupuestos", name: "Presupuestos", View: Budgets, parent: "/" };
+const CALENDAR = { path: "/calendario", name: tr("Calendario"), View: CalendarPage, parent: "/" };
+const CARDS = { path: "/tarjetas", name: tr("Tarjetas"), View: Cards, parent: "/cuentas" };
+const INVESTMENTS = { path: "/inversiones", name: tr("Inversiones"), View: Investments, parent: "/cuentas" };
+const LOANS = { path: "/prestamos", name: tr("Préstamos"), View: Loans, parent: "/cuentas" };
+const INSTALLMENTS = { path: "/cuotas", name: tr("Cuotas"), View: InstallmentsPage, parent: "/cuentas" };
+const GOALS = { path: "/objetivos", name: tr("Objetivos"), View: Goals, parent: "/" };
+const BANKER = { path: "/banker", name: tr("Banker"), View: Banker, parent: "/" };
+const BUDGETS = { path: "/presupuestos", name: tr("Presupuestos"), View: Budgets, parent: "/" };
 
 /** Screens that hang from one in the menu. */
 const INNER_VIEWS = [
-  { path: "/cuenta", name: "Cuenta", View: AccountDetail, parent: "/cuentas" },
+  { path: "/cuenta", name: tr("Cuenta"), View: AccountDetail, parent: "/cuentas" },
   // One screen, that does not start over when going from one section to another.
-  { path: "/mi-cuenta", name: "Mi cuenta", View: Settings, parent: "/ajustes" },
-  { path: "/apariencia", name: "Apariencia", View: Settings, parent: "/ajustes" },
-  { path: "/finanzas", name: "Finanzas", View: Settings, parent: "/ajustes" },
-  { path: "/asistente", name: "Ajustes del Banker", View: Settings, parent: "/ajustes" },
-  { path: "/datos", name: "Datos", View: Settings, parent: "/ajustes" },
-  { path: "/plugins", name: "Plugins", View: Settings, parent: "/ajustes" },
-  { path: "/sistema", name: "Sistema", View: Settings, parent: "/ajustes" },
-  { path: "/pais", name: "País y moneda", View: Settings, parent: "/finanzas" },
-  { path: "/usuarios", name: "Usuarios", View: Settings, parent: "/sistema" },
-  { path: "/importar", name: "Importar", View: ImportPage, parent: "/datos" },
+  { path: "/mi-cuenta", name: tr("Mi cuenta"), View: Settings, parent: "/ajustes" },
+  { path: "/apariencia", name: tr("Apariencia"), View: Settings, parent: "/ajustes" },
+  { path: "/finanzas", name: tr("Finanzas"), View: Settings, parent: "/ajustes" },
+  { path: "/asistente", name: tr("Ajustes del Banker"), View: Settings, parent: "/ajustes" },
+  { path: "/datos", name: tr("Datos"), View: Settings, parent: "/ajustes" },
+  { path: "/plugins", name: tr("Plugins"), View: Settings, parent: "/ajustes" },
+  { path: "/sistema", name: tr("Sistema"), View: Settings, parent: "/ajustes" },
+  { path: "/pais", name: tr("País y moneda"), View: Settings, parent: "/finanzas" },
+  { path: "/usuarios", name: tr("Usuarios"), View: Settings, parent: "/sistema" },
+  { path: "/importar", name: tr("Importar"), View: ImportPage, parent: "/datos" },
   BANKER,
   CARDS,
   INVESTMENTS,
   { path: "/cdt", name: "CDT", View: CdtPage, parent: "/inversiones" },
-  { path: "/activo", name: "Inversión", View: AssetPage, parent: "/inversiones" },
+  { path: "/activo", name: tr("Inversión"), View: AssetPage, parent: "/inversiones" },
   LOANS,
-  { path: "/prestamo", name: "Préstamo", View: LoanPage, parent: "/prestamos" },
+  { path: "/prestamo", name: tr("Préstamo"), View: LoanPage, parent: "/prestamos" },
   INSTALLMENTS,
   GOALS,
-  { path: "/objetivo", name: "Objetivo", View: GoalPage, parent: "/objetivos" },
+  { path: "/objetivo", name: tr("Objetivo"), View: GoalPage, parent: "/objetivos" },
   BUDGETS,
   CALENDAR,
-  { path: "/programados", name: "Programados", View: Schedules, parent: "/calendario" },
-  { path: "/programado", name: "Programado", View: SchedulePage, parent: "/calendario" },
-  { path: "/tarjeta", name: "Tarjeta", View: CardPage, parent: "/tarjetas" },
+  { path: "/programados", name: tr("Programados"), View: Schedules, parent: "/calendario" },
+  { path: "/programado", name: tr("Programado"), View: SchedulePage, parent: "/calendario" },
+  { path: "/tarjeta", name: tr("Tarjeta"), View: CardPage, parent: "/tarjetas" },
 ];
 
 export function App() {
@@ -100,8 +103,8 @@ export function App() {
 
 function Inside() {
   const s = useSession();
-  if (s.isPending) return <Loading title="Keel" />;
-  if (s.isError) return <Failure title="Keel" error={s.error} onRetry={() => void s.refetch()} />;
+  if (s.isPending) return <Loading title={tr("Keel")} />;
+  if (s.isError) return <Failure title={tr("Keel")} error={s.error} onRetry={() => void s.refetch()} />;
   if (!s.data.active) return <Login configured={s.data.configured} />;
   return <Painted />;
 }
@@ -109,7 +112,8 @@ function Inside() {
 /** Every amount and every date is written as the region says: with another one, all is painted again. */
 function Painted() {
   const { region } = useRegion();
-  if (!useRegionReady()) return <Loading title="Keel" />;
+  useLanguageSync();
+  if (!useRegionReady()) return <Loading title={tr("Keel")} />;
   return (
     <RecordProvider key={JSON.stringify(region)}>
       <Shell />
@@ -131,7 +135,7 @@ function Shell() {
   const record = useRecord();
 
   useEffect(() => {
-    document.title = view.path === "/" ? "Keel" : `${title}, Keel`;
+    document.title = view.path === "/" ? tr("Keel") : `${title}, Keel`;
   }, [view, title]);
 
   useEffect(() => {
@@ -165,28 +169,28 @@ function Shell() {
   ));
   const newButton = (
     <button type="button" className="button strong record" onClick={() => record()}>
-      Registrar{wide && <kbd>N</kbd>}
+      {rich("Registrar{value}", { value: wide && <kbd>N</kbd> })}
     </button>
   );
   const eye = (
     <button type="button" className="button quiet eye" aria-pressed={hidden} onClick={() => setAmountVisibility(hidden ? "visible" : "hidden")}>
-      {hidden ? "Mostrar montos" : "Ocultar montos"}
+      {hidden ? tr("Mostrar montos") : tr("Ocultar montos")}
     </button>
   );
   return (
     <div className="shell">
       <a className="skip" href="#content">
-        Ir al contenido
+        {tr("Ir al contenido")}
       </a>
       {wide ? (
-        <nav className="sidebar" aria-label="Principal">
+        <nav className="sidebar" aria-label={tr("Principal")}>
           <Brand />
           {newButton}
           {links}
           {eye}
         </nav>
       ) : (
-        <nav className="bottom-bar" aria-label="Principal">
+        <nav className="bottom-bar" aria-label={tr("Principal")}>
           {links.slice(0, 2)}
           {newButton}
           {links.slice(2)}

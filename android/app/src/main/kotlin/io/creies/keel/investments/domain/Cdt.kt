@@ -1,5 +1,8 @@
 package io.creies.keel.investments.domain
 
+import io.creies.keel.core.format.relativeDay
+import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -88,3 +91,9 @@ data class CdtReceipt(
     /** Empty if it stays in the investment account. */
     @SerialName("to_account_id") val toAccountId: String?,
 )
+
+/** `Vence el 3 mar 2027, en 5 días.` */
+fun Cdt.endText(): String {
+    val (date, days) = shortDate(terms.maturity) to relativeDay(terms.maturity)
+    return if (status == CdtStatus.Matured) tr("Venció el {date}, {when}.", "date" to date, "when" to days) else tr("Vence el {date}, {when}.", "date" to date, "when" to days)
+}

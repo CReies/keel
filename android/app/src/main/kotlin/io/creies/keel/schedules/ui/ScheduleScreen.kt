@@ -45,6 +45,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.shortMonth
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
@@ -88,9 +89,9 @@ fun ScheduleScreen(id: String) {
     WhenEnded(model.tasks) { if (it == DELETE) navigator.leave(Place.SchedulePage(id)) }
     val s = list?.schedules?.find { it.id == id }
     Header(s?.name.orEmpty(), onBack = navigator::back) {
-        if (s != null) Action("Editar", Modifier.testTag("edit-schedule"), Look.Quiet) { navigator.open(Place.EditSchedule(s.id, isNew = false, SystemClock.elapsedRealtime())) }
+        if (s != null) Action(tr("Editar"), Modifier.testTag("edit-schedule"), Look.Quiet) { navigator.open(Place.EditSchedule(s.id, isNew = false, SystemClock.elapsedRealtime())) }
     }
-    if (s == null) return if (list == null) Loading() else Empty("Ese programado no existe.")
+    if (s == null) return if (list == null) Loading() else Empty(tr("Ese programado no existe."))
     val detail = details[id]
     val history = detail?.history.orEmpty()
     fun nameOf(account: String?) = accounts?.find { it.id == account }?.name.orEmpty()
@@ -98,14 +99,17 @@ fun ScheduleScreen(id: String) {
         item("head") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(4.dp)) {
                 BigFigure(s.amount, s.currency)
-                Text("${frequencyText(s.recurrence)}${s.recurrence.until?.let { ", hasta el ${shortDate(it)}" }.orEmpty()}. ${if (s.toAccountId != null) "De ${nameOf(s.accountId)} a ${nameOf(s.toAccountId)}" else "En ${nameOf(s.accountId)}"}.")
-                Muted(if (s.automatic) "Se registra solo en su fecha." else "Te pregunta antes de registrarlo.")
-                Action("Cambiar monto", Modifier.padding(top = 6.dp).testTag("change-price")) { navigator.open(Place.NewPrice(s.id, SystemClock.elapsedRealtime())) }
+                Text(listOf(
+                    frequencyText(s.recurrence).let { often -> s.recurrence.until?.let { tr("{often}, hasta el {date}.", "often" to often, "date" to shortDate(it)) } ?: "$often." },
+                    if (s.toAccountId != null) tr("De {from} a {to}.", "from" to nameOf(s.accountId), "to" to nameOf(s.toAccountId)) else tr("En {name}.", "name" to nameOf(s.accountId)),
+                ).joinToString(" "))
+                Muted(if (s.automatic) tr("Se registra solo en su fecha.") else tr("Te pregunta antes de registrarlo."))
+                Action(tr("Cambiar monto"), Modifier.padding(top = 6.dp).testTag("change-price")) { navigator.open(Place.NewPrice(s.id, SystemClock.elapsedRealtime())) }
             }
         }
         item("notices") { PriceNotices(listOf(s), Modifier.padding(top = 16.dp)) }
         if (s.pending.isNotEmpty()) {
-            item("pending") { Heading("Por confirmar") }
+            item("pending") { Heading(tr("Por confirmar")) }
             items(s.pending, { "pending ${it.date}" }) { PendingRow(s, it, Modifier.animateItem(), named = false) }
         }
         item("next") { Next(s, Modifier.padding(top = 20.dp)) }
@@ -114,15 +118,15 @@ fun ScheduleScreen(id: String) {
         val prices = detail?.prices.orEmpty()
         if (prices.size > 1) {
             item("prices") {
-                Heading("Cambios de monto")
-                prices.forEach { Fact("Desde el ${shortDate(it.from)}", s.currency, it.amount) }
+                Heading(tr("Cambios de monto"))
+                prices.forEach { Fact(tr("Desde el {date}", "date" to shortDate(it.from)), s.currency, it.amount) }
             }
         }
         item("history") {
-            Heading("Historial")
+            Heading(tr("Historial"))
             Paid(history, s)
-            if (detail == null) Muted("Se ve cuando haya conexión.", Modifier.padding(horizontal = Edge))
-            else if (history.isEmpty()) Muted("Todavía no se ha registrado ninguno.", Modifier.padding(horizontal = Edge))
+            if (detail == null) Muted(tr("Se ve cuando haya conexión."), Modifier.padding(horizontal = Edge))
+            else if (history.isEmpty()) Muted(tr("Todavía no se ha registrado ninguno."), Modifier.padding(horizontal = Edge))
         }
         items(history, { "past ${it.date}" }) { Past(s, it, Modifier.animateItem()) }
     }
@@ -144,17 +148,17 @@ private fun Next(s: Schedule, modifier: Modifier) {
         when {
             s.status != ScheduleStatus.Active -> {
                 Title(s.status.label)
-                if (since != null) Muted("Desde el ${shortDate(since)} no se registra nada. Al reanudarlo sigue con la próxima fecha, sin cobrar lo que pasó en medio.")
+                if (since != null) Muted(tr("Desde el {date} no se registra nada. Al reanudarlo sigue con la próxima fecha, sin cobrar lo que pasó en medio.", "date" to shortDate(since)))
             }
-            next == null -> Muted("No quedan fechas.")
+            next == null -> Muted(tr("No quedan fechas."))
             else -> {
-                Muted("Lo próximo")
+                Muted(tr("Lo próximo"))
                 Text("${shortDate(next.date)}, ${relativeDay(next.date)}")
                 Amount(next.amount, s.currency, signed = s.kind == TransactionKind.Income, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
-                if ((s.id to next.date) in answeredIn(queued)) Muted("Ya lo registraste. Se envía cuando haya conexión.")
+                if ((s.id to next.date) in answeredIn(queued)) Muted(tr("Ya lo registraste. Se envía cuando haya conexión."))
                 else Buttons {
-                    Action("Registrar ya", Modifier.testTag("record-now"), enabled = !doing.busy) { navigator.open(Place.Confirm(s.id, next.date, SystemClock.elapsedRealtime())) }
-                    Action("Omitir esta vez", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { answer(session, s, next.date, Resolution.Skip) } }
+                    Action(tr("Registrar ya"), Modifier.testTag("record-now"), enabled = !doing.busy) { navigator.open(Place.Confirm(s.id, next.date, SystemClock.elapsedRealtime())) }
+                    Action(tr("Omitir esta vez"), look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { answer(session, s, next.date, Resolution.Skip) } }
                 }
             }
         }
@@ -171,16 +175,16 @@ private fun Actions(s: Schedule, model: ScheduleViewModel, canDelete: Boolean) {
     fun set(status: ScheduleStatus) = model.setStatus(s, status)
     Column(Modifier.padding(horizontal = Edge, vertical = 8.dp)) {
         Buttons {
-            if (!active) Action("Reanudar", Modifier.testTag("resume"), Look.Strong, enabled) { set(ScheduleStatus.Active) }
-            if (s.isLive) Action("Pausar", Modifier.testTag("pause"), enabled = enabled) { set(ScheduleStatus.Paused) }
+            if (!active) Action(tr("Reanudar"), Modifier.testTag("resume"), Look.Strong, enabled) { set(ScheduleStatus.Active) }
+            if (s.isLive) Action(tr("Pausar"), Modifier.testTag("pause"), enabled = enabled) { set(ScheduleStatus.Paused) }
             if (s.status != ScheduleStatus.Cancelled && !s.finished) {
-                Action("Cancelar ${if (s.subscription) "suscripción" else "programado"}", look = Look.Danger, enabled = enabled) { set(ScheduleStatus.Cancelled) }
+                Action(if (s.subscription) tr("Cancelar suscripción") else tr("Cancelar programado"), look = Look.Danger, enabled = enabled) { set(ScheduleStatus.Cancelled) }
             }
-            if (canDelete) Action("Eliminar", Modifier.testTag("delete-schedule"), Look.Danger, enabled) {
+            if (canDelete) Action(tr("Eliminar"), Modifier.testTag("delete-schedule"), Look.Danger, enabled) {
                 model.delete(s)
             }
         }
-        if (!connection.online) Muted("Para cambiarlo necesitas conexión con Keel.")
+        if (!connection.online) Muted(tr("Para cambiarlo necesitas conexión con Keel."))
     }
 }
 
@@ -196,7 +200,7 @@ private fun Paid(history: List<PastOccurrence>, s: Schedule) {
     val drawn = rememberDrawing("paid", lively = true)
     val text = "${shortDate(paid[index].first)}: ${said(paid[index].second, s.currency)}"
     Column(Modifier.padding(start = Edge, end = Edge, bottom = 12.dp), Arrangement.spacedBy(6.dp)) {
-        Plot(scale, paid.size, index, { chosen = paid[it].first }, "Lo registrado cada vez", text, shortMonth(paid.first().first), shortMonth(paid.last().first), slots = true) { a ->
+        Plot(scale, paid.size, index, { chosen = paid[it].first }, tr("Lo registrado cada vez"), text, shortMonth(paid.first().first), shortMonth(paid.last().first), slots = true) { a ->
             drawRect(p.track, Offset(a.x(index) - a.slot / 2, a.top), Size(a.slot, a.height), alpha = 0.7f)
             paid.forEachIndexed { i, (_, cents) -> bar(a, i, cents, 0, if (s.kind == TransactionKind.Income) p.income else p.spend, drawn()) }
         }
@@ -215,7 +219,7 @@ private fun Past(s: Schedule, o: PastOccurrence, modifier: Modifier) {
             end = {
                 if (o.transactionId != null && o.amount != null) Amount(o.amount, s.currency)
                 else if (o.status == OccurrenceStatus.Skipped || o.status == OccurrenceStatus.Deleted) {
-                    Action("Volver a abrir", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { reopen(session, s, o.date) } }
+                    Action(tr("Volver a abrir"), look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { reopen(session, s, o.date) } }
                 }
             },
         ) {

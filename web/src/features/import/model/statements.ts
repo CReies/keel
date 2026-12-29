@@ -3,14 +3,15 @@ import type { ProductStatements } from "../../../api/types/ProductStatements";
 import type { Reading } from "../../../api/types/Reading";
 import type { RowStatus } from "../../../api/types/RowStatus";
 import { addDays } from "../../../shared/lib/dates.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** In the order they are reviewed. */
 export const ROW_GROUPS: { status: RowStatus; title: string }[] = [
-  { status: "new", title: "Nuevos" },
-  { status: "matches", title: "Ya los registraste, se verifican" },
-  { status: "transfer", title: "Se unen como transferencia" },
-  { status: "skipped", title: "No entran" },
-  { status: "already_imported", title: "Ya estaban" },
+  { status: "new", title: tr("Nuevos") },
+  { status: "matches", title: tr("Ya los registraste, se verifican") },
+  { status: "transfer", title: tr("Se unen como transferencia") },
+  { status: "skipped", title: tr("No entran") },
+  { status: "already_imported", title: tr("Ya estaban") },
 ];
 
 export const readingFor = (p: ProductStatements, account_id: string): Reading => ({

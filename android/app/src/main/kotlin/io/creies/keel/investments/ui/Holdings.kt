@@ -38,11 +38,12 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.percentOf
-import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.investments.domain.AssetKind
 import io.creies.keel.investments.domain.CdtStatus
 import io.creies.keel.investments.domain.InvestmentAccount
+import io.creies.keel.investments.domain.endText
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -55,9 +56,9 @@ internal fun AddActions(account: String?, isFirst: Boolean = false) {
     val navigator = LocalNavigator.current
     Column(Modifier.padding(horizontal = Edge)) {
         Buttons {
-            Action("Buscar fondo", Modifier.testTag("add-fund"), if (isFirst) Look.Strong else Look.Plain) { navigator.open(Place.EditAsset(newId(), isNew = true, account, now())) }
-            Action("Agregar acción", Modifier.testTag("add-stock")) { navigator.open(Place.EditAsset(newId(), isNew = true, account, now(), AssetKind.Stock)) }
-            Action("Agregar CDT", Modifier.testTag("add-cdt")) { navigator.open(Place.EditCdt(newId(), null, account, now())) }
+            Action(tr("Buscar fondo"), Modifier.testTag("add-fund"), if (isFirst) Look.Strong else Look.Plain) { navigator.open(Place.EditAsset(newId(), isNew = true, account, now())) }
+            Action(tr("Agregar acción"), Modifier.testTag("add-stock")) { navigator.open(Place.EditAsset(newId(), isNew = true, account, now(), AssetKind.Stock)) }
+            Action(tr("Agregar CDT"), Modifier.testTag("add-cdt")) { navigator.open(Place.EditCdt(newId(), null, account, now())) }
         }
     }
 }
@@ -66,8 +67,13 @@ internal fun AddActions(account: String?, isFirst: Boolean = false) {
 internal fun Gain(gain: Long, value: Long, currency: Currency) {
     if (gain == 0L) return
     val percent = percentOf(abs(gain), value - gain)
+    val amount = said(abs(gain), currency)
     Text(
-        "${if (gain > 0) "Has ganado" else "Has perdido"} ${said(abs(gain), currency)}${if (percent.isEmpty()) "" else ", $percent de lo invertido"}.",
+        when {
+            percent.isEmpty() -> if (gain > 0) tr("Has ganado {amount}.", "amount" to amount) else tr("Has perdido {amount}.", "amount" to amount)
+            gain > 0 -> tr("Has ganado {amount}, {percent} de lo invertido.", "amount" to amount, "percent" to percent)
+            else -> tr("Has perdido {amount}, {percent} de lo invertido.", "amount" to amount, "percent" to percent)
+        },
         color = if (gain > 0) palette.inflow else palette.alert,
     )
 }
@@ -84,7 +90,7 @@ internal fun Spread(accounts: List<InvestmentAccount>) {
     val shown = held.take(p.hues.size - 1)
     val rest = held.drop(shown.size).sumOf { it.second }
     val parts = shown.mapIndexed { i, (name, cents) -> Triple(name, cents, p.toneOf(i)) } +
-        listOfNotNull(Triple("Lo demás", rest, p.toneOf(p.hues.lastIndex)).takeIf { rest > 0 }, Triple("Efectivo", cash, Tone(p.border)).takeIf { cash > 0 })
+        listOfNotNull(Triple(tr("Lo demás"), rest, p.toneOf(p.hues.lastIndex)).takeIf { rest > 0 }, Triple(tr("Efectivo"), cash, Tone(p.border)).takeIf { cash > 0 })
     Portions(parts.map { it.second to it.third }, whole)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         parts.forEach { (name, cents, tone) -> Key("$name ${percentText((cents * 100.0 / whole).roundToInt())}", tone.color, dot = tone.dot) }
@@ -100,22 +106,22 @@ internal fun Holdings(a: InvestmentAccount) {
     Column {
         open.forEach { c ->
             Holding(
-                c.name, listOf("CDT al ${localDecimals(c.terms.annual)}\u00a0%. ${if (c.status == CdtStatus.Matured) "Venció" else "Vence"} el ${shortDate(c.terms.maturity)}, ${relativeDay(c.terms.maturity)}"),
-                Pictures.Bank, if (c.pending.isNotEmpty()) "Tiene intereses por registrar" else null, { Amount(c.value, a.currency) },
+                c.name, listOf(tr("CDT al {rate}\u00a0%.", "rate" to localDecimals(c.terms.annual)) + " " + c.endText()),
+                Pictures.Bank, if (c.pending.isNotEmpty()) tr("Tiene intereses por registrar") else null, { Amount(c.value, a.currency) },
             ) { navigator.open(Place.CdtPage(c.id)) }
         }
         held.forEach { x ->
-            val notes = if (!x.isHeld) listOf("Sin unidades todavía") else listOfNotNull("${if (x.gain < 0) "Pierde" else "Gana"} ${said(abs(x.gain), a.currency)}${x.price?.let { ". Precio del ${shortDate(it.date)}" }.orEmpty()}", "La fuente no respondió la última vez".takeIf { x.stale })
+            val notes = if (!x.isHeld) listOf(tr("Sin unidades todavía")) else listOfNotNull(said(abs(x.gain), a.currency).let { if (x.gain < 0) tr("Pierde {amount}", "amount" to it) else tr("Gana {amount}", "amount" to it) }, x.price?.let { tr("Precio del {date}", "date" to shortDate(it.date)) }, tr("La fuente no respondió la última vez").takeIf { x.stale })
             Holding(x.name, notes, Pictures.Growth, null, { Amount(x.value, a.currency) }) { navigator.open(Place.AssetPage(x.id)) }
         }
-        Fact("Efectivo sin invertir", a.currency, a.cash)
-        if (a.value == 0L && a.cash == 0L && a.cdts.isEmpty() && a.assets.isEmpty()) Muted("Todavía no has agregado lo que tienes aquí.", Modifier.padding(horizontal = Edge))
-        if (a.cash < 0) Muted("Está en negativo: falta registrar una transferencia hacia esta cuenta, o corregir el efectivo.", Modifier.padding(horizontal = Edge))
+        Fact(tr("Efectivo sin invertir"), a.currency, a.cash)
+        if (a.value == 0L && a.cash == 0L && a.cdts.isEmpty() && a.assets.isEmpty()) Muted(tr("Todavía no has agregado lo que tienes aquí."), Modifier.padding(horizontal = Edge))
+        if (a.cash < 0) Muted(tr("Está en negativo: falta registrar una transferencia hacia esta cuenta, o corregir el efectivo."), Modifier.padding(horizontal = Edge))
         if (closed.size + sold.size > 0) {
-            Fold("las terminadas", closed.size + sold.size, showsClosed) { showsClosed = it }
+            Fold(tr("Ver las terminadas ({count})", "count" to closed.size + sold.size), tr("Ocultar las terminadas ({count})", "count" to closed.size + sold.size), showsClosed) { showsClosed = it }
             if (showsClosed) {
-                closed.forEach { c -> Holding(c.name, listOfNotNull(c.closing?.let { "Terminó el ${shortDate(it.date)}" }), Icons.Check, null, { Amount(c.earned.net, a.currency, signed = true) }) { navigator.open(Place.CdtPage(c.id)) } }
-                sold.forEach { x -> Holding(x.name, listOf("Sin unidades"), Icons.Check, null, { Amount(x.gain, a.currency, signed = true) }) { navigator.open(Place.AssetPage(x.id)) } }
+                closed.forEach { c -> Holding(c.name, listOfNotNull(c.closing?.let { tr("Terminó el {date}", "date" to shortDate(it.date)) }), Icons.Check, null, { Amount(c.earned.net, a.currency, signed = true) }) { navigator.open(Place.CdtPage(c.id)) } }
+                sold.forEach { x -> Holding(x.name, listOf(tr("Sin unidades")), Icons.Check, null, { Amount(x.gain, a.currency, signed = true) }) { navigator.open(Place.AssetPage(x.id)) } }
             }
         }
     }

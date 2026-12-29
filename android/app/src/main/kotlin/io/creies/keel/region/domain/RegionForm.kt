@@ -5,6 +5,7 @@ import io.creies.keel.core.format.NumberStyle
 import io.creies.keel.core.format.Region
 import io.creies.keel.core.format.TransactionTax
 import io.creies.keel.core.format.localDecimals
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.parseRate
 import java.math.BigDecimal
 import kotlinx.serialization.Serializable
@@ -23,8 +24,8 @@ fun RegionForm.of(country: String?, countries: List<CountryOption>): RegionForm 
 
 class RegionReading(private val form: RegionForm) {
     private val percent = parseRate(form.percent)?.takeIf { BigDecimal(it) > BigDecimal.ZERO && BigDecimal(it) <= BigDecimal(100) }
-    val nameError = "Escribe cómo se llama.".takeIf { form.taxed && form.taxName.isBlank() }
-    val percentError = "Escribe un porcentaje, como ${localDecimals("0.4")}.".takeIf { form.taxed && percent == null }
+    val nameError = tr("Escribe cómo se llama.").takeIf { form.taxed && form.taxName.isBlank() }
+    val percentError = tr("Escribe un porcentaje, como {number}.", "number" to localDecimals("0.4")).takeIf { form.taxed && percent == null }
     val isReady = nameError == null && percentError == null
 
     fun region() = Region(form.country, form.currency, form.zone, form.numbers, if (form.taxed) TransactionTax(form.taxName.trim(), percent!!) else null)

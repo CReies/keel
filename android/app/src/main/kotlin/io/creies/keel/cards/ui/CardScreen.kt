@@ -43,6 +43,7 @@ import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.installments.domain.inInstallments
 import io.creies.keel.installments.ui.PurchaseRow
 import io.creies.keel.navigation.LocalNavigator
@@ -64,16 +65,16 @@ fun CardScreen(id: String) {
     val view = views[id]
     fun configure() = navigator.open(Place.Configure(id, SystemClock.elapsedRealtime()))
     Header(card?.name.orEmpty(), onBack = navigator::back) {
-        if (view?.settings != null) Action("Configurar", Modifier.testTag("configure"), Look.Quiet) { configure() }
+        if (view?.settings != null) Action(tr("Configurar"), Modifier.testTag("configure"), Look.Quiet) { configure() }
     }
-    if (card == null) return if (cards == null) Loading() else Empty("Esa tarjeta no existe.")
+    if (card == null) return if (cards == null) Loading() else Empty(tr("Esa tarjeta no existe."))
     val status = card.status
     if (status == null) {
         Column(Modifier.padding(horizontal = Edge, vertical = 12.dp), Arrangement.spacedBy(16.dp)) {
-            Text("Debes ${said(card.debt, card.currency)}. Escribe el cupo, el corte y el pago para calcular cada mínimo, o importa un extracto de la tarjeta.")
+            Text(tr("Debes {amount}. Escribe el cupo, el corte y el pago para calcular cada mínimo, o importa un extracto de la tarjeta.", "amount" to said(card.debt, card.currency)))
             Buttons {
-                Action("Configurar tarjeta", Modifier.testTag("configure"), Look.Strong) { configure() }
-                Action("Movimientos") { navigator.open(Place.Movements(Filter(account = id))) }
+                Action(tr("Configurar tarjeta"), Modifier.testTag("configure"), Look.Strong) { configure() }
+                Action(tr("Movimientos")) { navigator.open(Place.Movements(Filter(account = id))) }
                 Manage(card)
             }
         }
@@ -84,13 +85,13 @@ fun CardScreen(id: String) {
     Page(Modifier.fillMaxSize().testTag("card-page"), 32.dp) {
         item("limit") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
-                Muted("Cupo disponible${if (status.last4.isEmpty()) "" else ", termina en ${status.last4}"}")
+                Muted(if (status.last4.isEmpty()) tr("Cupo disponible") else tr("Cupo disponible, termina en {number}", "number" to status.last4))
                 BigFigure(status.available, card.currency)
                 LimitBar(listOf(card))
                 LimitFoot(status.limit, status.available, card.currency)
                 missingText(status.missingRates)?.let {
                     Muted(it)
-                    Action("Agregar la tasa", onClick = ::configure)
+                    Action(tr("Agregar la tasa"), onClick = ::configure)
                 }
             }
         }
@@ -101,20 +102,20 @@ fun CardScreen(id: String) {
         }
         val (long, single) = detail.purchases.partition { it.inInstallments }
         if (long.isNotEmpty()) {
-            item("installments") { Title("Compras a cuotas", Modifier.padding(start = Edge, end = Edge, top = 28.dp, bottom = 12.dp)) }
+            item("installments") { Title(tr("Compras a cuotas"), Modifier.padding(start = Edge, end = Edge, top = 28.dp, bottom = 12.dp)) }
             items(long, { it.transactionId }) { PurchaseRow(it, card.currency, Modifier.animateItem()) }
         }
         item("cutoffs") { Cutoffs(id, detail, card.currency, Modifier.padding(top = 28.dp)) }
         if (card.debt > 0) item("simulator") { Simulator(id, card.currency, detail, status.minimumPending, card.debt, Modifier.padding(top = 28.dp)) }
         item("purchases") {
             Column(Modifier.padding(start = Edge, end = Edge, top = 28.dp, bottom = 6.dp), Arrangement.spacedBy(4.dp)) {
-                Title(if (long.isEmpty()) "Compras por pagar" else "Compras a 1 cuota por pagar")
-                if (single.isEmpty()) Muted(if (long.isEmpty()) "No debes ninguna compra." else "No debes ninguna compra a 1 cuota.")
+                Title(if (long.isEmpty()) tr("Compras por pagar") else tr("Compras a 1 cuota por pagar"))
+                if (single.isEmpty()) Muted(if (long.isEmpty()) tr("No debes ninguna compra.") else tr("No debes ninguna compra a 1 cuota."))
             }
         }
         items(if (all) single else single.take(SHOWN), { it.transactionId }) { Purchase(it, card.currency, Modifier.animateItem()) }
         if (single.size > SHOWN) {
-            item("more") { Action(if (all) "Ver menos" else "Ver las ${single.size} compras", Modifier.padding(start = 10.dp), Look.Quiet) { all = !all } }
+            item("more") { Action(if (all) tr("Ver menos") else tr("Ver las {length} compras", "length" to single.size), Modifier.padding(start = 10.dp), Look.Quiet) { all = !all } }
         }
     }
 }
@@ -132,24 +133,24 @@ private fun Pay(card: CardSummary, modifier: Modifier) {
     Sheet(modifier.testTag("pay"), 3) {
         if (s.minimumPending > 0) {
             val due = s.due
-            val until = due?.let { "${if (s.overdue) "Venció el" else "Hasta el"} ${shortDate(it)}, ${relativeDay(it)}" }.orEmpty()
-            Muted("Falta pagar del mínimo")
+            val until = due?.let { if (s.overdue) tr("Venció el {date}, {when}", "date" to shortDate(it), "when" to relativeDay(it)) else tr("Hasta el {date}, {when}", "date" to shortDate(it), "when" to relativeDay(it)) }.orEmpty()
+            Muted(tr("Falta pagar del mínimo"))
             Amount(rolling(s.minimumPending), card.currency, style = MaterialTheme.typography.headlineSmall)
             if (s.overdue) Problem(until) else Muted(until)
         } else {
-            Text("El mínimo está pagado.", color = palette.inflow, fontWeight = Strong)
-            Muted("Próximo corte: ${shortDate(s.nextCutoff)}, ${relativeDay(s.nextCutoff)}")
+            Text(tr("El mínimo está pagado."), color = palette.inflow, fontWeight = Strong)
+            Muted(tr("Próximo corte: {date}, {when}", "date" to shortDate(s.nextCutoff), "when" to relativeDay(s.nextCutoff)))
         }
-        if (waiting > 0) Muted("Ya está descontado tu pago de ${said(waiting, card.currency)}, que se envía cuando haya conexión.", Modifier.testTag("waiting-payment"))
+        if (waiting > 0) Muted(tr("Ya está descontado tu pago de {value}, que se envía cuando haya conexión.", "value" to said(waiting, card.currency)), Modifier.testTag("waiting-payment"))
         Buttons {
             if (card.debt > 0) {
-                Action("Registrar un pago", Modifier.testTag("pay-card"), if (s.minimumPending > 0) Look.Strong else Look.Plain) {
+                Action(tr("Registrar un pago"), Modifier.testTag("pay-card"), if (s.minimumPending > 0) Look.Strong else Look.Plain) {
                     val amount = s.minimumPending.takeIf { it > 0 } ?: card.debt
-                    val form = Form(kind = TransactionKind.Transfer, amount = toInput(amount), target = card.accountId, description = "Pago ${card.name}")
+                    val form = Form(kind = TransactionKind.Transfer, amount = toInput(amount), target = card.accountId, description = tr("Pago {name}", "name" to card.name))
                     navigator.open(Place.Record(form, SystemClock.elapsedRealtime()))
                 }
             }
-            Action("Movimientos") { navigator.open(Place.Movements(Filter(account = card.accountId))) }
+            Action(tr("Movimientos")) { navigator.open(Place.Movements(Filter(account = card.accountId))) }
             Manage(card)
         }
     }
@@ -159,8 +160,8 @@ private fun Pay(card: CardSummary, modifier: Modifier) {
 @Composable
 private fun Manage(card: CardSummary) {
     val navigator = LocalNavigator.current
-    Action("Cuadrar", look = Look.Quiet) { navigator.open(Place.Reconcile(card.accountId)) }
-    Action("Editar cuenta", look = Look.Quiet) { navigator.open(Place.EditAccount(card.accountId, isNew = false, AccountKind.Card, now())) }
+    Action(tr("Cuadrar"), look = Look.Quiet) { navigator.open(Place.Reconcile(card.accountId)) }
+    Action(tr("Editar cuenta"), look = Look.Quiet) { navigator.open(Place.EditAccount(card.accountId, isNew = false, AccountKind.Card, now())) }
 }
 
 /** What each cutoff charged and what the next ones will. The one being read is chosen in the chart or with the arrows. */

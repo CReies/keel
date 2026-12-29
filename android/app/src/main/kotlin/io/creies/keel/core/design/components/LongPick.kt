@@ -32,6 +32,7 @@ import io.creies.keel.core.format.fullLabel
 import io.creies.keel.core.format.label
 import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.sorted
+import io.creies.keel.core.language.tr
 import java.text.Normalizer
 
 private val MARKS = Regex("""\p{M}+""")
@@ -53,10 +54,10 @@ fun <T> LongPick(label: String, name: String, chosen: T, options: () -> List<Opt
     Dialog({ open = false }) {
         // It is another window: the tests see the names of this one only if it also says so.
         Column(Modifier.semantics { testTagsAsResourceId = true }.fillMaxWidth().clip(finish.control).background(palette.sheet).padding(16.dp), Arrangement.spacedBy(12.dp)) {
-            TextEntry("Buscar", sought, { sought = it }, "$tag-search", limit = 40)
+            TextEntry(tr("Buscar"), sought, { sought = it }, "$tag-search", limit = 40)
             // Always as tall, not to move while typing. With the keyboard there is less room.
             LazyColumn(Modifier.weight(1f, fill = false).height(380.dp).testTag("$tag-options"), list) {
-                if (found.isEmpty()) item { Muted("Nada coincide.") }
+                if (found.isEmpty()) item { Muted(tr("Nada coincide.")) }
                 items(found) { o ->
                     Text(
                         o.name,
@@ -75,7 +76,7 @@ fun <T> LongPick(label: String, name: String, chosen: T, options: () -> List<Opt
 /** The usual ones first, then all the others by name. */
 @Composable
 fun CurrencyPick(chosen: Currency, onPick: (Currency) -> Unit) = LongPick(
-    "Moneda", chosen.label, chosen,
+    tr("Moneda"), chosen.label, chosen,
     {
         val usual = setOf(mainCurrency(), Currency.USD, Currency.EUR)
         sorted(Currency.entries).map { Option(it, if (it in usual) it.label else it.fullLabel) }

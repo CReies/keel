@@ -30,6 +30,7 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.importing.domain.ImportPart
 import io.creies.keel.importing.domain.ReadRow
 import io.creies.keel.importing.domain.Reading
@@ -95,7 +96,7 @@ fun ReviewReadings(
     ) {
         header()
         if (readings.isNotEmpty() && preview.value == null && preview.error == null) item("reading") { Loading() }
-        if (preview.error != null) item("retry") { Action("Reintentar", Modifier.padding(start = Edge), onClick = preview.retry) }
+        if (preview.error != null) item("retry") { Action(tr("Reintentar"), Modifier.padding(start = Edge), onClick = preview.retry) }
         results.forEach { r ->
             val id = r.accountId
             item("account $id") {
@@ -109,9 +110,9 @@ fun ReviewReadings(
                 group("$id $status", status.title, own, open) { (i, f) ->
                     RowLine(f.row, currencyOf(id), matchText(f, describe)) {
                         when (status) {
-                            RowStatus.New -> Action("Omitir", look = Look.Quiet) { skip = skip + (id to skip[id].orEmpty() + i) }
-                            RowStatus.Skipped -> if (f.row.amount != 0L) Action("Incluir", look = Look.Quiet) { skip = skip + (id to skip[id].orEmpty() - i) }
-                            RowStatus.Matches, RowStatus.Transfer -> Action("Es otro", look = Look.Quiet) { separate = separate + (id to separate[id].orEmpty() + i) }
+                            RowStatus.New -> Action(tr("Omitir"), look = Look.Quiet) { skip = skip + (id to skip[id].orEmpty() + i) }
+                            RowStatus.Skipped -> if (f.row.amount != 0L) Action(tr("Incluir"), look = Look.Quiet) { skip = skip + (id to skip[id].orEmpty() - i) }
+                            RowStatus.Matches, RowStatus.Transfer -> Action(tr("Es otro"), look = Look.Quiet) { separate = separate + (id to separate[id].orEmpty() + i) }
                             RowStatus.AlreadyImported -> Unit
                         }
                     }
@@ -128,8 +129,8 @@ internal fun matchText(f: ReadRow, describe: (Transaction) -> Line): String {
     if (f.status != RowStatus.Matches && f.status != RowStatus.Transfer) return ""
     val v = describe(m)
     return listOfNotNull(
-        ", con ${v.title}", ", ${v.account}".takeIf { f.status == RowStatus.Transfer }, " del ${shortDate(m.date)}".takeIf { m.date != f.row.date },
-        if (f.status == RowStatus.Matches && abs(v.amount) != abs(f.row.amount)) " por ${said(v.amount, v.currency)}" else null,
+        tr(", con {name}", "name" to v.title), ", ${v.account}".takeIf { f.status == RowStatus.Transfer }, ", ${shortDate(m.date)}".takeIf { m.date != f.row.date },
+        if (f.status == RowStatus.Matches && abs(v.amount) != abs(f.row.amount)) ", ${said(v.amount, v.currency)}" else null,
     ).joinToString("")
 }
 
@@ -146,24 +147,24 @@ fun ReviewStatements(part: ImportPart.Statements, left: LazyListScope.() -> Unit
     val options = accounts.orEmpty().filter { it.kind != AccountKind.Loan }
     ReviewReadings(
         part.name, readings, hasNext, onDone,
-        blockedBy = if (isRepeated) "Dos bancos apuntan a la misma cuenta. Elige una distinta para cada uno." else "Elige o crea la cuenta de cada banco para ver qué entra.".takeIf { readings.isEmpty() },
+        blockedBy = if (isRepeated) tr("Dos bancos apuntan a la misma cuenta. Elige una distinta para cada uno.") else tr("Elige o crea la cuenta de cada banco para ver qué entra.").takeIf { readings.isEmpty() },
     ) {
         left()
         items(part.products, { it.product }) { p ->
             val account = targets[p.product]
             Column(Modifier.padding(start = Edge, end = Edge, bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
                 Pick(
-                    p.name, listOf(Option<String?>(null, "No importar")) + options.map { Option<String?>(it.id, it.name) }, account, { targets = targets + (p.product to it) }, "target-${p.product}",
-                    help = "${pluralize(p.statements.size, "extracto")}, del ${shortDate(p.statements.first().from)} al ${shortDate(p.statements.last().to)}." +
-                        if (p.duplicates == 0) "" else " ${pluralize(p.duplicates, "repetido")} no ${if (p.duplicates == 1) "se usa" else "se usan"}.",
+                    p.name, listOf(Option<String?>(null, tr("No importar"))) + options.map { Option<String?>(it.id, it.name) }, account, { targets = targets + (p.product to it) }, "target-${p.product}",
+                    help = tr("{count}, del {date} al {date2}.", "count" to pluralize(p.statements.size, "extracto"), "date" to shortDate(p.statements.first().from), "date2" to shortDate(p.statements.last().to)) +
+                        if (p.duplicates == 0) "" else " " + tr("Repetidos: {count}.", "count" to p.duplicates),
                 )
-                if (account == null) Action("Crear la cuenta ${p.name}", Modifier.testTag("create-${p.product}"), enabled = !doing.busy) {
+                if (account == null) Action(tr("Crear la cuenta {name}", "name" to p.name), Modifier.testTag("create-${p.product}"), enabled = !doing.busy) {
                     doing.run {
                         val id = model.createAccount(p)
                         targets = targets + (p.product to id)
                     }
                 }
-                p.gaps.forEach { (a, b) -> Problem("Falta un extracto entre el ${shortDate(a)} y el ${shortDate(b)}.") }
+                p.gaps.forEach { (a, b) -> Problem(tr("Falta un extracto entre el {date} y el {date2}.", "date" to shortDate(a), "date2" to shortDate(b))) }
             }
         }
     }

@@ -8,6 +8,7 @@ import io.creies.keel.core.format.isTaxed
 import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.FormModel
 import io.creies.keel.session.Tools
@@ -30,8 +31,8 @@ private fun formOf(a: Account?, kind: AccountKind) = if (a == null) AccountForm(
 
 class AccountFormReading(form: AccountForm, val account: Account?) {
     val opening = if (form.balance.isEmpty()) 0L else parseAmount(form.balance)
-    val nameError = "Escribe el nombre de la cuenta.".takeIf { form.name.isBlank() }
-    val balanceError = "Ese monto no se puede leer.".takeIf { opening == null }
+    val nameError = tr("Escribe el nombre de la cuenta.").takeIf { form.name.isBlank() }
+    val balanceError = tr("Ese monto no se puede leer.").takeIf { opening == null }
     val isReady = nameError == null && balanceError == null
 
     /** Only the currency of the tax pays it. */
@@ -78,7 +79,7 @@ class EditAccountViewModel(private val place: Place.EditAccount, opened: Account
             if (read.account == null) send.add(NewAccount(place.id, name, form.kind, form.currency, read.gmf, read.opening!!, form.date))
             else send.change(read.account, name, form.kind, read.gmf, read.account.archived)
             ending = if (place.isNew && form.kind == AccountKind.Investment) Ending.Holdings(place.id) else Ending.Leave
-            notices.say("Cuenta guardada")
+            notices.say(tr("Cuenta guardada"))
         }
     }
 
@@ -87,13 +88,13 @@ class EditAccountViewModel(private val place: Place.EditAccount, opened: Account
         submit.save(read.isReady) {
             send.change(a, form.name.trim(), form.kind, read.gmf, !a.archived)
             ending = Ending.Leave
-            notices.say(if (a.archived) "Cuenta reactivada" else "Cuenta archivada")
+            notices.say(if (a.archived) tr("Cuenta reactivada") else tr("Cuenta archivada"))
         }
     }
 
     fun fixOpening(a: Account) = submit.save(isReady = true) {
         val found = send.opening(a.id)
         ending = if (found == null) Ending.Stay else Ending.Opening(found)
-        if (found == null) notices.say("Esta cuenta empezó en cero, sin saldo inicial.")
+        if (found == null) notices.say(tr("Esta cuenta empezó en cero, sin saldo inicial."))
     }
 }

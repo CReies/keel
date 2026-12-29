@@ -70,7 +70,7 @@ test("imports a CSV, skips a row and remembers the columns", async ({ page }) =>
   await page.getByRole("listitem").filter({ hasText: `Bookshop ${m}` }).getByRole("button", { name: "Omitir" }).click();
   await page.getByLabel("Guardar estas columnas como").fill(`Bank ${m}`);
   await page.getByRole("button", { name: "Importar 1 movimiento" }).click();
-  await expect(page.getByRole("heading", { name: "Entró 1 movimiento" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entraron 1 movimiento" })).toBeVisible();
   expect(await balance(page, account)).toBe(87_500);
   await page.getByRole("button", { name: "Terminar" }).click();
   await choose(page, "bank.csv", "text/csv", csv(2));

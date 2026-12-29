@@ -8,13 +8,14 @@ import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useSetInterest } from "../facades/loans.ts";
 import { InterestField } from "../ui/InterestField.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { loan: Loan; movement: LoanMovement; onClose: () => void };
 
 /** Says how much of a payment already recorded was interest. */
 export function InterestSheet({ open, ...p }: Props & { open: boolean }) {
   return (
-    <Sheet title="Intereses del abono" open={open} onClose={p.onClose}>
+    <Sheet title={tr("Intereses del abono")} open={open} onClose={p.onClose}>
       <InterestForm {...p} />
     </Sheet>
   );
@@ -34,7 +35,7 @@ function InterestForm({ loan: l, movement: m, onClose }: Props) {
       {
         onSuccess() {
           onClose();
-          notify("Intereses guardados");
+          notify(tr("Intereses guardados"));
         },
       },
     );
@@ -42,9 +43,9 @@ function InterestForm({ loan: l, movement: m, onClose }: Props) {
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <p className="muted">El abono fue de {format(m.amount, l.currency)}.</p>
-      <InterestField loan={{ ...l, suggested_interest: null }} value={text} onChange={setText} error={value === null ? "Ese monto no se puede leer." : undefined} />
-      <SheetFoot error={save.error} pending={save.isPending} label="Guardar intereses" />
+      <p className="muted">{tr("El abono fue de {amount}.", { amount: format(m.amount, l.currency) })}</p>
+      <InterestField loan={{ ...l, suggested_interest: null }} value={text} onChange={setText} error={value === null ? tr("Ese monto no se puede leer.") : undefined} />
+      <SheetFoot error={save.error} pending={save.isPending} label={tr("Guardar intereses")} />
     </form>
   );
 }

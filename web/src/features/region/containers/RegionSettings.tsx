@@ -3,9 +3,10 @@ import { useRegion } from "../../../shared/lib/region.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { useRegionOptions, useSaveRegion } from "../facades/region.ts";
 import { RegionForm } from "../ui/RegionForm.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Whoever has not said where they are starts from what fits their device. */
-export function RegionSettings() {
+export default function RegionSettings() {
   const { chosen, region } = useRegion();
   const options = useRegionOptions();
   const save = useSaveRegion();
@@ -18,7 +19,7 @@ export function RegionSettings() {
       pending={save.isPending}
       error={save.error}
       // All that is on screen is painted again with it, this form too: `mutate` would not say anything.
-      onSubmit={(r) => void save.mutateAsync(r).then(() => notify("País y moneda guardados"), () => {})}
+      onSubmit={(r) => void save.mutateAsync(r).then(() => notify(tr("País y moneda guardados")), () => {})}
     />
   );
 }

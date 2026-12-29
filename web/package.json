@@ -17,6 +17,7 @@
     "pdf-text": "node scripts/pdf-text.ts",
     "notices": "node scripts/notices.ts",
     "lint": "node scripts/lint.ts",
+    "texts": "node scripts/texts.ts",
     "test": "vitest run",
     "compare": "node e2e/compare.ts",
     "e2e": "pnpm run \"/^e2e:/\"",

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Record an expense, an income or a transfer, or talk to the Banker. It does not show your balances.</string>
+    <string name="widget_label">Record</string>
+    <string name="widget_expense">Expense</string>
+    <string name="widget_income">Income</string>
+    <string name="widget_transfer">Transfer</string>
+</resources>

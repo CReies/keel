@@ -6,6 +6,7 @@ import io.creies.keel.core.files.nameOf
 import io.creies.keel.core.files.readUpTo
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.importing.domain.ImportPart
 import io.creies.keel.importing.domain.Loaded
@@ -26,7 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val NOTHING = "Ninguno de esos archivos se reconoce. Sirven extractos de los bancos y plataformas que tengas en Plugins, el ZIP de Actual y archivos CSV."
+private val NOTHING = tr("Ninguno de esos archivos se reconoce. Sirven extractos de los bancos y plataformas que tengas en Plugins, el ZIP de Actual y archivos CSV.")
 
 /** An import under way. It outlives the screen, not the app: the files are never kept in the phone. */
 class Importing(private val api: ImportsApi, private val scope: CoroutineScope) {
@@ -42,7 +43,7 @@ class Importing(private val api: ImportsApi, private val scope: CoroutineScope) 
             } catch (e: ApiError) {
                 now.value = Step.Start(e.message)
             } catch (_: IOException) {
-                now.value = Step.Start("No se pudo leer el archivo. Elígelo otra vez.")
+                now.value = Step.Start(tr("No se pudo leer el archivo. Elígelo otra vez."))
             }
         }
     }

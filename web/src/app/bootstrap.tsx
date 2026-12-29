@@ -11,9 +11,10 @@ import { startSync } from "../infrastructure/offline/sync.ts";
 import { startWorker } from "../infrastructure/worker.ts";
 import { readEffects } from "../features/appearance/facades/preferences.ts";
 import { Toasts } from "../shared/ui/blocks/Toasts.tsx";
-import "./styles/index.css";
+import { language } from "../shared/language/current.ts";
 
 const root = document.documentElement;
+root.lang = language;
 // Some themes greet, once: what arrives later no longer moves.
 if (readEffects() === "on") {
   root.dataset.opening = "";

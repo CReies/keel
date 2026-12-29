@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
+import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.os.Process
@@ -25,6 +26,8 @@ import io.creies.keel.bank.NOTICE
 import io.creies.keel.bank.OWNER
 import io.creies.keel.bank.REVIEW
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.follow
+import io.creies.keel.core.language.tr
 import io.creies.keel.schedules.DUE
 import io.creies.keel.schedules.placeOf
 import io.creies.keel.session.ThemeChoice
@@ -50,6 +53,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        follow(this, resources.configuration)
         // Before there is a window: later, the first screen keeps the icons of the splash screen.
         val theme = app.device.theme.value
         useBars(if (theme == ThemeChoice.System) resources.configuration.isNightModeActive else theme == ThemeChoice.Dark)
@@ -94,6 +98,12 @@ class MainActivity : ComponentActivity() {
 
     private fun isOwn(intent: Intent) = app.session.isOwn(intent.getStringExtra(OWNER))
 
+    /** Also when it is changed in the settings of Android. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        follow(this, newConfig)
+    }
+
     override fun onStart() {
         super.onStart()
         val left = leftAt
@@ -112,8 +122,8 @@ class MainActivity : ComponentActivity() {
     /** Holding the icon offers «Registrar», which can also be dragged to the home screen. */
     private fun offerShortcut() {
         val shortcut = ShortcutInfo.Builder(this, "record")
-            .setShortLabel("Registrar")
-            .setLongLabel("Registrar un movimiento")
+            .setShortLabel(tr("Registrar"))
+            .setLongLabel(tr("Registrar un movimiento"))
             .setIcon(Icon.createWithResource(this, R.drawable.shortcut_record))
             .setIntent(recordIntent(this, TransactionKind.Expense))
             .build()

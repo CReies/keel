@@ -5,6 +5,7 @@ import { useCategories } from "../../categories/facades/categories.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { CategoryOptions } from "../../../shared/ui/blocks/CategoryOptions.tsx";
 import { KIND_NAME, readFilter, type FilterChange } from "../model/transactions.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [text, setText] = useState(value);
@@ -19,8 +20,8 @@ export function SearchBox({ value, onChange }: { value: string; onChange: (v: st
     <input
       type="search"
       id="search"
-      aria-label="Buscar en descripciones y notas"
-      placeholder="Buscar"
+      aria-label={tr("Buscar en descripciones y notas")}
+      placeholder={tr("Buscar")}
       enterKeyHint="search"
       autoComplete="off"
       value={text}
@@ -37,10 +38,10 @@ export function Filters({ filter, applyFilter }: FiltersProps) {
   const { data: suggestions } = useSuggestions();
   return (
     <>
-      <Field label="Cuenta">
+      <Field label={tr("Cuenta")}>
         {(a) => (
           <select {...a} value={filter.account_id ?? ""} onChange={(e) => applyFilter({ account_id: e.target.value })}>
-            <option value="">Todas</option>
+            <option value="">{tr("Todas")}</option>
             {accounts.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -49,11 +50,11 @@ export function Filters({ filter, applyFilter }: FiltersProps) {
           </select>
         )}
       </Field>
-      <Field label="Categoría">
+      <Field label={tr("Categoría")}>
         {(a) => (
           <select {...a} value={filter.category_id ?? ""} onChange={(e) => applyFilter({ category_id: e.target.value, direct: "" })}>
-            <option value="">Todas</option>
-            <option value="none">Sin categoría</option>
+            <option value="">{tr("Todas")}</option>
+            <option value="none">{tr("Sin categoría")}</option>
             <CategoryOptions categories={categories} />
           </select>
         )}
@@ -61,13 +62,13 @@ export function Filters({ filter, applyFilter }: FiltersProps) {
       {filter.category_id && categories.some((c) => c.parent_id === filter.category_id) && (
         <label className="check">
           <input type="checkbox" checked={Boolean(filter.direct)} onChange={(e) => applyFilter({ direct: e.target.checked ? "true" : "" })} />
-          Sin sus subcategorías
+          {tr("Sin sus subcategorías")}
         </label>
       )}
-      <Field label="Tipo">
+      <Field label={tr("Tipo")}>
         {(a) => (
           <select {...a} value={filter.kind ?? ""} onChange={(e) => applyFilter({ kind: e.target.value })}>
-            <option value="">Todos</option>
+            <option value="">{tr("Todos")}</option>
             {Object.entries(KIND_NAME).map(([k, n]) => (
               <option key={k} value={k}>
                 {n}
@@ -76,17 +77,17 @@ export function Filters({ filter, applyFilter }: FiltersProps) {
           </select>
         )}
       </Field>
-      <Field label="Desde">
+      <Field label={tr("Desde")}>
         {(a) => <input {...a} type="date" value={filter.from ?? ""} max={filter.to} onChange={(e) => applyFilter({ from: e.target.value })} />}
       </Field>
-      <Field label="Hasta">
+      <Field label={tr("Hasta")}>
         {(a) => <input {...a} type="date" value={filter.to ?? ""} min={filter.from} onChange={(e) => applyFilter({ to: e.target.value })} />}
       </Field>
       {Boolean(suggestions?.tags.length) && (
-        <Field label="Etiqueta">
+        <Field label={tr("Etiqueta")}>
           {(a) => (
             <select {...a} value={filter.tag ?? ""} onChange={(e) => applyFilter({ tag: e.target.value })}>
-              <option value="">Todas</option>
+              <option value="">{tr("Todas")}</option>
               {suggestions!.tags.map((t) => (
                 <option key={t}>{t}</option>
               ))}

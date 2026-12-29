@@ -43,7 +43,7 @@ class PluginTest {
         assertEquals("Versión 1.0.0", demo.copy(description = "").summary())
         assertEquals("Versión 1.0.0, desde un archivo. Hecho por Alice.", originOf("1.0.0", "Alice", demo.source))
         assertEquals("Versión 1.0.0, de la lista oficial. Revisado. Hecho por Keel.", originOf("1.0.0", "Keel", PluginSource.Official))
-        assertEquals(listOf("Instalar", "Instalar los dos", "Instalar los cinco", "Instalar todos"), listOf(1, 2, 5, 6).map(::installAll))
+        assertEquals(listOf("Instalar", "Instalar los 2", "Instalar los 5", "Instalar los 6"), listOf(1, 2, 5, 6).map(::installAll))
         assertEquals(listOf("", "Nu", "Nu e Itaú", "Nequi, Nu y Rappi"), listOf(emptyList(), listOf("Nu"), listOf("Nu", "Itaú"), listOf("Nequi", "Nu", "Rappi")).map { it.listed() })
     }
 

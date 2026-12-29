@@ -20,6 +20,7 @@ import io.creies.keel.core.design.components.LineRow
 import io.creies.keel.core.design.components.Page
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.theme.turnOf
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
@@ -36,10 +37,10 @@ fun InvestmentsScreen() {
     val asked = rememberAsked { session.investments.refreshPortfolio() }
     val model = screenModel { PricesViewModel(tools, investments::refreshPrices, investments::refreshPortfolio) }
     WhenEnded(model.tasks)
-    Header("Inversiones", onBack = navigator::back)
+    Header(tr("Inversiones"), onBack = navigator::back)
     val p = portfolio ?: return Unseen(asked)
     Page(Modifier.fillMaxSize().testTag("portfolio"), 32.dp) {
-        if (p.accounts.isEmpty()) item("none") { Text("Agrega tus CDT, fondos y acciones para ver cuánto valen hoy y cuánto han ganado.", Modifier.padding(horizontal = Edge, vertical = 16.dp)) }
+        if (p.accounts.isEmpty()) item("none") { Text(tr("Agrega tus CDT, fondos y acciones para ver cuánto valen hoy y cuánto han ganado."), Modifier.padding(horizontal = Edge, vertical = 16.dp)) }
         p.totals.forEach { t ->
             item("total ${t.currency}") {
                 Column(Modifier.padding(start = Edge, end = Edge, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {

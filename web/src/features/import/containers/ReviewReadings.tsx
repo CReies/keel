@@ -8,6 +8,7 @@ import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
 import { ROW_GROUPS } from "../model/statements.ts";
 import { MatchedWith } from "./MatchedWith.tsx";
 import { Comparisons, List, ImportFooter, ImportResult, RowLine } from "../ui/Review.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Decision = Record<string, { skip: number[]; separate: number[] }>;
 type Props = { file: string; readings: Reading[]; hasNext: boolean; onImport?: () => Promise<unknown>; onDone: () => void };
@@ -65,17 +66,17 @@ export function ReviewReadings({ file, readings, hasNext, onImport, onDone }: Pr
                     </RowLine>
                     {status === "new" && (
                       <button type="button" className="button quiet" onClick={() => decide(l.account_id, i, "skip", true)}>
-                        Omitir
+                        {tr("Omitir")}
                       </button>
                     )}
                     {status === "skipped" && f.row.amount !== 0 && (
                       <button type="button" className="button quiet" onClick={() => decide(l.account_id, i, "skip", false)}>
-                        Incluir
+                        {tr("Incluir")}
                       </button>
                     )}
                     {(status === "matches" || status === "transfer") && (
                       <button type="button" className="button quiet" onClick={() => decide(l.account_id, i, "separate", true)}>
-                        Es otro
+                        {tr("Es otro")}
                       </button>
                     )}
                   </li>

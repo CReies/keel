@@ -6,6 +6,7 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import type { DuePayment } from "../model/investments.ts";
 import { ReceiptSheet } from "./ReceiptSheet.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Interest whose day arrived. The sheet that asks how much came outlives the last one, to close on its own. */
 export function Pending({ cdt, currency }: { cdt: CdtView; currency: Currency }) {
@@ -15,7 +16,7 @@ export function Pending({ cdt, currency }: { cdt: CdtView; currency: Currency })
     <>
       {cdt.pending.length > 0 && (
         <section aria-labelledby="t-pending">
-          <h2 id="t-pending">Intereses por registrar</h2>
+          <h2 id="t-pending">{tr("Intereses por registrar")}</h2>
           <ul>
             {cdt.pending.map((p) => (
               <li key={p.date} className="agenda-row">
@@ -27,13 +28,13 @@ export function Pending({ cdt, currency }: { cdt: CdtView; currency: Currency })
                   <button
                     type="button"
                     className="button"
-                    aria-label={`Registrar intereses del ${shortDate(p.date)}`}
+                    aria-label={tr("Registrar intereses del {date}", { date: shortDate(p.date) })}
                     onClick={() => {
                       setPayment({ date: p.date, amount: p.interest.net });
                       setPaying(true);
                     }}
                   >
-                    Registrar
+                    {tr("Registrar")}
                   </button>
                 </div>
               </li>

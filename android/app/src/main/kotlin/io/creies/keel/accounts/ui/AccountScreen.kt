@@ -16,6 +16,7 @@ import io.creies.keel.core.design.components.Empty
 import io.creies.keel.core.design.components.Header
 import io.creies.keel.core.design.components.Loading
 import io.creies.keel.core.design.components.Look
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -30,14 +31,14 @@ fun AccountScreen(id: String) {
     val accounts by session.accounts.collectAsState(null)
     val account = accounts?.find { it.id == id }
     Header(account?.name.orEmpty(), onBack = navigator::back)
-    if (account == null) return if (accounts == null) Loading() else Empty("Esa cuenta no existe.")
+    if (account == null) return if (accounts == null) Loading() else Empty(tr("Esa cuenta no existe."))
     TransactionList(Filter(account = id)) {
         Column(Modifier.padding(horizontal = Edge)) {
             BigFigure(account.value, account.currency)
             Reconciled(account)
             Buttons {
-                Action("Cuadrar", Modifier.testTag("reconcile-link")) { navigator.open(Place.Reconcile(id)) }
-                if (account.kind != AccountKind.Loan) Action("Editar", Modifier.testTag("edit-account"), Look.Quiet) { navigator.open(Place.EditAccount(id, isNew = false, account.kind, now())) }
+                Action(tr("Cuadrar"), Modifier.testTag("reconcile-link")) { navigator.open(Place.Reconcile(id)) }
+                if (account.kind != AccountKind.Loan) Action(tr("Editar"), Modifier.testTag("edit-account"), Look.Quiet) { navigator.open(Place.EditAccount(id, isNew = false, account.kind, now())) }
             }
         }
     }

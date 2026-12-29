@@ -22,6 +22,7 @@ import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.language.tr
 
 /** In the red of each theme, which already reads well on the paper and under it. */
 @Composable
@@ -36,7 +37,7 @@ internal fun SupportButton(onClick: () -> Unit) {
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             Icon(Pictures.Heart, null, Modifier.size(20.dp))
-            Text("Apoyar Keel", style = MaterialTheme.typography.labelLarge)
+            Text(tr("Apoyar Keel"), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

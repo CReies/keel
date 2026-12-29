@@ -37,6 +37,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.loans.domain.Loan
 import io.creies.keel.loans.domain.LoanDirection
 import io.creies.keel.loans.domain.LoanMovement
@@ -63,10 +64,10 @@ fun LoanScreen(id: String) {
     WhenEnded(model.tasks) { if (it == DELETE) navigator.leave(Place.LoanPage(id)) }
     val l = loans?.find { it.id == id }
     Header(l?.name.orEmpty(), onBack = navigator::back) {
-        if (l != null && !l.archived) Action("Editar", Modifier.testTag("edit-loan"), Look.Quiet) { navigator.open(Place.EditLoan(l.id, isNew = false, now())) }
+        if (l != null && !l.archived) Action(tr("Editar"), Modifier.testTag("edit-loan"), Look.Quiet) { navigator.open(Place.EditLoan(l.id, isNew = false, now())) }
     }
     if (loans == null) return Unseen(asked)
-    if (l == null) return Empty("Ese préstamo no existe.")
+    if (l == null) return Empty(tr("Ese préstamo no existe."))
     Page(Modifier.fillMaxSize().testTag("loan-page"), 32.dp) {
         item("head") {
             Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
@@ -74,8 +75,8 @@ fun LoanScreen(id: String) {
                 Gauge(l.progress(), colorOf(l), height = 14.dp)
                 Text(
                     listOfNotNull(
-                        if (l.owed <= 0) "Está pagado." else if (l.direction == LoanDirection.Borrowed) "Es lo que debes." else "Es lo que te deben.",
-                        l.due?.takeIf { l.owed > 0 }?.let { "${if (it < today()) "Debía terminar" else "Termina"} el ${shortDate(it)}, ${relativeDay(it)}." },
+                        if (l.owed <= 0) tr("Está pagado.") else if (l.direction == LoanDirection.Borrowed) tr("Es lo que debes.") else tr("Es lo que te deben."),
+                        l.due?.takeIf { l.owed > 0 }?.let { if (it < today()) tr("Debía terminar el {date}, {when}.", "date" to shortDate(it), "when" to relativeDay(it)) else tr("Termina el {date}, {when}.", "date" to shortDate(it), "when" to relativeDay(it)) },
                     ).joinToString(" "),
                 )
                 LoanTerm(l)
@@ -84,12 +85,12 @@ fun LoanScreen(id: String) {
         item("actions") { LoanActions(l, model) }
         item("figures") {
             Column(Modifier.padding(top = 8.dp)) {
-                Fact("Pagado", l.currency, l.repaid)
-                Fact("Intereses", l.currency, l.interest)
-                l.annual?.let { Muted("Tasa del ${rateText(it)}", Modifier.padding(horizontal = Edge, vertical = 8.dp)) }
+                Fact(tr("Pagado"), l.currency, l.repaid)
+                Fact(tr("Intereses"), l.currency, l.interest)
+                l.annual?.let { Muted(tr("Tasa del {value}", "value" to rateText(it)), Modifier.padding(horizontal = Edge, vertical = 8.dp)) }
             }
         }
-        item("history") { Title("Movimientos", Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 10.dp)) }
+        item("history") { Title(tr("Movimientos"), Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 10.dp)) }
         items(l.movements, { it.transactionId }) { MovementRow(l, it, model, Modifier.animateItem()) }
     }
 }
@@ -102,14 +103,14 @@ private fun LoanActions(l: Loan, model: LoanViewModel) {
     Column(Modifier.padding(horizontal = Edge, vertical = 8.dp)) {
         Buttons {
             when {
-                l.archived -> Action("Reactivar", enabled = enabled) { model.archive(l, false) }
-                l.owed > 0 -> Action("Registrar abono", Modifier.testTag("pay-loan"), Look.Strong) { navigator.open(Place.PayLoan(l.id, now())) }
-                l.owed == 0L -> Action("Archivar", Modifier.testTag("archive-loan"), enabled = enabled) { model.archive(l, true) }
+                l.archived -> Action(tr("Reactivar"), enabled = enabled) { model.archive(l, false) }
+                l.owed > 0 -> Action(tr("Registrar abono"), Modifier.testTag("pay-loan"), Look.Strong) { navigator.open(Place.PayLoan(l.id, now())) }
+                l.owed == 0L -> Action(tr("Archivar"), Modifier.testTag("archive-loan"), enabled = enabled) { model.archive(l, true) }
             }
-            if (!l.archived) Action("Cuadrar", look = Look.Quiet) { navigator.open(Place.Reconcile(l.id)) }
+            if (!l.archived) Action(tr("Cuadrar"), look = Look.Quiet) { navigator.open(Place.Reconcile(l.id)) }
             if (l.untouched) DeleteAction(l.name, enabled) { model.delete(l) }
         }
-        if (!state.isOnline) Muted("Para cambiarlo necesitas conexión con Keel.")
+        if (!state.isOnline) Muted(tr("Para cambiarlo necesitas conexión con Keel."))
     }
 }
 
@@ -136,11 +137,11 @@ private fun MovementRow(l: Loan, m: LoanMovement, model: LoanViewModel, modifier
             end = { Amount(m.amount, l.currency, signed = m.kind == LoanMovementKind.Adjustment) },
         ) {
             Text(m.kind.label)
-            Muted(listOfNotNull(shortDate(m.date), accounts?.find { it.id == m.accountId }?.name).joinToString(", ") + if (m.interest > 0) ". Intereses: ${said(m.interest, l.currency)}" else "")
+            Muted(listOfNotNull(shortDate(m.date), accounts?.find { it.id == m.accountId }?.name).joinToString(", ") + if (m.interest > 0) ". " + tr("Intereses: {amount}", "amount" to said(m.interest, l.currency)) else "")
         }
         if (m.kind == LoanMovementKind.Payment && !l.archived) Row(Modifier.padding(start = 60.dp, bottom = 6.dp)) {
-            Action("Intereses", Modifier.testTag("interest"), Look.Quiet) { navigator.open(Place.LoanInterest(l.id, m.transactionId, now())) }
-            Action("Quitar", Modifier.testTag("forget-payment"), Look.Quiet, state.can(m.transactionId)) { model.forget(l, m.transactionId) }
+            Action(tr("Intereses"), Modifier.testTag("interest"), Look.Quiet) { navigator.open(Place.LoanInterest(l.id, m.transactionId, now())) }
+            Action(tr("Quitar"), Modifier.testTag("forget-payment"), Look.Quiet, state.can(m.transactionId)) { model.forget(l, m.transactionId) }
         }
     }
 }

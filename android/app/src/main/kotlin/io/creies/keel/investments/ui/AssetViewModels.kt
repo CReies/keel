@@ -5,6 +5,7 @@ import io.creies.keel.accounts.domain.Account
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.newId
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.investments.domain.Asset
 import io.creies.keel.investments.domain.AssetDetail
@@ -36,7 +37,7 @@ import kotlinx.serialization.Serializable
 class AssetViewModel(tools: Tools, private val sendDelete: suspend (Asset) -> Unit, private val deletePrice: suspend (asset: String, date: String) -> Unit) : PageModel(tools) {
     fun delete(a: Asset) = tasks.run(DELETE) {
         sendDelete(a)
-        notices.say("${a.name} eliminado")
+        notices.say(tr("{name} eliminado", "name" to a.name))
     }
 
     /** The one typed for each date on its own. */
@@ -54,8 +55,8 @@ data class AssetForm(val kind: AssetKind = AssetKind.Fund, val name: String = ""
 
 class AssetFormReading(form: AssetForm, val asset: Asset?, isNew: Boolean, accounts: List<Account>) {
     val holder = HolderReading(form.holder, accounts)
-    val nameError = "Escribe un nombre para reconocerla.".takeIf { form.name.isBlank() }
-    val codeError = "Escribe el código.".takeIf { form.input().quote?.code?.isEmpty() == true }
+    val nameError = tr("Escribe un nombre para reconocerla.").takeIf { form.name.isBlank() }
+    val codeError = tr("Escribe el código.").takeIf { form.input().quote?.code?.isEmpty() == true }
     /** The one its prices have to be in. */
     val currency = asset?.currency ?: holder.currency
     val isReady = nameError == null && codeError == null && (!isNew || holder.error == null)
@@ -83,7 +84,7 @@ class EditAssetViewModel(
         submit.save(read.isReady) {
             val d = form.input()
             if (read.asset != null) send.change(read.asset, d) else send.add(place.id, read.holder.holder(), d)
-            notices.say("Inversión guardada")
+            notices.say(tr("Inversión guardada"))
             val isNewSource = d.fund != read.asset?.fundCode || d.quote != read.asset?.quote
             if (isNewSource && (d.fund != null || d.quote != null)) askPrices()
         }
@@ -153,7 +154,7 @@ class OperateViewModel(
             // It was just created: its version is the first one.
             notices.say("$name: guardado", if (operation != null) null else suspend {
                 send.delete(place.asset, form.id, 1)
-                notices.say("Deshecho")
+                notices.say(tr("Deshecho"))
             })
         }
     }
@@ -162,7 +163,7 @@ class OperateViewModel(
         send.delete(place.asset, o.id, o.version)
         notices.say("$name: eliminado") {
             send.operate(place.asset, o.copy(version = 0))
-            notices.say("Recuperado")
+            notices.say(tr("Recuperado"))
         }
     }
 }

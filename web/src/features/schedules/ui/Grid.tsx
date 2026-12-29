@@ -2,6 +2,7 @@ import { monthName, today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { DAYS, weeksOf } from "../model/schedules.ts";
 import { dayLabel, IN_CELL, type Entry } from "../model/month.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export interface MonthProps {
   month: string;
@@ -63,6 +64,6 @@ const Cell = ({ date, list }: { date: string; list: Entry[] }) => (
         <Amount value={e.amount} currency={e.currency} signed={e.signed} />
       </span>
     ))}
-    {list.length > IN_CELL && <span className="event-more">+{list.length - IN_CELL} más</span>}
+    {list.length > IN_CELL && <span className="event-more">{tr("+{value} más", { value: list.length - IN_CELL })}</span>}
   </>
 );

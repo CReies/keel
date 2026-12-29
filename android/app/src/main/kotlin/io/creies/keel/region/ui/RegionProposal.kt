@@ -17,6 +17,7 @@ import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.format.here
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -36,12 +37,12 @@ fun RegionProposal() {
     rememberAsked { regions.askOptions() }
     val proposal = options?.proposal ?: return
     Column(Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 20.dp).testTag("region-proposal"), Arrangement.spacedBy(8.dp)) {
-        Title("¿Dónde llevas tus cuentas?")
+        Title(tr("¿Dónde llevas tus cuentas?"))
         Text(proposalText(proposal))
         Buttons {
             // Where Keel already is, there is nothing to accept.
-            if (proposal != here.region) Action("Sí, ahí", Modifier.testTag("take-region"), Look.Strong, !doing.busy) { doing.run { regions.save(proposal) } }
-            Action("Cambiar", Modifier.testTag("change-region")) { navigator.open(Place.EditRegion(now())) }
+            if (proposal != here.region) Action(tr("Sí, ahí"), Modifier.testTag("take-region"), Look.Strong, !doing.busy) { doing.run { regions.save(proposal) } }
+            Action(tr("Cambiar"), Modifier.testTag("change-region")) { navigator.open(Place.EditRegion(now())) }
         }
     }
 }

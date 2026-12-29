@@ -53,6 +53,7 @@ import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -69,17 +70,17 @@ fun BudgetsScreen(month: String) {
     val asked = rememberAsked(month) { session.budgets.refresh(month) }
     val b = months[month]
     fun add() = navigator.open(Place.EditBudget(month, null, mainCurrency(), now()))
-    Header("Presupuestos", onBack = navigator::back) {
-        if (b != null) IconAction(Pictures.Plus, "Agregar presupuesto", Modifier.testTag("add-budget")) { add() }
+    Header(tr("Presupuestos"), onBack = navigator::back) {
+        if (b != null) IconAction(Pictures.Plus, tr("Agregar presupuesto"), Modifier.testTag("add-budget")) { add() }
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         val last = monthOffset(today(), AHEAD)
-        IconAction(Pictures.Previous, "Mes anterior") { navigator.replace(Place.Budgets(monthOffset(month, -1))) }
+        IconAction(Pictures.Previous, tr("Mes anterior")) { navigator.replace(Place.Budgets(monthOffset(month, -1))) }
         Text(monthName(month).replaceFirstChar(Char::uppercase), Modifier.weight(1f).testTag("budget-month"), fontWeight = Strong, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
-        IconAction(Pictures.Next, "Mes siguiente", enabled = month < last) { navigator.replace(Place.Budgets(monthOffset(month, 1))) }
+        IconAction(Pictures.Next, tr("Mes siguiente"), enabled = month < last) { navigator.replace(Place.Budgets(monthOffset(month, 1))) }
     }
     if (b == null) return Unseen(asked)
-    if (b.currencies.isEmpty()) return Empty("Pon cuánto quieres gastar al mes en una categoría y mira cuánto te queda.", action = "Agregar presupuesto", look = Look.Strong) { add() }
+    if (b.currencies.isEmpty()) return Empty(tr("Pon cuánto quieres gastar al mes en una categoría y mira cuánto te queda."), action = tr("Agregar presupuesto"), look = Look.Strong) { add() }
     Page(Modifier.fillMaxSize().testTag("budget-list"), 32.dp) {
         b.currencies.forEach { c ->
             item("head ${c.currency}") { Head(c, b, Modifier.padding(bottom = 16.dp)) }
@@ -96,9 +97,9 @@ private fun Head(c: CurrencyBudget, month: BudgetMonth, modifier: Modifier) {
         BigFigure(abs(left), c.currency, first = c == month.currencies.first())
         Text(
             listOfNotNull(
-                if (left < 0) "Es lo que te pasaste." else "Es lo que te queda.",
-                "Has gastado ${said(c.spent, c.currency)} de ${said(c.limit, c.currency)}.",
-                if (daily > 0) "Son ${said(daily, c.currency)} al día hasta fin de mes." else null,
+                if (left < 0) tr("Es lo que te pasaste.") else tr("Es lo que te queda."),
+                tr("Has gastado {amount} de {limit}.", "amount" to said(c.spent, c.currency), "limit" to said(c.limit, c.currency)),
+                if (daily > 0) tr("Son {amount} al día hasta fin de mes.", "amount" to said(daily, c.currency)) else null,
             ).joinToString(" "),
         )
         Used(c.spent, c.limit, palette.chart(), 14.dp)
@@ -120,7 +121,7 @@ private fun Lines(c: CurrencyBudget, month: String) {
         rows.forEach { (l, name) ->
             val mark = marks[l.categoryId]
             val over = l.spent > l.limit
-            val open = Modifier.clickable(onClickLabel = "Editar", role = Role.Button) { navigator.open(Place.EditBudget(month, l.categoryId, c.currency, now())) }
+            val open = Modifier.clickable(onClickLabel = tr("Editar"), role = Role.Button) { navigator.open(Place.EditBudget(month, l.categoryId, c.currency, now())) }
             val inner = if (l.inside) 24.dp else 0.dp
             val around = if (finish.cards == Cards.Plain) open.padding(start = Edge + inner, end = Edge)
             else Modifier.padding(start = Edge + inner, end = Edge, bottom = 10.dp).card(mark?.soft ?: 0).then(open).padding(horizontal = 16.dp)
@@ -134,12 +135,13 @@ private fun Lines(c: CurrencyBudget, month: String) {
                             Amount(l.spent, c.currency)
                         }
                         Used(l.spent, l.limit, mark?.hue?.takeIf { finish.chart.kind != ChartKind.Dots }?.let(palette.hues::get) ?: palette.chart(), 8.dp)
-                        val text = "${if (over) "Te pasaste por" else "Quedan"} ${said(abs(l.limit - l.spent), c.currency)} de ${said(l.limit, c.currency)}"
+                        val (left, limit) = said(abs(l.limit - l.spent), c.currency) to said(l.limit, c.currency)
+                        val text = if (over) tr("Te pasaste por {amount} de {limit}", "amount" to left, "limit" to limit) else tr("Quedan {count} de {amount}", "count" to left, "amount" to limit)
                         if (over) Problem(text) else Muted(text)
                     }
                 }
             }
         }
-        if (c.outside != 0L) Fact("Gastado en lo que no tiene presupuesto", c.currency, c.outside)
+        if (c.outside != 0L) Fact(tr("Gastado en lo que no tiene presupuesto"), c.currency, c.outside)
     }
 }

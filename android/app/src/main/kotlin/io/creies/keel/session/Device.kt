@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.creies.keel.bank.domain.BankApp
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.json
 import io.creies.keel.look.domain.LookState
 import io.creies.keel.look.domain.WidgetStyle
@@ -15,7 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.builtins.ListSerializer
 
-enum class ThemeChoice(val label: String) { System("Automático"), Light("Claro"), Dark("Oscuro") }
+enum class ThemeChoice(val label: String) { System(tr("Automático")), Light(tr("Claro")), Dark(tr("Oscuro")) }
 
 /** Of who is in, and not of the phone. */
 private val PERSONAL = listOf("hidden", "lock", "pin", "pin_failures", "fingerprint", "pie", "reminds", "banks")

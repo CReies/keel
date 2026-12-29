@@ -54,6 +54,7 @@ import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.capital
 import io.creies.keel.core.format.daysBetween
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.panel.domain.CurrencySummary
@@ -84,18 +85,18 @@ internal fun Pace(m: CurrencySummary, shown: Shown) {
     val earlier = before.getOrNull(index)
     val ofDay = m.days.find { it.date == day }
     val text = listOfNotNull(
-        value?.let { "Al ${shortDate(day)} ibas en ${said(it, m.currency)}" },
-        earlier?.let { if (value == null) "Al ${shortDate(addDays(s.previous.from, index.toLong()))} ibas en ${said(it, m.currency)}" else "y antes en ${said(it, m.currency)}" },
-    ).joinToString(" ") + "."
+        value?.let { tr("Al {date} ibas en {amount}.", "date" to shortDate(day), "amount" to said(it, m.currency)) },
+        earlier?.let { if (value == null) tr("Al {date} ibas en {amount}.", "date" to shortDate(addDays(s.previous.from, index.toLong())), "amount" to said(it, m.currency)) else tr("Antes, en {amount}.", "amount" to said(it, m.currency)) },
+    ).joinToString(" ")
     fun open(date: String) = navigator.open(Place.Movements(Filter(from = date, to = date)))
     Column(Modifier.padding(top = 20.dp), Arrangement.spacedBy(12.dp)) {
         Block(SPENDING, gap = 12.dp) {
-            ChartTitle("Gasto acumulado") {
+            ChartTitle(tr("Gasto acumulado")) {
                 Key(shown.period.title().capital(), p.spend)
                 if (before.isNotEmpty()) Key(shown.period.pair(s.previous).capital(), p.border)
             }
             Column(Modifier.padding(horizontal = Edge)) {
-                Plot(scale, count, index, { chosen = it }, "Día del gasto acumulado", text, shortDate(s.period.from), shortDate(addDays(s.period.from, count - 1L))) { a ->
+                Plot(scale, count, index, { chosen = it }, tr("Día del gasto acumulado"), text, shortDate(s.period.from), shortDate(addDays(s.period.from, count - 1L))) { a ->
                     line(a, before, p.border, drawn(), compared = true)
                     line(a, now, p.spend, drawn(), filled = true)
                     cross(a, index, p.muted)
@@ -107,10 +108,10 @@ internal fun Pace(m: CurrencySummary, shown: Shown) {
             }
             Text(text, Modifier.padding(horizontal = Edge).testTag("pace"))
         }
-        if (ofDay != null) ReadRow("Ver ese día", ofDay.total, m.currency) { open(day) }
-        else Muted("Sin gastos ese día.", Modifier.padding(horizontal = Edge))
+        if (ofDay != null) ReadRow(tr("Ver ese día"), ofDay.total, m.currency) { open(day) }
+        else Muted(tr("Sin gastos ese día."), Modifier.padding(horizontal = Edge))
         if (m.days.isNotEmpty()) {
-            Action(if (table) "Ocultar los días" else "Ver los días", Modifier.padding(start = 10.dp), Look.Quiet) { table = !table }
+            Action(if (table) tr("Ocultar los días") else tr("Ver los días"), Modifier.padding(start = 10.dp), Look.Quiet) { table = !table }
             AnimatedVisibility(table) {
                 Column {
                     var total = 0L
@@ -119,7 +120,7 @@ internal fun Pace(m: CurrencySummary, shown: Shown) {
                         Column(Modifier.padding(horizontal = Edge)) { Rule() }
                         LineRow(onClick = { open(d.date) }, end = { Amount(d.total, m.currency) }) {
                             Text(shortDate(d.date))
-                            Muted("Acumulado ${said(total, m.currency)}")
+                            Muted(tr("Acumulado {value}", "value" to said(total, m.currency)))
                         }
                     }
                 }
@@ -149,11 +150,11 @@ fun MonthCard(modifier: Modifier = Modifier) {
     val ground = cardColor(SPENDING)
     Row(
         modifier.padding(horizontal = Edge).fillMaxWidth().turningOn().card(SPENDING).gleam()
-            .clickable(onClickLabel = "Ver el panel", role = Role.Button) { navigator.tab(Place.Panel()) }.padding(16.dp).testTag("month"),
+            .clickable(onClickLabel = tr("Ver el panel"), role = Role.Button) { navigator.tab(Place.Panel()) }.padding(16.dp).testTag("month"),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1.2f)) {
-            Muted("Gastos de ${period.title()}")
+            Muted(tr("Gastos de {value}", "value" to period.title()))
             Amount(rolling(m.expenses), m.currency, style = MaterialTheme.typography.headlineSmall)
             Comparison(m, period, s)
         }

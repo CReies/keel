@@ -1,6 +1,7 @@
 package io.creies.keel.region.ui
 
 import io.creies.keel.core.format.Region
+import io.creies.keel.core.language.tr
 import io.creies.keel.region.domain.CountryOption
 import io.creies.keel.region.domain.RegionForm
 import io.creies.keel.region.domain.RegionReading
@@ -26,7 +27,7 @@ class RegionViewModel(opened: Region, private val countries: List<CountryOption>
         val read = state.value.read
         submit.save(read.isReady) {
             send(read.region())
-            notices.say("País y moneda guardados")
+            notices.say(tr("País y moneda guardados"))
         }
     }
 }

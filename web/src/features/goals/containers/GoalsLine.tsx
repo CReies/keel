@@ -3,6 +3,7 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useGoals } from "../facades/goals.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** In the dashboard: what is saved for something, and the way in. */
 export function GoalsLine() {
@@ -21,6 +22,6 @@ export function GoalsLine() {
 }
 
 function titleOf(t: GoalTotal | undefined) {
-  if (!t) return "Objetivos de ahorro";
-  return t.currency === mainCurrency() ? "Ahorrado para objetivos" : "Ahorrado para objetivos, aparte";
+  if (!t) return tr("Objetivos de ahorro");
+  return t.currency === mainCurrency() ? tr("Ahorrado para objetivos") : tr("Ahorrado para objetivos, aparte");
 }

@@ -3,6 +3,7 @@ package io.creies.keel.goals.ui
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.currenciesOf
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.language.tr
 import io.creies.keel.goals.domain.CloseForm
 import io.creies.keel.goals.domain.CloseReading
 import io.creies.keel.goals.domain.Goal
@@ -35,12 +36,12 @@ const val REOPEN = "reopen"
 class GoalViewModel(tools: Tools, private val sendReopen: suspend (id: String) -> Unit, private val sendDelete: suspend (Goal) -> Unit) : PageModel(tools) {
     fun reopen(g: Goal) = tasks.run(REOPEN) {
         sendReopen(g.id)
-        notices.say("Objetivo abierto de nuevo")
+        notices.say(tr("Objetivo abierto de nuevo"))
     }
 
     fun delete(g: Goal) = tasks.run(DELETE) {
         sendDelete(g)
-        notices.say("${g.name} eliminado")
+        notices.say(tr("{name} eliminado", "name" to g.name))
     }
 }
 
@@ -68,7 +69,7 @@ class EditGoalViewModel(
         val (goal, read) = state.value.read.let { it.goal to it.read }
         submit.save(read.isReady) {
             send(goal, place.id, read.form.currency, read.data(editing = goal != null))
-            notices.say("Objetivo guardado")
+            notices.say(tr("Objetivo guardado"))
         }
     }
 }
@@ -94,7 +95,7 @@ class ShareGoalViewModel(private val opened: Goal, private val goals: StateFlow<
         val goal = goals.value?.find(opened.id) ?: opened
         submit.save(shares != null) {
             send(goal, shares!!)
-            notices.say("Reparto guardado")
+            notices.say(tr("Reparto guardado"))
         }
     }
 }
@@ -120,9 +121,9 @@ class CloseGoalViewModel(
         val goal = goal()
         submit.save(read.isReady) {
             send(goal.id, form.date, read.purchase())
-            notices.say("${goal.name} terminado") {
+            notices.say(tr("{name} terminado", "name" to goal.name)) {
                 reopen(goal.id)
-                notices.say("Objetivo abierto de nuevo")
+                notices.say(tr("Objetivo abierto de nuevo"))
             }
         }
     }

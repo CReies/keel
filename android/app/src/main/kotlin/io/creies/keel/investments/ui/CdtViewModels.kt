@@ -2,6 +2,7 @@ package io.creies.keel.investments.ui
 
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.investments.domain.Cdt
 import io.creies.keel.investments.domain.CdtChange
 import io.creies.keel.investments.domain.CdtForm
@@ -28,18 +29,18 @@ const val OPEN_AGAIN = "open again"
 class CdtViewModel(tools: Tools, private val forgetReceipt: suspend (cdt: String, payment: String?) -> Unit, private val sendDelete: suspend (Cdt) -> Unit) : PageModel(tools) {
     fun openAgain(c: Cdt) = tasks.run(OPEN_AGAIN) {
         forgetReceipt(c.id, null)
-        notices.say("Cierre deshecho")
+        notices.say(tr("Cierre deshecho"))
     }
 
     fun delete(c: Cdt) = tasks.run(DELETE) {
         sendDelete(c)
-        notices.say("${c.name} eliminado")
+        notices.say(tr("{name} eliminado", "name" to c.name))
     }
 
     /** The interest of each date on its own. */
     fun forget(c: Cdt, date: String) = tasks.run(date) {
         forgetReceipt(c.id, date)
-        notices.say("Intereses quitados")
+        notices.say(tr("Intereses quitados"))
     }
 }
 
@@ -60,7 +61,7 @@ class EditCdtViewModel(
         val read = state.value.read
         submit.save(read.read.isReady) {
             send(read.change(place.id))
-            notices.say(if (place.before == null) "CDT agregado" else if (place.isRenewal) "CDT renovado" else "CDT guardado")
+            notices.say(if (place.before == null) tr("CDT agregado") else if (place.isRenewal) tr("CDT renovado") else tr("CDT guardado"))
         }
     }
 }
@@ -85,9 +86,9 @@ class ReceiveCdtViewModel(
         val read = state.value.read
         submit.save(read.amountError == null) {
             receive(opened.id, place.payment, read.receipt())
-            notices.say(if (place.payment != null) "Intereses registrados" else "${opened.name} terminado") {
+            notices.say(if (place.payment != null) tr("Intereses registrados") else tr("{name} terminado", "name" to opened.name)) {
                 forgetReceipt(opened.id, place.payment)
-                notices.say("Deshecho")
+                notices.say(tr("Deshecho"))
             }
         }
     }

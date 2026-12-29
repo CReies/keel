@@ -1,3 +1,4 @@
+import { listed } from "../../../shared/language/listed.ts";
 import type { AssetView } from "../../../api/types/AssetView";
 import type { ImportRecord } from "../../../api/types/ImportRecord";
 import type { OperationStatus } from "../../../api/types/OperationStatus";
@@ -6,16 +7,17 @@ import type { PlatformResult } from "../../../api/types/PlatformResult";
 import type { PlatformStatements } from "../../../api/types/PlatformStatements";
 import type { StatedOperation } from "../../../api/types/StatedOperation";
 import { pluralize } from "../../../shared/lib/money.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** The option to create one that does not exist. */
 export const NEW = "new";
 
 export const OPERATION_GROUPS: { status: OperationStatus; title: string }[] = [
-  { status: "new", title: "Operaciones nuevas" },
-  { status: "missing_units", title: "No entran, faltan unidades" },
-  { status: "matches", title: "Ya las registraste, se verifican" },
-  { status: "skipped", title: "Operaciones que no entran" },
-  { status: "already_imported", title: "Operaciones que ya estaban" },
+  { status: "new", title: tr("Operaciones nuevas") },
+  { status: "missing_units", title: tr("No entran, faltan unidades") },
+  { status: "matches", title: tr("Ya las registraste, se verifican") },
+  { status: "skipped", title: tr("Operaciones que no entran") },
+  { status: "already_imported", title: tr("Operaciones que ya estaban") },
 ];
 
 /** What someone changes of what was read. Nothing else is sent different. */
@@ -73,5 +75,5 @@ export const enters = (r: PlatformResult) => [...r.operations, ...r.cash].filter
 /** "2 movimientos y 3 operaciones". Empty if it created nothing. */
 export function createdBy(i: Pick<ImportRecord, "transactions" | "operations">) {
   const parts = [i.transactions && pluralize(i.transactions, "movimiento"), i.operations && pluralize(i.operations, "operación", "operaciones")];
-  return parts.filter(Boolean).join(" y ");
+  return listed(parts.filter(Boolean) as string[]);
 }

@@ -12,16 +12,17 @@ import { CdtSheet } from "./CdtSheet.tsx";
 import { Pending } from "./PendingInterest.tsx";
 import { ReceiptSheet } from "./ReceiptSheet.tsx";
 import { Received } from "./Received.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function CdtPage() {
   const id = new URLSearchParams(useSearch()).get("id");
   const q = useInvestments();
-  if (q.isPending) return <Loading title="CDT" />;
-  if (q.isError) return <Failure title="CDT" error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title={tr("CDT")} />;
+  if (q.isError) return <Failure title={tr("CDT")} error={q.error} onRetry={() => void q.refetch()} />;
   const account = q.data.accounts.find((a) => a.cdts.some((c) => c.id === id));
   const cdt = account?.cdts.find((c) => c.id === id);
   if (!account || !cdt) {
-    return <Missing title="CDT" text="Ese CDT no existe." href="/inversiones" back="Ver inversiones" />;
+    return <Missing title={tr("CDT")} text={tr("Ese CDT no existe.")} href="/inversiones" back={tr("Ver inversiones")} />;
   }
   return <Page key={cdt.id} cdt={cdt} account={account} />;
 }
@@ -41,14 +42,14 @@ function Page({ cdt, account }: { cdt: CdtView; account: InvestmentAccount }) {
         <h1>{cdt.name}</h1>
         {!cdt.closing && (
           <button type="button" className="button quiet" onClick={() => setSheet("edit")}>
-            Editar
+            {tr("Editar")}
           </button>
         )}
       </header>
       <Headline cdt={cdt} currency={currency} />
       {cdt.renewed_from && (
         <p>
-          <Link href={cdtPath(cdt.renewed_from)}>Viene de un CDT anterior</Link>
+          <Link href={cdtPath(cdt.renewed_from)}>{tr("Viene de un CDT anterior")}</Link>
         </p>
       )}
       <div className="reconciliation card-detail">
@@ -56,13 +57,13 @@ function Page({ cdt, account }: { cdt: CdtView; account: InvestmentAccount }) {
           <Pending cdt={cdt} currency={currency} />
           <Earned cdt={cdt} currency={currency} />
           <Actions cdt={cdt} back={investmentPath(account.id)} onOpen={setSheet} />
-          {matured && waiting && <p className="help">Registra primero los intereses pendientes.</p>}
+          {matured && waiting && <p className="help">{tr("Registra primero los intereses pendientes.")}</p>}
         </div>
         <div>
           <Terms terms={cdt.terms} />
           {cdt.received.length > 0 && (
             <section aria-labelledby="t-received">
-              <h2 id="t-received">Intereses recibidos</h2>
+              <h2 id="t-received">{tr("Intereses recibidos")}</h2>
               <ul className="breakdown">
                 {cdt.received.map((r) => (
                   <Received key={r.date} cdt={cdt} received={r} currency={currency} />

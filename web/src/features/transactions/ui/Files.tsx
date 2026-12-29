@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import type { NewFile } from "../../../shared/lib/pending.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { shrink } from "../../../shared/lib/photos.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 const MAX_FILES = 10;
 const MAX_MB = 10;
@@ -34,20 +35,20 @@ export function Attachments({ files, reading, onReading, onAdd, onRemove }: {
     const fit = ready.filter((f) => f.blob.size > 0 && f.blob.size <= MAX_MB * 1024 * 1024);
     const room = fit.slice(0, MAX_FILES - files.length);
     onReading(false);
-    if (fit.length < ready.length) setError(`Cada archivo puede pesar hasta ${MAX_MB} MB y no puede estar vacío.`);
-    else if (room.length < fit.length) setError(`Un movimiento admite hasta ${MAX_FILES} adjuntos.`);
+    if (fit.length < ready.length) setError(tr("Cada archivo puede pesar hasta {MAX_MB} MB y no puede estar vacío.", { MAX_MB }));
+    else if (room.length < fit.length) setError(tr("Un movimiento admite hasta {MAX_FILES} adjuntos.", { MAX_FILES }));
     else setError("");
     if (room.length) onAdd(room);
   }
 
   return (
     <fieldset className="attachments">
-      <legend>Adjuntos</legend>
+      <legend>{tr("Adjuntos")}</legend>
       <FileList
         files={files}
         action={(f) => (
-          <button type="button" className="button quiet" aria-label={`Quitar ${f.name}`} onClick={() => onRemove(f.id)}>
-            Quitar
+          <button type="button" className="button quiet" aria-label={tr("Quitar {name}", { name: f.name })} onClick={() => onRemove(f.id)}>
+            {tr("Quitar")}
           </button>
         )}
       />
@@ -61,14 +62,14 @@ export function Attachments({ files, reading, onReading, onAdd, onRemove }: {
         type="file"
         multiple
         hidden
-        aria-label="Archivos"
+        aria-label={tr("Archivos")}
         onChange={(e) => {
           void add([...(e.target.files ?? [])]);
           e.target.value = "";
         }}
       />
       <button type="button" className="button" disabled={reading} onClick={() => input.current?.click()}>
-        {reading ? "Leyendo…" : "Adjuntar foto o documento"}
+        {reading ? tr("Leyendo…") : tr("Adjuntar foto o documento")}
       </button>
     </fieldset>
   );

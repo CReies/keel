@@ -3,6 +3,7 @@ import type { Currency } from "../../../api/types/Currency";
 import type { PendingPurchase } from "../../../api/types/PendingPurchase";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 const SHOWN = 8;
 
@@ -18,7 +19,7 @@ export function Purchases({ list, currency, none }: { list: PendingPurchase[]; c
       </ul>
       {list.length > SHOWN && (
         <button type="button" className="button quiet" onClick={() => setAll(!all)}>
-          {all ? "Ver menos" : `Ver las ${list.length} compras`}
+          {all ? tr("Ver menos") : tr("Ver las {length} compras", { length: list.length })}
         </button>
       )}
     </>
@@ -30,7 +31,7 @@ type RowProps = { purchase: PendingPurchase; currency: Currency };
 const PurchaseRow = ({ purchase: p, currency }: RowProps) => (
   <li className="line">
     <span>
-      {p.description || "Compra"}
+      {p.description || tr("Compra")}
       <span className="status muted">
         <Day date={p.date} />
       </span>

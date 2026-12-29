@@ -12,6 +12,7 @@ import io.creies.keel.goals.data.GoalsApi
 import io.creies.keel.importing.data.ImportsApi
 import io.creies.keel.investments.data.InvestmentsApi
 import io.creies.keel.investments.data.RatesApi
+import io.creies.keel.language.data.LanguageApi
 import io.creies.keel.loans.data.LoansApi
 import io.creies.keel.look.data.LookApi
 import io.creies.keel.panel.data.PanelApi
@@ -40,6 +41,7 @@ class SessionApis(val http: Http) {
     val memory = BankMemoryApi(http)
     val look = LookApi(http)
     val region = RegionApi(http)
+    val language = LanguageApi(http)
     val assistant = AssistantApi(http)
     val imports = ImportsApi(http)
     val plugins = PluginsApi(http)

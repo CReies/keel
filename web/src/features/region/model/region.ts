@@ -3,11 +3,13 @@ import type { NumberStyle } from "../../../api/types/NumberStyle";
 import type { Region } from "../../../api/types/Region";
 import { capitalize, currencyName, fullName } from "../../../shared/lib/currencies.ts";
 import { formatDecimal, parseRate } from "../../../shared/lib/decimal.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { language, locale } from "../../../shared/language/current.ts";
 
-const COUNTRIES = new Intl.DisplayNames(["es-CO"], { type: "region" });
-export const countryName = (code: string | null) => (code ? (COUNTRIES.of(code) ?? code) : "Otro país");
+const COUNTRIES = new Intl.DisplayNames([locale], { type: "region" });
+export const countryName = (code: string | null) => (code ? (COUNTRIES.of(code) ?? code) : tr("Otro país"));
 
-/** The zones are named after a city in English and without accents: these are the ones that change. */
+/** The zones are named after a city in English and without accents: these are the ones that change in Spanish. */
 const CITIES: Record<string, string> = {
   "America/Argentina/Cordoba": "Córdoba",
   "America/Argentina/Tucuman": "Tucumán",
@@ -23,11 +25,14 @@ const CITIES: Record<string, string> = {
   "America/New_York": "Nueva York",
   "America/Panama": "Panamá",
   "Atlantic/Canary": "Canarias",
-  "Etc/UTC": "Hora universal (UTC)",
   "Pacific/Easter": "Isla de Pascua",
   "Pacific/Galapagos": "Galápagos",
 };
-export const zoneName = (zone: string) => CITIES[zone] ?? (zone.split("/").at(-1) ?? zone).replaceAll("_", " ");
+export function zoneName(zone: string): string {
+  if (zone === "Etc/UTC") return tr("Hora universal (UTC)");
+  const own = language === "es" ? CITIES[zone] : undefined;
+  return own ?? (zone.split("/").at(-1) ?? zone).replaceAll("_", " ");
+}
 
 export const NUMBERS: [NumberStyle, string][] = [
   ["comma", "1.234,56"],
@@ -57,8 +62,8 @@ export function withCountry(d: RegionDraft, code: string | null, countries: Coun
 export function errorsOf(d: RegionDraft) {
   const percent = parseRate(d.percent);
   return {
-    name: d.taxed && !d.taxName.trim() ? "Escribe cómo se llama." : undefined,
-    percent: d.taxed && (percent === null || !(Number(percent) > 0 && Number(percent) <= 100)) ? `Escribe un porcentaje, como ${formatDecimal("0.4")}.` : undefined,
+    name: d.taxed && !d.taxName.trim() ? tr("Escribe cómo se llama.") : undefined,
+    percent: d.taxed && (percent === null || !(Number(percent) > 0 && Number(percent) <= 100)) ? tr("Escribe un porcentaje, como {number}.", { number: formatDecimal("0.4") }) : undefined,
   };
 }
 

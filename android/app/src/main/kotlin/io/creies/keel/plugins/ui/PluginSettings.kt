@@ -25,6 +25,7 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Part
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.language.tr
 import io.creies.keel.plugins.domain.OfferedPlugin
 import io.creies.keel.plugins.domain.Plugins
 import io.creies.keel.plugins.domain.summary
@@ -41,7 +42,7 @@ fun PluginSettings() {
     val plugins by model.plugins.collectAsState()
     val shown by model.shown.collectAsState()
     val asked = rememberAsked { model.load() }
-    Muted("Enseñan a Keel a leer los extractos de tus bancos y plataformas, y a saber cuánto vale lo que tienes. Corren aislados y no tienen internet.", Modifier.padding(horizontal = Edge))
+    Muted(tr("Enseñan a Keel a leer los extractos de tus bancos y plataformas, y a saber cuánto vale lo que tienes. Corren aislados y no tienen internet."), Modifier.padding(horizontal = Edge))
     val known = plugins ?: return Unseen(asked)
     Installed(known, model)
     Available(model)
@@ -53,7 +54,7 @@ fun PluginSettings() {
 private fun Installed(plugins: Plugins, model: PluginsViewModel) {
     val offers by model.offers.collectAsState()
     Column {
-        Part("Instalados") { if (plugins.installed.isEmpty()) Muted("Aún no hay ninguno. Instala los de tus bancos.") }
+        Part(tr("Instalados")) { if (plugins.installed.isEmpty()) Muted(tr("Aún no hay ninguno. Instala los de tus bancos.")) }
         plugins.installed.forEach { p ->
             val update = offers.orEmpty().updateOf(p)
             LineRow(
@@ -70,7 +71,7 @@ private fun Installed(plugins: Plugins, model: PluginsViewModel) {
 @Composable
 private fun Update(offer: OfferedPlugin, model: PluginsViewModel) {
     val doing = rememberDoing()
-    Action(if (doing.busy) "Actualizando…" else "Actualizar", Modifier.testTag("update-${offer.id}").semantics { contentDescription = "Actualizar ${offer.name}" }, Look.Strong, !doing.busy) {
+    Action(if (doing.busy) tr("Actualizando…") else tr("Actualizar"), Modifier.testTag("update-${offer.id}").semantics { contentDescription = tr("Actualizar {name}", "name" to offer.name) }, Look.Strong, !doing.busy) {
         doing.run { model.update(offer) }
     }
 }
@@ -81,12 +82,12 @@ private fun Available(model: PluginsViewModel) {
     val asked = rememberAsked { model.loadOffers() }
     val left = offers?.filter { it.installed == null }
     Column {
-        Part("Disponibles") { if (left?.isEmpty() == true) Muted("Ya tienes todos los de la lista oficial.") }
+        Part(tr("Disponibles")) { if (left?.isEmpty() == true) Muted(tr("Ya tienes todos los de la lista oficial.")) }
         if (left == null) Unseen(asked)
         left.orEmpty().forEach { o ->
             LineRow(
                 icon = { Badge(Pictures.Bank, palette.muted) },
-                end = { Action("Instalar", Modifier.testTag("install-${o.id}").semantics { contentDescription = "Instalar ${o.name}" }, Look.Quiet) { model.show(Shown.Offer(o)) } },
+                end = { Action(tr("Instalar"), Modifier.testTag("install-${o.id}").semantics { contentDescription = tr("Instalar {name}", "name" to o.name) }, Look.Quiet) { model.show(Shown.Offer(o)) } },
             ) {
                 Text(o.name)
                 Muted(o.description)
@@ -105,6 +106,6 @@ private fun ChooseFile(model: PluginsViewModel) {
     }
     Column(Modifier.padding(horizontal = Edge)) {
         // Android does not know the type of a plugin.
-        Action(if (doing.busy) "Leyendo…" else "Instalar desde un archivo", Modifier.testTag("plugin-file"), enabled = connection.online && !doing.busy) { picker.launch(arrayOf("*/*")) }
+        Action(if (doing.busy) tr("Leyendo…") else tr("Instalar desde un archivo"), Modifier.testTag("plugin-file"), enabled = connection.online && !doing.busy) { picker.launch(arrayOf("*/*")) }
     }
 }

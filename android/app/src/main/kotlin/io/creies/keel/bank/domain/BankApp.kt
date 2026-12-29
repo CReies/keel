@@ -2,6 +2,7 @@ package io.creies.keel.bank.domain
 
 import io.creies.keel.BuildConfig
 import io.creies.keel.core.format.listed
+import io.creies.keel.core.language.tr
 import java.text.Normalizer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -69,8 +70,8 @@ fun List<BankApp>.of(id: String): BankApp? {
 /** «Nu y Rappi», «Nu e Itaú» */
 fun List<BankApp>.names(): String {
     val names = filter { it.reads }.map { it.label }
-    if (names.size < 2) return names.firstOrNull() ?: "tus bancos"
-    if (names.size > 3) return "tus ${names.size} bancos"
+    if (names.size < 2) return names.firstOrNull() ?: tr("tus bancos")
+    if (names.size > 3) return tr("tus {count} bancos", "count" to names.size)
     return names.listed()
 }
 

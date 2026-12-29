@@ -14,6 +14,7 @@ import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { currenciesIn } from "../../accounts/model/accounts.ts";
 import { averageOf, type BudgetRow } from "../model/budgets.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** The budget that is edited, or none to add one. */
 export type BudgetTarget = { line?: BudgetRow; currency?: Currency };
@@ -42,16 +43,16 @@ export function BudgetForm({ target: { line, currency: fixed }, month, averages,
   function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    if (category && value) send(value, "Presupuesto guardado");
+    if (category && value) send(value, tr("Presupuesto guardado"));
   }
 
   return (
     <form className="form" onSubmit={submit} noValidate>
       {!line && (
-        <Field label="Categoría" error={submitted && !category ? "Elige una categoría." : undefined}>
+        <Field label={tr("Categoría")} error={submitted && !category ? tr("Elige una categoría.") : undefined}>
           {(a) => (
             <select {...a} value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">Elige…</option>
+              <option value="">{tr("Elige…")}</option>
               <CategoryOptions categories={categories} kind="expense" />
             </select>
           )}
@@ -60,17 +61,17 @@ export function BudgetForm({ target: { line, currency: fixed }, month, averages,
       {!line && <CurrencyField value={currency} currencies={currenciesIn(accounts, currency)} onChange={setCurrency} />}
       <Field
         className="large"
-        label="Al mes"
-        error={submitted && !value ? "Escribe cuánto quieres gastar." : undefined}
-        help={average > 0 ? `Gastas en promedio ${format(average, currency)} al mes.` : undefined}
+        label={tr("Al mes")}
+        error={submitted && !value ? tr("Escribe cuánto quieres gastar.") : undefined}
+        help={average > 0 ? tr("Gastas en promedio {amount} al mes.", { amount: format(average, currency) }) : undefined}
       >
         {(a) => <AmountInput {...a} currency={currency} value={amount} onChange={setAmount} placeholder="0" />}
       </Field>
-      <p className="muted">Vale desde {monthName(month)}. Los meses anteriores no cambian.</p>
-      <SheetFoot error={error} pending={pending} label="Guardar presupuesto">
+      <p className="muted">{tr("Vale desde {month}. Los meses anteriores no cambian.", { month: monthName(month) })}</p>
+      <SheetFoot error={error} pending={pending} label={tr("Guardar presupuesto")}>
         {line && (
-          <button type="button" className="button quiet" disabled={pending} onClick={() => send(null, "Presupuesto quitado")}>
-            Quitar desde {monthName(month)}
+          <button type="button" className="button quiet" disabled={pending} onClick={() => send(null, tr("Presupuesto quitado"))}>
+            {tr("Quitar desde {month}", { month: monthName(month) })}
           </button>
         )}
       </SheetFoot>

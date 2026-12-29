@@ -21,6 +21,8 @@ import { useRecordForm, type FormProps, type RecordForm, type Draft } from "./us
 import { RecordingContext, useRecording, type Recorded, type Recording } from "./useRecording.ts";
 import { currencyName } from "../../../shared/lib/currencies.ts";
 import { mainCurrency, taxName } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 const RecordContext = createContext<(m?: Transaction, draft?: Draft, proposal?: boolean) => void>(() => {});
 /**
@@ -46,8 +48,8 @@ export function RecordProvider({ children }: { children: ReactNode }) {
 }
 
 export function titleOf({ tx, proposal }: Recorded) {
-  if (proposal) return "Revisar propuesta";
-  return tx ? `Editar ${KIND_NAME[tx.kind].toLowerCase()}` : "Registrar";
+  if (proposal) return tr("Revisar propuesta");
+  return tx ? tr("Editar {name}", { name: KIND_NAME[tx.kind].toLowerCase() }) : tr("Registrar");
 }
 
 /** The same over the page and beside it. */
@@ -59,7 +61,7 @@ export function RecordBody({ recording: r }: { recording: Recording }) {
     <>
       {!tx && !draft && !withBanker && (
         <Link className="to-banker" href="/banker" onClick={() => !r.docked && r.close()}>
-          Contárselo {to} con voz, foto o texto
+          {tr("Contárselo {to} con voz, foto o texto", { to })}
         </Link>
       )}
       <EditForm key={key} draftId={key} proposal={proposal} tx={tx} draft={draft} amountRef={r.amount} onDirty={r.setDirty} onDone={r.finish} />
@@ -73,9 +75,9 @@ function EditForm(props: FormProps) {
   if (form.missing) {
     return (
       <div className="empty">
-        <p>Para registrar un movimiento necesitas una cuenta.</p>
+        <p>{tr("Para registrar un movimiento necesitas una cuenta.")}</p>
         <Link className="button strong" href="/cuentas" onClick={onDone}>
-          Ir a cuentas
+          {tr("Ir a cuentas")}
         </Link>
       </div>
     );
@@ -89,7 +91,7 @@ function EditForm(props: FormProps) {
   } = form;
   return (
     <form className="form" onSubmit={submit} noValidate>
-      {tx?.assistant && <p className="muted">Lo propuso el Banker y tú lo confirmaste.</p>}
+      {tx?.assistant && <p className="muted">{tr("Lo propuso el Banker y tú lo confirmaste.")}</p>}
       <AmountFields form={form} />
 
       <AccountFields form={form} />
@@ -99,11 +101,11 @@ function EditForm(props: FormProps) {
       {paysGmf && !refund && (
         <label className="check">
           <input type="checkbox" checked={gmf} onChange={(e) => setGmf(e.target.checked)} />
-          Sumar el {taxName()}
+          {tr("Sumar el {taxName}", { taxName: taxName() })}
         </label>
       )}
 
-      <Field label="Descripción">
+      <Field label={tr("Descripción")}>
         {(a) => (
           <input {...a} value={description} maxLength={200} list="descriptions" autoComplete="off" enterKeyHint="done" onChange={(e) => onDescribe(e.target.value)} />
         )}
@@ -129,11 +131,11 @@ function EditForm(props: FormProps) {
           </p>
         )}
         <button className="button strong" disabled={save.isPending || reading}>
-          {save.isPending ? "Guardando…" : `${proposal ? "Confirmar" : "Guardar"} ${KIND_NAME[kind].toLowerCase()}`}
+          {save.isPending ? tr("Guardando…") : `${proposal ? tr("Confirmar") : tr("Guardar")} ${KIND_NAME[kind].toLowerCase()}`}
         </button>
         {tx && !proposal && tx.kind !== "opening" && (
           <button type="button" className="button danger" disabled={deletion.isPending} onClick={remove}>
-            {waiting ? "Descartar" : "Eliminar"}
+            {waiting ? tr("Descartar") : tr("Eliminar")}
           </button>
         )}
       </footer>
@@ -155,7 +157,7 @@ function AmountFields({ form }: { form: RecordForm }) {
     <>
       {!signed && (
         <fieldset className="segment">
-          <legend className="sr-only">Tipo de movimiento</legend>
+          <legend className="sr-only">{tr("Tipo de movimiento")}</legend>
           {KINDS.map((t) => (
             <label key={t}>
               <input
@@ -177,7 +179,7 @@ function AmountFields({ form }: { form: RecordForm }) {
 
       <Field
         className="large"
-        label={changesCurrency && account ? `Sale en ${currencyName(account.currency)}` : `Monto en ${currencyName(currency)}`}
+        label={changesCurrency && account ? tr("Sale en {currency}", { currency: currencyName(account.currency) }) : tr("Monto en {currency}", { currency: currencyName(currency) })}
         error={submitted ? amountError : undefined}
       >
         {(a) => <AmountEntry {...a} currency={currency} value={amount} onChange={setAmount} signed={signed} inputRef={amountRef} placeholder="0" />}
@@ -186,7 +188,7 @@ function AmountFields({ form }: { form: RecordForm }) {
       {(kind === "expense" || kind === "income") && splitting && <Splits currency={currency} splits={splits} onChange={setSplits} remaining={remaining} error={submitted ? splitsError : undefined} options={<CategoryOptions categories={categories.filter((c) => !c.system)} kind={kind} />} />}
       {(kind === "expense" || kind === "income") && !splitting && (
         <div className="field">
-          <div className="chips" role="group" aria-label="Categorías frecuentes">
+          <div className="chips" role="group" aria-label={tr("Categorías frecuentes")}>
             {quick.map((id) => (
               <button
                 key={id}
@@ -200,8 +202,8 @@ function AmountFields({ form }: { form: RecordForm }) {
               </button>
             ))}
           </div>
-          <select aria-label="Categoría" value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">Sin categoría</option>
+          <select aria-label={tr("Categoría")} value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">{tr("Sin categoría")}</option>
             <CategoryOptions categories={categories.filter((c) => !c.system)} kind={kind} />
           </select>
         </div>
@@ -220,7 +222,7 @@ function AccountFields({ form }: { form: RecordForm }) {
   return (
     <>
       <div className="pair">
-        <Field label={isTransfer ? "Desde" : "Cuenta"}>
+        <Field label={isTransfer ? tr("Desde") : tr("Cuenta")}>
           {(a) => (
             <select {...a} value={account?.id} disabled={kind === "opening"} onChange={(e) => setAccount(e.target.value)}>
               {accounts.map((c) => (
@@ -232,7 +234,7 @@ function AccountFields({ form }: { form: RecordForm }) {
           )}
         </Field>
         {isTransfer ? (
-          <Field label="Hacia" error={noTarget ? "Necesitas otra cuenta para transferir." : undefined}>
+          <Field label={tr("Hacia")} error={noTarget ? tr("Necesitas otra cuenta para transferir.") : undefined}>
             {(a) => (
               <select {...a} value={target?.id} disabled={!target} onChange={(e) => setTarget(e.target.value)}>
                 {others.map((c) => (
@@ -250,16 +252,16 @@ function AccountFields({ form }: { form: RecordForm }) {
 
       {changesCurrency && account && target && (
         <Field
-          label={`Llega en ${currencyName(target.currency)}`}
+          label={tr("Llega en {currency}", { currency: currencyName(target.currency) })}
           error={submitted ? targetError : undefined}
-          help={value && toValue ? `Tasa: ${rate(value, account.currency, toValue, target.currency)}` : undefined}
+          help={value && toValue ? tr("Tasa: {rate}", { rate: rate(value, account.currency, toValue, target.currency) }) : undefined}
         >
           {(a) => <AmountInput {...a} currency={target.currency} value={toAmount} onChange={setToAmount} placeholder="0" />}
         </Field>
       )}
       {changesCurrency && target && official && suggested > 0 && suggested !== toValue && (
         <button type="button" className="button wrap" onClick={() => setToAmount(toInput(suggested))}>
-          Usar la tasa del <Day date={official.date} />: {format(suggested, target.currency)}
+          {rich("Usar la tasa del {date}: {amount}", { date: <Day date={official.date} />, amount: format(suggested, target.currency) })}
         </button>
       )}
       {isTransfer && <DateField value={date} onChange={setDate} notice={closingNotice} />}
@@ -278,32 +280,32 @@ function MoreDetails({ form }: { form: RecordForm }) {
   return (
     <>
       <details open={Boolean(tx?.note || tx?.tags.length || arrival?.date || refund || tx?.card?.target_id || tx?.card?.annual_rate || (submitted && cardProblems.rate))}>
-        <summary>Más detalles</summary>
+        <summary>{tr("Más detalles")}</summary>
         {hasCategory && !splitting && (
           <button
             type="button"
             className="button"
             onClick={() => setSplits([{ key: newId(), category, amount }, { key: newId(), category: "", amount: "" }])}
           >
-            Dividir entre categorías
+            {tr("Dividir entre categorías")}
           </button>
         )}
         {(kind === "expense" || refund) && (
           <label className="check">
             <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} />
-            Es una devolución
+            {tr("Es una devolución")}
           </label>
         )}
         {cardUse && cardId && <CardExtras use={cardUse} cardId={cardId} draft={card} onChange={setCard} errors={submitted ? cardProblems : {}} />}
         {isTransfer && (
-          <Field label="Llega otro día" help="Déjalo vacío si llega el mismo día.">
+          <Field label={tr("Llega otro día")} help={tr("Déjalo vacío si llega el mismo día.")}>
             {(a) => <input {...a} type="date" min={date} max="2100-12-31" value={toDate} onChange={(e) => setToDate(e.target.value)} />}
           </Field>
         )}
-        <Field label="Nota">
+        <Field label={tr("Nota")}>
           {(a) => <textarea {...a} rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />}
         </Field>
-        <Field label="Etiquetas" help="Sepáralas con comas.">
+        <Field label={tr("Etiquetas")} help={tr("Sepáralas con comas.")}>
           {(a) => <input {...a} value={tags} autoComplete="off" onChange={(e) => setTags(e.target.value)} />}
         </Field>
       </details>

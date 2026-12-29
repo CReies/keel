@@ -4,6 +4,7 @@ import { parseDecimal } from "../../../shared/lib/decimal.ts";
 import { DecimalField } from "../../../shared/ui/blocks/DecimalField.tsx";
 import { PastDate } from "../../../shared/ui/blocks/PastDate.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { label: string; help: string | undefined; pending: boolean; error: unknown; onSubmit: (date: string, value: string) => void };
 
@@ -20,9 +21,9 @@ export function ValueForm({ label, help, pending, error, onSubmit }: Props) {
   }
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <DecimalField label={label} value={text} onChange={setText} error={submitted && !valid ? "Escribe un valor mayor que cero." : undefined} help={help} />
-      <PastDate label="Fecha" value={date} onChange={setDate} />
-      <SheetFoot error={error} pending={pending} label="Guardar" />
+      <DecimalField label={label} value={text} onChange={setText} error={submitted && !valid ? tr("Escribe un valor mayor que cero.") : undefined} help={help} />
+      <PastDate label={tr("Fecha")} value={date} onChange={setDate} />
+      <SheetFoot error={error} pending={pending} label={tr("Guardar")} />
     </form>
   );
 }

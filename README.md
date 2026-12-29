@@ -22,7 +22,7 @@ Finanzas personales en tu propio servidor. Keel es un servicio autoalojable: un 
 - **Asistente opcional.** El Banker arma movimientos a partir de texto, fotos o notas de voz, en Keel, en Discord o en Telegram, con un proveedor o con un modelo de tu red. La foto queda adjunta al movimiento que confirmes.
 - **Tus datos.** Exportación a CSV y copias de seguridad automáticas.
 
-La interfaz está en español y la moneda principal es el peso colombiano.
+La interfaz está en español, inglés, francés, alemán y ruso. Cada persona elige su idioma, su país y su moneda.
 
 ## Instalar
 
@@ -200,6 +200,12 @@ Un `.keel` también puede ser una mascota para el Banker: un dibujo y una ficha,
 Cada programado se registra solo en su fecha o espera tu confirmación. Si Keel estuvo apagado, al arrancar registra lo que faltó con la fecha que le tocaba, una sola vez.
 
 La tasa oficial del dólar en pesos colombianos (TRM) y el valor de los fondos se actualizan desde datos.gov.co; las tasas entre otras monedas, desde Frankfurter. Los demás precios se escriben a mano o los trae un plugin: al editar la inversión, elige quién trae su precio y con qué código. Lo que escribas siempre manda.
+
+### Idioma
+
+En Ajustes → Mi cuenta → Idioma. Vale para la web, la app, el Banker y los bots. La primera vez, Keel usa el del dispositivo si lo habla; si no, el inglés. En Android también se cambia desde los ajustes del teléfono. Lo que escribiste y tus categorías no cambian.
+
+Keel se escribe en español. Las traducciones están en `languages` y ninguna la ha revisado todavía un hablante nativo: si ves algo raro, abre un issue.
 
 ### País y moneda
 

@@ -1,6 +1,7 @@
 import type { EntryState } from "../model/month.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
-const STATE_NAME: Record<EntryState, string> = { recorded: "Registrado", due: "Por confirmar", upcoming: "Programado" };
+const STATE_NAME: Record<EntryState, string> = { recorded: tr("Registrado"), due: tr("Por confirmar"), upcoming: tr("Programado") };
 
 /** Filled for what already happened and hollow for what is scheduled: the colour is not the only difference. */
 export const Mark = ({ state, said = false }: { state: EntryState; said?: boolean }) => (

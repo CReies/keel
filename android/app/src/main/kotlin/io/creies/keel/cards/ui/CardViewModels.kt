@@ -6,6 +6,7 @@ import io.creies.keel.cards.domain.SettingsReading
 import io.creies.keel.cards.domain.Simulation
 import io.creies.keel.cards.domain.StatementInput
 import io.creies.keel.cards.domain.formOf
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.session.FormModel
 import io.creies.keel.session.ScreenModel
@@ -28,7 +29,7 @@ class ConfigureViewModel(
         val read = state.value.read
         submit.save(read.isReady) {
             send(read.input())
-            notices.say("Tarjeta guardada")
+            notices.say(tr("Tarjeta guardada"))
         }
     }
 }
@@ -39,12 +40,12 @@ class StatementViewModel(tools: Tools, private val send: suspend (StatementInput
 
     fun save(input: StatementInput?) = submit.save(input != null) {
         send(input!!)
-        notices.say("Valores del extracto guardados")
+        notices.say(tr("Valores del extracto guardados"))
     }
 
     fun remove() = submit.save(true) {
         send(null)
-        notices.say("Valores del extracto quitados")
+        notices.say(tr("Valores del extracto quitados"))
     }
 }
 

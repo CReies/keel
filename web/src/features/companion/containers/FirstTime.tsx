@@ -5,6 +5,7 @@ import { useOwnFriends } from "../facades/friends.ts";
 import { FRIENDS } from "../model/friends.ts";
 import { CompanyForm } from "./CompanyForm.tsx";
 import "./companion.css";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Asked once, on entering the Banker. Closing it is also an answer: later it is in the settings. */
 export default function FirstTime() {
@@ -15,10 +16,10 @@ export default function FirstTime() {
     choose(...what);
   }
   return (
-    <Sheet title="¿Quién te acompaña?" open={open} onClose={() => answer("", undefined)}>
+    <Sheet title={tr("¿Quién te acompaña?")} open={open} onClose={() => answer("", undefined)}>
       <CompanyForm company={{ asked: false }} friends={[...FRIENDS, ...own]} onSave={answer}>
         <button type="button" className="button quiet" onClick={() => answer("", undefined)}>
-          Ahora no
+          {tr("Ahora no")}
         </button>
       </CompanyForm>
     </Sheet>

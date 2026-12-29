@@ -1,5 +1,6 @@
 package io.creies.keel.importing.domain
 
+import io.creies.keel.core.format.listed
 import io.creies.keel.core.format.pluralize
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -18,7 +19,7 @@ data class ImportRecord(
     /** «2 movimientos y 3 operaciones». Empty if it created nothing. */
     val created get() = listOfNotNull(
         if (transactions > 0) pluralize(transactions, "movimiento") else null, if (operations > 0) pluralize(operations, "operación", "operaciones") else null,
-    ).joinToString(" y ")
+    ).listed()
 }
 
 @Serializable

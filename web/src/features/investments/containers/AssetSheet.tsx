@@ -16,13 +16,14 @@ import { assetPath } from "../model/investments.ts";
 import { AssetForm, type AssetDraft } from "../ui/AssetForm.tsx";
 import { FundPicker } from "./FundPicker.tsx";
 import { QuotePicker } from "./QuotePicker.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { asset?: AssetView; account?: string | undefined; /** The one proposed for a new one. */ kind?: AssetKind; onClose: () => void };
 
 /** Adds a fund or a stock, or edits one. */
 export function AssetSheet({ open, ...p }: Props & { open: boolean }) {
   return (
-    <Sheet title={p.asset ? "Editar inversión" : "Agregar fondo o acción"} open={open} onClose={p.onClose}>
+    <Sheet title={p.asset ? tr("Editar inversión") : tr("Agregar fondo o acción")} open={open} onClose={p.onClose}>
       {p.asset ? <Edit asset={p.asset} onClose={p.onClose} /> : <Add {...p} />}
     </Sheet>
   );
@@ -50,7 +51,7 @@ function Add({ account, kind, onClose }: Props) {
       {
         onSuccess(saved) {
           onClose();
-          notify("Inversión guardada");
+          notify(tr("Inversión guardada"));
           firstPrice(saved);
           navigate(assetPath(saved.asset.id));
         },
@@ -68,7 +69,7 @@ function Edit({ asset, onClose }: { asset: AssetView; onClose: () => void }) {
       {
         onSuccess(saved) {
           onClose();
-          notify("Inversión guardada");
+          notify(tr("Inversión guardada"));
           firstPrice(saved, asset);
         },
       },

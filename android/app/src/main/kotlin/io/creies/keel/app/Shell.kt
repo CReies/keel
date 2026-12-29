@@ -59,6 +59,7 @@ import io.creies.keel.core.design.effects.seenBehind
 import io.creies.keel.core.design.effects.transitionOf
 import io.creies.keel.core.design.theme.Cards
 import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.language.tr
 import io.creies.keel.goals.ui.Celebration
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Navigator
@@ -87,7 +88,7 @@ private suspend fun Session.tell(bar: SnackbarHostState): Unit = coroutineScope 
             bar.showSnackbar(FoundEggs(n.found))
             return@collect
         }
-        val r = bar.showSnackbar(n.text, if (n.undo != null) "Deshacer" else null, duration = if (n.undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
+        val r = bar.showSnackbar(n.text, if (n.undo != null) tr("Deshacer") else null, duration = if (n.undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
         if (r == SnackbarResult.ActionPerformed) n.undo?.let { undo -> writer.act { undo() } }
     }
 }

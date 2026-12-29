@@ -17,6 +17,7 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.formatDecimal
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.symbol
+import io.creies.keel.core.language.tr
 import io.creies.keel.investments.domain.AssetQuote
 import io.creies.keel.session.rememberAsked
 
@@ -31,17 +32,17 @@ internal fun QuotePicker(value: AssetQuote?, currency: Currency, model: QuoteVie
         model.forget()
         onChange(next)
     }
-    val gone = listOfNotNull(value?.takeIf { source == null }?.let { Option<String?>(it.plugin, "Un plugin que ya no está") })
+    val gone = listOfNotNull(value?.takeIf { source == null }?.let { Option<String?>(it.plugin, tr("Un plugin que ya no está")) })
     Pick(
-        "Precio", listOf(Option<String?>(null, "Lo escribo yo")) + state.sources.map { Option<String?>(it.id, "Lo trae ${it.name}") } + gone, value?.plugin,
+        tr("Precio"), listOf(Option<String?>(null, tr("Lo escribo yo"))) + state.sources.map { Option<String?>(it.id, tr("Lo trae {name}", "name" to it.name)) } + gone, value?.plugin,
         { v -> change(v?.let { AssetQuote(it, value?.code.orEmpty()) }) }, "quote-source",
     )
     if (value == null) return
     TextEntry(
-        "Código", value.code, { change(value.copy(code = it)) }, "quote-code", help = source?.prices?.let { "Como lo escribe su fuente. Por ejemplo, ${it.example}." }, error = error,
+        tr("Código"), value.code, { change(value.copy(code = it)) }, "quote-code", help = source?.prices?.let { tr("Como lo escribe su fuente. Por ejemplo, {example}.", "example" to it.example) }, error = error,
         limit = 40, keyboard = KeyboardOptions(KeyboardCapitalization.Characters, autoCorrectEnabled = false),
     )
-    if (source != null) Action(if (state.busy) "Preguntando…" else "Probar el código", Modifier.testTag("try-quote"), enabled = !state.busy && value.code.isNotBlank()) { model.tryIt(value, currency) }
+    if (source != null) Action(if (state.busy) tr("Preguntando…") else tr("Probar el código"), Modifier.testTag("try-quote"), enabled = !state.busy && value.code.isNotBlank()) { model.tryIt(value, currency) }
     state.error?.let { Problem(it) }
-    state.found?.let { Text("Cada unidad vale ${currency.symbol}\u00a0${formatDecimal(it.price)} el ${shortDate(it.date)}.") }
+    state.found?.let { Text(tr("Cada unidad vale {symbol}\u00a0{value} el {date}.", "symbol" to currency.symbol, "value" to formatDecimal(it.price), "date" to shortDate(it.date))) }
 }

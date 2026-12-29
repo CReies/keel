@@ -9,13 +9,14 @@ import { useInstallOffer, useOffers, usePlugins, usePreviewFile } from "../facad
 import { available, summaryOf, withUpdates } from "../model/plugins.ts";
 import { PluginRow } from "../ui/PluginRow.tsx";
 import { InstalledPlugin, InstallFile, InstallOffer, type ChosenFile } from "./PluginSheets.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Shown = { of: "installed"; plugin: Plugin } | { of: "offer" | "update"; offer: OfferedPlugin } | { of: "file"; chosen: ChosenFile };
 
 function titleOf(s: Shown) {
   if (s.of === "installed") return s.plugin.name;
-  if (s.of === "update") return `Actualizar «${s.offer.name}»`;
-  return `Instalar «${s.of === "file" ? s.chosen.preview.plugin.name : s.offer.name}»`;
+  if (s.of === "update") return tr("Actualizar «{name}»", { name: s.offer.name });
+  return tr("Instalar «{value}»", { value: s.of === "file" ? s.chosen.preview.plugin.name : s.offer.name });
 }
 
 /** Only the administrator gets here. */
@@ -35,11 +36,11 @@ export default function PluginList() {
   return (
     <>
       <section>
-        <p className="muted">Enseñan a Keel a leer los extractos de tus bancos y plataformas, y a saber cuánto vale lo que tienes. Corren aislados y no tienen internet.</p>
+        <p className="muted">{tr("Enseñan a Keel a leer los extractos de tus bancos y plataformas, y a saber cuánto vale lo que tienes. Corren aislados y no tienen internet.")}</p>
       </section>
       <section>
-        <h2>Instalados</h2>
-        {!installed.length && <p className="muted">Aún no hay ninguno. Instala los de tus bancos.</p>}
+        <h2>{tr("Instalados")}</h2>
+        {!installed.length && <p className="muted">{tr("Aún no hay ninguno. Instala los de tus bancos.")}</p>}
         <ul className="item-list">
           {installed.map(({ plugin, update }) =>
             update ? (
@@ -53,7 +54,7 @@ export default function PluginList() {
         </ul>
       </section>
       <section>
-        <h2>Disponibles</h2>
+        <h2>{tr("Disponibles")}</h2>
         <Offers q={offers} onChoose={(offer) => show({ of: "offer", offer })} />
       </section>
       <section>
@@ -71,10 +72,10 @@ export default function PluginList() {
 /** With one touch, unless it wants to ask another site: that is seen first. */
 function Update({ offer, onAsk }: { offer: OfferedPlugin; onAsk: () => void }) {
   const install = useInstallOffer();
-  const update = () => install.mutate({ id: offer.id, sites: [] }, { onSuccess: () => notify(`${offer.name} quedó en la versión ${offer.version}`), onError: notifyError });
+  const update = () => install.mutate({ id: offer.id, sites: [] }, { onSuccess: () => notify(tr("{name} quedó en la versión {version}", { name: offer.name, version: offer.version })), onError: notifyError });
   return (
-    <button type="button" className="button strong" aria-label={`Actualizar ${offer.name}`} disabled={install.isPending} onClick={offer.new_sites.length ? onAsk : update}>
-      {install.isPending ? "Actualizando…" : "Actualizar"}
+    <button type="button" className="button strong" aria-label={tr("Actualizar {name}", { name: offer.name })} disabled={install.isPending} onClick={offer.new_sites.length ? onAsk : update}>
+      {install.isPending ? tr("Actualizando…") : tr("Actualizar")}
     </button>
   );
 }
@@ -83,13 +84,13 @@ function Offers({ q, onChoose }: { q: ReturnType<typeof useOffers>; onChoose: (o
   if (q.isPending) return <Loading />;
   if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
   const list = available(q.data);
-  if (!list.length) return <p className="muted">Ya tienes todos los de la lista oficial.</p>;
+  if (!list.length) return <p className="muted">{tr("Ya tienes todos los de la lista oficial.")}</p>;
   return (
     <ul className="item-list">
       {list.map((o) => (
         <PluginRow key={o.id} name={o.name} about={o.description}>
-          <button type="button" className="button quiet" aria-label={`Instalar ${o.name}`} onClick={() => onChoose(o)}>
-            Instalar
+          <button type="button" className="button quiet" aria-label={tr("Instalar {name}", { name: o.name })} onClick={() => onChoose(o)}>
+            {tr("Instalar")}
           </button>
         </PluginRow>
       ))}
@@ -107,7 +108,7 @@ function ChooseFile({ onChosen }: { onChosen: (c: ChosenFile) => void }) {
         ref={input}
         type="file"
         hidden
-        aria-label="Archivo del plugin"
+        aria-label={tr("Archivo del plugin")}
         onChange={(e) => {
           choose(e.target.files?.[0]);
           // Choosing the same one again has to be noticed.
@@ -115,7 +116,7 @@ function ChooseFile({ onChosen }: { onChosen: (c: ChosenFile) => void }) {
         }}
       />
       <button type="button" className="button" disabled={read.isPending} onClick={() => input.current?.click()}>
-        {read.isPending ? "Leyendo…" : "Instalar desde un archivo"}
+        {read.isPending ? tr("Leyendo…") : tr("Instalar desde un archivo")}
       </button>
     </>
   );

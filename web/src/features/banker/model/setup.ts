@@ -2,11 +2,12 @@ import type { AssistantStatus } from "../../../api/types/AssistantStatus";
 import type { ModelPrice } from "../../../api/types/ModelPrice";
 import type { Provider } from "../../../api/types/Provider";
 import { usdInput } from "./banker.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** For the server, one of the network is like any other compatible one: it knows it by its address. */
 export type Choice = Provider | "local";
 
-export const CHOICE_NAME: Record<Choice, string> = { openai: "OpenAI", anthropic: "Anthropic", compatible: "Otro compatible con OpenAI", local: "Modelo local" };
+export const CHOICE_NAME: Record<Choice, string> = { openai: "OpenAI", anthropic: tr("Anthropic"), compatible: tr("Otro compatible con OpenAI"), local: tr("Modelo local") };
 export const LISTENER = { url: "https://api.openai.com/v1", model: "gpt-transcribe", price: 4_500 };
 export const FREE: ModelPrice = { input: 0, cached: 0, output: 0 };
 
@@ -17,7 +18,7 @@ export const originOf = (url: string) => {
     return "";
   }
 };
-export const hostOf = (url: string) => originOf(url).replace(/^https?:\/\//, "") || "tu proveedor";
+export const hostOf = (url: string) => originOf(url).replace(/^https?:\/\//, "") || tr("tu proveedor");
 export const pricesOf = (p: ModelPrice) => ({ input: usdInput(p.input), cached: usdInput(p.cached), output: usdInput(p.output) });
 
 /** Whether an address is of the network of this Keel. */

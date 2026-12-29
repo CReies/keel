@@ -21,6 +21,7 @@ import { type EditableSplit } from "../ui/RecordFields.tsx";
 import { accountChoices, cardPurpose, categoryChoices, noticeFor, splitProblem } from "../model/record.ts";
 import { roundIn } from "../../../shared/lib/currencies.ts";
 import { isTaxed, mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Data a new transaction starts with. */
 export interface Draft {
@@ -45,11 +46,11 @@ export interface FormProps {
 }
 
 const SAVED: Record<TransactionKind, string> = {
-  expense: "Gasto guardado",
-  income: "Ingreso guardado",
-  transfer: "Transferencia guardada",
-  adjustment: "Ajuste guardado",
-  opening: "Saldo inicial guardado",
+  expense: tr("Gasto guardado"),
+  income: tr("Ingreso guardado"),
+  transfer: tr("Transferencia guardada"),
+  adjustment: tr("Ajuste guardado"),
+  opening: tr("Saldo inicial guardado"),
 };
 
 /** What the form starts with from a transaction that already exists. */
@@ -140,8 +141,8 @@ export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDirty
   const toValue = parseAmount(toAmount);
   const convert = account?.currency === main ? fromMain : toMain;
   const suggested = official && target && value ? roundIn(convert(value, official.rate), target.currency) : 0;
-  const amountError = value === null || (!value && kind !== "opening") ? "Escribe el monto." : undefined;
-  const targetError = changesCurrency && !toValue ? "Escribe cuánto llegó." : undefined;
+  const amountError = value === null || (!value && kind !== "opening") ? tr("Escribe el monto.") : undefined;
+  const targetError = changesCurrency && !toValue ? tr("Escribe cuánto llegó.") : undefined;
   const noTarget = isTransfer && !target;
   const splitting = hasCategory && splits.length > 0;
   const splitAmounts = splits.map((p) => parseAmount(p.amount));
@@ -187,8 +188,8 @@ export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDirty
       // A correction of the Banker is saved in the transaction it corrects.
       void changeFiles(m === "queued" ? input.id : m.id, added, removed);
       onDone();
-      const undone = () => notify(`${KIND_NAME[kind]} sin guardar`);
-      if (m === "queued") notify("Guardado en este dispositivo", tx ? undefined : () => takeBack(input).then(undone));
+      const undone = () => notify(tr("{name} sin guardar", { name: KIND_NAME[kind] }));
+      if (m === "queued") notify(tr("Guardado en este dispositivo"), tx ? undefined : () => takeBack(input).then(undone));
       else notify(SAVED[kind], tx && !proposal ? undefined : () => deletion.mutateAsync(m).then(undone));
     }, () => {}); // The form shows its own error.
   }
@@ -197,14 +198,14 @@ export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDirty
     if (waiting) {
       void discard(tx!.id).then(() => {
         onDone();
-        notify("Movimiento descartado");
+        notify(tr("Movimiento descartado"));
       }, notifyError);
       return;
     }
     deletion.mutate(tx!, {
       onSuccess() {
         onDone();
-        notify("Movimiento eliminado", () => undo.mutateAsync([tx!.id]).then(() => notify("Movimiento recuperado")));
+        notify(tr("Movimiento eliminado"), () => undo.mutateAsync([tx!.id]).then(() => notify(tr("Movimiento recuperado"))));
       },
       onError: notifyError,
     });

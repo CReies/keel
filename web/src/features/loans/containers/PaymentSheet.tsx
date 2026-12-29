@@ -14,12 +14,13 @@ import { isDuplicate, usePayLoan } from "../facades/loans.ts";
 import { useMoney } from "../facades/money.ts";
 import { InterestField } from "../ui/InterestField.tsx";
 import { MoneyFields } from "./MoneyFields.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { loan: Loan; onClose: () => void };
 
 export function PaymentSheet({ open, ...p }: Props & { open: boolean }) {
   return (
-    <Sheet title="Registrar abono" open={open} onClose={p.onClose}>
+    <Sheet title={tr("Registrar abono")} open={open} onClose={p.onClose}>
       <PaymentForm {...p} />
     </Sheet>
   );
@@ -42,10 +43,10 @@ function PaymentForm({ loan: l, onClose }: Props) {
   const save = usePayLoan(l.id);
   const value = money.existing ? paidIn(money.draft.movement) : parseAmount(amount);
   const cost = interest ? parseAmount(interest) : 0;
-  const missing = money.existing ? "Elige el movimiento." : "Elige una cuenta o un movimiento.";
+  const missing = money.existing ? tr("Elige el movimiento.") : tr("Elige una cuenta o un movimiento.");
   const errors = {
-    amount: money.existing || value ? undefined : "Escribe cuánto.",
-    interest: cost === null ? "Ese monto no se puede leer." : undefined,
+    amount: money.existing || value ? undefined : tr("Escribe cuánto."),
+    interest: cost === null ? tr("Ese monto no se puede leer.") : undefined,
     money: money.money ? undefined : missing,
   };
   const shown = (e: string | undefined) => (submitted ? e : undefined);
@@ -60,7 +61,7 @@ function PaymentForm({ loan: l, onClose }: Props) {
       {
         onSuccess() {
           onClose();
-          notify("Abono registrado");
+          notify(tr("Abono registrado"));
         },
       },
     );
@@ -70,7 +71,7 @@ function PaymentForm({ loan: l, onClose }: Props) {
     <form className="form" onSubmit={submit} noValidate>
       <MoneyFields
         money={money}
-        label={borrowed ? "Pagaste desde" : "Te pagaron en"}
+        label={borrowed ? tr("Pagaste desde") : tr("Te pagaron en")}
         currency={l.currency}
         kind={borrowed ? "expense" : "income"}
         error={shown(errors.money)}
@@ -78,15 +79,15 @@ function PaymentForm({ loan: l, onClose }: Props) {
       />
       {!money.existing && (
         <div className="pair">
-          <Field label={borrowed ? "Pagaste en total" : "Te pagaron en total"} error={shown(errors.amount)}>
+          <Field label={borrowed ? tr("Pagaste en total") : tr("Te pagaron en total")} error={shown(errors.amount)}>
             {(a) => <AmountInput {...a} currency={l.currency} value={amount} onChange={setAmount} placeholder="0" />}
           </Field>
-          <PastDate label="Fecha" value={date} onChange={setDate} />
+          <PastDate label={tr("Fecha")} value={date} onChange={setDate} />
         </div>
       )}
       <InterestField loan={l} value={interest} onChange={setInterest} error={shown(errors.interest)} />
-      {left !== null && left >= 0 && <p className="muted">Después faltarán {format(left, l.currency)}.</p>}
-      <SheetFoot error={save.error} pending={save.isPending} label="Registrar abono" />
+      {left !== null && left >= 0 && <p className="muted">{tr("Después faltarán {amount}.", { amount: format(left, l.currency) })}</p>}
+      <SheetFoot error={save.error} pending={save.isPending} label={tr("Registrar abono")} />
     </form>
   );
 }

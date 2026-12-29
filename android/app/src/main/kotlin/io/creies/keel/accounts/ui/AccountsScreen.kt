@@ -59,6 +59,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.here
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.goals.ui.PlansBlock
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
@@ -96,15 +97,15 @@ fun AccountsScreen() {
     Header("Keel", mark = Icons.Hull, onTitle = {
         scope.launch { list.animateScrollToItem(0) }
         if (taps.tap(SystemClock.elapsedRealtime())) {
-            if (moves && !still) harbor.depart() else session.notices.say("¡Buen viento y buena mar!")
+            if (moves && !still) harbor.depart() else session.notices.say(tr("¡Buen viento y buena mar!"))
         }
     }) {
-        IconAction(if (hidden) Icons.EyeOff else Icons.Eye, if (hidden) "Mostrar montos" else "Ocultar montos") { session.device.hide(!hidden) }
-        Action("Ajustes", look = Look.Quiet) { navigator.open(Place.Settings) }
+        IconAction(if (hidden) Icons.EyeOff else Icons.Eye, if (hidden) tr("Mostrar montos") else tr("Ocultar montos")) { session.device.hide(!hidden) }
+        Action(tr("Ajustes"), look = Look.Quiet) { navigator.open(Place.Settings) }
     }
     val known = all
     if (known == null) {
-        failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()
+        failure?.let { Empty(it.message.orEmpty(), action = tr("Reintentar")) { session.sync.start() } } ?: Loading()
         return
     }
     val groups = remember(known, here) { groupsOf(known.filter { !it.archived }) }
@@ -115,7 +116,7 @@ fun AccountsScreen() {
         mismatch(BuildConfig.KEEL_VERSION, server)?.let { item("version") { Muted(it, Modifier.padding(horizontal = Edge, vertical = 8.dp)) } }
         item("month") { MonthCard(Modifier.padding(top = 4.dp, bottom = 24.dp)) }
         item("notices") { NoticesLine(Modifier.padding(bottom = 24.dp)) }
-        if (groups.isEmpty()) item { Empty("Agrega tus bancos, billeteras y efectivo con el saldo que tienen hoy, o importa tus extractos.", action = "Agregar cuenta", look = Look.Strong) { add() } }
+        if (groups.isEmpty()) item { Empty(tr("Agrega tus bancos, billeteras y efectivo con el saldo que tienen hoy, o importa tus extractos."), action = tr("Agregar cuenta"), look = Look.Strong) { add() } }
         if (groups.isEmpty()) item("region") { RegionProposal() }
         groups.forEachIndexed { i, g ->
             val cards = sectionOf(g.accounts.first()) == Section.Cards
@@ -123,18 +124,18 @@ fun AccountsScreen() {
                 Row(Modifier.fillMaxWidth().padding(start = Edge, end = 10.dp, top = if (i == 0) 4.dp else 28.dp, bottom = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Title(g.title)
                     val loans = sectionOf(g.accounts.first()).let { it == Section.Lent || it == Section.Borrowed }
-                    if (sectionOf(g.accounts.first()) == Section.Investments) Action("Ver todo", look = Look.Quiet) { navigator.open(Place.Investments) }
-                    if (loans) Action("Abonos", look = Look.Quiet) { navigator.open(Place.Loans) }
+                    if (sectionOf(g.accounts.first()) == Section.Investments) Action(tr("Ver todo"), look = Look.Quiet) { navigator.open(Place.Investments) }
+                    if (loans) Action(tr("Abonos"), look = Look.Quiet) { navigator.open(Place.Loans) }
                     // This screen has no leading figure.
                     if (i == 0 && sectionOf(g.accounts.first()) == Section.Accounts) Corner(Modifier.padding(end = 10.dp), 44.dp)
-                    if (cards) Action("Cupos y pagos", Modifier.testTag("cards-link"), Look.Quiet) { navigator.open(Place.Cards) }
+                    if (cards) Action(tr("Cupos y pagos"), Modifier.testTag("cards-link"), Look.Quiet) { navigator.open(Place.Cards) }
                 }
             }
             items(g.accounts, { it.id }) { AccountRow(it, Modifier.animateItem()) { navigator.open(pageOf(it)) } }
             if (g.accounts.size > 1) {
                 item("total ${g.title}") {
                     Column(Modifier.padding(horizontal = Edge)) { Rule(palette.ink, 2.dp) }
-                    LineRow(end = { Amount(rolling(g.total), g.currency, style = androidx.compose.material3.MaterialTheme.typography.titleMedium) }) { Text("Total", fontWeight = Strong) }
+                    LineRow(end = { Amount(rolling(g.total), g.currency, style = androidx.compose.material3.MaterialTheme.typography.titleMedium) }) { Text(tr("Total"), fontWeight = Strong) }
                 }
             }
             // Right after what there is to pay it with.
@@ -143,10 +144,10 @@ fun AccountsScreen() {
                 item("plans") { PlansBlock(Modifier.padding(top = 28.dp)) }
             }
         }
-        if (groups.isNotEmpty()) item("add") { CardAction("Agregar cuenta", Pictures.Plus, 0, Modifier.padding(start = Edge, end = Edge, top = 20.dp).testTag("add-account")) { add() } }
+        if (groups.isNotEmpty()) item("add") { CardAction(tr("Agregar cuenta"), Pictures.Plus, 0, Modifier.padding(start = Edge, end = Edge, top = 20.dp).testTag("add-account")) { add() } }
         if (archived.isNotEmpty()) {
             item("archived") {
-                Action("${if (showsArchived) "Ocultar" else "Ver"} las archivadas (${archived.size})", Modifier.padding(start = 10.dp, top = 20.dp), Look.Quiet) { showsArchived = !showsArchived }
+                Action(if (showsArchived) tr("Ocultar las archivadas ({count})", "count" to archived.size) else tr("Ver las archivadas ({count})", "count" to archived.size), Modifier.padding(start = 10.dp, top = 20.dp), Look.Quiet) { showsArchived = !showsArchived }
             }
             if (showsArchived) items(archived, { it.id }) { AccountRow(it) { navigator.open(pageOf(it)) } }
         }
@@ -168,8 +169,8 @@ private fun AccountRow(a: Account, modifier: Modifier = Modifier, onClick: () ->
 internal fun Reconciled(a: Account) {
     if (a.kind == AccountKind.Investment || a.kind == AccountKind.Loan) return
     when {
-        a.closedUntil == null -> Muted("Sin cuadrar")
-        a.closedChange == 0L -> Muted("Cuadrada al ${shortDate(a.closedUntil)}")
-        else -> Problem("Cambió después de cuadrarla al ${shortDate(a.closedUntil)}")
+        a.closedUntil == null -> Muted(tr("Sin cuadrar"))
+        a.closedChange == 0L -> Muted(tr("Cuadrada al {date}", "date" to shortDate(a.closedUntil)))
+        else -> Problem(tr("Cambió después de cuadrarla al {date}", "date" to shortDate(a.closedUntil)))
     }
 }

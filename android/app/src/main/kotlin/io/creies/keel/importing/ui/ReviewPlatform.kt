@@ -26,6 +26,7 @@ import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.importing.domain.NewIds
 import io.creies.keel.importing.domain.OperationStatus
 import io.creies.keel.importing.domain.PlatformDraft
@@ -42,7 +43,7 @@ import io.creies.keel.session.rememberSaving
 import io.creies.keel.transactions.ui.rememberDescribe
 import kotlinx.coroutines.delay
 
-private const val WHO = "la plataforma"
+private val WHO = tr("la plataforma")
 private const val FEW = 20
 
 /** While the name is typed, nothing is asked. */
@@ -98,14 +99,14 @@ internal fun ReviewPlatform(p: PlatformStatements, left: LazyListScope.() -> Uni
     ) {
         left()
         item("whose") { WhoseStatements(p, draft, name, accounts.orEmpty(), { name = it }) { draft = it } }
-        if (held.isNotEmpty()) group("assets", "Tus inversiones", p.assets, open) { x ->
+        if (held.isNotEmpty()) group("assets", tr("Tus inversiones"), p.assets, open) { x ->
             Pick(
-                x.name, held.map { Option<String?>(it.id, it.name) } + Option(null, "Crearla"), p.assetFor(draft, held, x.code), { v -> draft = draft.copy(assets = draft.assets + (x.code to v)) },
-                "asset-${x.code}", Modifier.padding(horizontal = Edge, vertical = 6.dp), help = if (x.code == x.name) null else "En la plataforma, ${x.code}.",
+                x.name, held.map { Option<String?>(it.id, it.name) } + Option(null, tr("Crearla")), p.assetFor(draft, held, x.code), { v -> draft = draft.copy(assets = draft.assets + (x.code to v)) },
+                "asset-${x.code}", Modifier.padding(horizontal = Edge, vertical = 6.dp), help = if (x.code == x.name) null else tr("En la plataforma, {code}.", "code" to x.code),
             )
         }
         if (body != null && result == null && preview.error == null) item("reading") { Loading() }
-        if (preview.error != null) item("retry") { Action("Reintentar", Modifier.padding(horizontal = Edge, vertical = 12.dp), onClick = preview.retry) }
+        if (preview.error != null) item("retry") { Action(tr("Reintentar"), Modifier.padding(horizontal = Edge, vertical = 12.dp), onClick = preview.retry) }
         if (result == null) return@ReviewPage
         item("compared") {
             Column(Modifier.padding(vertical = 12.dp)) {
@@ -116,17 +117,17 @@ internal fun ReviewPlatform(p: PlatformStatements, left: LazyListScope.() -> Uni
         OperationStatus.entries.forEach { status ->
             val own = result.operations.withIndex().filter { it.value.status == status }
             if (status == OperationStatus.MissingUnits && own.isNotEmpty()) item("missing") {
-                Problem("Vendes más de lo que Keel sabe que tenías. Importa también los extractos de antes, o registra esas compras.", Modifier.padding(horizontal = Edge, vertical = 6.dp))
+                Problem(tr("Vendes más de lo que Keel sabe que tenías. Importa también los extractos de antes, o registra esas compras."), Modifier.padding(horizontal = Edge, vertical = 6.dp))
             }
             group("operations $status", status.title, own, open) { (i, x) -> OperationLine(p, x) { draft = draft.copy(skipOperations = draft.skipOperations.toggled(i)) } }
         }
         RowStatus.entries.forEach { status ->
-            group("cash $status", "Efectivo. ${status.title}", result.cash.withIndex().filter { it.value.status == status }, open) { (i, f) ->
+            group("cash $status", tr("Efectivo. {title}", "title" to status.title), result.cash.withIndex().filter { it.value.status == status }, open) { (i, f) ->
                 RowLine(f.row, p.currency, matchText(f, describe)) {
                     when (status) {
-                        RowStatus.New -> Action("Omitir", look = Look.Quiet) { draft = draft.copy(skipCash = draft.skipCash + i) }
-                        RowStatus.Skipped -> Action("Incluir", look = Look.Quiet) { draft = draft.copy(skipCash = draft.skipCash - i) }
-                        RowStatus.Matches, RowStatus.Transfer -> Action("Es otro", look = Look.Quiet) { draft = draft.copy(separateCash = draft.separateCash + i) }
+                        RowStatus.New -> Action(tr("Omitir"), look = Look.Quiet) { draft = draft.copy(skipCash = draft.skipCash + i) }
+                        RowStatus.Skipped -> Action(tr("Incluir"), look = Look.Quiet) { draft = draft.copy(skipCash = draft.skipCash - i) }
+                        RowStatus.Matches, RowStatus.Transfer -> Action(tr("Es otro"), look = Look.Quiet) { draft = draft.copy(separateCash = draft.separateCash + i) }
                         RowStatus.AlreadyImported -> Unit
                     }
                 }
@@ -142,10 +143,10 @@ private fun WhoseStatements(p: PlatformStatements, draft: PlatformDraft, name: S
     Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(12.dp)) {
         Title(p.name)
         Pick(
-            "Cuenta de inversión", options.map { Option<String?>(it.id, it.name) } + Option(null, "Crear una cuenta"), draft.account, { onChange(draft.copy(account = it, assets = emptyMap())) }, "platform-account",
-            help = "${pluralize(p.statements.size, "extracto")}, del ${shortDate(p.statements.first().from)} al ${shortDate(p.statements.last().to)}." + if (p.duplicates > 0) " Repetidos: ${p.duplicates}." else "",
+            tr("Cuenta de inversión"), options.map { Option<String?>(it.id, it.name) } + Option(null, tr("Crear una cuenta")), draft.account, { onChange(draft.copy(account = it, assets = emptyMap())) }, "platform-account",
+            help = tr("{count}, del {date} al {date2}.", "count" to pluralize(p.statements.size, "extracto"), "date" to shortDate(p.statements.first().from), "date2" to shortDate(p.statements.last().to)) + if (p.duplicates > 0) " " + tr("Repetidos: {count}.", "count" to p.duplicates) else "",
         )
-        if (draft.account == null) TextEntry("Nombre de la cuenta", name, onName, "platform-name", error = "Escribe un nombre.".takeIf { name.isBlank() }, limit = 60)
-        p.gaps.forEach { (a, b) -> Problem("Falta un extracto entre el ${shortDate(a)} y el ${shortDate(b)}.") }
+        if (draft.account == null) TextEntry(tr("Nombre de la cuenta"), name, onName, "platform-name", error = tr("Escribe un nombre.").takeIf { name.isBlank() }, limit = 60)
+        p.gaps.forEach { (a, b) -> Problem(tr("Falta un extracto entre el {date} y el {date2}.", "date" to shortDate(a), "date2" to shortDate(b))) }
     }
 }

@@ -7,6 +7,7 @@ import { useBudgets } from "../facades/budgets.ts";
 import type { BudgetTarget } from "../ui/BudgetForm.tsx";
 import { CurrencyBudgets } from "../ui/CurrencyBudgets.tsx";
 import { BudgetSheet } from "./BudgetSheet.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** A year ahead is enough to prepare what is coming. */
 const AHEAD = 12;
@@ -26,13 +27,13 @@ export function Budgets() {
   return (
     <>
       <header className="head">
-        <h1>Presupuestos de {name}</h1>
+        <h1>{tr("Presupuestos de {name}", { name })}</h1>
         <div className="steps">
-          <button type="button" className="button quiet" aria-label="Mes anterior" onClick={() => go(-1)}>
-            Anterior
+          <button type="button" className="button quiet" aria-label={tr("Mes anterior")} onClick={() => go(-1)}>
+            {tr("Anterior")}
           </button>
-          <button type="button" className="button quiet" aria-label="Mes siguiente" disabled={month >= monthOffset(current, AHEAD)} onClick={() => go(1)}>
-            Siguiente
+          <button type="button" className="button quiet" aria-label={tr("Mes siguiente")} disabled={month >= monthOffset(current, AHEAD)} onClick={() => go(1)}>
+            {tr("Siguiente")}
           </button>
         </div>
       </header>
@@ -60,12 +61,12 @@ function Month({ month }: { month: string }) {
       ))}
       {!currencies.length && (
         <div className="empty">
-          <p>Pon cuánto quieres gastar al mes en una categoría y mira cuánto te queda.</p>
+          <p>{tr("Pon cuánto quieres gastar al mes en una categoría y mira cuánto te queda.")}</p>
         </div>
       )}
       <div className="actions">
         <button type="button" className={currencies.length ? "button" : "button strong"} onClick={() => edit({})}>
-          Agregar presupuesto
+          {tr("Agregar presupuesto")}
         </button>
       </div>
       <BudgetSheet target={target} month={month} averages={averages} open={open} onClose={() => setOpen(false)} />
