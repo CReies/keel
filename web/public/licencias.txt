@@ -2,11 +2,10 @@
 Su código está en https://github.com/CReies/keel
 
 Aquí está lo que usa de otras personas, con los avisos que piden conservar.
-Lo escribe `pnpm notices`; no se edita a mano.
 
-========================================================================
-Tipografías
-========================================================================
+========================
+TIPOGRAFÍAS
+========================
 
 Keel Sans es una copia modificada de Ancízar Sans.
 
@@ -103,7 +102,7 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
-------------------------------------------------------------------------
+------------------------
 Keel Dots es una copia modificada de Doto.
 
 Copyright 2024 The Doto Project Authors (https://github.com/oliverlalan/Doto)
@@ -199,9 +198,9 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
-========================================================================
-Iconos de la app
-========================================================================
+========================
+ICONOS DE LA APP
+========================
 
 Vienen de Lucide.
 
@@ -249,9 +248,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-========================================================================
-Datos
-========================================================================
+========================
+DATOS
+========================
 
 La TRM y los valores de los fondos son de la Superintendencia Financiera de Colombia, publicados
 en https://www.datos.gov.co con licencia CC BY-SA 4.0:
@@ -259,13 +258,13 @@ https://creativecommons.org/licenses/by-sa/4.0/deed.es
 
 Las tasas entre otras monedas son de los bancos centrales, a través de https://frankfurter.dev
 
-========================================================================
-Servidor
-========================================================================
+========================
+SERVIDOR
+========================
 
 SQLite, de dominio público: https://sqlite.org/copyright.html
 
-------------------------------------------------------------------------
+------------------------
 adler2 (0BSD OR MIT OR Apache-2.0)
     Jonas Schievink
     oyvindln
@@ -559,7 +558,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-------------------------------------------------------------------------
+------------------------
 aho-corasick (Unlicense OR MIT)
     Copyright (c) 2015 Andrew Gallant
 async-compression (MIT OR Apache-2.0)
@@ -621,7 +620,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
-------------------------------------------------------------------------
+------------------------
 axum-core (MIT)
     Copyright (c) 2019–2025 axum Contributors
 cookie_store (MIT OR Apache-2.0)
@@ -681,7 +680,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-------------------------------------------------------------------------
+------------------------
 constant_time_eq (CC0-1.0 OR MIT-0 OR Apache-2.0)
     Cesar Eduardo Barros
 
@@ -700,7 +699,7 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-------------------------------------------------------------------------
+------------------------
 encoding_rs ((Apache-2.0 OR MIT) AND BSD-3-Clause)
     Henri Sivonen
 
@@ -906,7 +905,7 @@ Apache License
    See the License for the specific language governing permissions and
    limitations under the License.
 
-------------------------------------------------------------------------
+------------------------
 encoding_rs ((Apache-2.0 OR MIT) AND BSD-3-Clause)
     Copyright © WHATWG (Apple, Google, Mozilla, Microsoft).
 subtle (BSD-3-Clause)
@@ -938,7 +937,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-------------------------------------------------------------------------
+------------------------
 foldhash (Zlib)
     Copyright (c) 2024 Orson Peters
 zlib-rs (Zlib)
@@ -962,7 +961,7 @@ the following restrictions:
 
 3. This notice may not be removed or altered from any source distribution.
 
-------------------------------------------------------------------------
+------------------------
 hashlink (MIT OR Apache-2.0)
 
 This work is derived in part from the `linked-hash-map` crate, Copyright (c)
@@ -992,7 +991,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-------------------------------------------------------------------------
+------------------------
 icu_collections (Unicode-3.0)
     Copyright © 2020-2024 Unicode, Inc.
 icu_locale_core (Unicode-3.0)
@@ -1075,7 +1074,7 @@ SPDX-License-Identifier: Unicode-3.0
 Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 
-------------------------------------------------------------------------
+------------------------
 libm (MIT)
     Alex Crichton
     Amanieu d'Antras
@@ -1341,7 +1340,7 @@ have been licensed under extremely permissive terms.
 
 Copyright notices are retained in src/* files where relevant.
 
-------------------------------------------------------------------------
+------------------------
 matchit (MIT AND BSD-3-Clause)
     Copyright (c) 2013, Julien Schmidt
 
@@ -1374,7 +1373,7 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-------------------------------------------------------------------------
+------------------------
 ring (Apache-2.0 AND ISC)
 
 *ring* uses an "ISC" license, like BoringSSL used to use, for new code
@@ -1387,7 +1386,7 @@ license. In each case, the license info is at the top of the file.
 See src/polyfill/once_cell/LICENSE-APACHE and src/polyfill/once_cell/LICENSE-MIT
 for the license to code that was sourced from the once_cell project.
 
-------------------------------------------------------------------------
+------------------------
 ring (Apache-2.0 AND ISC)
 
 Apache License
@@ -1660,7 +1659,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-------------------------------------------------------------------------
+------------------------
 ring (Apache-2.0 AND ISC)
     Copyright 2015-2025 Brian Smith.
 
@@ -1676,7 +1675,7 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
 OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-------------------------------------------------------------------------
+------------------------
 rustls-webpki (ISC)
     Copyright 2015 Brian Smith.
 
@@ -1698,7 +1697,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 
-------------------------------------------------------------------------
+------------------------
 ryu (Apache-2.0 OR BSL-1.0)
     David Tolnay
 sync_wrapper (Apache-2.0)
@@ -1883,7 +1882,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 
 END OF TERMS AND CONDITIONS
 
-------------------------------------------------------------------------
+------------------------
 ryu (Apache-2.0 OR BSL-1.0)
     David Tolnay
 
@@ -1911,7 +1910,7 @@ FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-------------------------------------------------------------------------
+------------------------
 ts-rs (MIT)
     Moritz Bischof
 ts-rs-macros (MIT)
@@ -1919,7 +1918,7 @@ ts-rs-macros (MIT)
 
 Licencia: MIT. El paquete no trae su texto; el de esa licencia está en otra parte de este archivo.
 
-------------------------------------------------------------------------
+------------------------
 unicode-ident ((MIT OR Apache-2.0) AND Unicode-3.0)
     Copyright © 1991-2023 Unicode, Inc.
 
@@ -1961,7 +1960,7 @@ not be used in advertising or otherwise to promote the sale, use or other
 dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
-------------------------------------------------------------------------
+------------------------
 untrusted (ISC)
     Brian Smith
 
@@ -1979,7 +1978,7 @@ untrusted (ISC)
 // ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-------------------------------------------------------------------------
+------------------------
 wasmi (MIT/Apache-2.0)
     Robin Freyler
 wasmi_collections (MIT/Apache-2.0)
@@ -1991,13 +1990,13 @@ wasmi_ir (MIT/Apache-2.0)
 
 Licencia: MIT/Apache-2.0. El paquete no trae su texto; el de esa licencia está en otra parte de este archivo.
 
-------------------------------------------------------------------------
+------------------------
 wasmparser (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT)
     Yury Delendik
 
 Licencia: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT. El paquete no trae su texto; el de esa licencia está en otra parte de este archivo.
 
-------------------------------------------------------------------------
+------------------------
 webpki-roots (CDLA-Permissive-2.0)
 
 # Community Data License Agreement - Permissive - Version 2.0
@@ -2062,11 +2061,11 @@ agreement.
 of Data, including for example machine learning models and models'
 insights.
 
-========================================================================
-Web, y lector de PDF de la app
-========================================================================
+========================
+WEB, Y LECTOR DE PDF DE LA APP
+========================
 
-------------------------------------------------------------------------
+------------------------
 @babel/runtime (MIT)
     Copyright (c) 2014-present Sebastian McKenzie and other contributors
 @base-ui/react (MIT)
@@ -2117,7 +2116,7 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-------------------------------------------------------------------------
+------------------------
 dexie (Apache-2.0)
     David Fahlander
 
@@ -2323,7 +2322,7 @@ Apache License
    See the License for the specific language governing permissions and
    limitations under the License.
 
-------------------------------------------------------------------------
+------------------------
 dexie (Apache-2.0)
     David Fahlander
 
@@ -2343,7 +2342,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-------------------------------------------------------------------------
+------------------------
 pdfjs-dist (Apache-2.0)
 
 Apache License
@@ -2523,7 +2522,7 @@ Apache License
 
    END OF TERMS AND CONDITIONS
 
-------------------------------------------------------------------------
+------------------------
 reselect (MIT)
     Copyright (c) 2015-2018 Reselect Contributors
 
@@ -2547,9 +2546,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-========================================================================
-App de Android
-========================================================================
+========================
+APP DE ANDROID
+========================
 
 AndroidX y Jetpack Compose (The Android Open Source Project), Kotlin, kotlinx.coroutines y
 kotlinx.serialization (JetBrains s.r.o. y colaboradores), OkHttp y Okio (Square, Inc.) y

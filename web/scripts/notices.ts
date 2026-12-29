@@ -72,24 +72,23 @@ function written(parts: Part[]): string {
       groups.set(key, g);
     }
   }
-  return [...groups.values()].map((g) => `${"-".repeat(72)}\n${[...new Set(g.who)].join("\n")}\n\n${g.body}\n`).join("\n");
+  return [...groups.values()].map((g) => `${"-".repeat(24)}\n${[...new Set(g.who)].join("\n")}\n\n${g.body}\n`).join("\n");
 }
 
 const kept = (name: string) => tidy(readFileSync(join(import.meta.dirname, "notices", `${name}.txt`), "utf8"));
 const font = (name: string) => tidy(readFileSync(join(root, "web/src/font", name), "utf8"));
-const title = (t: string) => `\n${"=".repeat(72)}\n${t}\n${"=".repeat(72)}\n`;
+const title = (t: string) => `\n${"=".repeat(24)}\n${t.toUpperCase()}\n${"=".repeat(24)}\n`;
 
 const text = `Keel es software libre bajo la GNU Affero General Public License 3.0 o posterior.
 Su código está en https://github.com/CReies/keel
 
 Aquí está lo que usa de otras personas, con los avisos que piden conservar.
-Lo escribe \`pnpm notices\`; no se edita a mano.
 ${title("Tipografías")}
 Keel Sans es una copia modificada de Ancízar Sans.
 
 ${font("OFL.txt")}
 
-${"-".repeat(72)}
+${"-".repeat(24)}
 Keel Dots es una copia modificada de Doto.
 
 ${font("OFL-doto.txt")}

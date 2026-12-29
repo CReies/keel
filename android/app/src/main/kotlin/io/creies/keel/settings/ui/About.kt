@@ -53,6 +53,9 @@ fun LicensesScreen() {
     }
 }
 
+/** What separates the parts in a plain text. */
+private val RULE = Regex("(?m)^[=-]{5,}\\s*$")
+
 /** The same file as the web, which `pnpm build:phone` leaves next to the reader. */
 private fun notices(context: Context): List<String> =
-    context.assets.open("pdf/licencias.txt").bufferedReader().use { it.readText() }.removePrefix("\uFEFF").split("\n\n").map(String::trim).filter(String::isNotEmpty)
+    context.assets.open("pdf/licencias.txt").bufferedReader().use { it.readText() }.removePrefix("\uFEFF").replace(RULE, "").split("\n\n").map(String::trim).filter(String::isNotEmpty)
