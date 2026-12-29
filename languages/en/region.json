@@ -1,0 +1,21 @@
+{
+  "En el mundo": "In the world",
+  "En ella se suman tus totales. Tus movimientos no cambian.": "Your totals are combined in it. Your transactions don't change.",
+  "En tu país": "In your country",
+  "Escribe cómo se llama.": "Type what it's called.",
+  "Hora universal (UTC)": "Universal time (UTC)",
+  "Impuesto por transacción": "Transaction tax",
+  "Moneda principal": "Main currency",
+  "Números": "Numbers",
+  "Otro": "Other",
+  "Otro país": "Other country",
+  "País": "Country",
+  "País y moneda guardados": "Country and currency saved",
+  "Pone lo demás. Puedes cambiar cada cosa.": "Sets the rest. You can change each thing.",
+  "Porcentaje": "Percentage",
+  "Se cobra en las cuentas en {currency}. Cambiarlo no toca lo ya registrado.": "Charged on accounts in {currency}. Changing it doesn't touch what's already recorded.",
+  "Sí, ahí": "Yes, there",
+  "Zona horaria": "Time zone",
+  "{proposalText}, con la hora de {zoneName}.": "{proposalText}, on the time of {zoneName}.",
+  "¿Dónde llevas tus cuentas?": "Where do you keep your accounts?"
+}

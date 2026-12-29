@@ -1,0 +1,9 @@
+{
+  "Compras con tarjeta": "Achats par carte",
+  "Configura el cupo y el corte para ver las cuotas de esta tarjeta.": "Configurez le plafond et la date d'arrêté pour voir les mensualités de cette carte.",
+  "Configura el cupo y el corte para ver las cuotas de esta tarjeta.{link}": "Configurez le plafond et la date d'arrêté pour voir les mensualités de cette carte.{link}",
+  "Configurar {name}": "Configurer {name}",
+  "Falta descargar los préstamos o el detalle de las tarjetas. Se verá cuando haya conexión.": "Il reste à télécharger les prêts ou le détail des cartes. Ils s'afficheront dès qu'il y aura une connexion.",
+  "No debes compras a cuotas ni préstamos. Al registrar una compra con tarjeta puedes decir a cuántas cuotas fue.": "Vous ne devez aucun achat en mensualités ni aucun prêt. Lorsque vous enregistrez un achat par carte, vous pouvez indiquer en combien de mensualités il a été réglé.",
+  "Suman tus próximas cuotas, sin los intereses de las tarjetas. En total te falta pagar {amount}.": "Vos prochaines mensualités totalisent, hors intérêts des cartes. Au total, il vous reste à payer {amount}."
+}

@@ -10,7 +10,10 @@ function read(): Language {
   if (kept) return languageFor([kept]);
   // Whoever used Keel here before there was a choice was reading it in Spanish.
   const before = Object.keys(localStorage).some((k) => k.startsWith("keel-region-"));
-  return before ? "es" : languageFor(navigator.languages);
+  const first = before ? "es" : languageFor(navigator.languages);
+  // Kept from the first time: later on, whoever is new would look like one of those from before.
+  localStorage.setItem(KEY, first);
+  return first;
 }
 
 /** It does not change while the page is open: choosing another one opens it again. */

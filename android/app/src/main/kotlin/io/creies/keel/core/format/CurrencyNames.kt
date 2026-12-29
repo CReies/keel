@@ -40,8 +40,8 @@ private val Currency.isKnownByOneWord: Boolean
         return this == main || ((this == Currency.USD || this == Currency.EUR) && first(one) != first(main.one))
     }
 
-/** `pesos`, `dólares`, `pesos mexicanos`. */
-val Currency.inWords: String get() = foreign ?: if (isKnownByOneWord) first(many) else many
+/** `pesos`, `dólares`, `pesos mexicanos`. The phone only knows the name of one: in other languages, its code. */
+val Currency.inWords: String get() = if (language != Language.Es) name else if (isKnownByOneWord) first(many) else many
 
 /** `Pesos`. */
 val Currency.label: String get() = inWords.capital()

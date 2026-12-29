@@ -4,10 +4,15 @@ import { tr } from "../language/tr.ts";
 
 /** Dates as `YYYY-MM-DD` text, without a time zone. */
 const formatter = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...o });
+/** Russian adds "г." after the year, and its period would be doubled at the end of a sentence. */
+const withYear = (o: Intl.DateTimeFormatOptions) => {
+  const f = formatter({ ...o, year: "numeric" });
+  return { format: (d: Date) => f.format(d).replace(/\sг\.$/, "") };
+};
 const DAY = formatter({ weekday: "long", day: "numeric", month: "long" });
-const DAY_WITH_YEAR = formatter({ day: "numeric", month: "long", year: "numeric" });
-const SHORT = formatter({ day: "numeric", month: "short", year: "numeric" });
-const MONTH = formatter({ month: "long", year: "numeric" });
+const DAY_WITH_YEAR = withYear({ day: "numeric", month: "long" });
+const SHORT = withYear({ day: "numeric", month: "short" });
+const MONTH = withYear({ month: "long" });
 const MONTH_ONLY = formatter({ month: "long" });
 
 const asDate = (f: string) => new Date(`${f}T00:00:00Z`);

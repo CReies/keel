@@ -40,7 +40,10 @@ test("Keel greets in the language of the device, and each person keeps theirs ev
 });
 
 test("whoever was here before there was a choice goes on in Spanish", async ({ page, context }) => {
-  await context.addInitScript(() => Object.defineProperty(navigator, "languages", { value: ["en-US"] }));
+  await context.addInitScript(() => {
+    localStorage.removeItem("keel-language");
+    Object.defineProperty(navigator, "languages", { value: ["en-US"] });
+  });
   await page.goto("/ajustes");
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
 });

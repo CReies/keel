@@ -37,8 +37,12 @@ function isKnownAs(c: Currency) {
   return c === main || ((c === "USD" || c === "EUR") && first(fullName(c)) !== first(fullName(main)));
 }
 
+/** After "in", these two change the ending of the name: there, its code. */
+const DECLINES = language === "de" || language === "ru";
+
 /** `pesos`, `dólares`, `pesos mexicanos`. */
 export function currencyName(c: Currency): string {
+  if (DECLINES) return c;
   const name = inPlural(c);
   return isKnownAs(c) ? first(name) : name;
 }

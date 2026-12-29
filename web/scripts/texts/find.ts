@@ -9,7 +9,9 @@ type Node = { type: string; [key: string]: unknown };
 
 const WEB = join(import.meta.dirname, "../../src");
 /** Where the app calls a part otherwise than the web. */
-const SAME: Record<string, string> = { core: "shared", app: "shared", importing: "import", login: "session", people: "session", look: "appearance", panel: "dashboard" };
+const SAME: Record<string, string> = { core: "shared", app: "shared", importing: "import", login: "session", people: "session", look: "appearance", panel: "dashboard",
+  // `categories.json` is the server's: the ones everyone starts with.
+  categories: "category" };
 const APP = join(import.meta.dirname, "../../../android/app/src/main/kotlin/io/creies/keel");
 const filesIn = (folder: string, kind: RegExp) => (existsSync(folder) ? readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((f) => kind.test(f)) : []);
 
@@ -27,7 +29,7 @@ export function textsOfWeb(): Found {
   for (const t of [...THEMES, ...Object.values(SUGGESTIONS).flat()]) found.texts.set(t.name, "appearance");
   for (const f of filesIn(WEB, /(?<!\.test|\.d)\.tsx?$/)) {
     const [top, feature] = f.split(sep);
-    const part = top === "features" ? feature! : "shared";
+    const part = top === "features" ? (SAME[feature!] ?? feature!) : "shared";
     const visit = (n: Node) => {
       const { callee, arguments: given } = n as { callee?: { name?: string }; arguments?: Node[] };
       if (n.type === "CallExpression" && given?.[0]) {
