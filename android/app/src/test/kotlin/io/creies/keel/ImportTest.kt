@@ -159,13 +159,13 @@ class ImportTest {
         val models = listOf(KnownModel(Provider.OpenAi, "https://api.openai.com/v1", "one", price), KnownModel(Provider.Anthropic, "https://api.anthropic.com/v1", "two", price.copy(input = 2_000_000)))
         val status = AssistantStatus(null, ready = false, listens = false, spent = 0, stopped = false, models = models)
         val form = formOf(status).copy(accepted = true)
-        assertNotNull(SetupReading(form, "", "", null).keyError)
-        val first = SetupReading(form, " key ", "", null)
+        assertNotNull(SetupReading(form, "", "", status).keyError)
+        val first = SetupReading(form, " key ", "", status)
         assertTrue(first.isReady)
         assertEquals("key", first.input().key)
         // Without a new one it is not sent, and the saved one stays.
-        assertFalse("\"key\"" in json.encodeToString(AssistantInput.serializer(), SetupReading(form, "", "", null).input()))
-        val saved = io.creies.keel.banker.domain.AssistantSettings(Provider.OpenAi, "https://api.openai.com/v1", "one", KeyState.Saved, true, price, null, 5_000_000)
+        assertFalse("\"key\"" in json.encodeToString(AssistantInput.serializer(), SetupReading(form, "", "", status).input()))
+        val saved = io.creies.keel.banker.domain.AssistantSettings(Provider.OpenAi, "https://api.openai.com/v1", "one", KeyState.Saved, true, price, null, 5_000_000).let { status.copy(settings = it) }
         assertTrue(SetupReading(form, "", "", saved).isReady)
         val other = form.withProvider(Provider.Anthropic, models)
         assertEquals("two" to "2", other.model to other.input)
