@@ -14,9 +14,9 @@ enum class Pace {
 /** What leaves it when it is touched: which drawing, and how high. */
 @Serializable
 enum class Gift(val label: String, val drawing: Extra, val up: Double) {
-    @SerialName("hearts") Hearts("corazones", Extra.Heart, 58.0),
-    @SerialName("fire") Fire("fuego", Extra.Fire0, 26.0),
-    @SerialName("sparks") Sparks("chispas", Extra.Spark, 58.0),
+    @SerialName("hearts") Hearts(tr("corazones"), Extra.Heart, 58.0),
+    @SerialName("fire") Fire(tr("fuego"), Extra.Fire0, 26.0),
+    @SerialName("sparks") Sparks(tr("chispas"), Extra.Spark, 58.0),
 }
 
 /** Somebody who can keep the Banker company: one of Keel, or one that the person brought. */
@@ -60,7 +60,7 @@ data class OwnPet(
 
     fun about(): String {
         val end = if (description.lastOrNull()?.let { it in ".!?…" } != false) "" else "."
-        return "$description$end Contesta «${says.firstOrNull().orEmpty()}» y suelta ${gives.label}.".trim()
+        return "$description$end ${tr("Contesta «{says}» y suelta {gift}.", "says" to says.firstOrNull().orEmpty(), "gift" to gives.label)}".trim()
     }
 }
 

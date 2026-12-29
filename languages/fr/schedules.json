@@ -187,6 +187,7 @@
   "{name} sube un {percent} %": "{name} augmente de {percent} %",
   "{name} subió de {before} a {amount} desde el {date}, un {percent} % más.": "{name} est passé de {before} à {amount} depuis le {date}, soit {percent} % de plus.",
   "{name} subió un {percent} %": "{name} a augmenté de {percent} %",
+  "{name}, {amount}, del {date}.": "{name}, {amount}, du {date}.",
   "{name}: cuadrada hasta el {date}. Guardar aquí puede cambiar ese saldo.": "{name} : rapprochée jusqu'au {date}. Enregistrer ici peut modifier ce solde.",
   "{name}: fecha abierta de nuevo": "{name} : date de nouveau ouverte",
   "{often}, el día {day}": "{often}, le jour {day}",

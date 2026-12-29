@@ -52,6 +52,8 @@
   "Verá completos los extractos que le des a leer.": "Il lira entièrement les relevés que vous lui donnez.",
   "Ya tienes todos los de la lista oficial.": "Vous avez déjà tous ceux de la liste officielle.",
   "{label}: guardada y cifrada.": "{label} : enregistrée et chiffrée.",
+  "{names} instalados": "{names} installés",
+  "{name} instalado": "{name} installé",
   "{name} instalado. Ábrelo para escribir su clave": "{name} installé. Ouvrez-le pour saisir sa clé",
   "{name} quedó en la versión {version}": "{name} est maintenant en version {version}",
   "{name} se quitó": "{name} a été retiré",

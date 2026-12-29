@@ -3,6 +3,7 @@ package io.creies.keel.importing.domain
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.language.tr
 import io.creies.keel.investments.domain.Asset
 import io.creies.keel.investments.domain.AssetKind
 import io.creies.keel.investments.domain.Holder
@@ -80,11 +81,11 @@ data class PlatformReading(
 
 @Serializable
 enum class OperationStatus(val title: String) {
-    @SerialName("new") New("Operaciones nuevas"),
-    @SerialName("missing_units") MissingUnits("No entran, faltan unidades"),
-    @SerialName("matches") Matches("Ya las registraste, se verifican"),
-    @SerialName("skipped") Skipped("Operaciones que no entran"),
-    @SerialName("already_imported") AlreadyImported("Operaciones que ya estaban"),
+    @SerialName("new") New(tr("Operaciones nuevas")),
+    @SerialName("missing_units") MissingUnits(tr("No entran, faltan unidades")),
+    @SerialName("matches") Matches(tr("Ya las registraste, se verifican")),
+    @SerialName("skipped") Skipped(tr("Operaciones que no entran")),
+    @SerialName("already_imported") AlreadyImported(tr("Operaciones que ya estaban")),
 }
 
 @Serializable

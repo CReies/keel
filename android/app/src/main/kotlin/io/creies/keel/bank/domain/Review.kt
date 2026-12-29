@@ -82,10 +82,12 @@ fun automaticOf(n: Notice, accounts: List<Account>, categories: List<Category>, 
 
 /** What to tell the Banker about it, besides what the user explains. */
 fun about(n: Notice, account: Account?, explanation: String): String {
-    val m = n.movement ?: return "Aviso de ${n.app.label}\n«${n.text}»\nEsto fue: $explanation"
-    val kind = if (m.refund) "Devolución" else m.kind.label
-    val where = account?.let { " Cuenta: ${it.name}." }.orEmpty()
-    return "Aviso de ${m.source}: ${m.place.ifEmpty { "sin comercio" }}\n$kind de ${toInput(m.amount)} ${m.currency.name}, el ${dayOf(n.at / 1000)}.$where\nEsto fue: $explanation"
+    val was = tr("Esto fue: {explanation}", "explanation" to explanation)
+    val m = n.movement ?: return tr("Aviso de {source}", "source" to n.app.label) + "\n«${n.text}»\n$was"
+    val kind = if (m.refund) tr("Devolución") else m.kind.label
+    val where = account?.let { " " + tr("Cuenta: {name}.", "name" to it.name) }.orEmpty()
+    val said = tr("{kind} de {amount}, el {date}.", "kind" to kind, "amount" to "${toInput(m.amount)} ${m.currency.name}", "date" to dayOf(n.at / 1000))
+    return "${tr("Aviso de {source}", "source" to m.source)}: ${m.place.ifEmpty { tr("sin comercio") }}\n$said$where\n$was"
 }
 
 sealed interface Outcome {

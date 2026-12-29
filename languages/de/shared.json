@@ -204,6 +204,7 @@
   "Todavía hay una diferencia. Resuélvela o ajústala.": "Es gibt noch eine Differenz. Kläre oder korrigiere sie.",
   "Todavía no hay un bot de Discord.": "Es gibt noch keinen Discord-Bot.",
   "Todavía no hay un bot de Telegram.": "Es gibt noch keinen Telegram-Bot.",
+  "Transferir": "Umbuchung",
   "Tu usuario está desactivado. Habla con quien administra este Keel.": "Dein Benutzer ist deaktiviert. Sprich mit der Person, die dieses Keel verwaltet.",
   "Un ajuste no puede ser de cero.": "Eine Korrektur darf nicht null sein.",
   "Un movimiento admite hasta 10 adjuntos.": "Eine Buchung unterstützt bis zu 10 Anhänge.",
@@ -234,6 +235,7 @@
   "{names} y {last}": "{names} und {last}",
   "{name} (general)": "{name} (allgemein)",
   "{name} del {value} ya estaba registrado por {account}. Si el monto es otro, corrígelo en ese movimiento.": "{name} vom {value} war bereits von {account} erfasst. Wenn der Betrag anders ist, korrigiere ihn bei dieser Buchung.",
+  "{rate} % EA": "{rate} % eff. p. a.",
   "¡Buen viento y buena mar!": "Gute Fahrt und ruhige See!",
   "«{account}» no tiene tanto dinero sin objetivo.": "„{account}“ hat ohne Ziel nicht so viel Geld.",
   "«{name}» no tiene movimientos.": "„{name}“ hat keine Buchungen."

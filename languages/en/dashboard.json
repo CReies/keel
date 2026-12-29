@@ -92,7 +92,10 @@
   "{amount} más que en {period}.": "{amount} more than in {period}.",
   "{date} a {date2}": "{date} to {date2}",
   "{month}: ingresos {income}, gastos {expenses}": "{month}: income {income}, expenses {expenses}",
+  "{name}: antes, {amount}.": "{name}: before, {amount}.",
   "{percentText} del total": "{percentText} of the total",
   "{period} a esta altura": "{period} to this point",
-  "{value} de tus gastos. Antes, {value2}.": "{value} of your expenses. Before, {value2}."
+  "{value} anterior": "Previous: {value}",
+  "{value} de tus gastos. Antes, {value2}.": "{value} of your expenses. Before, {value2}.",
+  "{value} siguiente": "Next: {value}"
 }

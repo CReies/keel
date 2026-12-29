@@ -4,6 +4,7 @@ package io.creies.keel.importing.domain
 
 import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.CardNature
 import io.creies.keel.transactions.domain.Transaction
 import kotlinx.serialization.EncodeDefault
@@ -90,11 +91,11 @@ data class Readings(val file: String, val readings: List<Reading>)
 
 @Serializable
 enum class RowStatus(val title: String) {
-    @SerialName("new") New("Nuevos"),
-    @SerialName("matches") Matches("Ya los registraste, se verifican"),
-    @SerialName("transfer") Transfer("Se unen como transferencia"),
-    @SerialName("skipped") Skipped("No entran"),
-    @SerialName("already_imported") AlreadyImported("Ya estaban"),
+    @SerialName("new") New(tr("Nuevos")),
+    @SerialName("matches") Matches(tr("Ya los registraste, se verifican")),
+    @SerialName("transfer") Transfer(tr("Se unen como transferencia")),
+    @SerialName("skipped") Skipped(tr("No entran")),
+    @SerialName("already_imported") AlreadyImported(tr("Ya estaban")),
 }
 
 @Serializable

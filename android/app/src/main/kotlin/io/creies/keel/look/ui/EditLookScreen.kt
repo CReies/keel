@@ -134,7 +134,7 @@ fun EditLookScreen(place: Place.EditLook) {
             }
         },
     ) {
-        if (theme.season != null && scene != null) Text(tr("Cambia sola con la fecha: ahora es {value}.", "value" to scene.label), Modifier.testTag("season-now"))
+        if (theme.season != null && scene != null) Text(tr("Cambia sola con la fecha: ahora es {value}.", "value" to tr(scene.label)), Modifier.testTag("season-now"))
         if (outfit.mine) TextEntry(tr("Nombre"), name, { name = it }, "look-name", error = if (name.isBlank()) tr("Ponle un nombre.") else null, limit = 40)
         ColorChoice(tr("Acento"), "accent", accent, own.accent, p.accent, SUGGESTIONS.accent, listOfNotNull(adjusted(accent, p.accent), tooAlike).joinToString(" ")) { accent = it }
         ColorChoice(tr("Fondo"), "paper", paper, own.paper, p.paper, SUGGESTIONS.paper, adjusted(paper, p.paper).orEmpty()) { paper = it }

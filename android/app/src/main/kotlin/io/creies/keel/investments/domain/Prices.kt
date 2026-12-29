@@ -14,7 +14,8 @@ import io.creies.keel.core.language.tr
 fun priceOn(prices: List<AssetPrice>, date: String): AssetPrice? = prices.find { it.date <= date && daysBetween(it.date, date) <= 7 }
 
 /** `Dólar a $ 4.012,34` */
-fun rateName(r: ExchangeRate) = "${r.currency.unit.capital()} a ${mainCurrency().symbol}\u00a0${formatDecimal(r.rate)}"
+fun rateName(r: ExchangeRate) = 
+    tr("{currency} a {price}", "currency" to r.currency.unit.capital(), "price" to "${mainCurrency().symbol}\u00a0${formatDecimal(r.rate)}")
 
 fun nameOf(kind: OperationKind, asset: AssetKind): String = when (kind) {
     OperationKind.Buy -> if (asset == AssetKind.Fund) tr("Aporte") else tr("Compra")

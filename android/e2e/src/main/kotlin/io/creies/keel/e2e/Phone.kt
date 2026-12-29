@@ -131,7 +131,7 @@ abstract class Phone {
     /** Once the last screen has finished leaving: its button is also there until then. */
     protected fun back() {
         Thread.sleep(600)
-        find(By.desc(Pattern.compile("Volver|Cerrar"))).click()
+        tap(By.desc(Pattern.compile("Volver|Cerrar")))
     }
 
     protected fun settings(part: String) {

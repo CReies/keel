@@ -49,7 +49,7 @@ export function readShares(drafts: Record<string, ShareDraft>): GoalShare[] | nu
 /** `2,5 meses`, `1 mes`. */
 export function monthsText(tenths: number): string {
   const whole = Math.trunc(tenths / 10);
-  return tenths % 10 ? `${localNumber(tenths / 10)} meses` : pluralize(whole, "mes", "meses");
+  return tenths % 10 ? tr("{value} meses", { value: localNumber(tenths / 10) }) : pluralize(whole, "mes", "meses");
 }
 
 /** How long the money lasts. Under a month, in days. `null` if it does not last a thing. */

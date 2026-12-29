@@ -79,7 +79,7 @@ export function LookEditor({ outfit, onDone }: { outfit: Outfit; onDone: () => v
         ))}
       </div>
       <form className="form" onSubmit={use}>
-        {theme.season && scene && <p className="muted">{tr("Cambia sola con la fecha: ahora es {value}.", { value: SCENE_NAME[scene] })}</p>}
+        {theme.season && scene && <p className="muted">{tr("Cambia sola con la fecha: ahora es {value}.", { value: tr(SCENE_NAME[scene]) })}</p>}
         {outfit.mine && (
           <Field label={tr("Nombre")} error={name.trim() ? undefined : tr("Ponle un nombre.")}>
             {(a) => <input {...a} value={name} maxLength={40} autoComplete="off" onChange={(e) => setName(e.target.value)} />}

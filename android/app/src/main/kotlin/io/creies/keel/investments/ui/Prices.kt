@@ -40,7 +40,7 @@ internal fun Prices(p: Portfolio, model: PricesViewModel) {
         Title(tr("Precios"))
         foreign.forEach { c ->
             val r = p.rates.find { it.currency == c }
-            Text(r?.let { "${rateName(it)}, del ${shortDate(it.date)}." } ?: tr("Falta la tasa {ofCurrency}.", "ofCurrency" to c.ofUnit))
+            Text(r?.let { tr("{rateText}, del {date}.", "rateText" to rateName(it), "date" to shortDate(it.date)) } ?: tr("Falta la tasa {ofCurrency}.", "ofCurrency" to c.ofUnit))
             if (r?.stale == true) Muted(tr("La fuente no respondió la última vez."))
             Action(tr("Escribir la {ofCurrency}", "ofCurrency" to c.ofUnit), Modifier.testTag("write-rate")) { navigator.open(Place.WriteRate(c, now())) }
         }

@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { join } from "node:path";
 import { catalogOf, FOLDER, partsOf } from "./languages.ts";
 import type { Catalog } from "../src/shared/language/tr.ts";
-import { textsOfApp, textsOfWeb, type Found } from "./texts/find.ts";
+import { forgottenInApp, textsOfApp, textsOfWeb, type Found } from "./texts/find.ts";
 
 const PENDING = join(FOLDER, "pending.json");
 const codes = readdirSync(FOLDER, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== "es").map((d) => d.name);
@@ -39,7 +39,7 @@ if (process.argv.includes("--take") && existsSync(PENDING)) {
   rmSync(PENDING);
 }
 
-const wrong: string[] = [];
+const wrong: string[] = forgottenInApp();
 const pending: Pending = { texts: {}, plurals: {} };
 
 function checkTexts(code: string, said: Record<string, string>) {

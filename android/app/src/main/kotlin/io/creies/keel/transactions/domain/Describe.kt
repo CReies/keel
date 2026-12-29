@@ -34,7 +34,7 @@ fun describe(m: Transaction, accounts: Map<String, Account>, categories: Map<Str
         return Line(
             title = m.description.ifEmpty { tr("Transferencia") },
             category = if (m.entries.any { it.role == EntryRole.Gmf }) tr("Transferencia con {taxName}", "taxName" to taxName()) else tr("Transferencia"),
-            account = "${source?.name ?: "?"} a ${target?.name ?: "?"}",
+            account = tr("{from} a {to}", "from" to (source?.name ?: "?"), "to" to (target?.name ?: "?")),
             amount = abs(first?.amount ?: 0),
             currency = currency,
             signed = false,

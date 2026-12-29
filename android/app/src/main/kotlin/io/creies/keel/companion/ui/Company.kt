@@ -44,7 +44,7 @@ val LocalAttendance = staticCompositionLocalOf { Attendance() }
 class BankerName(private val given: String?) {
     val name get() = given ?: tr("Banker")
     val the get() = given ?: tr("El Banker")
-    val to get() = if (given == null) "al Banker" else "a $given"
+    val to get() = if (given == null) tr("al Banker") else tr("a {name}", "name" to given)
 }
 
 @Composable

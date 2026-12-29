@@ -52,6 +52,8 @@
   "Verá completos los extractos que le des a leer.": "Он будет читать переданные ему выписки полностью.",
   "Ya tienes todos los de la lista oficial.": "Все плагины из официального списка уже установлены.",
   "{label}: guardada y cifrada.": "{label}: сохранён и зашифрован.",
+  "{names} instalados": "{names}: установлено",
+  "{name} instalado": "{name}: установлено",
   "{name} instalado. Ábrelo para escribir su clave": "{name} установлен. Откройте его, чтобы ввести ключ",
   "{name} quedó en la versión {version}": "{name} теперь версии {version}",
   "{name} se quitó": "{name} удалён",

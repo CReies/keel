@@ -51,7 +51,7 @@ const NewSites = ({ list }: { list: string[] }) =>
 
 function finish(plugin: Plugin, onDone: () => void) {
   onDone();
-  notify(missesKey(plugin) ? tr("{name} instalado. Ábrelo para escribir su clave", { name: plugin.name }) : `${plugin.name} instalado`);
+  notify(missesKey(plugin) ? tr("{name} instalado. Ábrelo para escribir su clave", { name: plugin.name }) : tr("{name} instalado", { name: plugin.name }));
 }
 
 type Foot = { label: string; busy: boolean; error: unknown; onInstall: () => void; onCancel: () => void };

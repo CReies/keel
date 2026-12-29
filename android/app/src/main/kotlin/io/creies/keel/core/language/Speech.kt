@@ -22,11 +22,8 @@ private fun Configuration.language() = languageFor(List(locales.size()) { locale
  * there was a choice goes on with.
  */
 fun loadLanguage(context: Context, wasHere: Boolean) {
-    val decided = isLanguageChosen(context)
-    if (wasHere && !decided) return choose(context, Language.Es)
+    if (wasHere && !isLanguageChosen(context)) return choose(context, Language.Es)
     val chosen = context.resources.configuration.language()
-    // Kept from the first time: later on, whoever is new would look like one of those from before.
-    if (!decided) choose(context, chosen)
     if (chosen != Language.Es) speak(chosen, readCatalog(context, chosen))
 }
 

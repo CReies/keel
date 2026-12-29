@@ -35,10 +35,10 @@ export function Month() {
       <header className="head">
         <h2 id="t-month">{tr("Gastos {titleOf}", { titleOf: titleOf(period, day) })}</h2>
         <div className="steps">
-          <button type="button" className="button quiet" aria-label={`${stepName} anterior`} disabled={period.from <= "1991"} onClick={() => go(step(period, -1))}>
+          <button type="button" className="button quiet" aria-label={tr("{value} anterior", { value: stepName })} disabled={period.from <= "1991"} onClick={() => go(step(period, -1))}>
             {tr("Anterior")}
           </button>
-          <button type="button" className="button quiet" aria-label={`${stepName} siguiente`} disabled={period.to >= day} onClick={() => go(step(period, 1))}>
+          <button type="button" className="button quiet" aria-label={tr("{value} siguiente", { value: stepName })} disabled={period.to >= day} onClick={() => go(step(period, 1))}>
             {tr("Siguiente")}
           </button>
         </div>

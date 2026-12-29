@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { parseSync } from "vite";
-import { SUGGESTIONS, THEMES } from "../../src/features/appearance/model/themes.ts";
+import { SCENE_NAME, SUGGESTIONS, THEMES } from "../../src/features/appearance/model/themes.ts";
 
 export type Found = { texts: Map<string, string>; plurals: Map<string, string> };
 type Node = { type: string; [key: string]: unknown };
@@ -27,6 +27,7 @@ export function textsOfWeb(): Found {
   const found: Found = { texts: new Map(), plurals: new Map() };
   // Their names come from `themes`, and not from a call.
   for (const t of [...THEMES, ...Object.values(SUGGESTIONS).flat()]) found.texts.set(t.name, "appearance");
+  for (const name of Object.values(SCENE_NAME)) found.texts.set(name, "appearance");
   for (const f of filesIn(WEB, /(?<!\.test|\.d)\.tsx?$/)) {
     const [top, feature] = f.split(sep);
     const part = top === "features" ? (SAME[feature!] ?? feature!) : "shared";
@@ -46,6 +47,12 @@ export function textsOfWeb(): Found {
 
 const TEXT = String.raw`"((?:[^"\\]|\\.)*)"`;
 const unescaped = (text: string) => JSON.parse(`"${text.replaceAll("\\$", "$").replaceAll("\\'", "'")}"`) as string;
+
+/** The names of a list that also travels, written without `tr`: they would always be read in Spanish. */
+export const forgottenInApp = () =>
+  filesIn(APP, /(?<!Language)\.kt$/).flatMap((f) =>
+    [...readFileSync(join(APP, f), "utf8").matchAll(/@SerialName\("[^"]*"\) \w+\((?:"[^"]*", )?"([^"]*(?:[ áéíóúñ])[^"]*)"/g)].map(([, text]) => `${f} does not translate «${text}»`),
+  );
 
 export function textsOfApp(): Found {
   const found: Found = { texts: new Map(), plurals: new Map() };

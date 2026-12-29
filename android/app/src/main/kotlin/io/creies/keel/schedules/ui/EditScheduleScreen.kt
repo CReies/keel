@@ -133,7 +133,7 @@ fun ConfirmScreen(place: Place.Confirm) {
 @Composable
 private fun ColumnScope.Similar(c: Candidate, s: Schedule, enabled: Boolean, onLink: () -> Unit) {
     Text(tr("Ya hay un movimiento parecido"), fontWeight = Strong)
-    Muted("${c.description.ifEmpty { tr("Sin descripción") }}, ${said(c.amount, s.currency)}, del ${shortDate(c.date)}.")
+    Muted(tr("{name}, {amount}, del {date}.", "name" to c.description.ifEmpty { tr("Sin descripción") }, "amount" to said(c.amount, s.currency), "date" to shortDate(c.date)))
     Action(tr("Es ese mismo"), Modifier.testTag("same"), enabled = enabled, onClick = onLink)
 }
 

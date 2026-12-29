@@ -187,6 +187,7 @@
   "{name} sube un {percent} %": "{name} rises {percent}%",
   "{name} subió de {before} a {amount} desde el {date}, un {percent} % más.": "{name} rose from {before} to {amount} since {date}, {percent}% more.",
   "{name} subió un {percent} %": "{name} rose {percent}%",
+  "{name}, {amount}, del {date}.": "{name}, {amount}, from {date}.",
   "{name}: cuadrada hasta el {date}. Guardar aquí puede cambiar ese saldo.": "{name}: reconciled up to {date}. Saving here may change that balance.",
   "{name}: fecha abierta de nuevo": "{name}: date open again",
   "{often}, el día {day}": "{often}, on day {day}",

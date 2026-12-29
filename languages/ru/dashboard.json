@@ -92,7 +92,10 @@
   "{amount} más que en {period}.": "На {amount} больше, чем за {period}.",
   "{date} a {date2}": "{date} — {date2}",
   "{month}: ingresos {income}, gastos {expenses}": "{month}: доходы {income}, расходы {expenses}",
+  "{name}: antes, {amount}.": "{name}: раньше {amount}.",
   "{percentText} del total": "{percentText} от итога",
   "{period} a esta altura": "{period} на эту дату",
-  "{value} de tus gastos. Antes, {value2}.": "{value} от ваших расходов. Раньше — {value2}."
+  "{value} anterior": "Назад: {value}",
+  "{value} de tus gastos. Antes, {value2}.": "{value} от ваших расходов. Раньше — {value2}.",
+  "{value} siguiente": "Далее: {value}"
 }

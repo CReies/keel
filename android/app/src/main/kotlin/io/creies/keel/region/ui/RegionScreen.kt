@@ -6,7 +6,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
@@ -68,9 +67,12 @@ fun RegionScreen(place: Place.EditRegion) {
 
 @Composable
 private fun PlaceFields(form: RegionForm, options: RegionOptions, model: RegionViewModel) {
-    val countries = remember(options) { options.countries.map { Option(it.region.country, countryName(it.region.country)) }.byName() + Option(null, tr("Otro")) }
     val own = options.countries.find { it.region.country == form.country }?.zones.orEmpty()
-    Pick(tr("País"), countries, form.country, model::choose, "country", help = tr("Pone lo demás. Puedes cambiar cada cosa."))
+    LongPick(
+        tr("País"), form.country?.let(::countryName) ?: tr("Otro"), form.country,
+        { options.countries.map { Option(it.region.country, countryName(it.region.country)) }.byName() + Option(null, tr("Otro")) },
+        model::choose, "country", help = tr("Pone lo demás. Puedes cambiar cada cosa."),
+    )
     LongPick(
         tr("Moneda principal"), form.currency.fullLabel, form.currency, { Currency.entries.map { Option(it, it.fullLabel) }.byName() },
         { v -> model.edit { copy(currency = v) } }, "main-currency", help = tr("En ella se suman tus totales. Tus movimientos no cambian."),

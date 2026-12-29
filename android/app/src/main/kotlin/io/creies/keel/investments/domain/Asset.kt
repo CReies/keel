@@ -1,20 +1,21 @@
 package io.creies.keel.investments.domain
 
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.language.tr
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 enum class AssetKind(val label: String) {
-    @SerialName("fund") Fund("Fondo"),
-    @SerialName("stock") Stock("Acción"),
+    @SerialName("fund") Fund(tr("Fondo")),
+    @SerialName("stock") Stock(tr("Acción")),
 }
 
 @Serializable
 enum class PriceSource(val label: String) {
-    @SerialName("manual") Manual("escrito a mano"),
-    @SerialName("official") Official("publicado"),
-    @SerialName("operation") Operation("de tu última operación"),
+    @SerialName("manual") Manual(tr("escrito a mano")),
+    @SerialName("official") Official(tr("publicado")),
+    @SerialName("operation") Operation(tr("de tu última operación")),
 }
 
 @Serializable

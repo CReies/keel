@@ -10,11 +10,11 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 enum class Payout(val label: String) {
-    @SerialName("maturity") Maturity("Al vencimiento"),
-    @SerialName("monthly") Monthly("Cada mes"),
-    @SerialName("quarterly") Quarterly("Cada tres meses"),
-    @SerialName("semiannual") Semiannual("Cada seis meses"),
-    @SerialName("annual") Annual("Cada año"),
+    @SerialName("maturity") Maturity(tr("Al vencimiento")),
+    @SerialName("monthly") Monthly(tr("Cada mes")),
+    @SerialName("quarterly") Quarterly(tr("Cada tres meses")),
+    @SerialName("semiannual") Semiannual(tr("Cada seis meses")),
+    @SerialName("annual") Annual(tr("Cada año")),
 }
 
 @Serializable

@@ -1,5 +1,6 @@
 package io.creies.keel.banker.domain
 
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.importing.domain.Undone
 import io.creies.keel.people.domain.User
@@ -32,18 +33,18 @@ enum class MessageStatus {
 
 @Serializable
 enum class Attachment(val label: String) {
-    @SerialName("photo") Photo("Foto"),
-    @SerialName("voice") Voice("Nota de voz"),
+    @SerialName("photo") Photo(tr("Foto")),
+    @SerialName("voice") Voice(tr("Nota de voz")),
 }
 
 @Serializable
 enum class ProposalStatus(val label: String) {
     @SerialName("open") Open(""),
-    @SerialName("confirmed") Confirmed("Guardado"),
-    @SerialName("cancelled") Cancelled("Cancelado"),
-    @SerialName("replaced") Replaced("Corregido más abajo"),
-    @SerialName("expired") Expired("Venció sin confirmar"),
-    @SerialName("undone") Undone("Eliminado"),
+    @SerialName("confirmed") Confirmed(tr("Guardado")),
+    @SerialName("cancelled") Cancelled(tr("Cancelado")),
+    @SerialName("replaced") Replaced(tr("Corregido más abajo")),
+    @SerialName("expired") Expired(tr("Venció sin confirmar")),
+    @SerialName("undone") Undone(tr("Eliminado")),
 }
 
 @Serializable

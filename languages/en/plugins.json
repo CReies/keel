@@ -52,6 +52,8 @@
   "Verá completos los extractos que le des a leer.": "It will read the statements you give it in full.",
   "Ya tienes todos los de la lista oficial.": "You already have all of the ones from the official list.",
   "{label}: guardada y cifrada.": "{label}: saved and encrypted.",
+  "{names} instalados": "{names} installed",
+  "{name} instalado": "{name} installed",
   "{name} instalado. Ábrelo para escribir su clave": "{name} installed. Open it to type its key",
   "{name} quedó en la versión {version}": "{name} is now at version {version}",
   "{name} se quitó": "{name} was removed",

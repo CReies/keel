@@ -204,6 +204,7 @@
   "Todavía hay una diferencia. Resuélvela o ajústala.": "Есть расхождение. Устраните его или скорректируйте.",
   "Todavía no hay un bot de Discord.": "Бота Discord пока нет.",
   "Todavía no hay un bot de Telegram.": "Бота Telegram пока нет.",
+  "Transferir": "Перевод",
   "Tu usuario está desactivado. Habla con quien administra este Keel.": "Ваш пользователь отключён. Обратитесь к тому, кто администрирует этот Keel.",
   "Un ajuste no puede ser de cero.": "Корректировка не может быть нулевой.",
   "Un movimiento admite hasta 10 adjuntos.": "Одна операция поддерживает до 10 вложений.",
@@ -234,6 +235,7 @@
   "{names} y {last}": "{names} и {last}",
   "{name} (general)": "{name} (общее)",
   "{name} del {value} ya estaba registrado por {account}. Si el monto es otro, corrígelo en ese movimiento.": "{name} от {value} уже записан счётом {account}. Если сумма другая, исправьте её в этой операции.",
+  "{rate} % EA": "{rate} % годовых",
   "¡Buen viento y buena mar!": "Попутного ветра и тихого моря!",
   "«{account}» no tiene tanto dinero sin objetivo.": "На «{account}» без цели столько денег нет.",
   "«{name}» no tiene movimientos.": "В «{name}» нет операций."

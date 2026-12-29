@@ -2,6 +2,7 @@
 
 package io.creies.keel.importing.domain
 
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.Split
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -22,9 +23,9 @@ sealed interface AmountColumns {
 
 @Serializable
 enum class DateFormat(val label: String) {
-    @SerialName("dmy") Dmy("Día, mes, año"),
-    @SerialName("mdy") Mdy("Mes, día, año"),
-    @SerialName("ymd") Ymd("Año, mes, día"),
+    @SerialName("dmy") Dmy(tr("Día, mes, año")),
+    @SerialName("mdy") Mdy(tr("Mes, día, año")),
+    @SerialName("ymd") Ymd(tr("Año, mes, día")),
 }
 
 @Serializable
@@ -48,9 +49,9 @@ data class CsvOptions(
 
 @Serializable
 enum class IgnoreReason(val label: String) {
-    @SerialName("date") Date("La fecha no se entiende."),
-    @SerialName("amount") Amount("El monto no se entiende."),
-    @SerialName("zero_amount") ZeroAmount("El monto es cero."),
+    @SerialName("date") Date(tr("La fecha no se entiende.")),
+    @SerialName("amount") Amount(tr("El monto no se entiende.")),
+    @SerialName("zero_amount") ZeroAmount(tr("El monto es cero.")),
 }
 
 @Serializable

@@ -3,6 +3,7 @@
 package io.creies.keel.loans.domain
 
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.language.tr
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -10,10 +11,10 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 
 @Serializable
 enum class LoanMovementKind(val label: String) {
-    @SerialName("disbursement") Disbursement("Préstamo"),
-    @SerialName("payment") Payment("Abono"),
-    @SerialName("interest") Interest("Intereses o cargos"),
-    @SerialName("adjustment") Adjustment("Ajuste"),
+    @SerialName("disbursement") Disbursement(tr("Préstamo")),
+    @SerialName("payment") Payment(tr("Abono")),
+    @SerialName("interest") Interest(tr("Intereses o cargos")),
+    @SerialName("adjustment") Adjustment(tr("Ajuste")),
 }
 
 @Serializable

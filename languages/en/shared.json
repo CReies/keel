@@ -204,6 +204,7 @@
   "Todavía hay una diferencia. Resuélvela o ajústala.": "There's still a difference. Resolve or adjust it.",
   "Todavía no hay un bot de Discord.": "There's no Discord bot yet.",
   "Todavía no hay un bot de Telegram.": "There's no Telegram bot yet.",
+  "Transferir": "Transfer",
   "Tu usuario está desactivado. Habla con quien administra este Keel.": "Your user is deactivated. Talk to whoever manages this Keel.",
   "Un ajuste no puede ser de cero.": "An adjustment can't be zero.",
   "Un movimiento admite hasta 10 adjuntos.": "A transaction allows up to 10 attachments.",
@@ -234,6 +235,7 @@
   "{names} y {last}": "{names} and {last}",
   "{name} (general)": "{name} (general)",
   "{name} del {value} ya estaba registrado por {account}. Si el monto es otro, corrígelo en ese movimiento.": "{name} from {value} was already recorded by {account}. If the amount is different, correct it on that transaction.",
+  "{rate} % EA": "{rate}% EAR",
   "¡Buen viento y buena mar!": "Fair winds and calm seas!",
   "«{account}» no tiene tanto dinero sin objetivo.": "\"{account}\" doesn't have that much money without a goal.",
   "«{name}» no tiene movimientos.": "\"{name}\" has no transactions."

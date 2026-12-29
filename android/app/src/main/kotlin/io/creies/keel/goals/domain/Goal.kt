@@ -3,6 +3,7 @@
 package io.creies.keel.goals.domain
 
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.TransactionInput
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -11,8 +12,8 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 
 @Serializable
 enum class GoalKind(val label: String) {
-    @SerialName("saving") Saving("Una meta"),
-    @SerialName("emergency") Emergency("Emergencias"),
+    @SerialName("saving") Saving(tr("Una meta")),
+    @SerialName("emergency") Emergency(tr("Emergencias")),
 }
 
 /** What a goal takes from an account. */

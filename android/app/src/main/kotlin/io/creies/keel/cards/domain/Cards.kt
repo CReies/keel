@@ -69,7 +69,7 @@ fun missingText(missing: List<MissingRate>): String? {
 }
 
 /** `25.5` to `25,5 %`. */
-fun rateText(annual: String) = "${localDecimals(annual)}\u00a0% EA"
+fun rateText(annual: String) = tr("{rate}\u00a0% EA", "rate" to localDecimals(annual))
 
 /** One bar of the chart: a cutoff that closed, the one in progress or one to come. */
 class Cut(val cutoff: String, val minimum: Long, val closed: CardCutoff? = null, val next: Bill? = null, val later: LaterCutoff? = null)

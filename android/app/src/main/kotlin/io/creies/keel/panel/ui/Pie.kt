@@ -135,7 +135,7 @@ internal fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, k
         val picked = slices.firstOrNull { it.key == chosen }
         if (picked != null && picked.previous > 0) {
             val was = if (LocalHidden.current) "•••••" else format(picked.previous, currency)
-            Text("${picked.name}: antes, $was.", Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 10.dp), fontWeight = Strong)
+            Text(tr("{name}: antes, {amount}.", "name" to picked.name, "amount" to was), Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 10.dp), fontWeight = Strong)
         }
     }
 }

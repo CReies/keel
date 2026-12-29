@@ -2,6 +2,7 @@
 
 package io.creies.keel.banker.domain
 
+import io.creies.keel.core.language.tr
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -11,7 +12,7 @@ import kotlinx.serialization.Serializable
 enum class Provider(val label: String) {
     @SerialName("openai") OpenAi("OpenAI"),
     @SerialName("anthropic") Anthropic("Anthropic"),
-    @SerialName("compatible") Compatible("Otro compatible con OpenAI"),
+    @SerialName("compatible") Compatible(tr("Otro compatible con OpenAI")),
 }
 
 @Serializable

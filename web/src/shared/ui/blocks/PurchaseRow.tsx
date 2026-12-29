@@ -9,7 +9,7 @@ import { Amount } from "../elements/Amount.tsx";
 import { tr } from "../../language/tr.ts";
 import { rich } from "../../language/Rich.tsx";
 
-const rateText = (annual: string) => `${formatDecimal(annual)}\u00a0% EA`;
+const rateText = (annual: string) => tr("{rate}\u00a0% EA", { rate: formatDecimal(annual) });
 
 /** A purchase in installments: how many are left, how much each one is and when it ends. */
 export function PurchaseRow({ purchase: p, currency, card }: { purchase: PendingPurchase; currency: Currency; card?: { id: string; name: string } }) {

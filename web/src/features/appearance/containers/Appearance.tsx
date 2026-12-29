@@ -75,7 +75,7 @@ function Adornments() {
         />
         {tr("Adornos de temporada en cualquier tema")}
       </label>
-      <p className="muted">{tr("Ahora, {value}. El tema Estaciones ya los trae.", { value: SCENE_NAME[seasonOf(today()).scene] })}</p>
+      <p className="muted">{tr("Ahora, {value}. El tema Estaciones ya los trae.", { value: tr(SCENE_NAME[seasonOf(today()).scene]) })}</p>
       <label className="check">
         <input
           type="checkbox"

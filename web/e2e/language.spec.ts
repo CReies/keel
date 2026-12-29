@@ -23,7 +23,7 @@ test("Keel greets in the language of the device, and each person keeps theirs ev
   await first.goto("/ajustes");
   await expect(first.locator("html")).toHaveAttribute("lang", "en");
   await enter(first, name);
-  await expect(first.getByRole("heading", { name: "Settings" }).first()).toBeVisible();
+  await expect(first.getByRole("link", { name: /^Accounts/ }).first()).toBeVisible();
   await expect.poll(async () => (await (await first.request.get("/api/language")).json()).language).toBe("en");
 
   await first.goto("/mi-cuenta");

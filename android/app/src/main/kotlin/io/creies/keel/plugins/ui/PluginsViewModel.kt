@@ -64,7 +64,8 @@ class PluginsViewModel(private val api: PluginsApi, private val notices: Notices
     suspend fun installAll(offers: List<OfferedPlugin>) = installed(offers.map { api.install(it.id, it.newSites) })
 
     private fun installed(done: List<Plugin>) {
-        val said = "${done.map { it.name }.listed()} ${if (done.size == 1) "instalado" else "instalados"}"
+        val names = done.map { it.name }.listed()
+        val said = if (done.size == 1) tr("{name} instalado", "name" to names) else tr("{names} instalados", "names" to names)
         notices.say(if (done.any { it.missesKey }) tr("{said}. Ábrelo para escribir su clave", "said" to said) else said)
     }
 

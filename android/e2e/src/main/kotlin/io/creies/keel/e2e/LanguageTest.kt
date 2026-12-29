@@ -22,5 +22,9 @@ class LanguageTest : Phone() {
         open()
         text("Buchungen")
         shot("97-uebersicht")
+        // The names of a list, that are read once.
+        tab("Erfassen")
+        text("Ausgabe")
+        shot("98-erfassen")
     }
 }

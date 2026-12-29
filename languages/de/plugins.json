@@ -52,6 +52,8 @@
   "Verá completos los extractos que le des a leer.": "Es liest die Abrechnungen, die du ihm gibst, vollständig.",
   "Ya tienes todos los de la lista oficial.": "Du hast bereits alle aus der offiziellen Liste.",
   "{label}: guardada y cifrada.": "{label}: gespeichert und verschlüsselt.",
+  "{names} instalados": "{names} installiert",
+  "{name} instalado": "{name} installiert",
   "{name} instalado. Ábrelo para escribir su clave": "{name} installiert. Öffne es, um seinen Schlüssel einzugeben",
   "{name} quedó en la versión {version}": "{name} ist jetzt in Version {version}",
   "{name} se quitó": "{name} wurde entfernt",

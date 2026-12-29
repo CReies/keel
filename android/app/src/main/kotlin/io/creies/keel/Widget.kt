@@ -11,11 +11,12 @@ import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import io.creies.keel.core.language.tr
 import io.creies.keel.look.domain.WidgetStyle
 import io.creies.keel.transactions.domain.TransactionKind
 
 /** A button of the widget and, in dp, how wide the widget has to be for it to fit. */
-private class Button(val id: Int, val icon: Int, val label: Int, val from: Float, val intent: (Context) -> Intent)
+private class Button(val id: Int, val icon: Int, val label: Int, val name: String, val from: Float, val intent: (Context) -> Intent)
 
 /** Android picks the largest one that fits: only the width may tell them apart. */
 private const val HEIGHT = 40f
@@ -24,19 +25,21 @@ private const val HEIGHT = 40f
 private val GAPS = listOf(R.id.income_gap, R.id.transfer_gap, R.id.banker_gap)
 
 private val BUTTONS = listOf(
-    Button(R.id.expense, R.id.expense_icon, R.id.expense_label, 50f) { recordIntent(it, TransactionKind.Expense) },
-    Button(R.id.income, R.id.income_icon, R.id.income_label, 120f) { recordIntent(it, TransactionKind.Income) },
-    Button(R.id.transfer, R.id.transfer_icon, R.id.transfer_label, 190f) { recordIntent(it, TransactionKind.Transfer) },
-    Button(R.id.banker, R.id.banker_icon, R.id.banker_label, 260f) { Intent(TALK, null, it, MainActivity::class.java) },
+    Button(R.id.expense, R.id.expense_icon, R.id.expense_label, tr("Gasto"), 50f) { recordIntent(it, TransactionKind.Expense) },
+    Button(R.id.income, R.id.income_icon, R.id.income_label, tr("Ingreso"), 120f) { recordIntent(it, TransactionKind.Income) },
+    Button(R.id.transfer, R.id.transfer_icon, R.id.transfer_label, tr("Transferir"), 190f) { recordIntent(it, TransactionKind.Transfer) },
+    Button(R.id.banker, R.id.banker_icon, R.id.banker_label, "Banker", 260f) { Intent(TALK, null, it, MainActivity::class.java) },
 )
 
 /** How a style looks, with nothing to tap. */
 fun lookOf(context: Context, style: WidgetStyle): RemoteViews {
-    val tray = style.tray ?: return RemoteViews(context.packageName, R.layout.widget_circles)
+    // The home screen would write them in the language of the phone, and not in the one of Keel.
+    val tray = style.tray ?: return RemoteViews(context.packageName, R.layout.widget_circles).apply { BUTTONS.forEach { setContentDescription(it.id, it.name) } }
     return RemoteViews(context.packageName, R.layout.widget).apply {
         setInt(android.R.id.background, "setBackgroundResource", tray.back)
         BUTTONS.forEachIndexed { i, b ->
             val ink = if (i == 0) tray.onStrong else tray.onPlain
+            setTextViewText(b.label, b.name)
             setInt(b.id, "setBackgroundResource", if (i == 0) tray.strong else tray.plain)
             // Android looks the color up again when the wallpaper or the night changes it.
             setColor(b.icon, "setColorFilter", ink)

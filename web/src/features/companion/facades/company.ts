@@ -13,7 +13,7 @@ export const useCompany = (): Company & { unlocked: boolean; eggs: number } => {
 /** How the Banker is called, and how something is told to it. */
 export function useBankerName() {
   const { name } = companyOf(useLook());
-  return { name: name ?? tr("Banker"), to: name ? `a ${name}` : tr("al Banker"), the: name ?? tr("El Banker") };
+  return { name: name ?? tr("Banker"), to: name ? tr("a {name}", { name }) : tr("al Banker"), the: name ?? tr("El Banker") };
 }
 
 export const choose = (name: string, companion: string | undefined) => changeLook(chosen(name, companion));

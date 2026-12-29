@@ -14,6 +14,7 @@ import io.creies.keel.session.Pass
 import io.creies.keel.session.Session
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.concurrent.thread
 
 class KeelApp : Application(), Configuration.Provider {
     val device by lazy { Device(this) }
@@ -24,6 +25,7 @@ class KeelApp : Application(), Configuration.Provider {
     val sessions: StateFlow<Session> get() = current
     val session get() = current.value
     private var isOnScreen = false
+    private var areWidgetsWritten = false
 
     /** Started only when something has to wait or, for the reminders, once the first screen is there. */
     override val workManagerConfiguration get() = Configuration.Builder().build()
@@ -40,6 +42,9 @@ class KeelApp : Application(), Configuration.Provider {
     fun show() {
         isOnScreen = true
         session.start()
+        // The language may have changed since they were drawn.
+        if (!areWidgetsWritten) thread { restyleWidgets(this, device.widgetStyle.value) }
+        areWidgetsWritten = true
     }
 
     @Synchronized

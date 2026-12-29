@@ -73,7 +73,7 @@ fun LookSettings() {
         }
     }
     Part(tr("Adornos y efectos")) {
-        val now = remember { seasonOf(today()).scene.label }
+        val now = remember { tr(seasonOf(today()).scene.label) }
         Check(tr("Adornos de temporada en cualquier tema"), look.isAdorned, Modifier.testTag("adornments")) {
             haptic.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
             model.adorn(it)

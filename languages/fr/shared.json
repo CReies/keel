@@ -204,6 +204,7 @@
   "Todavía hay una diferencia. Resuélvela o ajústala.": "Il reste un écart. Résolvez-le ou ajustez-le.",
   "Todavía no hay un bot de Discord.": "Il n'y a pas encore de bot Discord.",
   "Todavía no hay un bot de Telegram.": "Il n'y a pas encore de bot Telegram.",
+  "Transferir": "Virement",
   "Tu usuario está desactivado. Habla con quien administra este Keel.": "Votre utilisateur est désactivé. Parlez à la personne qui administre ce Keel.",
   "Un ajuste no puede ser de cero.": "Un ajustement ne peut pas être égal à zéro.",
   "Un movimiento admite hasta 10 adjuntos.": "Une opération accepte jusqu'à 10 pièces jointes.",
@@ -234,6 +235,7 @@
   "{names} y {last}": "{names} et {last}",
   "{name} (general)": "{name} (général)",
   "{name} del {value} ya estaba registrado por {account}. Si el monto es otro, corrígelo en ese movimiento.": "{name} du {value} était déjà enregistré par {account}. Si le montant est différent, corrigez-le sur cette opération.",
+  "{rate} % EA": "{rate} % TAE",
   "¡Buen viento y buena mar!": "Bon vent et belle mer !",
   "«{account}» no tiene tanto dinero sin objetivo.": "« {account} » n'a pas autant d'argent sans objectif.",
   "«{name}» no tiene movimientos.": "« {name} » n'a aucune opération."

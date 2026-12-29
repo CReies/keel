@@ -10,7 +10,7 @@ import io.creies.keel.core.language.tr
 import java.time.ZoneId
 import java.util.Locale
 
-fun countryName(code: String?): String = if (code == null) "Otro país" else Locale.Builder().setRegion(code).build().getDisplayCountry(language.locale)
+fun countryName(code: String?): String = if (code == null) tr("Otro país") else Locale.Builder().setRegion(code).build().getDisplayCountry(language.locale)
 
 /** The zones are named after a city in English and without accents: these are the ones that change in Spanish. The same ones as the web. */
 private val CITIES = mapOf(

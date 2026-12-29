@@ -13,6 +13,7 @@ class RegionTest : Phone() {
         shot("90-ajustes-finanzas")
         tag("region").click()
         tag("country").click()
+        tag("country-search").text = "chil"
         tap(By.text("Chile"))
         find(By.desc("Moneda principal: Peso chileno (CLP)"))
         find(By.desc("Zona horaria: Santiago"))
