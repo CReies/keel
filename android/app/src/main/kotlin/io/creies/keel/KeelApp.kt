@@ -32,8 +32,8 @@ class KeelApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        // Before anything is written.
-        loadLanguage(this, wasHere = device.address != null)
+        // Before anything is written, also the names that `Device` keeps: this is asked without it.
+        loadLanguage(this, wasHere = getSharedPreferences("device", MODE_PRIVATE).contains("address"))
         // Read ahead: when the first screen asks for them they are already there.
         session.restore()
     }

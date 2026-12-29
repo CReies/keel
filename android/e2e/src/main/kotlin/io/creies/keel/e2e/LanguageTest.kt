@@ -18,12 +18,14 @@ class LanguageTest : Phone() {
         text("Wallet")
         shot("95-konten")
         tap(By.text("Einstellungen"))
+        // What is read as soon as the app starts is also in German.
+        containing("utomatisch")
         shot("96-einstellungen")
         open()
         text("Buchungen")
         shot("97-uebersicht")
         // The names of a list, that are read once.
-        tab("Erfassen")
+        tag("record").click()
         text("Ausgabe")
         shot("98-erfassen")
     }
