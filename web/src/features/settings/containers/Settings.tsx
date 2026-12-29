@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import { useSession } from "../../session/facades/session.ts";
 import { BankerSettings } from "../../banker/containers/BankerSettings.tsx";
 import { useLook } from "../../appearance/facades/look.ts";
-import { CHAT, CONTRAST, DISKS, Icon, NEXT, PLUG, SERVER, TAG, USER } from "../../../shared/ui/elements/Icon.tsx";
+import { CHAT, CONTRAST, DISKS, HEART, Icon, NEXT, PLUG, SERVER, TAG, USER } from "../../../shared/ui/elements/Icon.tsx";
 import { worn } from "../../appearance/model/look.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { usePath } from "../../../shared/lib/route.ts";
@@ -114,6 +114,10 @@ function Menu({ here }: { here: string | undefined }) {
           </li>
         ))}
       </ul>
+      <a className="button support" href="https://github.com/sponsors/CReies" target="_blank" rel="noreferrer">
+        <Icon d={HEART} size={20} />
+        Apoyar Keel
+      </a>
     </nav>
   );
 }

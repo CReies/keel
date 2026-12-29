@@ -28,6 +28,7 @@ class SettingsTest : Phone() {
             tap(By.text("Ajustes"))
             tag("settings-System")
             shot("80-ajustes-$look")
+            downTo(By.res("support"))
             for (part in listOf("Account", "Look", "Money", "Banker", "Alerts", "Data", "Plugins", "System")) {
                 settings(part)
                 if (part == "Account") tag("session")

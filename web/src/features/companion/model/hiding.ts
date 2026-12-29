@@ -1,5 +1,5 @@
 /** Where the egg is: in one screen at a time, another one each day and each time it is found. */
-const SCREENS = ["/", "/cuentas", "/tarjetas", "/inversiones", "/prestamos", "/cuotas", "/objetivos", "/presupuestos", "/programados", "/ajustes"];
+const SCREENS = ["/", "/cuentas", "/tarjetas", "/inversiones", "/prestamos", "/cuotas", "/objetivos", "/presupuestos", "/calendario", "/ajustes"];
 
 /** The same number on every device for the same text. */
 export function hash(text: string): number {

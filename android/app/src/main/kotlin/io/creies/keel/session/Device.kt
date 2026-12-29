@@ -18,7 +18,7 @@ import kotlinx.serialization.builtins.ListSerializer
 enum class ThemeChoice(val label: String) { System("Automático"), Light("Claro"), Dark("Oscuro") }
 
 /** Of who is in, and not of the phone. */
-private val PERSONAL = listOf("hidden", "lock", "pin", "pin_failures", "fingerprint", "pie", "reminds", "recorded_in", "banks")
+private val PERSONAL = listOf("hidden", "lock", "pin", "pin_failures", "fingerprint", "pie", "reminds", "banks")
 
 private const val LAST_LOOK = "last_look"
 private const val UNKNOWN = "first"
@@ -59,7 +59,6 @@ class Device(context: Context) {
             withFingerprint.value = false
             pieChart.value = true
             reminding.value = true
-            recording.value = 0
             reading.value = false
             chosenBanks.value = BankApp.Known
         }
@@ -248,13 +247,5 @@ class Device(context: Context) {
     fun setReminds(value: Boolean) {
         reminding.value = value
         file.edit { putBoolean("reminds", value) }
-    }
-
-    /** How long the last expense took, in milliseconds. Zero if none has been recorded. */
-    private val recording = MutableStateFlow(file.getLong("recorded_in", 0))
-    val recordedIn: StateFlow<Long> = recording
-    fun setRecordedIn(value: Long) {
-        recording.value = value
-        file.edit { putLong("recorded_in", value) }
     }
 }

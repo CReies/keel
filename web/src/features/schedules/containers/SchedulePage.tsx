@@ -32,8 +32,8 @@ function Page({ detail: { schedule: s, prices, history } }: { detail: ScheduleDe
   const place = s.to_account_id ? `De ${nameOf(s.account_id)} a ${nameOf(s.to_account_id)}` : `En ${nameOf(s.account_id)}`;
   return (
     <>
-      <Link className="back" href="/programados">
-        Programados
+      <Link className="back" href="/calendario">
+        Calendario
       </Link>
       <header className="head">
         <h1>{s.name}</h1>

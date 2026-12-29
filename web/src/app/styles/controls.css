@@ -81,9 +81,16 @@ kbd {
   border-radius: var(--radius-small);
 }
 @media (hover: hover) and (pointer: fine) {
-  .button:hover:not(:disabled):not(.strong),
+  .button:hover:not(:disabled):not(.strong, .support),
   .chip:hover {
     background-color: var(--track);
+  }
+  .marks button:hover,
+  .day-cell:hover {
+    background-color: var(--track);
+  }
+  .button.support:hover {
+    filter: brightness(1.08);
   }
   .button.strong:hover:not(:disabled) {
     background-color: color-mix(in oklab, var(--fill) 88%, var(--ink));
@@ -98,7 +105,6 @@ kbd {
     text-underline-offset: 0.2em;
   }
   .agenda-row a:hover,
-  .event:hover > :first-child,
   .category-bar:hover > span:first-child {
     text-decoration: underline;
     text-underline-offset: 0.2em;

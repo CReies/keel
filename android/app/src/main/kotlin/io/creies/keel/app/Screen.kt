@@ -106,7 +106,7 @@ internal fun Screen(place: Place) {
             Place.Banks -> BanksScreen()
             is Place.EditBank -> EditBankScreen(place)
             is Place.EditRegion -> RegionScreen(place)
-            is Place.Record -> RecordScreen(place.form, place.openedAt)
+            is Place.Record -> RecordScreen(place.form)
             Place.Cards -> CardsScreen()
             Place.Installments -> InstallmentsScreen()
             is Place.CardPage -> CardScreen(place.id)

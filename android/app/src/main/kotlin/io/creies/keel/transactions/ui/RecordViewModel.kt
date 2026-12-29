@@ -14,7 +14,6 @@ import io.creies.keel.transactions.domain.Reading
 import io.creies.keel.transactions.domain.Suggestions
 import io.creies.keel.transactions.domain.Transaction
 import io.creies.keel.transactions.domain.TransactionInput
-import io.creies.keel.transactions.domain.TransactionKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,8 +28,6 @@ const val REMOVE = "remove"
 class RecordWriter(
     val send: suspend (Form, TransactionInput, List<NewFile>, List<String>) -> Unit,
     val remove: suspend (Transaction, isWaiting: Boolean) -> Unit,
-    /** A new expense was typed. */
-    val onTyped: () -> Unit,
 )
 
 /** Records a transaction, edits one or confirms a proposal. What it means is `null` while the accounts are not known. */
@@ -69,7 +66,6 @@ class RecordViewModel(
         val read = state.value.read ?: return
         if (removing.busy.value.isNotEmpty()) return
         val form = read.form
-        if (read.isReady && !submit.state.value.busy && form.isNew && form.notice == null && form.kind == TransactionKind.Expense) writer.onTyped()
         submit.save(read.isReady) { writer.send(form, read.input(), added, removed) }
     }
 

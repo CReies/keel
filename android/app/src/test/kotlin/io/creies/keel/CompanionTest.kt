@@ -149,10 +149,10 @@ class CompanionTest {
     fun `the egg is in the same screen as in the web`() {
         assertEquals(3748093339u, hash("2027-01-02 1 /cuentas"))
         assertEquals(
-            listOf("/tarjetas", "/inversiones", "/programados", "/cuotas", "/ajustes", "/objetivos", "/prestamos", "/presupuestos", "/", "/cuentas"),
+            listOf("/tarjetas", "/calendario", "/inversiones", "/cuotas", "/ajustes", "/objetivos", "/prestamos", "/presupuestos", "/", "/cuentas"),
             screensOn("2027-01-02", 1),
         )
-        assertEquals("/programados", screensOn("2027-06-15", 4).first())
+        assertEquals("/ajustes", screensOn("2027-06-15", 4).first())
     }
 
     @Test

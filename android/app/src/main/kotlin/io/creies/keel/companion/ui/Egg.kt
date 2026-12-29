@@ -54,7 +54,7 @@ private fun nameOf(place: Place): String? = when (place) {
     Place.Installments -> "/cuotas"
     Place.Goals -> "/objetivos"
     is Place.Budgets -> "/presupuestos"
-    Place.Schedules -> "/programados"
+    Place.Calendar -> "/calendario"
     Place.Settings -> "/ajustes"
     else -> null
 }

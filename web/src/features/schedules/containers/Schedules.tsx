@@ -25,6 +25,9 @@ export function Schedules() {
   // The form stays in the same place when the first one is saved: if it moved, it would start over.
   return (
     <>
+      <Link className="back" href="/calendario">
+        Calendario
+      </Link>
       {q.data.schedules.length ? <List data={q.data} onAdd={() => setAdding(true)} /> : <Empty onAdd={() => setAdding(true)} />}
       <ScheduleSheet open={adding} onClose={() => setAdding(false)} />
     </>
@@ -44,9 +47,6 @@ function Empty({ onAdd }: { onAdd: () => void }) {
       <p>Agrega tus suscripciones, el arriendo o la nómina. Keel los registra en su fecha, solo o preguntándote, y te muestra cuándo toca pagar.</p>
       <div className="actions">
         <AddButton onAdd={onAdd} />
-        <Link className="button" href="/calendario">
-          Ver calendario
-        </Link>
       </div>
     </div>
   );
@@ -61,9 +61,6 @@ function List({ data: { schedules, totals }, onAdd }: { data: ScheduleList; onAd
       <header className="head">
         <h1>Programados</h1>
         <div className="steps">
-          <Link className="button quiet" href="/calendario">
-            Calendario
-          </Link>
           <AddButton onAdd={onAdd} />
         </div>
       </header>

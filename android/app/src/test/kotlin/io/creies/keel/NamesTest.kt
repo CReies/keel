@@ -75,7 +75,7 @@ class NamesTest {
 
     @Test
     fun theKeysOfWhatIsKeptStay() {
-        assertEquals("accounts asset budgets card cards categories companions goals investments loans month recent schedule schedules soon suggestions summary trends", written("""Kept(?:Each)?\(store, "(\w+)""""))
+        assertEquals("accounts asset between budgets card cards categories companions goals investments loans month recent schedule schedules soon suggestions summary trends", written("""Kept(?:Each)?\(store, "(\w+)""""))
         assertEquals("desk", written("""store\.(?:read|write)\("(\w+)""""))
         assertEquals("keel.db", written("""SQLiteOpenHelper\(context, "([\w.]+)", null, 4\)"""))
     }
@@ -84,7 +84,7 @@ class NamesTest {
     fun thePreferencesOfThePhoneStay() {
         assertEquals("device", written("""getSharedPreferences\("(\w+)""""))
         assertEquals(
-            "address admin banks companion effects effects_saver eggs eggs_skipped fingerprint hidden last lock name person pie pin pin_failures reads reads_since recorded_in reminds theme token widget",
+            "address admin banks companion effects effects_saver eggs eggs_skipped fingerprint hidden last lock name person pie pin pin_failures reads reads_since reminds theme token widget",
             written("""(?:get|put)(?:String|Boolean|Long|Int)\("(\w+)""""),
         )
         assertEquals("session", written("""const val NAME = "(\w+)""""))

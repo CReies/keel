@@ -37,6 +37,13 @@ export const asTransaction = (d: TransactionInput, files: FileView[] = []): Tran
 /** Those Keel does not have yet. */
 export const isWaiting = (q: Queued) => !q.discarded && !q.theirs;
 
+/** What Keel has between two dates, with what was changed here and it does not have yet. */
+export function withWaitingBetween(list: Transaction[], queued: Queued[], from: string, to: string): Transaction[] {
+  const changed = new Set(queued.filter((q) => !q.theirs).map((q) => q.id));
+  const waiting = queued.filter(isWaiting).map((q) => asTransaction(q.input)).filter((t) => t.date >= from && t.date <= to);
+  return [...list.filter((t) => !changed.has(t.id)), ...waiting];
+}
+
 /** The balances with what is still to be sent, up to today. */
 export function withQueued(accounts: Account[], queued: Queued[], today: string): Account[] {
   const change = new Map<string, number>();

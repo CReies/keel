@@ -47,7 +47,7 @@ const VIEWS = [
 ];
 
 /** On the phone the bar is full: these are reached from the dashboard and the accounts. */
-const SCHEDULES = { path: "/programados", name: "Programados", View: Schedules, parent: "/" };
+const CALENDAR = { path: "/calendario", name: "Calendario", View: CalendarPage, parent: "/" };
 const CARDS = { path: "/tarjetas", name: "Tarjetas", View: Cards, parent: "/cuentas" };
 const INVESTMENTS = { path: "/inversiones", name: "Inversiones", View: Investments, parent: "/cuentas" };
 const LOANS = { path: "/prestamos", name: "Préstamos", View: Loans, parent: "/cuentas" };
@@ -81,9 +81,9 @@ const INNER_VIEWS = [
   GOALS,
   { path: "/objetivo", name: "Objetivo", View: GoalPage, parent: "/objetivos" },
   BUDGETS,
-  SCHEDULES,
-  { path: "/programado", name: "Programado", View: SchedulePage, parent: "/programados" },
-  { path: "/calendario", name: "Calendario", View: CalendarPage, parent: "/programados" },
+  CALENDAR,
+  { path: "/programados", name: "Programados", View: Schedules, parent: "/calendario" },
+  { path: "/programado", name: "Programado", View: SchedulePage, parent: "/calendario" },
   { path: "/tarjeta", name: "Tarjeta", View: CardPage, parent: "/tarjetas" },
 ];
 
@@ -125,7 +125,7 @@ function Shell() {
   const nameOf = (v: { path: string; name: string }) => (v.path === BANKER.path ? banker : v.name);
   const title = nameOf(view);
   const wide = useWide();
-  const menu = wide ? VIEWS.toSpliced(3, 0, CARDS, INVESTMENTS, LOANS, INSTALLMENTS, GOALS, BUDGETS, SCHEDULES).toSpliced(1, 0, BANKER) : VIEWS;
+  const menu = wide ? VIEWS.toSpliced(3, 0, CARDS, INVESTMENTS, LOANS, INSTALLMENTS, GOALS, BUDGETS, CALENDAR).toSpliced(1, 0, BANKER) : VIEWS;
   let inMenu = view.path;
   while (!menu.some((v) => v.path === inMenu)) inMenu = INNER_VIEWS.find((v) => v.path === inMenu)?.parent ?? "/";
   const record = useRecord();

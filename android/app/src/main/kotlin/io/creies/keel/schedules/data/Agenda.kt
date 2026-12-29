@@ -20,6 +20,8 @@ import io.creies.keel.schedules.domain.ScheduleList
 import io.creies.keel.schedules.domain.answeredIn
 import io.creies.keel.schedules.domain.remindersOf
 import io.creies.keel.schedules.domain.withQueued
+import io.creies.keel.transactions.data.MonthTransactions
+import io.creies.keel.transactions.data.TransactionsClient
 import io.creies.keel.transactions.domain.Queued
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,7 +35,7 @@ const val SOON_DAYS = 15
 
 /** The cards, the schedules and the calendar. All of it stays on the phone, to see it without a connection. */
 class Agenda(
-    store: Store, private val scheduleApi: SchedulesClient, private val cardApi: CardsApi,
+    store: Store, private val scheduleApi: SchedulesClient, private val cardApi: CardsApi, transactionApi: TransactionsClient,
     private val queued: StateFlow<List<Queued>>, scope: CoroutineScope,
 ) {
     private val keptSoon = Kept(store, "soon", Calendar.serializer()) { today().let { scheduleApi.calendar(it, addDays(it, SOON_DAYS.toLong())) } }
@@ -52,6 +54,9 @@ class Agenda(
         val answered = answeredIn(q)
         l?.copy(schedules = l.schedules.map { withQueued(it, answered) })
     }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** What was recorded in them. Only the calendar asks for it: nothing of it is read when the app opens. */
+    val recorded = MonthTransactions(store, transactionApi)
 
     /** By their first day. */
     val months = combine(keptMonths.value, queued) { all, q -> all.mapValues { withQueued(it.value, q, today()) } }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
@@ -153,5 +158,6 @@ class Agenda(
     fun forget() {
         listOf(keptSoon, keptSchedules, keptCards).forEach { it.forget() }
         listOf(keptViews, keptDetails, keptMonths).forEach { it.forget() }
+        recorded.forget()
     }
 }

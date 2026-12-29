@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Calendar } from "../src/api/types/Calendar";
-import { addDays, monthOffset, shortDate, today } from "../src/shared/lib/dates.ts";
+import { addDays, dayAndMonth, monthOffset, shortDate, today } from "../src/shared/lib/dates.ts";
 import { balance, createAccount, createCard, createExpense, createSchedule, post, unique } from "./data.ts";
 
 const money = (text: string) => new RegExp(`\\$\\s${text.replaceAll(".", "\\.")}(?![\\d.,])`);
@@ -140,7 +140,7 @@ test("the 31st reaches February and survives an edit", async ({ page }) => {
   expect(await datesOf(`${year}-03-01`)).toEqual([`${year}-03-31`]);
 });
 
-test("the dashboard and the calendar join schedules and cards", async ({ page, isMobile }) => {
+test("the dashboard and the calendar join schedules and cards", async ({ page }) => {
   const m = unique();
   const card = await createCard(page.request, `Visa ${m}`, 8_000_000);
   const soon = addDays(today(), 3);
@@ -163,9 +163,9 @@ test("the dashboard and the calendar join schedules and cards", async ({ page, i
   const due = addDays(today(), 19);
   await page.goto("/calendario");
   if (due.slice(0, 7) !== today().slice(0, 7)) await page.getByRole("button", { name: "Mes siguiente" }).click();
+  await page.getByRole("button", { name: new RegExp(`^${dayAndMonth(due)}(:|$)`) }).click();
   const item = page.getByRole("listitem").filter({ hasText: `Visa ${m}` }).filter({ hasText: money("1.550.000") });
-  await expect(item).toBeVisible();
-  if (isMobile) await expect(item).toContainText("Pago mínimo");
+  await expect(item).toContainText("Pago mínimo");
   await item.getByRole("link").click();
   await expect(page.getByRole("region", { name: "Último corte" })).toContainText(shortDate(due));
 });

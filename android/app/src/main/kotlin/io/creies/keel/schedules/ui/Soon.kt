@@ -85,7 +85,6 @@ fun SoonBlock(modifier: Modifier = Modifier) {
         Column(Modifier.padding(horizontal = Edge)) {
             if (items.size > SHOWN) Muted("Y ${items.size - SHOWN} más en el calendario.")
             Buttons {
-                Action("Programados", Modifier.testTag("schedules")) { navigator.open(Place.Schedules) }
                 Action("Calendario", Modifier.testTag("calendar")) { navigator.open(Place.Calendar) }
                 if (items.isNotEmpty()) OfferReminders()
             }

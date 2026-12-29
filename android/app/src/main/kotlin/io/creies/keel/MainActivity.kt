@@ -1,7 +1,5 @@
 package io.creies.keel
 
-import android.app.ActivityManager
-import android.app.ApplicationStartInfo
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -120,16 +118,5 @@ class MainActivity : ComponentActivity() {
             .setIntent(recordIntent(this, TransactionKind.Expense))
             .build()
         getSystemService(ShortcutManager::class.java).dynamicShortcuts = listOf(shortcut)
-    }
-}
-
-/** How long the last cold start took, from the tap on the icon to the first screen, as the phone measured it. */
-fun lastColdStart(context: Context): Long? {
-    val starts = context.getSystemService(ActivityManager::class.java).getHistoricalProcessStartReasons(10)
-    return starts.filter { it.startType == ApplicationStartInfo.START_TYPE_COLD }.firstNotNullOfOrNull {
-        val at = it.startupTimestamps
-        val from = at[ApplicationStartInfo.START_TIMESTAMP_LAUNCH]
-        val to = at[ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME]
-        if (from != null && to != null && to > from) (to - from) / 1_000_000 else null
     }
 }

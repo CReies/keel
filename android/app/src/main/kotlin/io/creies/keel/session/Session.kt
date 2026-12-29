@@ -125,7 +125,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     val companions = Companions(store, http)
 
     val board = Board(store, client.panel)
-    val agenda: Agenda = Agenda(store, client.schedules, client.cards, outbox.list, scope)
+    val agenda: Agenda = Agenda(store, client.schedules, client.cards, client.transactions, outbox.list, scope)
     val goals = Goals(store, client.goals)
     val loans = Loans(store, client.loans)
     val budgets = Budgets(store, client.budgets)

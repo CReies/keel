@@ -18,9 +18,6 @@ export function Soon() {
       <header className="head">
         <h2 id="t-soon">Debo pagar pronto</h2>
         <div className="steps">
-          <Link className="button quiet" href="/programados">
-            Programados
-          </Link>
           <Link className="button quiet" href="/calendario">
             Calendario
           </Link>

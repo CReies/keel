@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { CalendarItem } from "../../../api/types/CalendarItem";
 import type { Schedule } from "../../../api/types/Schedule";
 import { today } from "../../../shared/lib/dates.ts";
@@ -8,7 +9,9 @@ import { isOverdueCard, itemPath, notesOf } from "../model/schedules.ts";
 import { ConfirmButton } from "./ConfirmButton.tsx";
 
 /** Something to pay or receive on a date. */
-export function AgendaRow({ item: i, schedule, showDate = false }: { item: CalendarItem; schedule: Schedule | undefined; showDate?: boolean }) {
+type Props = { item: CalendarItem; schedule: Schedule | undefined; showDate?: boolean; mark?: ReactNode };
+
+export function AgendaRow({ item: i, schedule, showDate = false, mark }: Props) {
   const { data: accounts = [] } = useAccounts();
   const now = today();
   const card = accounts.find((a) => a.id === schedule?.account_id)?.name ?? "la tarjeta";
@@ -16,6 +19,7 @@ export function AgendaRow({ item: i, schedule, showDate = false }: { item: Calen
   return (
     <li className="agenda-row">
       <div>
+        {mark}
         <Link href={itemPath(i)}>{i.name}</Link>
         <p className={isOverdueCard(i, now) ? "error" : "muted"}>{notesOf(i, now, { showDate, card })}</p>
       </div>

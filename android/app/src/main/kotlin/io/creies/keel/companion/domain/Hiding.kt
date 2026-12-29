@@ -1,7 +1,7 @@
 package io.creies.keel.companion.domain
 
 /** Where the egg is: in one screen at a time, another one each day and each time it is found. As in the web, that names them. */
-private val SCREENS = listOf("/", "/cuentas", "/tarjetas", "/inversiones", "/prestamos", "/cuotas", "/objetivos", "/presupuestos", "/programados", "/ajustes")
+private val SCREENS = listOf("/", "/cuentas", "/tarjetas", "/inversiones", "/prestamos", "/cuotas", "/objetivos", "/presupuestos", "/calendario", "/ajustes")
 
 /** The same number on every device for the same text. */
 fun hash(text: String): UInt {

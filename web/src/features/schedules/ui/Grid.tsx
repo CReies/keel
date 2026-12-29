@@ -1,12 +1,17 @@
-import type { CalendarItem } from "../../../api/types/CalendarItem";
-import { dayAndMonth, monthName, today } from "../../../shared/lib/dates.ts";
+import { monthName, today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
-import { Link } from "../../../shared/ui/elements/Link.tsx";
-import { DAYS, itemPath, weeksOf } from "../model/schedules.ts";
+import { DAYS, weeksOf } from "../model/schedules.ts";
+import { dayLabel, IN_CELL, type Entry } from "../model/month.ts";
 
-/** The month in weeks, with what is in each day. */
-export function Grid({ month, items }: { month: string; items: CalendarItem[] }) {
-  const byDay = Map.groupBy(items, (i) => i.date);
+export interface MonthProps {
+  month: string;
+  byDay: Map<string, Entry[]>;
+  selected: string;
+  onSelect: (date: string) => void;
+}
+
+/** The month in weeks, with the first things of each day. Choosing a day lists all of them. */
+export function Grid({ month, byDay, selected, onSelect }: MonthProps) {
   const now = today();
   return (
     <table className="calendar">
@@ -24,8 +29,19 @@ export function Grid({ month, items }: { month: string; items: CalendarItem[] })
         {weeksOf(month).map((week, n) => (
           <tr key={n}>
             {week.map((date, d) => (
-              <td key={d} aria-current={date === now ? "date" : undefined}>
-                {date && <Cell date={date} items={byDay.get(date)} />}
+              <td key={d}>
+                {date && (
+                  <button
+                    type="button"
+                    className="day-cell"
+                    aria-label={dayLabel(date, byDay.get(date) ?? [])}
+                    aria-pressed={date === selected}
+                    aria-current={date === now ? "date" : undefined}
+                    onClick={() => onSelect(date)}
+                  >
+                    <Cell date={date} list={byDay.get(date) ?? []} />
+                  </button>
+                )}
               </td>
             ))}
           </tr>
@@ -35,31 +51,18 @@ export function Grid({ month, items }: { month: string; items: CalendarItem[] })
   );
 }
 
-const Cell = ({ date, items }: { date: string; items: CalendarItem[] | undefined }) => (
+const Cell = ({ date, list }: { date: string; list: Entry[] }) => (
   <>
-    <time dateTime={date} aria-label={dayAndMonth(date)}>
-      {Number(date.slice(8))}
-    </time>
-    <ul>
-      {items?.map((i) => (
-        <li key={i.id}>
-          <Link className={`event ${i.status}`} href={itemPath(i)}>
-            <span>
-              {i.status !== "upcoming" && <Status {...STATUS[i.status]} />}
-              {i.name}
-            </span>
-            <Amount value={i.amount} currency={i.currency} signed={i.kind === "income"} />
-          </Link>
-        </li>
-      ))}
-    </ul>
-  </>
-);
-
-const STATUS = { due: { mark: "! ", text: "Pendiente: " }, recorded: { mark: "✓ ", text: "Registrado: " } };
-const Status = ({ mark, text }: { mark: string; text: string }) => (
-  <>
-    <span aria-hidden="true">{mark}</span>
-    <span className="sr-only">{text}</span>
+    <time dateTime={date}>{Number(date.slice(8))}</time>
+    {list.slice(0, IN_CELL).map((e) => (
+      <span key={e.key} className={`event ${e.state}`}>
+        <span className="event-name">
+          {e.state === "due" && "! "}
+          {e.name}
+        </span>
+        <Amount value={e.amount} currency={e.currency} signed={e.signed} />
+      </span>
+    ))}
+    {list.length > IN_CELL && <span className="event-more">+{list.length - IN_CELL} más</span>}
   </>
 );

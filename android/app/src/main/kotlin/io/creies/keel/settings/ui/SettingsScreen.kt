@@ -27,16 +27,13 @@ import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Check
 import io.creies.keel.core.design.components.Header
 import io.creies.keel.core.design.components.Icons
-import io.creies.keel.core.design.components.LineRow
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Part
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.Way
 import io.creies.keel.core.design.components.ends
 import io.creies.keel.core.format.here
-import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.today
-import io.creies.keel.lastColdStart
 import io.creies.keel.login.ui.ChangePin
 import io.creies.keel.login.ui.askFingerprint
 import io.creies.keel.login.ui.hasFingerprint
@@ -52,6 +49,7 @@ import io.creies.keel.schedules.ReminderSettings
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.mismatch
 import io.creies.keel.settings.domain.RELEASES
+import io.creies.keel.settings.domain.SPONSORS
 import io.creies.keel.settings.domain.SettingsPart
 import io.creies.keel.transactions.data.exportPath
 import io.creies.keel.transactions.domain.Filter
@@ -75,6 +73,7 @@ fun SettingsScreen() {
     val mode by session.device.theme.collectAsState()
     val look by session.wardrobe.look.collectAsState()
     val person by session.person.collectAsState()
+    val context = LocalContext.current
     fun about(part: SettingsPart) = when (part) {
         SettingsPart.Account -> person?.name ?: "Usuario, contraseña y sesiones"
         SettingsPart.Look -> "Tema ${look.worn.name}, modo ${mode.label.lowercase()}, montos y widget"
@@ -83,13 +82,14 @@ fun SettingsScreen() {
         SettingsPart.Alerts -> "Avisos del banco, recordatorios, PIN y huella"
         SettingsPart.Data -> "Importar, exportar y copias"
         SettingsPart.Plugins -> "Extractos y precios que Keel sabe leer"
-        SettingsPart.System -> if (person?.admin == true) "Usuarios, versión y tiempos" else "Versión y tiempos"
+        SettingsPart.System -> if (person?.admin == true) "Usuarios y versión" else "Versión"
     }
     Header("Ajustes", onBack = navigator::back)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).ends(32.dp)) {
         SettingsPart.entries.filter { it != SettingsPart.Plugins || person?.admin == true }.forEach { part ->
             Way(part.label, about(part), iconOf(part), "settings-${part.name}") { navigator.open(Place.SettingsPage(part)) }
         }
+        SupportButton { context.startActivity(Intent(Intent.ACTION_VIEW, SPONSORS.toUri())) }
     }
 }
 
@@ -176,18 +176,13 @@ private fun DataSettings() {
     StartOverSettings()
 }
 
-/** `6,2 s` */
-private fun seconds(millis: Long) = "${localDecimals("${(millis + 50) / 1000}.${(millis + 50) % 1000 / 100}")} s"
-
 @Composable
 private fun SystemSettings() {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val person by session.person.collectAsState()
-    val recordedIn by session.device.recordedIn.collectAsState()
     val server by session.sync.server.collectAsState()
-    val start = remember { lastColdStart(context) }
     fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     if (person?.admin == true) Way("Usuarios", "Invita, desactiva y da códigos nuevos", Pictures.People, "users") { navigator.open(Place.Users) }
     Part("Tu Keel") {
@@ -200,15 +195,4 @@ private fun SystemSettings() {
         Action("Ver versiones publicadas") { open(RELEASES) }
     }
     About(::open)
-    Column {
-        Part("Tiempos en este celular") {}
-        LineRow(end = { Text(start?.let(::seconds) ?: "Sin medir") }) {
-            Text("Abrir la app desde cero")
-            Muted("La última vez. Meta: menos de 1 s")
-        }
-        LineRow(end = { Text(if (recordedIn > 0) seconds(recordedIn) else "Sin medir") }) {
-            Text("Registrar un gasto")
-            Muted("El último, hasta tocar Guardar. Meta: menos de 10 s")
-        }
-    }
 }

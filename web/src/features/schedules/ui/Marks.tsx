@@ -1,33 +1,44 @@
-import type { CalendarItem } from "../../../api/types/CalendarItem";
 import { today } from "../../../shared/lib/dates.ts";
 import { DAYS, weeksOf } from "../model/schedules.ts";
+import { dayLabel } from "../model/month.ts";
+import type { MonthProps } from "./Grid.tsx";
+import { Mark } from "./Mark.tsx";
 
-/** On the phone, where the month is loaded. The list below says the same in words. */
-export function Marks({ month, items }: { month: string; items: CalendarItem[] }) {
-  const byDay = Map.groupBy(items, (i) => i.date);
+const STATES = ["recorded", "upcoming", "due"] as const;
+
+/** On the phone, a mark for each kind of thing a day has. */
+export function Marks({ month, byDay, selected, onSelect }: MonthProps) {
   const now = today();
   return (
-    <div className="marks" aria-hidden="true">
+    <div className="marks">
       {DAYS.map((d) => (
-        <span key={d} className="muted">
+        <span key={d} className="muted" aria-hidden="true">
           {d[0]}
         </span>
       ))}
       {weeksOf(month)
         .flat()
         .map((date, n) => {
-          const mark = markOf(date ? byDay.get(date) : undefined);
+          if (!date) return <span key={n} />;
+          const list = byDay.get(date) ?? [];
           return (
-            <span key={n} className={`${mark} ${date === now ? "now" : ""}`}>
-              {date && Number(date.slice(8))}
-            </span>
+            <button
+              key={n}
+              type="button"
+              aria-label={dayLabel(date, list)}
+              aria-pressed={date === selected}
+              aria-current={date === now ? "date" : undefined}
+              onClick={() => onSelect(date)}
+            >
+              {Number(date.slice(8))}
+              <span className="kind-marks">
+                {STATES.filter((s) => list.some((e) => e.state === s)).map((s) => (
+                  <Mark key={s} state={s} />
+                ))}
+              </span>
+            </button>
           );
         })}
     </div>
   );
-}
-
-function markOf(list: CalendarItem[] | undefined) {
-  if (!list) return "";
-  return list.every((i) => i.status === "recorded") ? "recorded" : "open";
 }

@@ -6,6 +6,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.Until
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import java.util.regex.Pattern
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
@@ -89,7 +94,7 @@ class CardsTest : Phone() {
         back()
         toTheTop()
         shell("cmd connectivity airplane-mode enable")
-        downTo(By.res("schedules")).click()
+        openSchedules()
         tag("pending")
         shot("35-programados")
         tag("confirm").click()
@@ -98,6 +103,8 @@ class CardsTest : Phone() {
         tag("save").click()
         containing("1 movimiento por enviar")
         gone(By.res("pending"))
+        // To the calendar, and from it to the accounts.
+        back()
         back()
         downTo(By.res("cards-link")).click()
         tap(By.res("installments"))
@@ -132,11 +139,21 @@ class CardsTest : Phone() {
         }
     }
 
+    /** The list of schedules is reached from the calendar. */
+    private fun openSchedules() {
+        downTo(By.res("calendar")).click()
+        tag("schedules").click()
+    }
+
+    /** How the calendar names a day, with whatever it has. */
+    private fun dayStarting(date: LocalDate): Pattern =
+        Pattern.compile(Pattern.quote(date.format(DateTimeFormatter.ofPattern("d 'de' MMMM", Locale.forLanguageTag("es-CO")))) + "(:.*)?")
+
     @Test
     fun d_aScheduleIsCreatedChangedAndDeleted() {
         open()
         text("Wallet")
-        downTo(By.res("schedules")).click()
+        openSchedules()
         tag("add-schedule").click()
         tag("name").text = "Books"
         tag("amount").text = "45000"
@@ -164,14 +181,26 @@ class CardsTest : Phone() {
         down("schedule-page", By.res("delete-schedule")).click()
         tag("schedule-list")
         gone(By.text("Books"))
-        find(By.desc("Calendario")).click()
+        back()
         tag("calendar-page")
         shot("40-calendario")
+        // Today is chosen: what was recorded today and what is scheduled for it are listed together.
+        down("calendar-page", By.text("Electricity"))
         down("calendar-page", By.text("Internet"))
         shot("41-calendario-lista")
+        toTheTop()
+        val today = LocalDate.now()
+        if (today.dayOfMonth > 1) {
+            find(By.desc(dayStarting(today.minusDays(1)))).click()
+            down("calendar-page", By.text("Taxi"))
+            toTheTop()
+        }
         find(By.desc("Mes siguiente")).click()
         // At the end of a month there may be nothing left to pay in it.
         containing("Por pagar:")
+        // It repeats every month from four days from now.
+        val gym = today.plusDays(4).let { if (YearMonth.from(it) == YearMonth.from(today)) it.plusMonths(1) else it }
+        find(By.desc(dayStarting(gym))).click()
         down("calendar-page", By.text("Gym"))
         shot("42-mes-siguiente")
     }

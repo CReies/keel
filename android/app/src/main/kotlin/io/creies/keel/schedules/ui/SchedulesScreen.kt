@@ -65,7 +65,6 @@ fun SchedulesScreen() {
     var showsRest by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditSchedule(newId(), isNew = true, SystemClock.elapsedRealtime()))
     Header("Programados", onBack = navigator::back) {
-        IconAction(Pictures.Calendar, "Calendario") { navigator.open(Place.Calendar) }
         IconAction(Pictures.Plus, "Programar", Modifier.testTag("add-schedule")) { add() }
     }
     val (schedules, totals) = data ?: return failure?.let { Empty(it.message.orEmpty(), action = "Reintentar") { session.sync.start() } } ?: Loading()

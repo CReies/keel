@@ -38,7 +38,6 @@ class RecordViewModelTest {
     private val sent = mutableListOf<TransactionInput>()
     private val removed = mutableListOf<Pair<String, Boolean>>()
     private val dates = mutableListOf<String>()
-    private var typed = 0
     private var fails = false
 
     private fun record(form: Form, draft: String? = null): RecordViewModel {
@@ -49,7 +48,6 @@ class RecordViewModelTest {
                 attachments += added to removed
             },
             remove = { m, isWaiting -> if (fails) throw ApiError("internal", "Keel falló.") else removed += m.id to isWaiting },
-            onTyped = { typed++ },
         )
         val model = RecordViewModel(form, accounts, MutableStateFlow(emptyList()), MutableStateFlow(null), fake.tools, draft, writer) { date ->
             dates += date
@@ -70,7 +68,6 @@ class RecordViewModelTest {
         assertEquals(listOf("t" to 10_00L), sent.map { it.id to it.amount })
         assertEquals("Bread", sent.single().description)
         assertEquals(listOf("Refused", "Saved"), fake.ends)
-        assertEquals(1, typed)
     }
 
     @Test

@@ -63,12 +63,12 @@ import kotlinx.serialization.builtins.ListSerializer
 
 /** Records a new transaction, edits one or, if it comes from the assistant, confirms it. */
 @Composable
-fun RecordScreen(first: Form, openedAt: Long) {
+fun RecordScreen(first: Form) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val suggestions by session.suggestions.collectAsState()
     val model = screenModel { draft ->
-        val writer = RecordWriter({ form, input, added, removed -> send(this, form, input, added, removed) }, { m, isWaiting -> remove(this, m, isWaiting) }) { device.setRecordedIn(SystemClock.elapsedRealtime() - openedAt) }
+        val writer = RecordWriter({ form, input, added, removed -> send(this, form, input, added, removed) }, { m, isWaiting -> remove(this, m, isWaiting) })
         RecordViewModel(first, accounts, categories.all, this.suggestions, tools, draft, writer, client.rates::rates)
     }
     val state by model.state.collectAsState()

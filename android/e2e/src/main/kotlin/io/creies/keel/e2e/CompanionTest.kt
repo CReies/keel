@@ -39,7 +39,7 @@ class CompanionTest : Phone() {
         "investments" to { downTo(By.res("investments")).click() },
         "loans" to { downTo(By.res("loans")).click() },
         "installments" to { downTo(By.res("installments")).click() },
-        "schedules" to { downTo(By.res("schedules")).click() },
+        "calendar" to { downTo(By.res("calendar")).click() },
     )
 
     private fun findEgg(): UiObject2 {
