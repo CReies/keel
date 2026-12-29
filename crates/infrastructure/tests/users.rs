@@ -350,6 +350,9 @@ async fn no_route_reaches_what_belongs_to_another() {
         "tax": { "name": format!("{SECRET} tax"), "percent": "0.4" } });
     w.ok("PUT", "/region", &[], region).await;
     w.get("/region", &[]).await;
+    w.ok("PUT", "/language", &[], json!({ "language": "en" })).await;
+    w.get("/language", &[]).await;
+    w.ok("PUT", "/language", &[], json!({ "language": "es" })).await;
     w.get("/region/options", &[]).await;
 
     // Goals and loans.

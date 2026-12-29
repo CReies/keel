@@ -4,7 +4,9 @@ use super::{Identity, Service};
 use crate::error::ApiResult;
 use crate::session::random;
 use crate::{AppState, Hub};
+use keel_application::Database;
 use keel_application::chats::{CODE_LASTS, code_in};
+use keel_application::language::Language;
 use rusqlite::{Connection, OptionalExtension, params};
 
 pub struct Bot {
@@ -113,9 +115,14 @@ pub async fn owner_of(h: &Hub, s: Service, account: &str) -> ApiResult<Option<Ap
     }
 }
 
+/// What to speak to someone in. A failure to read it does not leave them without an answer.
+pub async fn language_of(e: &AppState) -> Language {
+    e.finances().read(|s| s.language()).await.unwrap_or_default()
+}
+
 pub enum Who {
     /// It has just written its code.
-    Met,
+    Met(Language),
     Known(Box<AppState>),
     /// Nobody knows it. Someone may be about to write their code.
     Unknown {
@@ -155,10 +162,11 @@ pub async fn who(h: &Hub, s: Service, account: &str, name: &str, text: &str) -> 
             Ok((true, false))
         })
         .await?;
-    if met {
-        return Ok(Who::Met);
-    }
-    Ok(owner_of(h, s, account).await?.map_or(Who::Unknown { waiting }, |e| Who::Known(Box::new(e))))
+    Ok(match owner_of(h, s, account).await? {
+        Some(e) if met => Who::Met(language_of(&e).await),
+        Some(e) => Who::Known(Box::new(e)),
+        None => Who::Unknown { waiting },
+    })
 }
 
 pub async fn set_conversation(

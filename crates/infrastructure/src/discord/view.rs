@@ -5,6 +5,7 @@ use crate::chats::{cards, talk};
 use crate::error::ApiError;
 use keel_application::categories::CategoryKind;
 use keel_application::chats;
+use keel_application::language::Language;
 use keel_application::transactions::TransactionInput;
 use keel_domain::transactions::TransactionKind;
 use rusqlite::Connection;
@@ -27,9 +28,9 @@ pub fn text(content: &str) -> Value {
     json!({ "content": content, "flags": 4, "allowed_mentions": { "parse": [] } })
 }
 
-pub fn limit_reached() -> Value {
-    let mut v = text(talk::LIMIT);
-    let go_on = button(PRIMARY, talk::LIMIT_BUTTON, talk::UNLOCK.into());
+pub fn limit_reached(language: Language) -> Value {
+    let mut v = text(language.say(talk::LIMIT));
+    let go_on = button(PRIMARY, language.say(talk::LIMIT_BUTTON), talk::UNLOCK.into());
     v["components"] = json!([{ "type": 1, "components": [go_on] }]);
     v
 }
@@ -51,7 +52,11 @@ pub fn card(book: &Book, p: &ProposalView) -> Value {
     let mut lines: Vec<String> =
         card.lines.iter().map(|(name, value)| format!("**{name}:** {}", escape(value))).collect();
     if !card.similar.is_empty() {
-        lines.push(format!("\n**{}** {}", cards::REPEATED, cards::REPEATED_WHY));
+        lines.push(format!(
+            "\n**{}** {}",
+            book.language.say(cards::REPEATED),
+            book.language.say(cards::REPEATED_WHY)
+        ));
         lines.extend(card.similar.iter().map(|s| escape(s)));
     }
     let description: String = lines.join("\n").chars().take(4000).collect();
@@ -102,7 +107,7 @@ fn categories(c: &Connection, book: &Book, d: &TransactionInput) -> rusqlite::Re
         .take(OPTIONS - 1)
         .map(|k| option(&book.path(k), &k.id, Some(k.id.as_str()) == chosen))
         .collect();
-    options.push(option("Sin categoría", "none", chosen.is_none()));
+    options.push(option(book.language.say("Sin categoría"), "none", chosen.is_none()));
     Ok(options)
 }
 
@@ -115,7 +120,8 @@ fn accounts(book: &Book, chosen: &str) -> Vec<Value> {
 /// Five fields at most: the rest is corrected by writing, or in Keel.
 pub fn form(c: &Connection, book: &Book, p: &ProposalView) -> rusqlite::Result<Value> {
     let d = &p.data;
-    let field = |label: &str, component: Value| json!({ "type": 18, "label": label, "component": component });
+    let say = |text: &'static str| book.language.say(text);
+    let field = |label: &'static str, component: Value| json!({ "type": 18, "label": say(label), "component": component });
     let input = |id: &str, value: String, required: bool, max: u32| {
         json!({ "type": 4, "custom_id": id, "style": 1, "value": value, "required": required,
             "max_length": max })
@@ -128,7 +134,7 @@ pub fn form(c: &Connection, book: &Book, p: &ProposalView) -> rusqlite::Result<V
     };
     Ok(json!({
         "custom_id": format!("m:{}", p.id),
-        "title": "Editar la propuesta",
+        "title": say("Editar la propuesta"),
         "components": [
             field("Monto", input("amount", book.region.number(d.amount), true, 20)),
             field("Descripción", input("description", d.description.clone(), false, 200)),

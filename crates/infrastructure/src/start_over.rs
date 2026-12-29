@@ -5,6 +5,7 @@ use crate::error::{ApiError, ApiResult};
 use crate::sqlite::Sqlite;
 use crate::{backups, db};
 use axum::Json;
+use keel_application::language::{self, LanguageReads};
 use keel_application::region::{self, RegionReads};
 use rusqlite::{Connection, params_from_iter, types::Value};
 use serde_json::json;
@@ -48,6 +49,8 @@ fn clear(c: &Connection) -> ApiResult<()> {
         let values = (0..7).map(|i| row.get::<_, Value>(i)).collect::<Result<Vec<_>, _>>()?;
         insert.execute(params_from_iter(values))?;
     }
-    region::name_tax(&Sqlite(c), &Sqlite(c).region()?)?;
+    let s = Sqlite(c);
+    region::name_tax(&s, &s.region()?)?;
+    language::name_categories(&s, s.language()?)?;
     Ok(())
 }

@@ -370,7 +370,7 @@ async fn understands_photos_and_recordings() {
     f.writes(ME, "20", "", photo);
     let card = f.take(2).await.remove(1);
     f.presses(ME, &button(&card, "Confirmar"), Value::Null);
-    assert!(f.take(1).await[0].to_string().contains("**Adjuntos:** 1 foto"));
+    assert!(f.take(1).await[0].to_string().contains("**Fotos:** 1"));
     assert!(f.asked.lock().unwrap()[0].contains("data:image/jpeg;base64,"));
     let v = p.ok("GET", "/api/transactions?kind=expense", Value::Null).await;
     assert_eq!(v["transactions"][0]["files"][0]["mime"], "image/jpeg");

@@ -5,6 +5,7 @@ use super::{
 use crate::accounts::{self, AccountBalances, AccountKind, AccountWrites, NewAccount};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::input::{check_date, check_id, check_name};
+use crate::language::LanguageReads;
 use jiff::civil::Date;
 use keel_domain::loans::LoanDirection;
 use keel_domain::money::MAX_AMOUNT;
@@ -31,7 +32,7 @@ pub(super) fn check_past(date: Date, today: Date) -> AppResult<()> {
 }
 
 pub fn create(
-    c: &(impl LoanBook + AccountWrites + ?Sized),
+    c: &(impl LoanBook + AccountWrites + LanguageReads + ?Sized),
     d: NewLoan,
     today: Date,
     now: i64,
@@ -84,7 +85,7 @@ pub fn create(
             comes_in: d.direction == LoanDirection::Borrowed,
             amount,
             date,
-            description: format!("Préstamo: {}", account.name.trim()),
+            description: c.language()?.say_with("Préstamo: {}", account.name.trim()),
         };
         payments::move_money(c, money, &m, now)?;
     }

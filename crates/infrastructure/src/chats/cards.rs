@@ -27,62 +27,69 @@ pub struct Card {
 
 pub fn card(book: &Book, p: &ProposalView) -> Card {
     let d = &p.data;
+    let language = book.language;
+    let say = |text: &'static str| language.say(text);
     let currency = |id: &str| {
         book.accounts.iter().find(|a| a.id == id).map_or(book.region.currency, |a| a.currency)
     };
     let nature = d.card.as_ref().map(|k| k.nature);
     let kind = match (d.kind, nature) {
-        (TransactionKind::Transfer, Some(CardNature::Payment)) => "Pago de tarjeta",
-        (TransactionKind::Transfer, _) => "Transferencia",
-        _ if d.amount < 0 => "Devolución",
-        (TransactionKind::Income, _) => "Ingreso",
-        _ => "Gasto",
+        (TransactionKind::Transfer, Some(CardNature::Payment)) => say("Pago de tarjeta"),
+        (TransactionKind::Transfer, _) => say("Transferencia"),
+        _ if d.amount < 0 => say("Devolución"),
+        (TransactionKind::Income, _) => say("Ingreso"),
+        _ => say("Gasto"),
     };
     let mut lines = vec![];
     let mut line = |name: &str, value: &str| lines.push((name.to_owned(), value.to_owned()));
     if !d.description.is_empty() {
-        line("Descripción", &d.description);
+        line(say("Descripción"), &d.description);
     }
     let account = book.account_name(&d.account_id);
     if let Some(to) = &d.to_account_id {
-        line("Desde", account);
-        let arrives =
-            d.to_amount.map(|a| format!(", llegan {}", book.region.money(a, currency(to))));
-        line("Hacia", &format!("{}{}", book.account_name(to), arrives.unwrap_or_default()));
+        line(say("Desde"), account);
+        let arrives = d
+            .to_amount
+            .map(|a| language.say_with(", llegan {}", &book.region.money(a, currency(to))));
+        line(say("Hacia"), &format!("{}{}", book.account_name(to), arrives.unwrap_or_default()));
     } else {
-        line("Cuenta", account);
-        line("Categoría", &book.category_path(d.category_id.as_deref()));
+        line(say("Cuenta"), account);
+        line(say("Categoría"), &book.category_path(d.category_id.as_deref()));
     }
-    let today = if d.date == book.today { " (hoy)" } else { "" };
-    line("Fecha", &format!("{}{today}", d.date.strftime("%d/%m/%Y")));
+    let today = if d.date == book.today { format!(" {}", say("(hoy)")) } else { String::new() };
+    line(say("Fecha"), &format!("{}{today}", d.date.strftime("%d/%m/%Y")));
     if let Some(k) = &d.card
         && matches!(k.nature, CardNature::Purchase | CardNature::Advance)
     {
         let interest = match (k.installments, k.with_interest) {
             (1, _) => "",
-            (_, true) => ", con interés",
-            _ => ", sin interés",
+            (_, true) => say(", con interés"),
+            _ => say(", sin interés"),
         };
-        line("Cuotas", &format!("{}{interest}", k.installments));
+        line(say("Cuotas"), &format!("{}{interest}", k.installments));
     }
     if d.charges_gmf {
-        line(book.region.tax.as_ref().map_or("Impuesto", |t| &t.name), "se suma");
+        line(book.region.tax.as_ref().map_or(say("Impuesto"), |t| &t.name), say("se suma"));
     }
     if !d.note.is_empty() {
-        line("Nota", &d.note);
+        line(say("Nota"), &d.note);
     }
-    match p.files.len() {
-        0 => {}
-        1 => line("Adjuntos", "1 foto"),
-        n => line("Adjuntos", &format!("{n} fotos")),
+    if !p.files.is_empty() {
+        line(say("Fotos"), &p.files.len().to_string());
     }
     let similar = p.similar.iter().map(|s| {
-        let name = if s.description.is_empty() { "Sin descripción" } else { &s.description };
-        let waiting = if s.waiting { " (propuesto antes, sin confirmar)" } else { "" };
+        let name = if s.description.is_empty() { say("Sin descripción") } else { &s.description };
+        let waiting = if s.waiting {
+            format!(" {}", say("(propuesto antes, sin confirmar)"))
+        } else {
+            String::new()
+        };
         format!("{name}, {}{waiting}", s.date)
     });
-    let button =
-        |label: &'static str, action: &str| Button { label, data: format!("{action}:{}", p.id) };
+    let button = |label: &'static str, action: &str| Button {
+        label: say(label),
+        data: format!("{action}:{}", p.id),
+    };
     let (status, color, buttons) = match p.status {
         ProposalStatus::Open => (
             if p.changes_saved {
@@ -106,7 +113,7 @@ pub fn card(book: &Book, p: &ProposalView) -> Card {
         title: format!("{kind}: {}", book.region.money(d.amount, currency(&d.account_id))),
         lines,
         similar: similar.collect(),
-        status,
+        status: say(status),
         color,
         buttons,
     }

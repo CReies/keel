@@ -34,7 +34,7 @@ async fn someone_new_chooses_where_they_are() {
 
     let v = get_json(&p, "/api/region/options?zone=America/Santiago&language=es-419").await;
     assert_eq!(v["proposal"], chile());
-    assert_eq!(v["countries"].as_array().unwrap().len(), 22);
+    assert_eq!(v["countries"].as_array().unwrap().len(), 236);
     assert!(v["currencies"].as_array().unwrap().contains(&json!("JPY")));
 
     let v = p.ok("PUT", "/api/region", chile()).await;

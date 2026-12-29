@@ -2,6 +2,7 @@
 
 use crate::assistant::{Book, ProposalStatus, ProposalView};
 use crate::chats::{cards, talk};
+use keel_application::language::Language;
 use serde_json::{Value, json};
 
 /// Telegram accepts up to 4096 characters per message.
@@ -26,9 +27,9 @@ fn keyboard(buttons: &[(&str, &str)]) -> Value {
     }
 }
 
-pub fn limit_reached() -> Value {
-    let mut v = text(talk::LIMIT);
-    v["reply_markup"] = keyboard(&[(talk::LIMIT_BUTTON, talk::UNLOCK)]);
+pub fn limit_reached(language: Language) -> Value {
+    let mut v = text(language.say(talk::LIMIT));
+    v["reply_markup"] = keyboard(&[(language.say(talk::LIMIT_BUTTON), talk::UNLOCK)]);
     v
 }
 
@@ -37,12 +38,16 @@ pub fn card(book: &Book, p: &ProposalView) -> Value {
     let mut lines = vec![card.title, String::new()];
     lines.extend(card.lines.iter().map(|(name, value)| format!("{name}: {value}")));
     if !card.similar.is_empty() {
-        lines.push(format!("\n{} {}", cards::REPEATED, cards::REPEATED_WHY));
+        lines.push(format!(
+            "\n{} {}",
+            book.language.say(cards::REPEATED),
+            book.language.say(cards::REPEATED_WHY)
+        ));
         lines.extend(card.similar);
     }
     lines.push(format!("\n{}.", card.status));
     if p.status == ProposalStatus::Open {
-        lines.push("Para corregirlo, escríbeme qué cambia.".into());
+        lines.push(book.language.say("Para corregirlo, escríbeme qué cambia.").into());
     }
     // There are no forms here: it is corrected by writing.
     let buttons = card.buttons.iter().filter(|b| !b.data.starts_with("e:"));

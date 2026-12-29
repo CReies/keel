@@ -19,6 +19,7 @@ use crate::investments::assets::AssetReads;
 use crate::investments::assets::AssetWrites;
 use crate::investments::cdts::CdtReads;
 use crate::investments::cdts::CdtWrites;
+use crate::language::{LanguageReads, LanguageWrites};
 use crate::loans::LoanReads;
 use crate::loans::LoanWrites;
 use crate::look::LookReads;
@@ -81,6 +82,7 @@ pub trait Reading:
     + LookReads
     + CompanionReads
     + RegionReads
+    + LanguageReads
     + ConceptReads
     + AccountReads
     + AccountBalances
@@ -108,6 +110,7 @@ impl<
         + LookReads
         + CompanionReads
         + RegionReads
+        + LanguageReads
         + ConceptReads
         + AccountReads
         + AccountBalances
@@ -136,6 +139,7 @@ pub trait Writing:
     + LookWrites
     + CompanionWrites
     + RegionWrites
+    + LanguageWrites
     + ConceptWrites
     + AccountWrites
     + CardWrites
@@ -160,6 +164,7 @@ impl<
         + LookWrites
         + CompanionWrites
         + RegionWrites
+        + LanguageWrites
         + ConceptWrites
         + AccountWrites
         + CardWrites

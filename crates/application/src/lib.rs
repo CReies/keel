@@ -16,6 +16,7 @@ pub mod files;
 pub mod fingerprint;
 pub mod goals;
 pub mod input;
+pub mod language;
 pub mod loans;
 pub mod look;
 pub mod plugins;

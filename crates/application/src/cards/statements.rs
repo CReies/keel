@@ -88,6 +88,7 @@ pub fn record_costs(
         .iter()
         .find(|x| x.cutoff() == cutoff)
         .ok_or(AppError::NotFound(ErrorCode::StatementNotFound))?;
+    let language = c.language()?;
     let kinds = [
         (CardNature::Interest, "Intereses corrientes"),
         (CardNature::LateInterest, "Intereses de mora"),
@@ -99,7 +100,7 @@ pub fn record_costs(
         }
         let new_id = Uuid::now_v7().to_string();
         let input = TransactionInput {
-            description: description.into(),
+            description: language.say(description).into(),
             category_id: category_for(c, nature)?,
             card: Some(plain(nature)),
             ..TransactionInput::new(new_id, cutoff, TransactionKind::Expense, id.to_owned(), amount)

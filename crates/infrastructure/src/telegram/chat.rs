@@ -9,6 +9,7 @@ use crate::chats::{Service, talk};
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::{AppState, Hub};
 use keel_application::chats;
+use keel_application::language::Language;
 use serde_json::{Value, json};
 use std::time::Duration;
 use tokio::sync::mpsc;
@@ -29,6 +30,11 @@ pub(super) fn private_chat(chat: &Value) -> Option<i64> {
 /// Who writes or presses, if it is a person.
 pub(super) fn person(from: &Value) -> Option<String> {
     from["id"].as_i64().filter(|_| from["is_bot"] != true).map(|id| id.to_string())
+}
+
+/// The language of their Telegram.
+pub(super) fn spoken(from: &Value) -> Language {
+    from["language_code"].as_str().and_then(Language::of_tag).unwrap_or_default()
 }
 
 fn text_of(m: &Value) -> &str {
@@ -52,20 +58,24 @@ pub async fn on_message(h: &Hub, lines: &mut Lines, api: Api, m: Value) {
     let (Some(chat), Some(account)) = (private_chat(&m["chat"]), person(&m["from"])) else {
         return;
     };
+    // Of someone Keel does not know yet.
+    let theirs = spoken(&m["from"]);
     let name = m["from"]["first_name"].as_str().or(m["from"]["username"].as_str());
     match links::who(h, HERE, &account, name.unwrap_or("Telegram"), text_of(&m)).await {
         // What Telegram writes when a chat is opened is not for the model.
-        Ok(Who::Known(_)) if text_of(&m).starts_with("/start") => {
-            say_text(&api, chat, talk::WELCOME).await;
+        Ok(Who::Known(e)) if text_of(&m).starts_with("/start") => {
+            say_text(&api, chat, links::language_of(&e).await.say(talk::WELCOME)).await;
         }
         Ok(Who::Known(e)) => {
             let user = e.user.clone();
             lines.send(&user, (api, chat, m), |next| attend(h.clone(), *e, next));
         }
-        Ok(Who::Met) => say_text(&api, chat, talk::WELCOME).await,
-        Ok(Who::Unknown { waiting: true }) => say_text(&api, chat, talk::ASK_FOR_CODE).await,
+        Ok(Who::Met(language)) => say_text(&api, chat, language.say(talk::WELCOME)).await,
+        Ok(Who::Unknown { waiting: true }) => {
+            say_text(&api, chat, theirs.say(talk::ASK_FOR_CODE)).await
+        }
         Ok(Who::Unknown { waiting: false }) => {}
-        Err(x) => failed(&api, chat, &x).await,
+        Err(x) => failed(&api, chat, theirs, &x).await,
     }
 }
 
@@ -97,19 +107,19 @@ fn attend(h: Hub, e: AppState, mut next: mpsc::Receiver<Said>) {
             let Some((api, chat, m)) = first else { return };
             let parts = album(m, &mut next, &mut held).await;
             if let Err(x) = answer(&h, &e, &api, chat, &parts).await {
-                failed(&api, chat, &x).await;
+                failed(&api, chat, links::language_of(&e).await, &x).await;
             }
         }
     });
 }
 
-async fn failed(api: &Api, chat: i64, x: &ApiError) {
+async fn failed(api: &Api, chat: i64, language: Language, x: &ApiError) {
     if let ApiError::Internal(detail) = x {
         tracing::error!(%detail, "a Telegram message could not be answered");
     }
     let body = match code_of(x) {
-        Some(ErrorCode::AssistantLimit) => view::limit_reached(),
-        code => view::text(explain(code)),
+        Some(ErrorCode::AssistantLimit) => view::limit_reached(language),
+        code => view::text(explain(language, code)),
     };
     say(api, chat, body).await;
 }
@@ -130,7 +140,7 @@ async fn answer(h: &Hub, e: &AppState, api: &Api, chat: i64, parts: &[Value]) ->
     let text = texts.join("\n");
     if chats::starts_conversation(&text) {
         links::set_conversation(h, HERE, e, None).await?;
-        say_text(api, chat, talk::NEW).await;
+        say_text(api, chat, links::language_of(e).await.say(talk::NEW)).await;
         return Ok(());
     }
     let writing = typing(api, chat);
@@ -186,10 +196,10 @@ async fn reply(
 
     let Some(a) = talk::answer(h, HERE, e, message).await? else { return Ok(()) };
     if let Some(heard) = a.heard {
-        say_text(api, chat, &format!("Entendí: «{heard}»")).await;
+        say_text(api, chat, &a.book.language.say_with("Entendí: «{}»", &heard)).await;
     }
     if let Some(code) = a.failure {
-        say_text(api, chat, explain_code(&code)).await;
+        say_text(api, chat, explain_code(a.book.language, &code)).await;
     }
     for (text, proposals) in &a.said {
         say_text(api, chat, text).await;

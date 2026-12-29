@@ -43,7 +43,23 @@ pub fn code_in(content: &str) -> String {
 
 pub fn starts_conversation(content: &str) -> bool {
     let command = content.trim_start_matches('/').to_lowercase();
-    ["nueva", "nuevo", "nueva conversación", "nueva conversacion"].contains(&command.as_str())
+    [
+        "nueva",
+        "nuevo",
+        "nueva conversación",
+        "nueva conversacion", // Spanish
+        "new",
+        "new conversation",
+        "nouvelle",
+        "nouveau",
+        "nouvelle conversation", // English and French
+        "neu",
+        "neues gespräch",
+        "новый",
+        "новая",
+        "новый разговор", // German and Russian
+    ]
+    .contains(&command.as_str())
 }
 
 pub fn check_attachment(kind: &str, size: u64) -> AppResult<bool> {

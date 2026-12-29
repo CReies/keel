@@ -10,6 +10,7 @@ use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
 use crate::{AppState, Hub};
 use keel_application::chats::{self, Action};
+use keel_application::language::Language;
 use keel_application::transactions;
 use serde_json::{Value, json};
 use std::time::Duration;
@@ -48,10 +49,10 @@ pub async fn on_message(h: &Hub, lines: &mut Lines, api: Api, m: Value) {
             let user = e.user.clone();
             lines.send(&user, (api, channel, m), |next| attend(h.clone(), *e, next));
         }
-        Ok(Who::Met) => say_text(&api, &channel, talk::WELCOME).await,
+        Ok(Who::Met(language)) => say_text(&api, &channel, language.say(talk::WELCOME)).await,
         Ok(Who::Unknown { waiting: true }) => say_text(&api, &channel, talk::ASK_FOR_CODE).await,
         Ok(Who::Unknown { waiting: false }) => {}
-        Err(x) => failed(&api, &channel, &x).await,
+        Err(x) => failed(&api, &channel, Language::default(), &x).await,
     }
 }
 
@@ -59,19 +60,19 @@ fn attend(h: Hub, e: AppState, mut next: mpsc::Receiver<Said>) {
     tokio::spawn(async move {
         while let Some((api, channel, m)) = next.recv().await {
             if let Err(x) = answer(&h, &e, &api, &channel, &m).await {
-                failed(&api, &channel, &x).await;
+                failed(&api, &channel, links::language_of(&e).await, &x).await;
             }
         }
     });
 }
 
-async fn failed(api: &Api, channel: &str, x: &ApiError) {
+async fn failed(api: &Api, channel: &str, language: Language, x: &ApiError) {
     if let ApiError::Internal(detail) = x {
         tracing::error!(%detail, "a Discord message could not be answered");
     }
     let body = match code_of(x) {
-        Some(ErrorCode::AssistantLimit) => view::limit_reached(),
-        code => view::text(explain(code)),
+        Some(ErrorCode::AssistantLimit) => view::limit_reached(language),
+        code => view::text(explain(language, code)),
     };
     say(api, channel, body).await;
 }
@@ -80,7 +81,7 @@ async fn answer(h: &Hub, e: &AppState, api: &Api, channel: &str, m: &Value) -> A
     let content = m["content"].as_str().unwrap_or_default().trim().to_owned();
     if chats::starts_conversation(&content) {
         links::set_conversation(h, Service::Discord, e, None).await?;
-        say_text(api, channel, talk::NEW).await;
+        say_text(api, channel, links::language_of(e).await.say(talk::NEW)).await;
         return Ok(());
     }
 
@@ -131,10 +132,10 @@ async fn reply(
     }
     let Some(a) = talk::answer(h, Service::Discord, e, message).await? else { return Ok(()) };
     if let Some(heard) = a.heard {
-        say_text(api, channel, &format!("Entendí: «{heard}»")).await;
+        say_text(api, channel, &a.book.language.say_with("Entendí: «{}»", &heard)).await;
     }
     if let Some(code) = a.failure {
-        say_text(api, channel, explain_code(&code)).await;
+        say_text(api, channel, explain_code(a.book.language, &code)).await;
     }
     for (text, proposals) in &a.said {
         say_text(api, channel, text).await;
@@ -160,7 +161,7 @@ pub async fn on_interaction(h: &Hub, api: &Api, d: &Value) {
             if let ApiError::Internal(detail) = &x {
                 tracing::error!(%detail, "a Discord button could not be answered");
             }
-            private(explain(code_of(&x)))
+            private(explain(spoken(d), code_of(&x)))
         }
     };
     if let Err(x) = api.call(format!("/interactions/{id}/{token}/callback"), Some(answer)).await {
@@ -169,6 +170,11 @@ pub async fn on_interaction(h: &Hub, api: &Api, d: &Value) {
 }
 
 /// Only for the one who pressed the button.
+/// The language of their Discord, that comes with each button.
+fn spoken(d: &Value) -> Language {
+    d["locale"].as_str().and_then(Language::of_tag).unwrap_or_default()
+}
+
 fn private(content: &str) -> Value {
     json!({ "type": 4, "data": { "content": content, "flags": 64, "allowed_mentions": { "parse": [] } } })
 }
@@ -177,12 +183,12 @@ async fn interact(h: &Hub, d: &Value) -> ApiResult<Value> {
     let user = d["user"]["id"].as_str().or(d["member"]["user"]["id"].as_str()).unwrap_or_default();
     // The proposal is looked for only among those of this person.
     let Some(e) = &links::owner_of(h, Service::Discord, user).await? else {
-        return Ok(private(talk::PRIVATE));
+        return Ok(private(spoken(d).say(talk::PRIVATE)));
     };
     let action = d["data"]["custom_id"].as_str().unwrap_or_default();
     if action == talk::UNLOCK {
         talk::go_on(e).await?;
-        return Ok(private(talk::GO_ON));
+        return Ok(private(links::language_of(e).await.say(talk::GO_ON)));
     }
     let (action, id) = chats::proposal_action(action)?;
     if action == Action::Revise {

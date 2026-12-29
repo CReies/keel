@@ -16,6 +16,7 @@ mod plugins;
 mod prices;
 pub(crate) mod proposals;
 pub use prices::{stored_date, stored_decimal, stored_quote};
+mod language;
 mod reconciliation;
 mod region;
 mod summary;

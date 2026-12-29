@@ -2,6 +2,7 @@ use super::Told;
 use crate::accounts::{self, Account, AccountKind};
 use crate::categories::{Category, CategoryKind};
 use crate::error::AppResult;
+use crate::language::Language;
 use crate::region::Region;
 use jiff::civil::Date;
 use keel_domain::text::normalize;
@@ -12,6 +13,7 @@ pub struct Book {
     pub accounts: Vec<Account>,
     pub categories: Vec<Category>,
     pub region: Region,
+    pub language: Language,
 }
 
 fn one_line(name: &str) -> String {
@@ -27,7 +29,7 @@ impl Book {
         // They go in the instructions of the model, one in each line.
         accounts.iter_mut().for_each(|a| a.name = one_line(&a.name));
         categories.iter_mut().for_each(|k| k.name = one_line(&k.name));
-        Ok(Self { today, accounts, categories, region: c.region()? })
+        Ok(Self { today, accounts, categories, region: c.region()?, language: c.language()? })
     }
 
     /// Those one pays with. Investments and loans have their own screens.
@@ -68,7 +70,7 @@ impl Book {
 
     pub fn category_path(&self, id: Option<&str>) -> String {
         let found = id.and_then(|id| self.categories.iter().find(|k| k.id == id));
-        found.map_or_else(|| "Sin categoría".into(), |k| self.path(k))
+        found.map_or_else(|| self.language.say("Sin categoría").into(), |k| self.path(k))
     }
 
     pub fn account_name(&self, id: &str) -> &str {

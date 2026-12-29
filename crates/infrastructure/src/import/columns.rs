@@ -280,9 +280,17 @@ fn infer_with(text: &str, separator: char) -> Option<CsvOptions> {
             AmountColumns::Split { outflow, inflow }
         }
         _ => {
-            let column = with_numeric_header(&["monto", "valor", "importe", "amount"])
-                .filter(|i| numeric(*i))
-                .or_else(|| (0..width).find(|i| numeric(*i)))?;
+            let column = with_numeric_header(&[
+                "monto",
+                "valor",
+                "importe",
+                "amount",
+                "montant",
+                "betrag",
+                "сумма",
+            ])
+            .filter(|i| numeric(*i))
+            .or_else(|| (0..width).find(|i| numeric(*i)))?;
             AmountColumns::Single { column, invert: false }
         }
     };
@@ -294,12 +302,21 @@ fn infer_with(text: &str, separator: char) -> Option<CsvOptions> {
                 AmountColumns::Split { outflow, inflow } => i == outflow || i == inflow,
             }
     };
-    let description = with_header(&["descrip", "concepto", "detalle", "comercio", "transacc"])
-        .filter(|i| !taken(*i))
-        .or_else(|| {
-            let length = |i: &usize| column(*i).iter().map(|t| t.len()).sum::<usize>();
-            (0..width).filter(|i| !taken(*i)).max_by_key(length)
-        });
+    let description = with_header(&[
+        "descrip",
+        "concepto",
+        "detalle",
+        "comercio",
+        "transacc",
+        "libelle",
+        "beschreibung",
+        "описание",
+    ])
+    .filter(|i| !taken(*i))
+    .or_else(|| {
+        let length = |i: &usize| column(*i).iter().map(|t| t.len()).sum::<usize>();
+        (0..width).filter(|i| !taken(*i)).max_by_key(length)
+    });
     let amounts = match amount {
         AmountColumns::Single { column: i, .. } => column(i),
         AmountColumns::Split { outflow, inflow } => [column(outflow), column(inflow)].concat(),

@@ -6,6 +6,7 @@ RUN corepack enable
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yam[l] web/.npmrc ./
 RUN pnpm install --frozen-lockfile
 COPY web .
+COPY languages /languages
 RUN pnpm build
 
 FROM --platform=$BUILDPLATFORM tonistiigi/xx@sha256:40fe21f44bb8cddf1eb1226db190d0a984118f62ee02a91b77d99448d28264a6 AS xx
@@ -22,6 +23,7 @@ ARG CARGO_BUILD_JOBS
 WORKDIR /keel
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
+COPY languages languages
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,id=keel-$TARGETPLATFORM,target=/keel/target \
     xx-cargo build --release --locked --bin keel \

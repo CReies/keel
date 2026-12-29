@@ -141,6 +141,7 @@ pub fn create_app(state: Hub) -> Router {
         .route("/loans/{id}/payments", post(http::loans::pay))
         .route("/loans/{id}/payments/{transaction}", delete(http::loans::forget))
         .route("/loans/{id}/payments/{transaction}/interest", put(http::loans::set_interest))
+        .route("/language", get(http::language::show).put(http::language::save))
         .route("/look", get(http::look::show).put(http::look::save))
         .route("/prices/quote", get(http::prices::quote))
         .route("/prices/refresh", post(http::prices::refresh))

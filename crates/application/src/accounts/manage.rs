@@ -1,5 +1,6 @@
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::input::{check_id, check_name};
+use crate::language::LanguageReads;
 use crate::region::RegionReads;
 use crate::transactions::{self, Recording, TransactionInput};
 use jiff::civil::Date;
@@ -120,7 +121,7 @@ fn revalue(
 }
 
 pub fn create(
-    s: &(impl Recording + AccountBalances + AccountWrites + ?Sized),
+    s: &(impl Recording + AccountBalances + AccountWrites + LanguageReads + ?Sized),
     mut d: NewAccount,
     today: Date,
     now: i64,
@@ -137,7 +138,7 @@ pub fn create(
 
 /// Creates the account and its opening balance. Must run inside a transaction.
 pub fn insert(
-    s: &(impl Recording + AccountWrites + ?Sized),
+    s: &(impl Recording + AccountWrites + LanguageReads + ?Sized),
     d: &NewAccount,
     now: i64,
 ) -> AppResult<()> {
@@ -145,7 +146,7 @@ pub fn insert(
     s.add_account(d, &name, d.charges_gmf && d.currency == s.region()?.tax_currency())?;
     // The opening shares its identifier with its account: there is only one, even if it is zero.
     let opening = TransactionInput {
-        description: "Saldo inicial".into(),
+        description: s.language()?.say("Saldo inicial").into(),
         ..TransactionInput::new(
             d.id.clone(),
             d.opening_date,

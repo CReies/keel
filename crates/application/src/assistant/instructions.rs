@@ -29,7 +29,7 @@ pub fn instructions(book: &Book, proposals: &[Stored], name: Option<&str>) -> St
         "You are the personal banker inside Keel, a private finance app with a single user. You help \
 them record what they spend, receive and move, and answer questions about their finances.{called}
 
-Language: answer in the language of the user, Spanish by default. Be brief and clear, in plain text \
+Language: answer in the language of the user, {language} by default. Be brief and clear, in plain text \
 without Markdown, tables or links. They usually read you on a phone.
 
 Recording:
@@ -80,6 +80,7 @@ Open proposals in this conversation:
 {open}
 Already saved from this conversation:
 {saved}",
+        language = book.language.name(),
         main = region.currency.code(),
         example = region.money(2_500_000, region.currency),
         foreign = region.money(12_50, foreign),

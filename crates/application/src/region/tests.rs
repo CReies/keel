@@ -1,4 +1,4 @@
-use super::countries::{COUNTRIES, propose};
+use super::countries::{COUNTRIES, lines, propose};
 use super::*;
 
 fn device(zone: &str, language: &str) -> Region {
@@ -17,9 +17,13 @@ fn whoever_already_used_keel_is_in_colombia() {
 
 #[test]
 fn every_country_is_complete() {
-    for c in COUNTRIES {
+    // No line is lost for being badly written, and no country is twice.
+    assert_eq!(COUNTRIES.len(), lines().count());
+    let codes: std::collections::BTreeSet<_> = COUNTRIES.iter().map(|c| c.code).collect();
+    assert_eq!(codes.len(), COUNTRIES.len());
+    for c in COUNTRIES.iter() {
         assert!(c.region().check().is_ok(), "{}", c.code);
-        for zone in c.zones {
+        for zone in &c.zones {
             assert!(TimeZone::get(zone).is_ok(), "{zone}");
         }
     }
@@ -32,8 +36,11 @@ fn proposes_where_the_device_is() {
     let north = device("America/Tijuana", "es-MX");
     assert_eq!((north.currency, north.zone.as_str()), (Currency::Mxn, "America/Tijuana"));
     // Somewhere else, whatever the language says.
-    let lisbon = device("Europe/Lisbon", "es-ES");
-    assert_eq!((lisbon.country, lisbon.zone.as_str()), (None, "Europe/Lisbon"));
+    let tunis = device("Africa/Tunis", "es-ES");
+    assert_eq!((tunis.country, tunis.zone.as_str()), (None, "Africa/Tunis"));
+    let kyiv = device("Europe/Kiev", "ru-RU");
+    assert_eq!((kyiv.country.as_deref(), kyiv.zone.as_str()), (Some("UA"), "Europe/Kyiv"));
+    assert_eq!(device("Europe/Belgrade", "").country.as_deref(), Some("RS"));
     assert_eq!(device("nowhere", "es-PE").country.as_deref(), Some("PE"));
     assert!(device("", "").check().is_ok());
 }
@@ -53,6 +60,8 @@ fn writes_the_numbers_of_each_place() {
     assert_eq!(of("MX").money(1_250_50, Currency::Mxn), "$ 1,250.50");
     assert_eq!(of("CR").money(1_250_50, Currency::Crc), "₡ 1\u{a0}250,50");
     assert_eq!(of("CL").money(1_250_50, Currency::Clp), "$ 1.251");
+    assert_eq!(of("DE").money(1_250_50, Currency::Eur), "€ 1.250,50");
+    assert_eq!(of("FR").numbers, NumberStyle::Space);
     assert_eq!(of("US").money(5_00, Currency::Cop), "COP 5");
 }
 

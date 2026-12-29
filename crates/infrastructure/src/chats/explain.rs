@@ -1,6 +1,7 @@
 //! Why something could not be done, for someone who is in a chat.
 
 use crate::error::{ApiError, ErrorCode};
+use keel_application::language::Language;
 
 pub fn code_of(e: &ApiError) -> Option<&ErrorCode> {
     match e {
@@ -12,14 +13,14 @@ pub fn code_of(e: &ApiError) -> Option<&ErrorCode> {
     }
 }
 
-pub fn explain(code: Option<&ErrorCode>) -> &'static str {
+pub fn explain(language: Language, code: Option<&ErrorCode>) -> &'static str {
     let code = code.and_then(|c| serde_json::to_value(c).ok());
-    explain_code(code.as_ref().and_then(|c| c["code"].as_str()).unwrap_or_default())
+    explain_code(language, code.as_ref().and_then(|c| c["code"].as_str()).unwrap_or_default())
 }
 
 /// The ones that can happen here. The web has the text of all of them.
-pub fn explain_code(code: &str) -> &'static str {
-    match code {
+pub fn explain_code(language: Language, code: &str) -> &'static str {
+    language.say(match code {
         "assistant_busy" => "Todavía estoy respondiendo lo anterior. Dame un momento.",
         "assistant_off" => "Falta configurar tu Banker en Keel, en Ajustes.",
         "assistant_limit" => "Llegaste al tope del mes que pusiste en Keel.",
@@ -56,5 +57,5 @@ pub fn explain_code(code: &str) -> &'static str {
             "No pude descargar el archivo. Envíalo de nuevo."
         }
         _ => "Algo falló y no guardé nada. Intenta de nuevo o hazlo en Keel.",
-    }
+    })
 }

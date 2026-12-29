@@ -1,0 +1,239 @@
+# One country per line: code, currency, how numbers are written, time zones and, only to read this, its name.
+# The first line is the default. The first zone of each one is where most people live. The zones are those of the
+# IANA list. Left out, those whose currency has three decimals: an amount is always in cents.
+CO COP comma America/Bogota # Colombia
+AD EUR comma Europe/Andorra # Andorra
+AE AED point Asia/Dubai # United Arab Emirates
+AF AFN point Asia/Kabul # Afghanistan
+AG XCD point America/Antigua # Antigua & Barbuda
+AI XCD point America/Anguilla # Anguilla
+AL ALL space Europe/Tirane # Albania
+AM AMD space Asia/Yerevan # Armenia
+AO AOA space Africa/Luanda # Angola
+AR ARS comma America/Argentina/Buenos_Aires America/Argentina/Cordoba America/Argentina/Mendoza America/Argentina/Salta America/Argentina/Tucuman America/Argentina/Ushuaia America/Argentina/Jujuy America/Argentina/Catamarca America/Argentina/La_Rioja America/Argentina/San_Juan America/Argentina/San_Luis America/Argentina/Rio_Gallegos # Argentina
+AS USD point Pacific/Pago_Pago # American Samoa
+AT EUR comma Europe/Vienna # Austria
+AU AUD point Australia/Sydney Australia/Lord_Howe Antarctica/Macquarie Australia/Hobart Australia/Melbourne Australia/Broken_Hill Australia/Brisbane Australia/Lindeman Australia/Adelaide Australia/Darwin Australia/Perth Australia/Eucla # Australia
+AW AWG comma America/Aruba # Aruba
+AX EUR space Europe/Mariehamn # Åland Islands
+AZ AZN comma Asia/Baku # Azerbaijan
+BA BAM comma Europe/Sarajevo # Bosnia & Herzegovina
+BB BBD point America/Barbados # Barbados
+BD BDT point Asia/Dhaka # Bangladesh
+BE EUR comma Europe/Brussels # Belgium
+BF XOF space Africa/Ouagadougou # Burkina Faso
+BG EUR space Europe/Sofia # Bulgaria
+BI BIF comma Africa/Bujumbura # Burundi
+BJ XOF space Africa/Porto-Novo # Benin
+BL EUR space America/St_Barthelemy # St. Barthélemy
+BM BMD point Atlantic/Bermuda # Bermuda
+BN BND comma Asia/Brunei # Brunei
+BO BOB comma America/La_Paz # Bolivia
+BQ USD point America/Kralendijk # Caribbean Netherlands
+BR BRL comma America/Sao_Paulo America/Noronha America/Belem America/Fortaleza America/Recife America/Araguaina America/Maceio America/Bahia America/Campo_Grande America/Cuiaba America/Santarem America/Porto_Velho America/Boa_Vista America/Manaus America/Eirunepe America/Rio_Branco # Brazil
+BS BSD point America/Nassau # Bahamas
+BT BTN point Asia/Thimphu # Bhutan
+BW BWP point Africa/Gaborone # Botswana
+BY BYN space Europe/Minsk # Belarus
+BZ BZD point America/Belize # Belize
+CA CAD point America/Toronto America/St_Johns America/Halifax America/Glace_Bay America/Moncton America/Goose_Bay America/Blanc-Sablon America/Iqaluit America/Atikokan America/Winnipeg America/Resolute America/Rankin_Inlet America/Regina America/Swift_Current America/Edmonton America/Cambridge_Bay America/Inuvik America/Vancouver America/Creston America/Dawson_Creek America/Fort_Nelson America/Whitehorse America/Dawson # Canada
+CC AUD point Indian/Cocos # Cocos (Keeling) Islands
+CD CDF space Africa/Kinshasa Africa/Lubumbashi # Congo - Kinshasa
+CF XAF comma Africa/Bangui # Central African Republic
+CG XAF space Africa/Brazzaville # Congo - Brazzaville
+CH CHF point Europe/Zurich # Switzerland
+CI XOF space Africa/Abidjan # Côte d’Ivoire
+CK NZD point Pacific/Rarotonga # Cook Islands
+CL CLP comma America/Santiago America/Punta_Arenas America/Coyhaique Pacific/Easter # Chile
+CM XAF space Africa/Douala # Cameroon
+CN CNY point Asia/Shanghai Asia/Urumqi # China
+CR CRC space America/Costa_Rica # Costa Rica
+CU CUP point America/Havana # Cuba
+CV CVE space Atlantic/Cape_Verde # Cape Verde
+CW XCG point America/Curacao # Curaçao
+CX AUD point Indian/Christmas # Christmas Island
+CY EUR comma Asia/Nicosia Asia/Famagusta # Cyprus
+CZ CZK space Europe/Prague # Czechia
+DE EUR comma Europe/Berlin Europe/Busingen # Germany
+DJ DJF space Africa/Djibouti # Djibouti
+DK DKK comma Europe/Copenhagen # Denmark
+DM XCD point America/Dominica # Dominica
+DO DOP point America/Santo_Domingo # Dominican Republic
+DZ DZD comma Africa/Algiers # Algeria
+EC USD comma America/Guayaquil Pacific/Galapagos # Ecuador
+EE EUR space Europe/Tallinn # Estonia
+EG EGP point Africa/Cairo # Egypt
+EH MAD point Africa/El_Aaiun # Western Sahara
+ER ERN point Africa/Asmara # Eritrea
+ES EUR comma Europe/Madrid Africa/Ceuta Atlantic/Canary # Spain
+ET ETB point Africa/Addis_Ababa # Ethiopia
+FI EUR space Europe/Helsinki # Finland
+FJ FJD point Pacific/Fiji # Fiji
+FK FKP point Atlantic/Stanley # Falkland Islands
+FM USD point Pacific/Pohnpei Pacific/Chuuk Pacific/Kosrae # Micronesia
+FO DKK comma Atlantic/Faroe # Faroe Islands
+FR EUR space Europe/Paris # France
+GA XAF space Africa/Libreville # Gabon
+GB GBP point Europe/London # United Kingdom
+GD XCD point America/Grenada # Grenada
+GE GEL space Asia/Tbilisi # Georgia
+GF EUR space America/Cayenne # French Guiana
+GG GBP point Europe/Guernsey # Guernsey
+GH GHS point Africa/Accra # Ghana
+GI GIP point Europe/Gibraltar # Gibraltar
+GL DKK comma America/Nuuk America/Danmarkshavn America/Scoresbysund America/Thule # Greenland
+GM GMD point Africa/Banjul # Gambia
+GN GNF space Africa/Conakry # Guinea
+GP EUR space America/Guadeloupe # Guadeloupe
+GQ XAF comma Africa/Malabo # Equatorial Guinea
+GR EUR comma Europe/Athens # Greece
+GT GTQ point America/Guatemala # Guatemala
+GU USD point Pacific/Guam # Guam
+GW XOF space Africa/Bissau # Guinea-Bissau
+GY GYD point America/Guyana # Guyana
+HK HKD point Asia/Hong_Kong # Hong Kong SAR China
+HN HNL point America/Tegucigalpa # Honduras
+HR EUR comma Europe/Zagreb # Croatia
+HT HTG point America/Port-au-Prince # Haiti
+HU HUF space Europe/Budapest # Hungary
+ID IDR comma Asia/Jakarta Asia/Pontianak Asia/Makassar Asia/Jayapura # Indonesia
+IE EUR point Europe/Dublin # Ireland
+IL ILS point Asia/Jerusalem # Israel
+IM GBP point Europe/Isle_of_Man # Isle of Man
+IN INR point Asia/Kolkata # India
+IR IRR point Asia/Tehran # Iran
+IS ISK comma Atlantic/Reykjavik # Iceland
+IT EUR comma Europe/Rome # Italy
+JE GBP point Europe/Jersey # Jersey
+JM JMD point America/Jamaica # Jamaica
+JP JPY point Asia/Tokyo # Japan
+KE KES point Africa/Nairobi # Kenya
+KG KGS space Asia/Bishkek # Kyrgyzstan
+KH KHR point Asia/Phnom_Penh # Cambodia
+KI AUD point Pacific/Tarawa Pacific/Kanton Pacific/Kiritimati # Kiribati
+KM KMF point Indian/Comoro # Comoros
+KN XCD point America/St_Kitts # St. Kitts & Nevis
+KP KPW point Asia/Pyongyang # North Korea
+KR KRW point Asia/Seoul # South Korea
+KY KYD point America/Cayman # Cayman Islands
+KZ KZT space Asia/Almaty Asia/Qyzylorda Asia/Qostanay Asia/Aqtobe Asia/Aqtau Asia/Atyrau Asia/Oral # Kazakhstan
+LA LAK comma Asia/Vientiane # Laos
+LB LBP comma Asia/Beirut # Lebanon
+LC XCD point America/St_Lucia # St. Lucia
+LI CHF point Europe/Vaduz # Liechtenstein
+LK LKR point Asia/Colombo # Sri Lanka
+LR LRD point Africa/Monrovia # Liberia
+LS LSL point Africa/Maseru # Lesotho
+LT EUR space Europe/Vilnius # Lithuania
+LU EUR comma Europe/Luxembourg # Luxembourg
+LV EUR space Europe/Riga # Latvia
+MA MAD comma Africa/Casablanca # Morocco
+MC EUR space Europe/Monaco # Monaco
+MD MDL comma Europe/Chisinau # Moldova
+ME EUR comma Europe/Podgorica # Montenegro
+MF EUR space America/Marigot # St. Martin
+MG MGA point Indian/Antananarivo # Madagascar
+MH USD point Pacific/Majuro Pacific/Kwajalein # Marshall Islands
+MK MKD comma Europe/Skopje # North Macedonia
+ML XOF point Africa/Bamako # Mali
+MM MMK point Asia/Yangon # Myanmar (Burma)
+MN MNT point Asia/Ulaanbaatar Asia/Hovd # Mongolia
+MO MOP point Asia/Macau # Macao SAR China
+MP USD point Pacific/Saipan # Northern Mariana Islands
+MQ EUR space America/Martinique # Martinique
+MR MRU comma Africa/Nouakchott # Mauritania
+MS XCD point America/Montserrat # Montserrat
+MT EUR point Europe/Malta # Malta
+MU MUR space Indian/Mauritius # Mauritius
+MV MVR point Indian/Maldives # Maldives
+MW MWK point Africa/Blantyre # Malawi
+MX MXN point America/Mexico_City America/Cancun America/Merida America/Monterrey America/Matamoros America/Chihuahua America/Ciudad_Juarez America/Ojinaga America/Mazatlan America/Bahia_Banderas America/Hermosillo America/Tijuana # Mexico
+MY MYR point Asia/Kuala_Lumpur Asia/Kuching # Malaysia
+MZ MZN space Africa/Maputo # Mozambique
+NA NAD space Africa/Windhoek # Namibia
+NC XPF space Pacific/Noumea # New Caledonia
+NE XOF point Africa/Niamey # Niger
+NF AUD point Pacific/Norfolk # Norfolk Island
+NG NGN point Africa/Lagos # Nigeria
+NI NIO point America/Managua # Nicaragua
+NL EUR comma Europe/Amsterdam # Netherlands
+NO NOK space Europe/Oslo # Norway
+NP NPR point Asia/Kathmandu # Nepal
+NR AUD point Pacific/Nauru # Nauru
+NU NZD point Pacific/Niue # Niue
+NZ NZD point Pacific/Auckland Pacific/Chatham # New Zealand
+PA USD point America/Panama # Panama
+PE PEN point America/Lima # Peru
+PF XPF space Pacific/Tahiti Pacific/Marquesas Pacific/Gambier # French Polynesia
+PG PGK point Pacific/Port_Moresby Pacific/Bougainville # Papua New Guinea
+PH PHP point Asia/Manila # Philippines
+PK PKR point Asia/Karachi # Pakistan
+PL PLN space Europe/Warsaw # Poland
+PM EUR space America/Miquelon # St. Pierre & Miquelon
+PN NZD point Pacific/Pitcairn # Pitcairn Islands
+PR USD point America/Puerto_Rico # Puerto Rico
+PS ILS point Asia/Gaza Asia/Hebron # Palestinian Territories
+PT EUR space Europe/Lisbon Atlantic/Madeira Atlantic/Azores # Portugal
+PW USD point Pacific/Palau # Palau
+PY PYG comma America/Asuncion # Paraguay
+QA QAR point Asia/Qatar # Qatar
+RE EUR space Indian/Reunion # Réunion
+RO RON comma Europe/Bucharest # Romania
+RS RSD comma Europe/Belgrade # Serbia
+RU RUB space Europe/Moscow Europe/Kaliningrad Europe/Kirov Europe/Volgograd Europe/Astrakhan Europe/Saratov Europe/Ulyanovsk Europe/Samara Asia/Yekaterinburg Asia/Omsk Asia/Novosibirsk Asia/Barnaul Asia/Tomsk Asia/Novokuznetsk Asia/Krasnoyarsk Asia/Irkutsk Asia/Chita Asia/Yakutsk Asia/Khandyga Asia/Vladivostok Asia/Ust-Nera Asia/Magadan Asia/Sakhalin Asia/Srednekolymsk Asia/Kamchatka Asia/Anadyr # Russia
+RW RWF comma Africa/Kigali # Rwanda
+SA SAR point Asia/Riyadh # Saudi Arabia
+SB SBD point Pacific/Guadalcanal # Solomon Islands
+SC SCR space Indian/Mahe # Seychelles
+SD SDG point Africa/Khartoum # Sudan
+SE SEK space Europe/Stockholm # Sweden
+SG SGD point Asia/Singapore # Singapore
+SH SHP point Atlantic/St_Helena # St. Helena
+SI EUR comma Europe/Ljubljana # Slovenia
+SJ NOK space Arctic/Longyearbyen # Svalbard & Jan Mayen
+SK EUR space Europe/Bratislava # Slovakia
+SL SLE point Africa/Freetown # Sierra Leone
+SM EUR comma Europe/San_Marino # San Marino
+SN XOF comma Africa/Dakar # Senegal
+SO SOS point Africa/Mogadishu # Somalia
+SR SRD comma America/Paramaribo # Suriname
+SS SSP point Africa/Juba # South Sudan
+ST STN space Africa/Sao_Tome # São Tomé & Príncipe
+SV USD point America/El_Salvador # El Salvador
+SX XCG point America/Lower_Princes # Sint Maarten
+SY SYP point Asia/Damascus # Syria
+SZ SZL point Africa/Mbabane # Eswatini
+TC USD point America/Grand_Turk # Turks & Caicos Islands
+TD XAF point Africa/Ndjamena # Chad
+TG XOF space Africa/Lome # Togo
+TH THB point Asia/Bangkok # Thailand
+TJ TJS space Asia/Dushanbe # Tajikistan
+TK NZD point Pacific/Fakaofo # Tokelau
+TL USD space Asia/Dili # Timor-Leste
+TM TMT space Asia/Ashgabat # Turkmenistan
+TO TOP point Pacific/Tongatapu # Tonga
+TR TRY comma Europe/Istanbul # Türkiye
+TT TTD point America/Port_of_Spain # Trinidad & Tobago
+TV AUD point Pacific/Funafuti # Tuvalu
+TW TWD point Asia/Taipei # Taiwan
+TZ TZS point Africa/Dar_es_Salaam # Tanzania
+UA UAH space Europe/Kyiv Europe/Simferopol # Ukraine
+UG UGX point Africa/Kampala # Uganda
+US USD point America/New_York America/Chicago America/Denver America/Phoenix America/Los_Angeles America/Anchorage Pacific/Honolulu America/Detroit America/Indiana/Indianapolis America/Boise America/Kentucky/Louisville America/Kentucky/Monticello America/Indiana/Vincennes America/Indiana/Winamac America/Indiana/Marengo America/Indiana/Petersburg America/Indiana/Vevay America/Indiana/Tell_City America/Indiana/Knox America/Menominee America/North_Dakota/Center America/North_Dakota/New_Salem America/North_Dakota/Beulah America/Juneau America/Sitka America/Metlakatla America/Yakutat America/Nome America/Adak # United States
+UY UYU comma America/Montevideo # Uruguay
+UZ UZS space Asia/Tashkent Asia/Samarkand # Uzbekistan
+VA EUR comma Europe/Vatican # Vatican City
+VC XCD point America/St_Vincent # St. Vincent & Grenadines
+VE VES comma America/Caracas # Venezuela
+VG USD point America/Tortola # British Virgin Islands
+VI USD point America/St_Thomas # U.S. Virgin Islands
+VN VND comma Asia/Ho_Chi_Minh # Vietnam
+VU VUV point Pacific/Efate # Vanuatu
+WF XPF space Pacific/Wallis # Wallis & Futuna
+WS WST point Pacific/Apia # Samoa
+XK EUR space Europe/Belgrade # Kosovo
+YE YER point Asia/Aden # Yemen
+YT EUR space Indian/Mayotte # Mayotte
+ZA ZAR space Africa/Johannesburg # South Africa
+ZM ZMW point Africa/Lusaka # Zambia
+ZW ZWG point Africa/Harare # Zimbabwe
