@@ -198,19 +198,17 @@ abstract class Phone {
         Thread.sleep(600)
     }
 
-    /** In the screen of Android that chooses files. */
+    /** In the screen of Android that chooses files. Among the recent ones, the captures of the tests push it down. */
     protected fun chooseFile(name: String) {
         val file = By.text(name)
-        val isRecent = device.wait(Until.findObject(file), 8_000) != null
-        // Among the recent ones it may be seen for a moment, until newer ones push it down.
-        Thread.sleep(1_500)
-        if (!isRecent || !device.hasObject(file)) {
+        for (i in 1..3) {
             find(By.desc("Show roots")).click()
             // The drawer and the list have to stop moving.
             Thread.sleep(1_500)
             find(By.text("Downloads")).click()
+            // Sometimes the drawer closes without having gone there.
+            if (device.wait(Until.gone(By.text("Recent files")), 4_000) && device.wait(Until.hasObject(file), 6_000)) break
         }
-        find(file)
         Thread.sleep(1_500)
         find(file).click()
     }
