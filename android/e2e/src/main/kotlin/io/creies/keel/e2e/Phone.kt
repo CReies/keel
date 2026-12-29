@@ -109,7 +109,11 @@ abstract class Phone {
     }
 
     /** As if it had just been installed. */
-    protected fun forget() = assertEquals("Success", shell("pm clear $APP"))
+    protected fun forget() {
+        assertEquals("Success", shell("pm clear $APP"))
+        // Its language is also forgotten, and the phone is in English.
+        shell("cmd locale set-app-locales $APP --user 0 --locales es-CO")
+    }
 
     protected fun logIn() {
         tag("address").text = "http://10.0.2.2:8787"

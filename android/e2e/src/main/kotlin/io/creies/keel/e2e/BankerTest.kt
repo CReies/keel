@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
 import org.junit.Assert.assertEquals
@@ -148,6 +149,8 @@ class BankerTest : Phone() {
         device.openNotification()
         text("Gasto guardado: Game mods")
         if (device.wait(Until.hasObject(By.text("Deshacer")), 3_000) != true) device.findObjects(By.res("android:id/expand_button")).forEach { runCatching { it.click() } }
+        // Opened, those of the system may push it out of the screen.
+        if (device.wait(Until.hasObject(By.text("Deshacer")), 3_000) != true) device.findObject(By.scrollable(true))?.scrollUntil(Direction.DOWN, Until.findObject(By.text("Deshacer")))
         text("Deshacer").click()
         // Android closes the notifications: that button asks for the lock of the phone, if it is locked.
         gone(By.text("Clear all"))
