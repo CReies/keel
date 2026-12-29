@@ -74,6 +74,7 @@ test("sets the assistant up from the settings", async ({ page }) => {
 });
 
 test("a model of the network needs neither a key nor a price", async ({ page }) => {
+  await setUp(page);
   await put(page.request, "/assistant/services", { urls: [] });
   await page.goto("/asistente");
   await page.getByLabel("Proveedor").selectOption("Modelo local");
@@ -90,6 +91,7 @@ test("a model of the network needs neither a key nor a price", async ({ page }) 
   await review(page, "banker-local");
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.getByText(/^Usas un modelo de tu red/)).toBeVisible();
+  await page.getByText("Direcciones de modelos locales").click();
   await page.getByRole("button", { name: "Quitar 127.0.0.1:9" }).click();
   await expect(page.getByRole("button", { name: "Quitar 127.0.0.1:9" })).toHaveCount(0);
   await setUp(page);

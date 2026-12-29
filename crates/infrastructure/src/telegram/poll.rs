@@ -1,7 +1,7 @@
 //! Asks Telegram what happened, again and again. Each question waits there until something does.
 
 use super::api::Api;
-use super::{bot, chat};
+use super::{bot, buttons, chat};
 use crate::Hub;
 use crate::chats::Service;
 use crate::error::{ApiError, ErrorCode};
@@ -81,6 +81,6 @@ async fn attend(h: &Hub, lines: &mut chat::Lines, api: &Api, mut u: Value) {
     } else if u["callback_query"].is_object() {
         // A button does not wait for what is being answered.
         let (h, api, q) = (h.clone(), api.clone(), u["callback_query"].take());
-        tokio::spawn(async move { chat::on_button(&h, &api, &q).await });
+        tokio::spawn(async move { buttons::on_button(&h, &api, &q).await });
     }
 }

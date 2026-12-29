@@ -464,11 +464,15 @@ async fn no_route_reaches_what_belongs_to_another() {
     w.delete("/conversations/{id}", &[&chat]).await;
 
     // What belongs to the installation: of the others, only their own part.
-    w.get("/discord", &[]).await;
-    w.step("PUT", "/discord", &[], json!({ "token": "made-up" }), 422).await;
-    w.step("POST", "/discord/code", &[], none.clone(), 422).await;
-    w.delete("/discord/link", &[]).await;
-    w.delete("/discord", &[]).await;
+    for bot in ["/discord", "/telegram"] {
+        w.get(bot, &[]).await;
+        w.step("PUT", bot, &[], json!({ "token": "made-up" }), 422).await;
+        w.step("POST", &format!("{bot}/code"), &[], none.clone(), 422).await;
+        w.delete(&format!("{bot}/link"), &[]).await;
+        w.delete(bot, &[]).await;
+    }
+    w.get("/assistant/services", &[]).await;
+    w.ok("PUT", "/assistant/services", &[], json!({ "urls": [] })).await;
     w.get("/plugins", &[]).await;
     w.step("GET", "/plugins/official", &[], none.clone(), 409).await;
     w.step("POST", "/plugins/official/{id}", &["demo"], none.clone(), 409).await;
@@ -501,7 +505,7 @@ async fn no_route_reaches_what_belongs_to_another() {
     // Whoever arrives with everything full and tries it all, backwards, does not find anything.
     let (late, _) = w.p.guest("Late").await;
     let (a, b) = (state_of(&w.p.db).await, state_of(&w.guest_state.db).await);
-    let admin_only = ["/users", "/users/{id}", "/users/{id}/code"];
+    let admin_only = ["/users", "/users/{id}", "/users/{id}/code", "/assistant/services"];
     let mut steps = w.done.clone();
     steps.reverse();
     for r in steps.iter().filter(|r| r.route != "/setup") {
@@ -510,7 +514,7 @@ async fn no_route_reaches_what_belongs_to_another() {
         let is_plugin = r.route.starts_with("/plugins/");
         if is_plugin
             || admin_only.contains(&r.route.as_str())
-            || (r.route == "/discord" && r.method != "GET")
+            || (["/discord", "/telegram"].contains(&r.route.as_str()) && r.method != "GET")
         {
             assert_eq!(status, StatusCode::FORBIDDEN, "{} {}", r.method, r.path);
         }

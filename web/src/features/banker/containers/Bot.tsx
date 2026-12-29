@@ -111,14 +111,14 @@ function Steps({ service, code, invite }: { service: Service; code: string; invi
   const written = <strong className="link-code">{code}</strong>;
   if (service === "telegram")
     return (
-      <p>
+      <>
         {invite && (
           <a className="button strong" href={invite} target="_blank" rel="noreferrer">
             Abrir el bot en Telegram
           </a>
         )}
-        <span className="help">Ahí toca «Iniciar». Si ya habías hablado con él, mándale este código: {written}</span>
-      </p>
+        <p>Ahí toca «Iniciar». Si ya habías hablado con él, mándale este código: {written}</p>
+      </>
     );
   return (
     <ol className="link-steps">

@@ -1,6 +1,7 @@
 //! The assistant through a Telegram bot.
 
 mod api;
+mod buttons;
 mod chat;
 mod poll;
 mod view;
