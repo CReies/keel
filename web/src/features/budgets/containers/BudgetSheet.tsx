@@ -6,12 +6,13 @@ import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useCategories } from "../../categories/facades/categories.ts";
 import { useSetBudget } from "../facades/budgets.ts";
 import { BudgetForm, type BudgetTarget } from "../ui/BudgetForm.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { target: BudgetTarget; month: string; averages: AverageExpense[]; onClose: () => void };
 
 export function BudgetSheet({ open, ...p }: Props & { open: boolean }) {
   return (
-    <Sheet title={p.target.line ? `Presupuesto de ${p.target.line.name}` : "Agregar presupuesto"} open={open} onClose={p.onClose}>
+    <Sheet title={p.target.line ? tr("Presupuesto de {name}", { name: p.target.line.name }) : tr("Agregar presupuesto")} open={open} onClose={p.onClose}>
       <Editor {...p} />
     </Sheet>
   );

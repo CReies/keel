@@ -6,6 +6,7 @@ import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.monthOffset
 import io.creies.keel.core.format.today
+import io.creies.keel.investments.domain.AssetKind
 import io.creies.keel.investments.domain.OperationKind
 import io.creies.keel.panel.domain.Period
 import io.creies.keel.settings.domain.SettingsPart
@@ -79,6 +80,15 @@ sealed interface Place {
     @SerialName("$NAMED.Discord")
     data object Discord : Place
 
+    @Serializable
+    @SerialName("$NAMED.Telegram")
+    data object Telegram : Place
+
+    /** The notices of what others made and Keel uses. */
+    @Serializable
+    @SerialName("$NAMED.Licenses")
+    data object Licenses : Place
+
     /** What the bank charged in a cutoff of a card. */
     @Serializable
     @SerialName("$NAMED.Statement")
@@ -130,6 +140,21 @@ sealed interface Place {
     @Serializable
     @SerialName("$NAMED.Notices")
     data object Notices : Place
+
+    /** Which apps are read. */
+    @Serializable
+    @SerialName("$NAMED.Banks")
+    data object Banks : Place
+
+    /** Which account each notification of an app belongs to. */
+    @Serializable
+    @SerialName("$NAMED.EditBank")
+    data class EditBank(val id: String, override val openedAt: Long) : Form
+
+    /** The country of the person, its currency and what depends on them. */
+    @Serializable
+    @SerialName("$NAMED.EditRegion")
+    data class EditRegion(override val openedAt: Long) : Form
 
     /** What Keel learned about them. */
     @Serializable
@@ -266,9 +291,10 @@ sealed interface Place {
     @SerialName("$NAMED.AssetPage")
     data class AssetPage(val id: String) : Place
 
+    /** `kind` is the one proposed for a new one. */
     @Serializable
     @SerialName("$NAMED.EditAsset")
-    data class EditAsset(val id: String, val isNew: Boolean, val account: String?, override val openedAt: Long) : Form
+    data class EditAsset(val id: String, val isNew: Boolean, val account: String?, override val openedAt: Long, val kind: AssetKind = AssetKind.Fund) : Form
 
     /** A purchase, a sale or a dividend. Without `operation`, a new one. */
     @Serializable

@@ -8,4 +8,8 @@ created_at: number, undone: boolean,
 /**
  * Transactions it created that still exist.
  */
-transactions: number, };
+transactions: number, 
+/**
+ * The same, of the investments.
+ */
+operations: number, };

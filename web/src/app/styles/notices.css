@@ -40,6 +40,23 @@
   font-size: 1.0625rem;
   font-weight: 500;
 }
+.toast:has(.toast-dots) {
+  width: max-content;
+}
+.toast-dots {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0 0.35rem;
+}
+.toast-dots i {
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.toast-dots .full {
+  background: currentColor;
+}
 .toast-action {
   min-height: 44px;
   padding: 0 0.4rem;

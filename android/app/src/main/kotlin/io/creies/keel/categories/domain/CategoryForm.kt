@@ -1,11 +1,12 @@
 package io.creies.keel.categories.domain
 
+import io.creies.keel.core.language.tr
 import kotlinx.serialization.Serializable
 
 /** What is typed of a category. */
 @Serializable
 data class CategoryForm(val name: String, val kind: CategoryKind, val parent: String? = null) {
-    val nameError get() = "Escribe el nombre de la categoría.".takeIf { name.isBlank() }
+    val nameError get() = tr("Escribe el nombre de la categoría.").takeIf { name.isBlank() }
 }
 
 /** `kind` is the one proposed for a new one. */

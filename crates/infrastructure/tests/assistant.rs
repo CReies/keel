@@ -652,6 +652,20 @@ fn told(fake: &Fake) -> Vec<Value> {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn knows_the_name_it_was_given() {
+    let (p, fake) = ready("openai").await;
+    let piece = json!({ "theme": "calico", "name": "Nube" });
+    let change = json!({ "changes": [{ "key": "banker", "value": piece, "ago": 0 }] });
+    fake.will([vec![Say("Hola")], vec![Say("Hola")]]);
+    say(&p, &id(), "Hola").await;
+    p.ok("PUT", "/api/look", change).await;
+    say(&p, &id(), "Hola").await;
+    let asked = fake.requests();
+    assert!(!asked[0].contains("They call you"));
+    assert!(asked[1].contains("They call you") && asked[1].contains("Nube"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn knows_the_installments_and_the_goals() {
     let (p, fake) = ready("compatible").await;
     let cash = cash(&p, 9_000_000_00).await;

@@ -9,13 +9,14 @@ import { cashAccounts } from "../../accounts/model/accounts.ts";
 import { useDeleteReceipt, useSaveReceipt } from "../facades/cdts.ts";
 import type { DuePayment } from "../model/investments.ts";
 import { ReceiptForm } from "../ui/ReceiptForm.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { cdt: CdtView; currency: Currency; payment?: DuePayment; onClose: () => void };
 
 /** Records an interest payment or the end of the CDT, with what really arrived. */
 export function ReceiptSheet({ open, ...p }: Props & { open: boolean }) {
   return (
-    <Sheet title={p.payment ? "Registrar intereses" : "Registrar el vencimiento"} open={open} onClose={p.onClose}>
+    <Sheet title={p.payment ? tr("Registrar intereses") : tr("Registrar el vencimiento")} open={open} onClose={p.onClose}>
       <Editor {...p} />
     </Sheet>
   );
@@ -31,9 +32,9 @@ function Editor({ cdt, currency, payment, onClose }: Props) {
     void save.mutateAsync({ date, amount, transaction_id: id, to_account_id: to || null }).then(
       () => {
         onClose();
-        notify(payment ? "Intereses registrados" : `${cdt.name} terminado`, () => undo.mutateAsync(undefined).then(() => notify("Deshecho")));
+        notify(payment ? tr("Intereses registrados") : `${cdt.name} terminado`, () => undo.mutateAsync(undefined).then(() => notify(tr("Deshecho"))));
       },
       () => {},
     );
-  return <ReceiptForm cdt={cdt} payment={payment} options={cashAccounts(accounts, currency)} pending={save.isPending} error={save.error} onSubmit={submit} />;
+  return <ReceiptForm cdt={cdt} currency={currency} payment={payment} options={cashAccounts(accounts, currency)} pending={save.isPending} error={save.error} onSubmit={submit} />;
 }

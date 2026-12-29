@@ -1,28 +1,36 @@
 package io.creies.keel.investments.domain
 
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.language.tr
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 enum class AssetKind(val label: String) {
-    @SerialName("fund") Fund("Fondo"),
-    @SerialName("stock") Stock("Acción"),
+    @SerialName("fund") Fund(tr("Fondo")),
+    @SerialName("stock") Stock(tr("Acción")),
 }
 
 @Serializable
 enum class PriceSource(val label: String) {
-    @SerialName("manual") Manual("escrito a mano"),
-    @SerialName("official") Official("publicado"),
-    @SerialName("operation") Operation("de tu última operación"),
+    @SerialName("manual") Manual(tr("escrito a mano")),
+    @SerialName("official") Official(tr("publicado")),
+    @SerialName("operation") Operation(tr("de tu última operación")),
 }
 
 @Serializable
 data class AssetPrice(val date: String, val price: String, val source: PriceSource)
 
-/** A gain in pesos, split between what the asset did and what the currency did. */
+/** A gain in the main currency, split between what the asset did and what the currency did. */
 @Serializable
 data class LocalGain(val asset: Long, val currency: Long)
+
+/** Which plugin knows its price, and by which code. */
+@Serializable
+data class AssetQuote(val plugin: String, val code: String)
+
+/** What is said of an asset when saving it. Its price comes from a single place: a fund, a plugin or by hand. */
+data class AssetInput(val name: String, val kind: AssetKind, val fund: String?, val quote: AssetQuote?)
 
 @Serializable
 data class Asset(
@@ -33,6 +41,7 @@ data class Asset(
     val currency: Currency,
     /** If its price arrives by itself. */
     @SerialName("fund_code") val fundCode: String? = null,
+    val quote: AssetQuote? = null,
     val version: Long,
     val units: String,
     /** The last one known. Without one it is worth what it cost. */
@@ -47,9 +56,11 @@ data class Asset(
     val realized: Long,
     val dividends: Long,
     val gain: Long,
-    /** The same gain in pesos. Only for another currency, if all its rates are known. */
+    /** The same gain in the main currency. Only for another currency, if all its rates are known. */
     val local: LocalGain? = null,
 ) {
+    /** Its price arrives by itself. */
+    val isFollowed get() = fundCode != null || quote != null
     val isHeld get() = units != "0"
 }
 

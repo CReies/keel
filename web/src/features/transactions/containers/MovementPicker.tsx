@@ -10,6 +10,7 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { describe } from "../model/transactions.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Chooses an expense or income that is already recorded. */
 export function MovementPicker(p: {
@@ -34,7 +35,7 @@ export function MovementPicker(p: {
   });
   return (
     <>
-      <Field label="Buscar el movimiento" error={p.error}>
+      <Field label={tr("Buscar el movimiento")} error={p.error}>
         {(a) => <input {...a} type="search" value={text} autoComplete="off" onChange={(e) => setText(e.target.value)} />}
       </Field>
       {q.isPending ? (
@@ -43,7 +44,7 @@ export function MovementPicker(p: {
         <Failure error={q.error} onRetry={() => void q.refetch()} />
       ) : (
         <fieldset className="picker">
-          <legend className="sr-only">Movimientos</legend>
+          <legend className="sr-only">{tr("Movimientos")}</legend>
           {list.map((m) => {
             const v = describe(m, accounts, categories);
             return (
@@ -58,10 +59,10 @@ export function MovementPicker(p: {
               </label>
             );
           })}
-          {!list.length && <p className="muted">No hay movimientos que coincidan.</p>}
+          {!list.length && <p className="muted">{tr("No hay movimientos que coincidan.")}</p>}
           {q.hasNextPage && (
             <button type="button" className="button quiet" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
-              Ver más
+              {tr("Ver más")}
             </button>
           )}
         </fieldset>

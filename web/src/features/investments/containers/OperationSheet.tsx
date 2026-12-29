@@ -10,6 +10,8 @@ import { useDeleteOperation, useSaveOperation } from "../facades/assets.ts";
 import { useRates } from "../facades/rates.ts";
 import { OPERATION_NAME } from "../model/investments.ts";
 import { OperationForm } from "../ui/OperationForm.tsx";
+import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { detail: AssetDetail; operation?: OperationView | undefined; kind: OperationKind; onClose: () => void };
 
@@ -17,7 +19,7 @@ type Props = { detail: AssetDetail; operation?: OperationView | undefined; kind:
 export function OperationSheet({ open, ...p }: Props & { open: boolean }) {
   const name = OPERATION_NAME[p.detail.asset.kind][p.kind].toLowerCase();
   return (
-    <Sheet title={p.operation ? `Editar ${name}` : `Registrar ${name}`} open={open} onClose={p.onClose}>
+    <Sheet title={p.operation ? tr("Editar {name}", { name }) : tr("Registrar {name}", { name })} open={open} onClose={p.onClose}>
       <Editor {...p} />
     </Sheet>
   );
@@ -27,7 +29,7 @@ function Editor({ detail, operation: o, kind, onClose }: Props) {
   const { asset } = detail;
   const [id] = useState(() => o?.id ?? newId());
   const [date, setDate] = useState(o?.date ?? today());
-  const { data: rates } = useRates(date, asset.currency !== "COP");
+  const { data: rates } = useRates(date, asset.currency !== mainCurrency());
   const save = useSaveOperation(asset.id);
   const remove = useDeleteOperation(asset.id);
   const name = OPERATION_NAME[asset.kind][kind];
@@ -49,7 +51,7 @@ function Editor({ detail, operation: o, kind, onClose }: Props) {
             onSuccess() {
               onClose();
               // It was just created: its version is the first one.
-              notify(`${name}: guardado`, o ? undefined : () => remove.mutateAsync({ id, version: 1 }).then(() => notify("Deshecho")));
+              notify(`${name}: guardado`, o ? undefined : () => remove.mutateAsync({ id, version: 1 }).then(() => notify(tr("Deshecho"))));
             },
           },
         )
@@ -59,7 +61,7 @@ function Editor({ detail, operation: o, kind, onClose }: Props) {
         remove.mutate(o, {
           onSuccess() {
             onClose();
-            notify(`${name}: eliminado`, () => save.mutateAsync({ ...o, version: 0 }).then(() => notify("Recuperado")));
+            notify(`${name}: eliminado`, () => save.mutateAsync({ ...o, version: 0 }).then(() => notify(tr("Recuperado"))));
           },
         })
       }

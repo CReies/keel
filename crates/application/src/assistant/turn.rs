@@ -55,6 +55,8 @@ pub struct Context {
     pub open: Vec<Stored>,
     pub items: Vec<Item>,
     pub photos: Photos,
+    /// How they call it, if they gave it a name.
+    pub name: Option<String>,
 }
 
 pub async fn answer(
@@ -64,9 +66,9 @@ pub async fn answer(
     m: &mut Incoming,
     transcribing: bool,
 ) -> AppResult<(String, Vec<Draft>)> {
-    let Context { book, open, mut items, photos } = context;
+    let Context { book, open, mut items, photos, name } = context;
     let mut next = open.iter().map(|p| p.number).max().unwrap_or(0) + 1;
-    let system = instructions(&book, &open);
+    let system = instructions(&book, &open, name.as_deref());
     let text = match photos.labels().get(m.id.as_str()) {
         Some(label) => format!("({label}) {}", m.text).trim().to_owned(),
         None => m.text.clone(),

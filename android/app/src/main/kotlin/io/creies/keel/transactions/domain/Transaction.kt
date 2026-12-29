@@ -1,16 +1,17 @@
 package io.creies.keel.transactions.domain
 
+import io.creies.keel.core.language.tr
 import io.creies.keel.goals.domain.Purchase
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 enum class TransactionKind(val code: String, val label: String) {
-    @SerialName("expense") Expense("expense", "Gasto"),
-    @SerialName("income") Income("income", "Ingreso"),
-    @SerialName("transfer") Transfer("transfer", "Transferencia"),
-    @SerialName("adjustment") Adjustment("adjustment", "Ajuste"),
-    @SerialName("opening") Opening("opening", "Saldo inicial"),
+    @SerialName("expense") Expense("expense", tr("Gasto")),
+    @SerialName("income") Income("income", tr("Ingreso")),
+    @SerialName("transfer") Transfer("transfer", tr("Transferencia")),
+    @SerialName("adjustment") Adjustment("adjustment", tr("Ajuste")),
+    @SerialName("opening") Opening("opening", tr("Saldo inicial")),
     ;
 
     val hasCategory get() = this == Expense || this == Income
@@ -38,13 +39,13 @@ data class Entry(
 
 @Serializable
 enum class CardNature(val label: String) {
-    @SerialName("purchase") Purchase("Una compra"),
-    @SerialName("advance") Advance("Un avance"),
-    @SerialName("fee") Fee("Cuota de manejo o cargo"),
-    @SerialName("interest") Interest("Intereses corrientes"),
-    @SerialName("late_interest") LateInterest("Intereses de mora"),
-    @SerialName("payment") Payment("Un pago"),
-    @SerialName("refund") Refund("Una devolución"),
+    @SerialName("purchase") Purchase(tr("Una compra")),
+    @SerialName("advance") Advance(tr("Un avance")),
+    @SerialName("fee") Fee(tr("Cuota de manejo o cargo")),
+    @SerialName("interest") Interest(tr("Intereses corrientes")),
+    @SerialName("late_interest") LateInterest(tr("Intereses de mora")),
+    @SerialName("payment") Payment(tr("Un pago")),
+    @SerialName("refund") Refund(tr("Una devolución")),
 }
 
 @Serializable

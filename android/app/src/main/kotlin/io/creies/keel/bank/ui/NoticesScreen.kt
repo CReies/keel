@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.bank.Listener
-import io.creies.keel.bank.domain.BankApp
 import io.creies.keel.bank.domain.Desk
 import io.creies.keel.bank.domain.Memory
 import io.creies.keel.bank.domain.Movement
@@ -39,11 +38,13 @@ import io.creies.keel.bank.domain.Told
 import io.creies.keel.bank.domain.about
 import io.creies.keel.bank.domain.asked
 import io.creies.keel.bank.domain.formOf
+import io.creies.keel.bank.domain.names
 import io.creies.keel.bank.domain.said
 import io.creies.keel.bank.domain.similarTo
 import io.creies.keel.bank.domain.tidyPlace
 import io.creies.keel.bank.untell
 import io.creies.keel.banker.ui.Fact
+import io.creies.keel.companion.ui.bankerName
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Amount
 import io.creies.keel.core.design.components.Badge
@@ -68,9 +69,12 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayName
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.format
+import io.creies.keel.core.format.here
+import io.creies.keel.core.format.inWords
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.timeOf
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
@@ -85,7 +89,7 @@ private fun Desk?.open() = this?.notices.orEmpty().filter { !it.done }.sortedByD
 fun NoticesLine(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
     val desk by LocalSession.current.inbox.desk.collectAsState()
-    val open = remember(desk) { desk.open() }
+    val open = remember(desk, here) { desk.open() }
     if (open.isEmpty()) return
     val clear = open.count { it.second is Told.Moved }
     Row(
@@ -95,8 +99,8 @@ fun NoticesLine(modifier: Modifier = Modifier) {
     ) {
         Badge(Pictures.Receipt, palette.spend)
         Column(Modifier.weight(1f)) {
-            Text(if (clear > 0) "$clear por revisar" else "${pluralize(open.size, "aviso")} sin entender", fontWeight = Strong)
-            Muted("De los avisos de tus bancos")
+            Text(if (clear > 0) tr("{count} por revisar", "count" to clear) else tr("{count} sin entender", "count" to pluralize(open.size, "aviso")), fontWeight = Strong)
+            Muted(tr("De los avisos de tus bancos"))
         }
         Icon(Pictures.Next, null, Modifier.size(20.dp), palette.muted)
     }
@@ -112,37 +116,36 @@ fun NoticesScreen() {
     val desk by model.desk.collectAsState()
     val accounts by session.accounts.collectAsState(null)
     val reads by session.device.reads.collectAsState()
+    val banks by session.device.banks.collectAsState()
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(model) { model.tasks.ends.collect { if (it.isDone) haptic.performHapticFeedback(HapticFeedbackType.Confirm) } }
-    Header("Por revisar", onBack = navigator::back) {
-        if (desk?.memory?.concepts.orEmpty().isNotEmpty()) Action("Lo aprendido", look = Look.Quiet) { navigator.open(Place.Learned) }
+    Header(tr("Por revisar"), onBack = navigator::back) {
+        if (desk?.memory?.concepts.orEmpty().isNotEmpty()) Action(tr("Lo aprendido"), look = Look.Quiet) { navigator.open(Place.Learned) }
     }
     val all = accounts
     val now = desk
     if (all == null || now == null) return Loading()
-    val open = remember(now) { now.open() }
+    val open = remember(now, here) { now.open() }
     // Seen here, their notifications are no longer needed.
     LaunchedEffect(open) { open.forEach { untell(context, it.first.id) } }
     val (clear, unclear) = open.partition { it.second is Told.Moved }
     Page(Modifier.fillMaxSize(), 24.dp, sides = Edge, gap = 12.dp) {
         if (open.isEmpty()) {
             item("empty") {
-                if (reads && Listener.isAllowed(context)) Muted("No hay nada por revisar. Cuando ${BANKS} te avise de una compra, aparecerá aquí.")
-                else Empty("Keel puede leer los avisos de $BANKS para registrar tus pagos.", action = "Activar en Ajustes") { navigator.open(Place.SettingsPage(SettingsPart.Alerts)) }
+                if (reads && Listener.isAllowed(context)) Muted(tr("No hay nada por revisar. Las compras que te avisen aparecerán aquí."))
+                else Empty(tr("Keel puede leer los avisos de {value} para registrar tus pagos.", "value" to banks.names()), action = tr("Activar en Ajustes")) { navigator.open(Place.SettingsPage(SettingsPart.Alerts)) }
             }
         }
         items(clear, { it.first.id }) { (n, told) -> Clear(n, (told as Told.Moved).movement, all, now.memory, Modifier.animateItem()) }
         if (unclear.isNotEmpty()) {
-            item("unclear") { Title("Sin entender", Modifier.padding(top = 16.dp)) }
+            item("unclear") { Title(tr("Sin entender"), Modifier.padding(top = 16.dp)) }
             items(unclear, { it.first.id }) { (n, _) -> Unclear(n, all, now.memory, Modifier.animateItem()) }
         }
     }
 }
 
-private val BANKS = BankApp.entries.joinToString(" o ") { it.label }
-
 @Composable
-private fun Card(modifier: Modifier, tag: String = "notice", content: @Composable () -> Unit) =
+internal fun Card(modifier: Modifier, tag: String = "notice", content: @Composable () -> Unit) =
     Column(modifier.fillMaxWidth().card(2).then(if (finish.cards != Cards.Plain && finish.cards != Cards.Line) Modifier else Modifier.border(finish.border, palette.border, finish.card)).padding(14.dp).testTag(tag), Arrangement.spacedBy(6.dp)) { OnCard(2) { content() } }
 
 @Composable
@@ -156,7 +159,7 @@ private fun Clear(n: Notice, m: Movement, accounts: List<Account>, memory: Memor
     val queued by session.outbox.list.collectAsState()
     val state by model.state.collectAsState()
     val busy = n.id in state.busy
-    val form = remember(n, accounts, memory, suggestions) { formOf(n, accounts, memory, suggestions) }
+    val form = remember(n, accounts, memory, suggestions, here) { formOf(n, accounts, memory, suggestions) }
     val read = remember(form, categories) { Reading(form, accounts, categories.orEmpty(), suggestions) }
     val account = accounts.find { it.id == form.account }
     val category = categories?.find { it.id == form.category }
@@ -168,25 +171,25 @@ private fun Clear(n: Notice, m: Movement, accounts: List<Account>, memory: Memor
             Text(m.said, fontWeight = Strong)
             Amount(m.amount, m.currency, style = MaterialTheme.typography.titleLarge)
         }
-        if (form.description.isNotEmpty()) Fact("Descripción", form.description)
-        Fact("Cuenta", account?.name ?: "Elígela en «Revisar»")
-        Fact("Categoría", category?.name ?: "Sin categoría")
-        Fact("Aviso", "${m.source}, ${dayName(form.date).replaceFirstChar(Char::lowercase)} a las ${timeOf(n.at / 1000)}")
-        if (account != null && account.currency != m.currency) Muted("El aviso está en ${m.currency.label.lowercase()} y la cuenta en ${account.currency.label.lowercase()}. Escribe lo que te cobraron.")
+        if (form.description.isNotEmpty()) Fact(tr("Descripción"), form.description)
+        Fact(tr("Cuenta"), account?.name ?: tr("Elígela en «Revisar»"))
+        Fact(tr("Categoría"), category?.name ?: tr("Sin categoría"))
+        Fact(tr("Aviso"), tr("{source}, {date} a las {value}", "source" to m.source, "date" to dayName(form.date).replaceFirstChar(Char::lowercase), "value" to timeOf(n.at / 1000)))
+        if (account != null && account.currency != m.currency) Muted(tr("El aviso está en {inWords} y la cuenta en {inWords2}. Escribe lo que te cobraron.", "inWords" to m.currency.inWords, "inWords2" to account.currency.inWords))
         if (same.isNotEmpty()) {
-            Text("Puede estar repetido. Mismo monto y misma cuenta:", Modifier.padding(top = 6.dp), fontWeight = Strong)
-            same.take(3).forEach { Muted("${it.description.ifEmpty { "Sin descripción" }}, ${shortDate(it.date)}") }
+            Text(tr("Puede estar repetido. Mismo monto y misma cuenta:"), Modifier.padding(top = 6.dp), fontWeight = Strong)
+            same.take(3).forEach { Muted("${it.description.ifEmpty { tr("Sin descripción") }}, ${shortDate(it.date)}") }
         }
         Buttons {
             val known = memory.of(m) != null
             val sure = account != null && read.isReady
-            if (!known) Action("Explicar al Banker", Modifier.testTag("explain"), Look.Strong, !busy) { navigator.open(Place.Banker(n.conversation, n.id)) }
+            if (!known) Action(tr("Explicar {value}", "value" to bankerName().to), Modifier.testTag("explain"), Look.Strong, !busy) { navigator.open(Place.Banker(n.conversation, n.id)) }
             if (sure) {
-                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), if (known) Look.Strong else Look.Plain, !busy) {
+                Action(if (busy) tr("Guardando…") else tr("Confirmar"), Modifier.testTag("confirm"), if (known) Look.Strong else Look.Plain, !busy) {
                     model.confirm(read.input(), n.id)
                 }
             }
-            Action("Revisar", Modifier.testTag("review"), if (sure || !known) Look.Plain else Look.Strong, !busy) { navigator.open(Place.Record(form, SystemClock.elapsedRealtime())) }
+            Action(tr("Revisar"), Modifier.testTag("review"), if (sure || !known) Look.Plain else Look.Strong, !busy) { navigator.open(Place.Record(form, SystemClock.elapsedRealtime())) }
             Dismiss(n, !busy)
         }
     }
@@ -199,11 +202,11 @@ private fun Unclear(n: Notice, accounts: List<Account>, memory: Memory, modifier
     val hidden = LocalHidden.current
     Card(modifier) {
         Text(n.title.ifEmpty { n.app.label }, fontWeight = Strong)
-        if (hidden) Muted("Texto oculto, como los montos") else Text(n.text)
-        Muted("${n.app.label}, ${dayName(dayOf(n.at / 1000)).replaceFirstChar(Char::lowercase)} a las ${timeOf(n.at / 1000)}")
+        if (hidden) Muted(tr("Texto oculto, como los montos")) else Text(n.text)
+        Muted(tr("{label}, {date} a las {value}", "label" to n.app.label, "date" to dayName(dayOf(n.at / 1000)).replaceFirstChar(Char::lowercase), "value" to timeOf(n.at / 1000)))
         Buttons {
-            Action("Explicar al Banker") { navigator.open(Place.Banker(n.conversation, n.id)) }
-            Action("Registrar") { navigator.open(Place.Record(formOf(n, accounts, memory, null), SystemClock.elapsedRealtime())) }
+            Action(tr("Explicar {value}", "value" to bankerName().to)) { navigator.open(Place.Banker(n.conversation, n.id)) }
+            Action(tr("Registrar")) { navigator.open(Place.Record(formOf(n, accounts, memory, null), SystemClock.elapsedRealtime())) }
             Dismiss(n, true)
         }
     }
@@ -212,7 +215,7 @@ private fun Unclear(n: Notice, accounts: List<Account>, memory: Memory, modifier
 @Composable
 private fun Dismiss(n: Notice, enabled: Boolean) {
     val model = noticesModel()
-    Action("Descartar", Modifier.testTag("dismiss"), Look.Quiet, enabled) { model.dismiss(n.id) }
+    Action(tr("Descartar"), Modifier.testTag("dismiss"), Look.Quiet, enabled) { model.dismiss(n.id) }
 }
 
 /** Over the box of the Banker: what is being explained. */
@@ -227,12 +230,12 @@ fun ToExplain(n: Notice) {
     val m = n.movement
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("to-explain"), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("¿Qué fue ${m?.asked ?: "esto"}?", fontWeight = Strong)
+            Text(m?.asked?.let { tr("¿Qué fue {name}?", "name" to it) } ?: tr("¿Qué fue esto?"), fontWeight = Strong)
             if (m == null) Muted("${n.app.label}${if (hidden) "" else ": ${n.text}"}")
             else Muted(listOfNotNull(tidyPlace(m.place).ifEmpty { null }, if (hidden) null else format(m.amount, m.currency), m.source).joinToString(", "))
         }
         val all = accounts
-        if (all != null) Action("Llenar a mano", look = Look.Quiet) { navigator.open(Place.Record(formOf(n, all, desk?.memory ?: Memory(), session.suggestions.value), SystemClock.elapsedRealtime())) }
+        if (all != null) Action(tr("Llenar a mano"), look = Look.Quiet) { navigator.open(Place.Record(formOf(n, all, desk?.memory ?: Memory(), session.suggestions.value), SystemClock.elapsedRealtime())) }
     }
 }
 
@@ -244,22 +247,22 @@ fun LearnedScreen() {
     val model = noticesModel()
     val desk by model.desk.collectAsState()
     val categories by session.categories.all.collectAsState()
-    Header("Lo aprendido", onBack = navigator::back)
+    Header(tr("Lo aprendido"), onBack = navigator::back)
     val list = desk?.memory?.concepts.orEmpty().sortedBy { it.place }
     Page(Modifier.fillMaxSize(), 24.dp, sides = Edge, gap = 12.dp) {
         item("why") {
             Muted(
-                if (list.isEmpty()) "Todavía nada. Cuando expliques un pago, Keel recordará qué es ese comercio."
-                else "Los que digan «Guardar solo» se registran al llegar el aviso, y Keel te cuenta. Si olvidas uno, vuelve a preguntarte.",
+                if (list.isEmpty()) tr("Todavía nada. Cuando expliques un pago, Keel recordará qué es ese comercio.")
+                else tr("Los que digan «Guardar solo» se registran al llegar el aviso, y Keel te cuenta. Si olvidas uno, vuelve a preguntarte."),
             )
         }
         items(list, { "${it.kind} ${it.place}" }) { c ->
             Card(Modifier.animateItem(), "concept") {
                 Text(tidyPlace(c.place), fontWeight = Strong)
-                Fact("Es", c.description.ifEmpty { "Sin descripción" })
-                Fact("Categoría", categories?.find { it.id == c.category }?.name ?: "Sin categoría")
-                Check("Guardar solo", c.automatic) { on -> model.setAutomatic(c, on) }
-                Action("Olvidar", look = Look.Quiet) {
+                Fact(tr("Es"), c.description.ifEmpty { tr("Sin descripción") })
+                Fact(tr("Categoría"), categories?.find { it.id == c.category }?.name ?: tr("Sin categoría"))
+                Check(tr("Guardar solo"), c.automatic) { on -> model.setAutomatic(c, on) }
+                Action(tr("Olvidar"), look = Look.Quiet) {
                     model.forget(c)
                 }
             }
@@ -274,6 +277,6 @@ fun NoticeText(id: String, isAccountKnown: Boolean) {
     val n = desk?.notices?.find { it.id == id } ?: return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (!LocalHidden.current) Muted("${n.app.label}: ${n.text}")
-        if (!isAccountKnown) Text("Revisa la cuenta. Keel la recordará para los próximos avisos como este.", fontWeight = Strong)
+        if (!isAccountKnown) Text(tr("Revisa la cuenta. Keel la recordará para los próximos avisos como este."), fontWeight = Strong)
     }
 }

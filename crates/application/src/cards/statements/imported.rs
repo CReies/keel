@@ -4,7 +4,7 @@ pub fn save_imported(
     c: &dyn Writing,
     import_id: &str,
     account_id: &str,
-    product: Product,
+    style: &CardStyle,
     statements: &[&CardStatement],
 ) -> AppResult<()> {
     let is_card = c.is_card(account_id)?;
@@ -14,7 +14,7 @@ pub fn save_imported(
             version: 0,
             credit_limit: last.credit_limit.unwrap_or_default(),
             last4: last.last4.clone().unwrap_or_default(),
-            terms: usual_terms(product, statements),
+            terms: usual_terms(style, statements),
             rates: CardRates::default(),
         };
         save(c, account_id, &input, Some(import_id))?;
@@ -79,32 +79,12 @@ fn remember_detail(c: &dyn Writing, import_id: &str, id: &str, l: &CardLine) -> 
     };
     c.import_card_detail(id, &detail, import_id)
 }
-/// How each known bank calculates, checked against its statements.
-fn usual_terms(product: Product, statements: &[&CardStatement]) -> CardTerms {
-    let cutoff_day = statements.iter().map(|s| s.to.day()).max().unwrap_or(30);
+/// How its bank calculates, on the days its statements say.
+fn usual_terms(style: &CardStyle, statements: &[&CardStatement]) -> CardTerms {
+    let last_day = statements.iter().map(|s| s.to.day()).max().unwrap_or(30);
     // The due date moves on holidays, always forward.
     let due_day = statements.iter().map(|s| s.due.day()).min().unwrap_or(10);
-    let base = CardTerms {
-        interest_method: InterestMethod::Daily,
-        ..CardTerms::new(cutoff_day, PaymentRule::DayOfMonth(due_day))
-    };
-    match product {
-        // Its statement is dated the day after the period ends.
-        Product::NuCard => CardTerms {
-            cutoff_day: cutoff_day % 31 + 1,
-            includes_cutoff_day: false,
-            defers_first_interest: true,
-            ..base
-        },
-        Product::RappiCard => CardTerms {
-            excess: ExcessPolicy::OldestPurchase,
-            truncates_installments: true,
-            charges_payment_day: true,
-            alternative_percent: Some(30),
-            ..base
-        },
-        _ => base,
-    }
+    style.terms(last_day, due_day)
 }
 
 /// Removes what an import left in the cards.

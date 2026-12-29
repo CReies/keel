@@ -1,5 +1,6 @@
 import type { Category } from "../../../api/types/Category";
 import type { Branch } from "../model/categories.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 type OnEdit = (c: Category) => void;
 
@@ -31,7 +32,7 @@ function Name({ category: c, onEdit }: { category: Category; onEdit: OnEdit }) {
   return (
     <button type="button" className="link" onClick={() => onEdit(c)}>
       {c.name}
-      {c.archived && <span className="muted"> (archivada)</span>}
+      {c.archived && <span className="muted">{" "}{tr("(archivada)")}</span>}
     </button>
   );
 }

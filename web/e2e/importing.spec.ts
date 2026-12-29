@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { NEQUI_STATEMENT, pdf, actualZip } from "./files.ts";
+import { DEMO_STATEMENT, pdf, actualZip } from "./files.ts";
 import { createAccount, unique, balance } from "./data.ts";
 
 const choose = (page: Page, name: string, mimeType: string, buffer: Buffer) =>
@@ -14,32 +14,32 @@ async function undo(page: Page, createdText: string) {
 
 test("imports a PDF statement, does not repeat it and undoes it", async ({ page }) => {
   await page.goto("/importar");
-  await choose(page, "november.pdf", "application/pdf", pdf(NEQUI_STATEMENT));
-  await page.getByRole("button", { name: "Crear la cuenta Nequi" }).click();
+  await choose(page, "november.pdf", "application/pdf", pdf(DEMO_STATEMENT));
+  await page.getByRole("button", { name: "Crear la cuenta Demo" }).click();
   await expect(page.getByText("Nuevos (3)")).toBeVisible();
   await expect(page.getByText("coincide con el banco")).toBeVisible();
   // The preview saves nothing.
-  expect(await balance(page, "Nequi")).toBe(0);
+  expect(await balance(page, "Demo")).toBe(0);
   await page.getByRole("button", { name: "Importar 3 movimientos" }).click();
   await expect(page.getByRole("heading", { name: "Entraron 3 movimientos" })).toBeVisible();
-  expect(await balance(page, "Nequi")).toBe(181_000);
+  expect(await balance(page, "Demo")).toBe(181_000);
   await page.getByRole("button", { name: "Terminar" }).click();
 
-  await choose(page, "november.pdf", "application/pdf", pdf(NEQUI_STATEMENT));
-  await page.getByLabel("Nequi", { exact: true }).selectOption({ label: "Nequi" });
+  await choose(page, "november.pdf", "application/pdf", pdf(DEMO_STATEMENT));
+  await page.getByLabel("Demo", { exact: true }).selectOption({ label: "Demo" });
   await expect(page.getByText("Ya estaban (3)")).toBeVisible();
   await page.getByRole("button", { name: "Confirmar" }).click();
   await expect(page.getByRole("heading", { name: "No había movimientos nuevos" })).toBeVisible();
-  expect(await balance(page, "Nequi")).toBe(181_000);
+  expect(await balance(page, "Demo")).toBe(181_000);
   await page.getByRole("button", { name: "Terminar" }).click();
 
   await undo(page, "Creó 3 movimientos");
-  expect(await balance(page, "Nequi")).toBe(0);
+  expect(await balance(page, "Demo")).toBe(0);
 });
 
 test("asks for the PDF password and explains if it does not open", async ({ page }) => {
   await page.goto("/importar");
-  await choose(page, "protected.pdf", "application/pdf", pdf(NEQUI_STATEMENT, "123456"));
+  await choose(page, "protected.pdf", "application/pdf", pdf(DEMO_STATEMENT, "123456"));
   await expect(page.getByText("protected.pdf pide contraseña.")).toBeVisible();
   const password = page.getByLabel("Contraseña del PDF");
   await password.fill("000");
@@ -70,7 +70,7 @@ test("imports a CSV, skips a row and remembers the columns", async ({ page }) =>
   await page.getByRole("listitem").filter({ hasText: `Bookshop ${m}` }).getByRole("button", { name: "Omitir" }).click();
   await page.getByLabel("Guardar estas columnas como").fill(`Bank ${m}`);
   await page.getByRole("button", { name: "Importar 1 movimiento" }).click();
-  await expect(page.getByRole("heading", { name: "Entró 1 movimiento" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entraron 1 movimiento" })).toBeVisible();
   expect(await balance(page, account)).toBe(87_500);
   await page.getByRole("button", { name: "Terminar" }).click();
   await choose(page, "bank.csv", "text/csv", csv(2));

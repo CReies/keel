@@ -3,7 +3,7 @@
 .agenda-row > .wide {
   grid-column: 1 / -1;
 }
-main > .track {
+.page > .track {
   display: block;
   max-width: 44rem;
   margin: 0.5rem 0 0.75rem;

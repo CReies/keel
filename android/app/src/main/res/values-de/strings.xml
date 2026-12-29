@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Erfasse eine Ausgabe, eine Einnahme oder eine Umbuchung oder sprich mit dem Banker. Deine Salden werden nicht angezeigt.</string>
+    <string name="widget_label">Erfassen</string>
+    <string name="widget_expense">Ausgabe</string>
+    <string name="widget_income">Einnahme</string>
+    <string name="widget_transfer">Umbuchung</string>
+</resources>

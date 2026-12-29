@@ -2,6 +2,7 @@
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::input::check_date;
+use crate::region::RegionReads;
 use jiff::{ToSpan, civil::Date};
 use keel_domain::money::{Currency, divide_rounding};
 use serde::{Deserialize, Serialize};
@@ -132,7 +133,7 @@ pub struct Spent {
 }
 
 pub trait SummaryReads {
-    /// Transfers and adjustments are left out. The 4x1000 of a transfer does count as an expense.
+    /// Transfers and adjustments are left out. The tax of a transfer does count as an expense.
     fn by_currency(
         &self,
         period: &DateRange,
@@ -147,7 +148,7 @@ pub trait SummaryReads {
 const AVERAGE_MONTHS: i32 = 6;
 
 pub fn summary(
-    s: &(impl SummaryReads + ?Sized),
+    s: &(impl SummaryReads + RegionReads + ?Sized),
     q: &PeriodQuery,
     today: Date,
 ) -> AppResult<Summary> {
@@ -163,7 +164,9 @@ pub fn summary(
         return Err(invalid());
     }
     let (period, previous) = compare(from, to, today, q.compare).map_err(|_| invalid())?;
-    let currencies = s.by_currency(&period, &previous)?;
+    let mut currencies = s.by_currency(&period, &previous)?;
+    let main = s.region()?.currency;
+    currencies.sort_by_key(|c| c.currency != main);
     Ok(Summary { today, period, previous, currencies })
 }
 

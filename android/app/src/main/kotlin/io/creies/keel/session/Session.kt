@@ -12,10 +12,12 @@ import io.creies.keel.banker.data.SentFiles
 import io.creies.keel.budgets.data.Budgets
 import io.creies.keel.categories.data.Categories
 import io.creies.keel.categories.data.CategoriesApi
+import io.creies.keel.companion.data.Companions
 import io.creies.keel.core.database.Kept
 import io.creies.keel.core.database.Store
 import io.creies.keel.core.files.forgetAttached
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.Credentials
 import io.creies.keel.core.network.ErrorDetail
@@ -24,12 +26,15 @@ import io.creies.keel.core.network.closes
 import io.creies.keel.goals.data.Goals
 import io.creies.keel.importing.data.Importing
 import io.creies.keel.investments.data.Investments
+import io.creies.keel.language.data.Languages
 import io.creies.keel.loans.data.Loans
 import io.creies.keel.look.data.Dresser
 import io.creies.keel.look.data.Wardrobe
 import io.creies.keel.panel.data.Board
 import io.creies.keel.people.data.Access
 import io.creies.keel.people.domain.Person
+import io.creies.keel.region.data.RegionShelf
+import io.creies.keel.region.data.Regions
 import io.creies.keel.schedules.data.Agenda
 import io.creies.keel.schedules.data.DueReminders
 import io.creies.keel.schedules.stopReminding
@@ -104,7 +109,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     /** The photos and documents of the transactions, on their way to Keel. */
     val files = FileQueue(
         client.transactions, store, File(app.filesDir, "files"), isWaiting = { id -> outbox.list.value.any { it.id == id } }, door = queueDoor,
-        onRejected = { name, why -> notices.say("No se pudo adjuntar $name. ${why.message}") },
+        onRejected = { name, why -> notices.say(tr("No se pudo adjuntar {name}. {message}", "name" to name, "message" to why.message)) },
     )
     val hasToSend get() = outbox.list.value.any { it.isSendable } || files.isSendable
 
@@ -112,13 +117,19 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
     val wardrobe = Wardrobe(device.look(pass), keep = { if (pass != null) device.keepLook(pass, it) }, ask = client.look::look)
     val dresser = Dresser(wardrobe, this)
 
+    /** Also at once: every amount and date is written with it. */
+    val regions = RegionShelf(app, pass?.user).let { Regions(if (pass == null) null else it.read(), it::write, client.region) }
+
+    val languages = Languages(app, client.language)
+
     internal val keptAccounts = Kept(store, "accounts", ListSerializer(Account.serializer())) { client.accounts.accounts() }
     internal val keptSuggestions = Kept(store, "suggestions", Suggestions.serializer()) { client.transactions.suggestions() }
     internal val keptRecent = Kept(store, "recent", ListSerializer(Transaction.serializer()), ::askRecent)
     val categories = Categories(store, CategoriesApi(http))
+    val companions = Companions(store, http)
 
     val board = Board(store, client.panel)
-    val agenda: Agenda = Agenda(store, client.schedules, client.cards, outbox.list, scope)
+    val agenda: Agenda = Agenda(store, client.schedules, client.cards, client.transactions, outbox.list, scope)
     val goals = Goals(store, client.goals)
     val loans = Loans(store, client.loans)
     val budgets = Budgets(store, client.budgets)
@@ -157,6 +168,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
             inbox.load()
             keptSuggestions.restore()
             categories.restore()
+            companions.restore()
             keptRecent.restore()
         }
     }
@@ -219,7 +231,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
                 files.change(transaction, added, removed)
             } catch (e: ApiError) {
                 forgetIfClosed(e)
-                notices.say("El movimiento se guardó, pero no el cambio de sus adjuntos. ${e.message}")
+                notices.say(tr("El movimiento se guardó, pero no el cambio de sus adjuntos. {message}", "message" to e.message))
             }
             if (files.isSendable) send() else sync.start()
         }
@@ -271,6 +283,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
         scope.cancel()
         keptAccounts.forget()
         categories.forget()
+        companions.forget()
         keptSuggestions.forget()
         keptRecent.forget()
         board.forget()
@@ -281,6 +294,7 @@ class Session(private val app: KeelApp, private val pass: Pass?, greeting: Strin
         investments.forget()
         sentFiles.close()
         importing.leave()
+        regions.close()
         stopReminding(app)
         store.close()
         inbox.forgetAll()

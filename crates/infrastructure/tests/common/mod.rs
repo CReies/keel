@@ -2,13 +2,19 @@
 
 #![allow(clippy::unwrap_used, dead_code)]
 
+pub mod bank;
+pub mod broker;
+pub mod plum;
+
 use axum::{
     Router,
     body::Body,
     http::{Request, StatusCode, header},
 };
 use http_body_util::BodyExt;
-use keel_infrastructure::{AppState, Hub, clock::Clock, config::Config, db::Db, session, web};
+use keel_infrastructure::{
+    AppState, Hub, clock::Clock, config::Config, config::PluginSites, db::Db, session, web,
+};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::sync::{
@@ -76,6 +82,17 @@ impl TestApp {
         self.reopen(Config { prices: Some(url.into()), ..config(self.dir.path()) }).await;
     }
 
+    /// Reads the rates of the other currencies from somewhere else, and the public prices too.
+    pub async fn rates_from(&mut self, url: &str) {
+        let (prices, rates) = (Some(url.into()), Some(url.into()));
+        self.reopen(Config { prices, rates, ..config(self.dir.path()) }).await;
+    }
+
+    /// Brings the official list of plugins from somewhere else.
+    pub async fn plugins_from(&mut self, url: &str) {
+        self.reopen(Config { plugins: Some(url.into()), ..config(self.dir.path()) }).await;
+    }
+
     /// As when Keel is behind a proxy with TLS.
     pub async fn behind_https(&mut self) {
         self.reopen(Config { https: true, ..config(self.dir.path()) }).await;
@@ -91,6 +108,16 @@ impl TestApp {
         self.reopen(Config {
             providers: vec![provider.into()],
             discord: Some(discord.into()),
+            ..config(self.dir.path())
+        })
+        .await;
+    }
+
+    /// The assistant and the Telegram bot, both somewhere else.
+    pub async fn telegram_at(&mut self, provider: &str, telegram: &str) {
+        self.reopen(Config {
+            providers: vec![provider.into()],
+            telegram: Some(telegram.into()),
             ..config(self.dir.path())
         })
         .await;
@@ -170,8 +197,12 @@ pub fn config(dir: &std::path::Path) -> Config {
         port: 0,
         https: false,
         prices: None,
+        rates: None,
+        plugins: None,
+        plugin_sites: PluginSites::Off,
         providers: vec![],
         discord: None,
+        telegram: None,
     }
 }
 

@@ -11,8 +11,9 @@ import { useStill } from "../../../shared/lib/media.ts";
 import { SCENE_NAME } from "../model/themes.ts";
 import { LookEditor } from "./LookSheet.tsx";
 import { MiniScreen } from "./MiniScreen.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
-export const MODE_NAME = { system: "Automático", light: "Claro", dark: "Oscuro" };
+export const MODE_NAME = { system: tr("Automático"), light: tr("Claro"), dark: tr("Oscuro") };
 
 export function Appearance() {
   const mode = useMode();
@@ -23,7 +24,7 @@ export function Appearance() {
       <Adornments />
       <section>
         <fieldset className="segment">
-          <legend>Modo</legend>
+          <legend>{tr("Modo")}</legend>
           {MODES.map((m) => (
             <label key={m}>
               <input
@@ -48,9 +49,9 @@ export function Appearance() {
               setAmountVisibility(e.target.checked ? "hidden" : "visible");
             }}
           />
-          Ocultar los montos
+          {tr("Ocultar los montos")}
         </label>
-        <p className="muted">El modo y los montos ocultos son solo de este dispositivo.</p>
+        <p className="muted">{tr("El modo y los montos ocultos son solo de este dispositivo.")}</p>
       </section>
     </>
   );
@@ -62,7 +63,7 @@ function Adornments() {
   const still = useStill();
   return (
     <section>
-      <h2>Adornos y efectos</h2>
+      <h2>{tr("Adornos y efectos")}</h2>
       <label className="check">
         <input
           type="checkbox"
@@ -72,9 +73,9 @@ function Adornments() {
             adorn(e.target.checked);
           }}
         />
-        Adornos de temporada en cualquier tema
+        {tr("Adornos de temporada en cualquier tema")}
       </label>
-      <p className="muted">Ahora, {SCENE_NAME[seasonOf(today()).scene]}. El tema Estaciones ya los trae.</p>
+      <p className="muted">{tr("Ahora, {value}. El tema Estaciones ya los trae.", { value: tr(SCENE_NAME[seasonOf(today()).scene]) })}</p>
       <label className="check">
         <input
           type="checkbox"
@@ -85,9 +86,9 @@ function Adornments() {
             setEffects(e.target.checked ? "on" : "off");
           }}
         />
-        Efectos en movimiento
+        {tr("Efectos en movimiento")}
       </label>
-      <p className="muted">{still ? "Este dispositivo pide menos animaciones: los efectos están apagados." : "Lo que cae, brilla o se mece. Solo en este dispositivo."}</p>
+      <p className="muted">{still ? tr("Este dispositivo pide menos animaciones: los efectos están apagados.") : tr("Lo que cae, brilla o se mece. Solo en este dispositivo.")}</p>
     </section>
   );
 }
@@ -101,7 +102,7 @@ function Themes() {
   const [editing, setEditing] = useState<{ outfit: Outfit; n: number }>();
   return (
     <section>
-      <h2>Tema</h2>
+      <h2>{tr("Tema")}</h2>
       <ul className="gallery">
         {outfits(look).map((o) => (
           <li key={o.id}>
@@ -117,12 +118,12 @@ function Themes() {
             >
               <MiniScreen theme={o.theme} colors={o.colors} mode={mode} scene={sceneOf(o.theme, isAdorned(look))} />
               <span className="look-name">{o.name}</span>
-              <span className="muted">{o.id === inUse.id ? "En uso" : o.mine ? "Tuyo" : "De Keel"}</span>
+              <span className="muted">{o.id === inUse.id ? tr("En uso") : o.mine ? tr("Tuyo") : tr("De Keel")}</span>
             </button>
           </li>
         ))}
       </ul>
-      <p className="muted">Toca un tema para cambiar sus colores o guardar uno tuyo.</p>
+      <p className="muted">{tr("Toca un tema para cambiar sus colores o guardar uno tuyo.")}</p>
       <label className="check">
         <input
           type="checkbox"
@@ -132,9 +133,9 @@ function Themes() {
             followOthers(e.target.checked);
           }}
         />
-        Usar el mismo tema en todos mis dispositivos
+        {tr("Usar el mismo tema en todos mis dispositivos")}
       </label>
-      <Sheet title={editing?.outfit.name ?? "Tema"} open={open} onClose={() => setOpen(false)}>
+      <Sheet title={editing?.outfit.name ?? tr("Tema")} open={open} onClose={() => setOpen(false)}>
         {editing && <LookEditor key={editing.n} outfit={editing.outfit} onDone={() => setOpen(false)} />}
       </Sheet>
     </section>

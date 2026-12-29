@@ -15,6 +15,8 @@ import { describe } from "../model/transactions.ts";
 import { useRecord } from "./RecordSheet.tsx";
 import type { Queued } from "../../../shared/lib/pending.ts";
 import { asTransaction } from "../model/entries.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 const useVisible = () => useOutbox().filter((q) => !q.discarded);
 
@@ -28,23 +30,22 @@ export function ConnectionNotice() {
   const seen = Math.floor(seenAt / 1000);
   const toSend = online ? stuck : queued.length;
   const count = stuck
-    ? `${pluralize(stuck, "movimiento")} por revisar`
-    : `${pluralize(queued.length, "movimiento")} por enviar`;
+    ? tr("{count} por revisar", { count: pluralize(stuck, "movimiento") })
+    : tr("{count} por enviar", { count: pluralize(queued.length, "movimiento") });
   return (
     <div role="status" className={online && !toSend && installed !== "outdated" ? "sr-only" : "connection"}>
       {!online && (
         <p>
-          <strong>Sin conexión con Keel.</strong> {seenAt > 0 && `Ves los datos de las ${timeOf(seen)} del ${shortDate(dayOf(seen))}. `}
-          Lo que registres se envía cuando vuelva.
+          <strong>{tr("Sin conexión con Keel.")}</strong> {seenAt > 0 && `${tr("Ves los datos de las {time} del {date}.", { time: timeOf(seen), date: shortDate(dayOf(seen)) })} `}
+          {tr("Lo que registres se envía cuando vuelva.")}
         </p>
       )}
       {toSend > 0 && (path === "/movimientos" ? <p>{count}</p> : <Link href="/movimientos">{count}</Link>)}
       {online && installed === "outdated" && (
         <p>
-          Hay una versión nueva de Keel.{" "}
-          <button type="button" className="button" onClick={update}>
-            Actualizar
-          </button>
+          {rich("Hay una versión nueva de Keel. {button}", { button: <button type="button" className="button" onClick={update}>
+            {tr("Actualizar")}
+          </button> })}
         </p>
       )}
     </div>
@@ -57,7 +58,7 @@ export function Waiting({ listed }: { listed: ReadonlySet<string> }) {
   if (!queued.length) return null;
   return (
     <section className="waiting" aria-labelledby="t-waiting">
-      <h2 id="t-waiting">Por enviar</h2>
+      <h2 id="t-waiting">{tr("Por enviar")}</h2>
       <ul>
         {queued.toReversed().map((q) => (
           <li key={q.id}>{q.theirs ? <Conflict queued={q} theirs={q.theirs} /> : <Row queued={q} />}</li>
@@ -90,13 +91,13 @@ function Row({ queued: q }: { queued: Queued }) {
       </button>
       {q.error && (
         <div className="hint">
-          <p className="error">Keel no lo aceptó. {errorText(q.error)}</p>
+          <p className="error">{tr("Keel no lo aceptó. {errorText}", { errorText: errorText(q.error) })}</p>
           <div className="actions">
             <button type="button" className="button" onClick={() => record(m)}>
-              Corregir
+              {tr("Corregir")}
             </button>
-            <button type="button" className="button danger" onClick={() => void discard(q.id).then(() => notify("Movimiento descartado"), notifyError)}>
-              Descartar
+            <button type="button" className="button danger" onClick={() => void discard(q.id).then(() => notify(tr("Movimiento descartado")), notifyError)}>
+              {tr("Descartar")}
             </button>
           </div>
         </div>
@@ -110,7 +111,7 @@ function Conflict({ queued: q, theirs }: { queued: Queued; theirs: Transaction }
   const choose = useResolveConflict(q);
   const [error, setError] = useState<unknown>();
   const pick = (mine: boolean) =>
-    choose.mutate(mine, { onSuccess: () => notify(mine ? "Quedó el de este dispositivo" : "Quedó el de Keel"), onError: setError });
+    choose.mutate(mine, { onSuccess: () => notify(mine ? tr("Quedó el de este dispositivo") : tr("Quedó el de Keel")), onError: setError });
   const side = (name: string, m: Transaction) => {
     const v = describeIt(m);
     return (
@@ -126,11 +127,11 @@ function Conflict({ queued: q, theirs }: { queued: Queued; theirs: Transaction }
     );
   };
   return (
-    <div className="change-notice" role="group" aria-label="Dos versiones del mismo movimiento">
-      <p>Este movimiento se cambió aquí y también desde otro dispositivo. ¿Cuál queda?</p>
+    <div className="change-notice" role="group" aria-label={tr("Dos versiones del mismo movimiento")}>
+      <p>{tr("Este movimiento se cambió aquí y también desde otro dispositivo. ¿Cuál queda?")}</p>
       <div className="versions">
-        {side("Este dispositivo", asTransaction(q.input))}
-        {side("Keel", theirs)}
+        {side(tr("Este dispositivo"), asTransaction(q.input))}
+        {side(tr("Keel"), theirs)}
       </div>
       {error !== undefined && (
         <p className="error" role="alert">
@@ -139,10 +140,10 @@ function Conflict({ queued: q, theirs }: { queued: Queued; theirs: Transaction }
       )}
       <div className="actions">
         <button type="button" className="button" disabled={choose.isPending} onClick={() => pick(true)}>
-          Dejar el de este dispositivo
+          {tr("Dejar el de este dispositivo")}
         </button>
         <button type="button" className="button" disabled={choose.isPending} onClick={() => pick(false)}>
-          Dejar el de Keel
+          {tr("Dejar el de Keel")}
         </button>
       </div>
     </div>
@@ -156,11 +157,11 @@ export function OfflineStatus() {
     <p className="muted">
       {installed === "unavailable"
         ? isSecureContext
-          ? "Este navegador no puede abrir Keel sin conexión."
-          : "Para instalar Keel y abrirlo sin conexión hace falta entrar por HTTPS. Si se cae la red con Keel abierto, puedes seguir registrando."
+          ? tr("Este navegador no puede abrir Keel sin conexión.")
+          : tr("Para instalar Keel y abrirlo sin conexión hace falta entrar por HTTPS. Si se cae la red con Keel abierto, puedes seguir registrando.")
         : installed === "preparing"
-          ? "Preparando Keel para abrir sin conexión…"
-          : "Listo para abrir sin conexión. Puedes instalarlo desde el menú del navegador."}
+          ? tr("Preparando Keel para abrir sin conexión…")
+          : tr("Listo para abrir sin conexión. Puedes instalarlo desde el menú del navegador.")}
     </p>
   );
 }

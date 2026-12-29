@@ -8,10 +8,13 @@ import io.creies.keel.accounts.ui.AccountScreen
 import io.creies.keel.accounts.ui.AccountsScreen
 import io.creies.keel.accounts.ui.EditAccountScreen
 import io.creies.keel.accounts.ui.ReconcileScreen
+import io.creies.keel.bank.ui.BanksScreen
+import io.creies.keel.bank.ui.EditBankScreen
 import io.creies.keel.bank.ui.LearnedScreen
 import io.creies.keel.bank.ui.NoticesScreen
+import io.creies.keel.banker.domain.BotService
 import io.creies.keel.banker.ui.BankerScreen
-import io.creies.keel.banker.ui.DiscordScreen
+import io.creies.keel.banker.ui.BotScreen
 import io.creies.keel.banker.ui.SetUpBankerScreen
 import io.creies.keel.budgets.ui.BudgetsScreen
 import io.creies.keel.budgets.ui.EditBudgetScreen
@@ -54,6 +57,7 @@ import io.creies.keel.people.ui.ChangePasswordScreen
 import io.creies.keel.people.ui.InviteScreen
 import io.creies.keel.people.ui.UserScreen
 import io.creies.keel.people.ui.UsersScreen
+import io.creies.keel.region.ui.RegionScreen
 import io.creies.keel.schedules.ui.CalendarScreen
 import io.creies.keel.schedules.ui.ConfirmScreen
 import io.creies.keel.schedules.ui.EditScheduleScreen
@@ -61,6 +65,7 @@ import io.creies.keel.schedules.ui.NewPriceScreen
 import io.creies.keel.schedules.ui.ScheduleScreen
 import io.creies.keel.schedules.ui.SchedulesScreen
 import io.creies.keel.settings.ui.BackupsScreen
+import io.creies.keel.settings.ui.LicensesScreen
 import io.creies.keel.settings.ui.SettingsPageScreen
 import io.creies.keel.settings.ui.SettingsScreen
 import io.creies.keel.transactions.ui.MovementsScreen
@@ -82,7 +87,9 @@ internal fun Screen(place: Place) {
             is Place.EditLook -> EditLookScreen(place)
             Place.Import -> ImportScreen()
             is Place.SetUpBanker -> SetUpBankerScreen(place)
-            Place.Discord -> DiscordScreen()
+            Place.Discord -> BotScreen(BotService.Discord)
+            Place.Telegram -> BotScreen(BotService.Telegram)
+            Place.Licenses -> LicensesScreen()
             is Place.Statement -> StatementScreen(place)
             is Place.Movements -> MovementsScreen(place.filter)
             is Place.Panel -> PanelScreen(place.period)
@@ -96,7 +103,10 @@ internal fun Screen(place: Place) {
             is Place.Invite -> InviteScreen(place)
             Place.Notices -> NoticesScreen()
             Place.Learned -> LearnedScreen()
-            is Place.Record -> RecordScreen(place.form, place.openedAt)
+            Place.Banks -> BanksScreen()
+            is Place.EditBank -> EditBankScreen(place)
+            is Place.EditRegion -> RegionScreen(place)
+            is Place.Record -> RecordScreen(place.form)
             Place.Cards -> CardsScreen()
             Place.Installments -> InstallmentsScreen()
             is Place.CardPage -> CardScreen(place.id)

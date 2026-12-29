@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { COLOMBIA } from "../shared/lib/region.ts";
 
 /** What the browsers already have: with other names, whoever updates loses what is kept or waiting to be sent. */
 const kept = new Map<string, string>();
@@ -30,7 +31,7 @@ test("what is seen without a connection is kept under the same keys", async () =
   const { accountsQuery } = await import("../features/accounts/facades/accounts.ts");
   const { cardQuery } = await import("../features/cards/facades/cards.ts");
   expect([accountsQuery(), ...usualQueries(), cardQuery("x")].map((q) => q.queryKey)).toEqual([
-    ["accounts"], ["categories"], ["suggestions"], ["cards"], ["schedules"], ["goals"], ["loans"], ["investments"], ["soon"],
+    ["accounts"], ["region"], ["categories"], ["suggestions"], ["cards"], ["schedules"], ["goals"], ["loans"], ["investments"], ["soon"],
     ["budgets", "2026-03-01"], ["summary", "2026-03-01", "2026-03-31", "previous"], ["trends", "2026-03-01"], ["card", "x"],
   ]);
 });
@@ -39,10 +40,10 @@ test("nothing that is kept waits forever for an answer", async () => {
   const asked: { path: string; limited: boolean }[] = [];
   vi.stubGlobal("fetch", async (path: string, o: RequestInit) => {
     asked.push({ path, limited: o.signal instanceof AbortSignal });
-    return Response.json([]);
+    return Response.json(path.endsWith("/region") ? COLOMBIA : []);
   });
   const { usualQueries } = await import("./keep.ts");
   for (const q of usualQueries()) await q.queryFn();
-  expect(asked).toHaveLength(11);
+  expect(asked).toHaveLength(12);
   expect(asked.filter((a) => !a.limited)).toEqual([]);
 });

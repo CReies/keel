@@ -3,19 +3,23 @@ package io.creies.keel.session
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import io.creies.keel.look.domain.WidgetStyle
+import io.creies.keel.bank.domain.BankApp
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.json
 import io.creies.keel.look.domain.LookState
+import io.creies.keel.look.domain.WidgetStyle
 import io.creies.keel.look.domain.anonymous
 import io.creies.keel.people.data.Access
 import io.creies.keel.people.domain.Person
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.serialization.builtins.ListSerializer
 
-enum class ThemeChoice(val label: String) { System("Automático"), Light("Claro"), Dark("Oscuro") }
+enum class ThemeChoice(val label: String) { System(tr("Automático")), Light(tr("Claro")), Dark(tr("Oscuro")) }
 
 /** Of who is in, and not of the phone. */
-private val PERSONAL = listOf("hidden", "lock", "pin", "pin_failures", "fingerprint", "pie", "reminds", "recorded_in")
+private val PERSONAL = listOf("hidden", "lock", "pin", "pin_failures", "fingerprint", "pie", "reminds", "banks")
 
 private const val LAST_LOOK = "last_look"
 private const val UNKNOWN = "first"
@@ -56,8 +60,8 @@ class Device(context: Context) {
             withFingerprint.value = false
             pieChart.value = true
             reminding.value = true
-            recording.value = 0
             reading.value = false
+            chosenBanks.value = BankApp.Known
         }
         return Pass(e.address, e.person) { e.token }
     }
@@ -110,6 +114,17 @@ class Device(context: Context) {
         file.edit { putBoolean("reads", value) }
     }
 
+    /** The apps whose notifications are read, and how. Which ones there are on this phone is not told to anyone. */
+    private val chosenBanks by lazy {
+        val kept = file.getString("banks", null)?.let { runCatching { json.decodeFromString(ListSerializer(BankApp.serializer()), it) }.getOrNull() }
+        MutableStateFlow(kept ?: BankApp.Known)
+    }
+    val banks: StateFlow<List<BankApp>> get() = chosenBanks
+    fun setBank(app: BankApp) {
+        chosenBanks.update { list -> if (list.any { it.id == app.id }) list.map { if (it.id == app.id) app else it } else list + app }
+        file.edit { putString("banks", json.encodeToString(ListSerializer(BankApp.serializer()), chosenBanks.value)) }
+    }
+
     /** Those from before, in milliseconds, are not of who is in. */
     val readsSince: Long get() = file.getLong("reads_since", 0)
 
@@ -144,6 +159,25 @@ class Device(context: Context) {
     fun setEffectsSpare(value: Boolean) {
         sparing.value = value
         file.edit { putBoolean("effects_saver", value) }
+    }
+
+    /** Whether who keeps the Banker company walks around on this phone. */
+    private val walking = MutableStateFlow(file.getBoolean("companion", true))
+    val companionOut: StateFlow<Boolean> = walking
+    fun setCompanionOut(value: Boolean) {
+        walking.value = value
+        file.edit { putBoolean("companion", value) }
+    }
+
+    /** The day and the eggs, and how many screens were left behind because the next one did not fit in them. */
+    private val hiding = MutableStateFlow(file.getString("eggs", null).orEmpty() to file.getInt("eggs_skipped", 0))
+    val eggs: StateFlow<Pair<String, Int>> = hiding
+    fun setEggs(key: String, skipped: Int) {
+        hiding.value = key to skipped
+        file.edit {
+            putString("eggs", key)
+            putInt("eggs_skipped", skipped)
+        }
     }
 
     private val chosenWidget = MutableStateFlow(WidgetStyle.entries.firstOrNull { it.name == file.getString("widget", null) } ?: WidgetStyle.Keel)
@@ -214,13 +248,5 @@ class Device(context: Context) {
     fun setReminds(value: Boolean) {
         reminding.value = value
         file.edit { putBoolean("reminds", value) }
-    }
-
-    /** How long the last expense took, in milliseconds. Zero if none has been recorded. */
-    private val recording = MutableStateFlow(file.getLong("recorded_in", 0))
-    val recordedIn: StateFlow<Long> = recording
-    fun setRecordedIn(value: Long) {
-        recording.value = value
-        file.edit { putLong("recorded_in", value) }
     }
 }

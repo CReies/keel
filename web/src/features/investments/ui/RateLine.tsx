@@ -1,23 +1,25 @@
+import type { Currency } from "../../../api/types/Currency";
 import type { ExchangeRate } from "../../../api/types/ExchangeRate";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { rateText } from "../model/investments.ts";
+import { ofCurrency } from "../../../shared/lib/currencies.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
-type Props = { currency: "USD" | "EUR"; rate: ExchangeRate | undefined; onWrite: () => void };
-
-const OF = { USD: "del dólar", EUR: "del euro" };
+type Props = { currency: Currency; rate: ExchangeRate | undefined; onWrite: () => void };
 
 export const RateLine = ({ currency: c, rate: r, onWrite }: Props) => (
   <p>
     {r ? (
       <>
-        {rateText(r)}, del <Day date={r.date} />.
+        {rich("{rateText}, del {date}.", { rateText: rateText(r), date: <Day date={r.date} /> })}
       </>
     ) : (
-      `Falta la tasa ${OF[c]}.`
+      tr("Falta la tasa {ofCurrency}.", { ofCurrency: ofCurrency(c) })
     )}{" "}
     <button type="button" className="link" onClick={onWrite}>
-      Escribir la {OF[c]}
+      {tr("Escribir la {ofCurrency}", { ofCurrency: ofCurrency(c) })}
     </button>
-    {r?.stale && <span className="stale muted"> La fuente no respondió la última vez.</span>}
+    {r?.stale && <span className="stale muted">{" "}{tr("La fuente no respondió la última vez.")}</span>}
   </p>
 );

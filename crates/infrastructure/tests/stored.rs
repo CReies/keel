@@ -6,6 +6,7 @@
 
 mod common;
 
+use common::bank;
 use common::*;
 use keel_application::transactions::TransactionInput;
 use keel_infrastructure::error::ErrorCode;
@@ -27,21 +28,7 @@ const CSV: &str = r#"{"separator":";","skip":1,"date":0,"description":1,"amount"
 
 const LOOK: &str = r##"{"mine":{"value":{"theme":"keel","name":"Mine","accent":"#39ff14","paper":"sand"},"at":1805122800000},"old":{"value":null,"at":1805122800000}}"##;
 
-/// The first statement, in which the bank counts a purchase that goes on in the next one.
-const STATEMENT: &str = "Extracto de tarjeta de crédito app de Rappi
-Número de tarjeta Física 2222
-Desde 31 dic 2026 10 feb 2027
-Hasta 30 ene 2027 *
-Cupo total: $3.000.000,00
-Pago total $140.600,00
-Saldo periodo anterior $0,00
-+ Consumos del mes $140.000,00
-+ Intereses corrientes $600,00
-+ Intereses corrientes del mes $600,00
-Pago mínimo $80.600,00
-Virtual 2027-01-19 FURNITURE $90.000,00 $30.000,00 1 de 3 $60.000,00 1,6667% 21,94%
-Fisica 2027-01-20 MERCADO $50.000,00 $50.000,00 1 de 1 $0,00 0,0000% 0,00%";
-
+/// Of the first statement, in which the bank counts a purchase that goes on in the next one.
 const LINES: [&str; 3] = [
     r#"{"date":"2027-01-19","description":"FURNITURE","amount":-9000000,"nature":"purchase","is_new":true,"billed":3000000,"remaining":6000000,"installment":1,"installments":3,"monthly_rate":"1.6667"}"#,
     r#"{"date":"2027-01-20","description":"MERCADO","amount":-5000000,"nature":"purchase","is_new":true,"billed":5000000,"remaining":0,"installment":1,"installments":1,"monthly_rate":"0"}"#,
@@ -124,12 +111,12 @@ async fn the_terms_and_the_options_are_written_as_always() {
 
 #[tokio::test]
 async fn the_lines_of_a_statement_are_written_as_always() {
-    let p = TestApp::logged_in().await;
+    let p = TestApp::with_bank().await;
     let id = uuid::Uuid::now_v7().to_string();
     let account = json!({ "id": id, "name": "Card", "kind": "card", "currency": "COP",
         "charges_gmf": false, "opening_balance": 0, "opening_date": "2027-01-01" });
     p.ok("POST", "/api/accounts", account).await;
-    let file = json!([{ "file": "x.pdf", "lines": STATEMENT.lines().collect::<Vec<_>>() }]);
+    let file = json!([bank::file("x.pdf", &bank::january())]);
     let parsed = p.ok("POST", "/api/imports/statements", file).await;
     let (product, s) = (&parsed["products"][0]["product"], &parsed["products"][0]["statements"][0]);
     let reading = json!({ "account_id": id, "product": product, "rows": s["rows"],

@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { Mini } from "./Adornments.tsx";
 import { adornmentVariables, marksOf, variablesOf } from "../model/look.ts";
 import type { Colors, Mode, SceneId, Theme } from "../model/themes.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 const BARS = [38, 64, 46, 82, 58, 100];
 
@@ -10,7 +11,7 @@ export function MiniScreen({ theme, colors, mode, scene }: { theme: Theme; color
   return (
     <span className="mini" {...marksOf(theme)} style={{ ...variablesOf(theme, colors), ...(scene && adornmentVariables(theme, colors)), colorScheme: mode } as CSSProperties} aria-hidden="true">
       {scene && <Mini scene={scene} />}
-      <span className="mini-label">Tengo</span>
+      <span className="mini-label">{tr("Tengo")}</span>
       <span className="mini-figure">$ 2.480.000</span>
       <span className="mini-card">
         <span className="mini-bars">
@@ -25,7 +26,7 @@ export function MiniScreen({ theme, colors, mode, scene }: { theme: Theme; color
           <span style={{ "--part": "62%" } as CSSProperties} />
         </span>
       </span>
-      <span className="mini-button">Registrar</span>
+      <span className="mini-button">{tr("Registrar")}</span>
     </span>
   );
 }

@@ -10,12 +10,14 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -42,6 +44,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.importing.domain.Comparison
 import io.creies.keel.importing.domain.StatementRow
@@ -87,7 +90,7 @@ fun ReviewPage(footer: @Composable (() -> Unit)?, content: LazyListScope.() -> U
 fun ImportFooter(included: Int, busy: Boolean, blockedBy: String? = null, error: String? = null, onImport: () -> Unit) {
     if (error != null) Problem(error) else if (blockedBy != null) Muted(blockedBy)
     Action(
-        if (busy) "Un momento…" else if (included > 0) "Importar ${pluralize(included, "movimiento")}" else "Confirmar", Modifier.fillMaxWidth().testTag("import-now"),
+        if (busy) tr("Un momento…") else if (included > 0) tr("Importar {count}", "count" to pluralize(included, "movimiento")) else tr("Confirmar"), Modifier.fillMaxWidth().testTag("import-now"),
         Look.Strong, !busy && blockedBy == null, onImport,
     )
 }
@@ -108,11 +111,11 @@ fun <T> LazyListScope.group(id: String, title: String, items: List<T>, open: Mut
     }
     item("group $id") {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
-        LineRow(Modifier.testTag("group"), onClick = { flip(id) }, end = { Muted("${items.size}") }) { Text("${if (isOpen) "Ocultar" else "Ver"}: ${title.replaceFirstChar(Char::lowercase)}") }
+        LineRow(Modifier.testTag("group"), onClick = { flip(id) }, end = { Muted("${items.size}") }) { Text("${if (isOpen) tr("Ocultar") else tr("Ver")}: ${title.replaceFirstChar(Char::lowercase)}") }
     }
     if (!isOpen) return
     items(if (showsAll) items else items.take(STEP)) { row(it) }
-    if (!showsAll && items.size > STEP) item("more $id") { Action("Ver los ${items.size}", Modifier.padding(start = 10.dp), Look.Quiet) { flip("$id all") } }
+    if (!showsAll && items.size > STEP) item("more $id") { Action(tr("Ver los {count}", "count" to items.size), Modifier.padding(start = 10.dp), Look.Quiet) { flip("$id all") } }
 }
 
 @Composable
@@ -122,39 +125,45 @@ fun RowLine(r: StatementRow, currency: Currency, note: String = "", end: @Compos
         end?.invoke()
     }
 }) {
-    Text(r.description.ifEmpty { "Sin descripción" }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(r.description.ifEmpty { tr("Sin descripción") }, maxLines = 2, overflow = TextOverflow.Ellipsis)
     Muted(shortDate(r.date) + note)
 }
 
-/** The balances of the bank against those of Keel, one for each statement. */
+/** The balances of the bank, or of `who` it is, against those of Keel, one for each statement. */
 @Composable
-fun Comparisons(list: List<Comparison>, currency: Currency) {
+fun Comparisons(list: List<Comparison>, currency: Currency, who: String = tr("el banco")) {
     if (list.isEmpty()) return
     val wrong = list.filter { it.bank != it.keel }
     val n = list.size
     Column(Modifier.padding(horizontal = Edge, vertical = 6.dp), Arrangement.spacedBy(4.dp)) {
-        if (wrong.isEmpty()) return@Column Text(if (n == 1) "El saldo al ${shortDate(list[0].to)} coincide con el banco." else "Los $n saldos del banco coinciden.", color = palette.inflow, fontWeight = Strong)
-        Problem(if (n == 1) "El saldo no coincide con el banco." else "${if (wrong.size == 1) "1 saldo no coincide" else "${wrong.size} saldos no coinciden"} con el banco, de $n.")
-        wrong.take(12).forEach { Muted("${shortDate(it.to)}: el banco dice ${said(it.bank, currency)} y Keel, ${said(it.keel, currency)}.") }
+        if (wrong.isEmpty()) return@Column Text(if (n == 1) tr("El saldo al {date} coincide con {who}.", "date" to shortDate(list[0].to), "who" to who) else tr("Los {n} saldos coinciden con {who}.", "n" to n, "who" to who), color = palette.inflow, fontWeight = Strong)
+        Problem(if (n == 1) tr("El saldo no coincide con {who}.", "who" to who) else tr("Saldos que no coinciden con {who}: {count} de {total}.", "who" to who, "count" to wrong.size, "total" to n))
+        wrong.take(12).forEach { Muted(tr("{date}: {who} dice {amount} y Keel, {amount2}.", "date" to shortDate(it.to), "who" to who, "amount" to said(it.bank, currency), "amount2" to said(it.keel, currency))) }
     }
 }
 
-class ImportedAccount(val name: String, val place: Place, val currency: Currency, val comparisons: List<Comparison>)
+class ImportedAccount(
+    val name: String, val place: Place, val currency: Currency, val comparisons: List<Comparison>, val who: String = tr("el banco"), /** What else it was compared with. */ val more: @Composable () -> Unit = {},
+)
 
 @Composable
 fun ImportResult(created: Int, accounts: List<ImportedAccount>, hasNext: Boolean, onDone: () -> Unit) {
     val navigator = LocalNavigator.current
-    ReviewPage({ Action(if (hasNext) "Seguir con el próximo archivo" else "Terminar", Modifier.fillMaxWidth().testTag("finish-import"), Look.Strong, onClick = onDone) }) {
+    // Whoever leaves without touching the button has also finished: it is not to be reviewed again.
+    val finish by rememberUpdatedState(onDone)
+    DisposableEffect(Unit) { onDispose { finish() } }
+    ReviewPage({ Action(if (hasNext) tr("Seguir con el próximo archivo") else tr("Terminar"), Modifier.fillMaxWidth().testTag("finish-import"), Look.Strong, onClick = onDone) }) {
         item("result") {
             Column(Modifier.padding(Edge), Arrangement.spacedBy(12.dp)) {
                 Badge(Icons.Check, palette.inflow)
-                Title(if (created == 0) "No había movimientos nuevos" else "${if (created == 1) "Entró" else "Entraron"} ${pluralize(created, "movimiento")}", Modifier.testTag("import-result"))
+                Title(if (created == 0) tr("No había movimientos nuevos") else tr("Entraron {count}", "count" to pluralize(created, "movimiento")), Modifier.testTag("import-result"))
             }
         }
         items(accounts) { a ->
             Column {
                 Action(a.name, Modifier.padding(start = 10.dp), Look.Quiet) { navigator.open(a.place) }
-                Comparisons(a.comparisons, a.currency)
+                Comparisons(a.comparisons, a.currency, a.who)
+                a.more()
             }
         }
     }

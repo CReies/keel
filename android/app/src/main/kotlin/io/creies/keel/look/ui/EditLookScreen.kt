@@ -39,6 +39,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.design.theme.sceneOf
 import io.creies.keel.core.design.theme.wasAdjusted
 import io.creies.keel.core.format.newId
+import io.creies.keel.core.language.tr
 import io.creies.keel.look.domain.ACTIVE
 import io.creies.keel.look.domain.LookPiece
 import io.creies.keel.look.domain.MAX_MINE
@@ -93,7 +94,7 @@ fun EditLookScreen(place: Place.EditLook) {
         if (naming) {
             if (mine.isBlank()) return
             val id = newId()
-            return apply(mapOf(id to colors.piece(theme.id, mine.trim()), ACTIVE to LookPiece(id)), "«${mine.trim()}» quedó en tus temas")
+            return apply(mapOf(id to colors.piece(theme.id, mine.trim()), ACTIVE to LookPiece(id)), tr("«{name}» quedó en tus temas", "name" to mine.trim()))
         }
         if (outfit.mine && name.isBlank()) return
         if (isWorn && !changed) return navigator.back()
@@ -111,20 +112,20 @@ fun EditLookScreen(place: Place.EditLook) {
         apply(buildMap {
             put(outfit.id, null)
             if (isWorn) put(ACTIVE, LookPiece(theme.id))
-        }, "Eliminaste «${outfit.name}»", before)
+        }, tr("Eliminaste «{name}»", "name" to outfit.name), before)
     }
 
     fun adjusted(chosen: String?, used: androidx.compose.ui.graphics.Color) =
-        if (wasAdjusted(chosen, used)) "Lo ajustamos para que se lea bien en modo ${if (dark) "oscuro" else "claro"}." else null
+        if (wasAdjusted(chosen, used)) tr("Lo ajustamos para que se lea bien en modo {name}.", "name" to if (dark) tr("oscuro") else tr("claro")) else null
 
-    val tooAlike = if (accent != null && p.looksLikeAlert()) "Se parece al rojo de las alertas. Puedes usarlo, pero será más difícil distinguirlas." else null
+    val tooAlike = if (accent != null && p.looksLikeAlert()) tr("Se parece al rojo de las alertas. Puedes usarlo, pero será más difícil distinguirlas.") else null
     FormPage(
-        outfit.name, if (naming) "Guardar y usar" else if (!isWorn) "Usar este tema" else if (changed) "Guardar" else "Listo",
+        outfit.name, if (naming) tr("Guardar y usar") else if (!isWorn) tr("Usar este tema") else if (changed) tr("Guardar") else tr("Listo"),
         onBack = navigator::back, onSave = ::save, saving = false, error = null,
         // What is being changed is below: this stays in sight.
         above = {
             if (!WindowInsets.isImeVisible) Row(Modifier.padding(horizontal = Edge, vertical = 8.dp), Arrangement.spacedBy(12.dp)) {
-                listOf(false to "Claro", true to "Oscuro").forEach { (night, label) ->
+                listOf(false to tr("Claro"), true to tr("Oscuro")).forEach { (night, label) ->
                     Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
                         MiniScreen(theme, colors, night, scene)
                         Muted(label)
@@ -133,24 +134,24 @@ fun EditLookScreen(place: Place.EditLook) {
             }
         },
     ) {
-        if (theme.season != null && scene != null) Text("Cambia sola con la fecha: ahora es ${scene.label}.", Modifier.testTag("season-now"))
-        if (outfit.mine) TextEntry("Nombre", name, { name = it }, "look-name", error = if (name.isBlank()) "Ponle un nombre." else null, limit = 40)
-        ColorChoice("Acento", "accent", accent, own.accent, p.accent, SUGGESTIONS.accent, listOfNotNull(adjusted(accent, p.accent), tooAlike).joinToString(" ")) { accent = it }
-        ColorChoice("Fondo", "paper", paper, own.paper, p.paper, SUGGESTIONS.paper, adjusted(paper, p.paper).orEmpty()) { paper = it }
-        ColorChoice("Gráficos", "chart", chart, own.accent, p.chart(), SUGGESTIONS.chart, if (p.hasOwnChart) adjusted(chart, p.bar).orEmpty() else "") { chart = it }
-        Muted("Los colores de ingresos, gastos y alertas no cambian, para que siempre digan lo mismo.")
-        if (naming) TextEntry("Nombre del tema", mine, { mine = it }, "new-look-name", placeholder = "Mi tema", limit = 40)
+        if (theme.season != null && scene != null) Text(tr("Cambia sola con la fecha: ahora es {value}.", "value" to tr(scene.label)), Modifier.testTag("season-now"))
+        if (outfit.mine) TextEntry(tr("Nombre"), name, { name = it }, "look-name", error = if (name.isBlank()) tr("Ponle un nombre.") else null, limit = 40)
+        ColorChoice(tr("Acento"), "accent", accent, own.accent, p.accent, SUGGESTIONS.accent, listOfNotNull(adjusted(accent, p.accent), tooAlike).joinToString(" ")) { accent = it }
+        ColorChoice(tr("Fondo"), "paper", paper, own.paper, p.paper, SUGGESTIONS.paper, adjusted(paper, p.paper).orEmpty()) { paper = it }
+        ColorChoice(tr("Gráficos"), "chart", chart, own.accent, p.chart(), SUGGESTIONS.chart, if (p.hasOwnChart) adjusted(chart, p.bar).orEmpty() else "") { chart = it }
+        Muted(tr("Los colores de ingresos, gastos y alertas no cambian, para que siempre digan lo mismo."))
+        if (naming) TextEntry(tr("Nombre del tema"), mine, { mine = it }, "new-look-name", placeholder = tr("Mi tema"), limit = 40)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (naming) Action("Cancelar", Modifier.testTag("stop-naming")) { naming = false }
+            if (naming) Action(tr("Cancelar"), Modifier.testTag("stop-naming")) { naming = false }
             else {
-                if (!isPlain && look.outfits.count { it.mine } < MAX_MINE) Action(if (outfit.mine) "Guardar como otro" else "Guardar como tema mío", Modifier.testTag("save-as")) { naming = true }
-                if (!isPlain) Action("Restablecer", Modifier.testTag("reset-look")) {
+                if (!isPlain && look.outfits.count { it.mine } < MAX_MINE) Action(if (outfit.mine) tr("Guardar como otro") else tr("Guardar como tema mío"), Modifier.testTag("save-as")) { naming = true }
+                if (!isPlain) Action(tr("Restablecer"), Modifier.testTag("reset-look")) {
                     haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     accent = null
                     paper = null
                     chart = null
                 }
-                if (outfit.mine) Action("Eliminar", Modifier.testTag("delete-look"), Look.Danger, onClick = ::remove)
+                if (outfit.mine) Action(tr("Eliminar"), Modifier.testTag("delete-look"), Look.Danger, onClick = ::remove)
             }
         }
     }

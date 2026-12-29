@@ -16,12 +16,18 @@ const FREE_ATTEMPTS: u32 = 5;
 const MIN_LENGTH: usize = 10;
 
 /// Attempt control, for each user: the failures of one do not stop the others. Its keys are only
-/// existing users and two fixed ones, so it does not grow with what is tried.
+/// existing users, twice at most, and two fixed ones, so it does not grow with what is tried.
 #[derive(Default)]
 pub struct LoginGuard(Mutex<HashMap<String, Attempts>>);
 
 /// For the names that nobody has.
 pub const UNKNOWN: &str = "unknown";
+/// Someone who already got in from this browser: whoever fails on purpose from another one does not
+/// keep them out.
+pub fn known(who: &str) -> String {
+    format!("known:{who}")
+}
+
 /// For the codes that create a password.
 pub const CODES: &str = "codes";
 

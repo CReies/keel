@@ -13,7 +13,7 @@ import io.creies.keel.transactions.domain.TransactionInput
 import io.creies.keel.transactions.domain.TransactionKind
 import io.creies.keel.transactions.domain.asTransaction
 import io.creies.keel.transactions.domain.filterRecent
-import io.creies.keel.transactions.domain.gmfOf
+import io.creies.keel.transactions.domain.taxOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -32,7 +32,7 @@ class QueuedTest {
 
     @Test
     fun `the 4x1000 rounds like the server`() {
-        assertEquals(listOf(4_00L, 5_000_00, 0, 1, 359_60, 0, 0), listOf(1_000_00L, 1_250_000_00, 1_24, 1_25, 89_900_50, 0, -500_00).map(::gmfOf))
+        assertEquals(listOf(4_00L, 5_000_00, 0, 1, 359_60, 0, 0), listOf(1_000_00L, 1_250_000_00, 1_24, 1_25, 89_900_50, 0, -500_00).map(::taxOf))
     }
 
     @Test

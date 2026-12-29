@@ -2,7 +2,9 @@ import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { plugin } from "../../web/e2e/files.ts";
 import { startModel } from "../../web/e2e/model.ts";
+import { startPlugins } from "../../web/e2e/plugins.ts";
 import { addDays, today } from "../../web/src/shared/lib/dates.ts";
 import { newId } from "../../web/src/shared/lib/id.ts";
 
@@ -14,9 +16,10 @@ const PORT = "8787";
 const PASSWORD = "a made-up password";
 const url = `http://127.0.0.1:${PORT}/api`;
 const model = await startModel();
+const plugins = await startPlugins();
 const data = mkdtempSync(join(tmpdir(), "keel-android-"));
 const server = spawn(process.argv[2]!, {
-  env: { ...process.env, KEEL_DATA: data, KEEL_WEB: data, KEEL_PRICES: "off", KEEL_PROVIDERS: model.url, KEEL_DISCORD: "off", KEEL_PORT: PORT, NO_COLOR: "1" },
+  env: { ...process.env, KEEL_DATA: data, KEEL_WEB: data, KEEL_PRICES: "off", KEEL_PLUGINS: plugins.url, KEEL_PLUGIN_SITES: plugins.url, KEEL_PROVIDERS: model.url, KEEL_DISCORD: "off", KEEL_PORT: PORT, NO_COLOR: "1" },
 });
 server.on("exit", (code) => process.exit(code ?? 1));
 process.on("SIGTERM", () => server.kill());
@@ -53,6 +56,8 @@ const record = (days: number, description: string, amount: number, account_id: s
   });
 
 await send("POST", "/setup", { code, password: PASSWORD });
+const installed = await fetch(`${url}/plugins/file`, { method: "POST", headers: { cookie }, body: new Uint8Array(plugin()) });
+if (!installed.ok) throw new Error(await installed.text());
 const wallet = await account("Wallet", 595_000);
 const bank = await account("North Bank", 6_200_000, "COP", true);
 const south = await account("South Bank", 5_000_000);
@@ -104,5 +109,7 @@ await send("PUT", "/assistant", {
   price: { input: 100_000, cached: 10_000, output: 500_000 },
   voice: { url: model.url, model: "listener", price: 4_500 }, monthly_limit: 5_000_000, keep_days: null, accepted: true,
 });
+// Four eggs were already found: with one more, somebody comes out.
+await send("PUT", "/look", { changes: [{ key: "eggs", value: { theme: "4" }, ago: 0 }] });
 await fetch(`${model.url}/heard`, { method: "POST", body: JSON.stringify({ text: "Coffee 6500 from Wallet" }) });
 console.log("SEEDED");

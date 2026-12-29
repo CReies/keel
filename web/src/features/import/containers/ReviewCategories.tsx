@@ -6,6 +6,7 @@ import type { FoundCategory } from "../../../api/types/FoundCategory";
 import { pluralize } from "../../../shared/lib/money.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 const keyOf = (c: FoundCategory, child = "") => `${c.kind}\u0000${c.name}\u0000${child}`;
 
@@ -37,26 +38,26 @@ export function ReviewCategories({ text, hasNext, onDone }: { text: string; hasN
   if (!groups.length && !alone.length) {
     return (
       <div className="empty">
-        <p>Keel ya tiene todas las categorías de ese archivo.</p>
+        <p>{tr("Keel ya tiene todas las categorías de ese archivo.")}</p>
         <button type="button" className="button strong" onClick={onDone}>
-          {hasNext ? "Seguir" : "Listo"}
+          {hasNext ? tr("Seguir") : tr("Listo")}
         </button>
       </div>
     );
   }
   return (
     <section className="found-categories">
-      <h2>Categorías de Cashew</h2>
-      <p className="muted">Solo entran las categorías. Los movimientos de Cashew no se importan.</p>
+      <h2>{tr("Categorías de Cashew")}</h2>
+      <p className="muted">{tr("Solo entran las categorías. Los movimientos de Cashew no se importan.")}</p>
       {groups.map((c) => (
         <fieldset key={keyOf(c)}>
           <legend>{c.name}</legend>
           {c.inside && missing(c).some((h) => taken(c, h.name)) && (
             <p className="muted">
-              Saldrá de {c.inside} y será una categoría principal. Sus movimientos no cambian.
+              {tr("Saldrá de {inside} y será una categoría principal. Sus movimientos no cambian.", { inside: c.inside })}
             </p>
           )}
-          {!c.exists && <p className="muted">También se crea esta categoría principal.</p>}
+          {!c.exists && <p className="muted">{tr("También se crea esta categoría principal.")}</p>}
           {missing(c).map((h) => (
             <label key={h.name} className="check">
               <input type="checkbox" checked={taken(c, h.name)} onChange={() => toggle(keyOf(c, h.name))} />
@@ -67,12 +68,12 @@ export function ReviewCategories({ text, hasNext, onDone }: { text: string; hasN
       ))}
       {alone.length > 0 && (
         <details>
-          <summary>Otras sin subcategorías ({alone.length})</summary>
+          <summary>{tr("Otras sin subcategorías ({length})", { length: alone.length })}</summary>
           {alone.map((c) => (
             <label key={keyOf(c)} className="check">
               <input type="checkbox" checked={changed.has(keyOf(c))} onChange={() => toggle(keyOf(c))} />
               {c.name}
-              {c.kind === "income" && <span className="muted">Ingreso</span>}
+              {c.kind === "income" && <span className="muted">{tr("Ingreso")}</span>}
             </label>
           ))}
         </details>
@@ -90,17 +91,17 @@ export function ReviewCategories({ text, hasNext, onDone }: { text: string; hasN
           onClick={() =>
             save.mutate(chosen, {
               onSuccess(d) {
-                notify(`${pluralize(d.created, "categoría")} en Keel`);
+                notify(tr("{count} en Keel", { count: pluralize(d.created, "categoría") }));
                 onDone();
               },
             })
           }
         >
-          {save.isPending ? "Creando…" : count ? `Crear ${pluralize(count, "categoría")}` : "Elige alguna"}
+          {save.isPending ? tr("Creando…") : count ? tr("Crear {count}", { count: pluralize(count, "categoría") }) : tr("Elige alguna")}
         </button>
         {hasNext && (
           <button type="button" className="button" onClick={onDone}>
-            Seguir sin crearlas
+            {tr("Seguir sin crearlas")}
           </button>
         )}
       </div>

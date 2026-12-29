@@ -39,6 +39,7 @@ import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -60,12 +61,12 @@ fun ReconcileScreen(id: String) {
     WhenEnded(tasks.tasks)
     LaunchedEffect(model) { model.watch() }
     val a = state.account
-    Header(a?.let { "Cuadrar ${it.name}" } ?: "Cuadrar", onBack = navigator::back)
-    if (a == null) return if (state.isLoading) Loading() else Empty("Esa cuenta no existe.")
+    Header(a?.let { tr("Cuadrar {name}", "name" to it.name) } ?: tr("Cuadrar"), onBack = navigator::back)
+    if (a == null) return if (state.isLoading) Loading() else Empty(tr("Esa cuenta no existe."))
     val r = state.answer
     if (r == null) return when {
-        !state.isOnline -> Empty("Para cuadrar necesitas conexión con Keel.")
-        else -> state.error?.let { Empty(it, action = "Reintentar", onClick = model::retry) } ?: Loading()
+        !state.isOnline -> Empty(tr("Para cuadrar necesitas conexión con Keel."))
+        else -> state.error?.let { Empty(it, action = tr("Reintentar"), onClick = model::retry) } ?: Loading()
     }
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(state.matches) { if (state.matches) haptic.performHapticFeedback(HapticFeedbackType.Confirm) }
@@ -82,27 +83,28 @@ private fun Compared(a: Account, r: Reconciliation, state: ReconcileState, model
         item("form") {
             Column(Modifier.padding(horizontal = Edge, vertical = 6.dp), Arrangement.spacedBy(16.dp)) {
                 AmountEntry(
-                    if (a.owes) "¿Cuánto debes según el banco?" else "¿Cuánto dice el banco?", state.form.text, model::type, "bank-balance", signed = true, large = true,
-                    error = "Ese monto no se puede leer.".takeIf { state.form.text.isNotEmpty() && state.question.balance == null },
+                    if (a.owes) tr("¿Cuánto debes según el banco?") else tr("¿Cuánto dice el banco?"), state.form.text, model::type, "bank-balance", signed = true, large = true,
+                    error = tr("Ese monto no se puede leer.").takeIf { state.form.text.isNotEmpty() && state.question.balance == null },
+                    currency = a.currency,
                 )
-                DateEntry("A la fecha", state.form.date, model::setDate, "date", last = today())
+                DateEntry(tr("A la fecha"), state.form.date, model::setDate, "date", last = today())
             }
         }
         val error = state.error
-        if (error != null) item("error") { Empty(error, action = "Reintentar", onClick = model::retry) }
+        if (error != null) item("error") { Empty(error, action = tr("Reintentar"), onClick = model::retry) }
         else item("verdict") {
             Column(Modifier.padding(top = 10.dp)) {
-                Fact("Keel tiene al ${shortDate(state.form.date)}", a.currency, r.keelBalance)
+                Fact(tr("Keel tiene al {date}", "date" to shortDate(state.form.date)), a.currency, r.keelBalance)
                 state.question.balance?.let { Verdict(a, r, state, it, tasks) }
             }
         }
         if (!state.isComparing && difference != null && difference != 0L) {
-            item("why") { Text(if (r.explanations.isEmpty()) "Ningún movimiento la explica" else "Puede deberse a esto", Modifier.padding(start = Edge, end = Edge, top = 20.dp, bottom = 4.dp), fontWeight = Strong) }
+            item("why") { Text(if (r.explanations.isEmpty()) tr("Ningún movimiento la explica") else tr("Puede deberse a esto"), Modifier.padding(start = Edge, end = Edge, top = 20.dp, bottom = 4.dp), fontWeight = Strong) }
             items(r.explanations, { "${it.reason} ${it.ids.joinToString()}" }) { Hint(it, r.transactions, a, state.form.date, tasks, Modifier.animateItem()) }
             item("fix") { Fix(a, difference, state.form.date, tasks) }
         }
         val unverifiedError = state.unverifiedError
-        if (unverifiedError != null) item("unverified-error") { Empty(unverifiedError, action = "Reintentar", onClick = model::retry) }
+        if (unverifiedError != null) item("unverified-error") { Empty(unverifiedError, action = tr("Reintentar"), onClick = model::retry) }
         else state.unverified?.let { unverified(it, a, tasks) }
         if (r.closings.isNotEmpty()) item("closings") { Closings(r.closings, a, tasks) }
     }
@@ -115,14 +117,14 @@ private fun Verdict(a: Account, r: Reconciliation, state: ReconcileState, balanc
     val difference = state.difference
     Column(Modifier.padding(horizontal = Edge).animateContentSize(), Arrangement.spacedBy(8.dp)) {
         when {
-            state.isComparing -> Muted("Comparando…")
+            state.isComparing -> Muted(tr("Comparando…"))
             difference == 0L -> {
-                Text("Coincide con el banco.", Modifier.testTag("matches"), color = palette.inflow, fontWeight = Strong)
-                if (r.closings.any { it.date == date && it.balance == balance && it.change == 0L }) Muted("Ya está cuadrada a esta fecha.")
-                else Action("Cuadrar al ${shortDate(date)}", Modifier.testTag("close"), Look.Strong, doing.can(CLOSE, ADJUST)) { tasks.close(date, balance) }
+                Text(tr("Coincide con el banco."), Modifier.testTag("matches"), color = palette.inflow, fontWeight = Strong)
+                if (r.closings.any { it.date == date && it.balance == balance && it.change == 0L }) Muted(tr("Ya está cuadrada a esta fecha."))
+                else Action(tr("Cuadrar al {date}", "date" to shortDate(date)), Modifier.testTag("close"), Look.Strong, doing.can(CLOSE, ADJUST)) { tasks.close(date, balance) }
             }
             difference != null -> {
-                Muted("Diferencia")
+                Muted(tr("Diferencia"))
                 Amount(rolling(difference), a.currency, Modifier.testTag("difference"), signed = true, style = MaterialTheme.typography.headlineSmall)
             }
         }
@@ -135,9 +137,9 @@ private fun Fix(a: Account, difference: Long, date: String, tasks: ReconcileTask
     val doing by tasks.state.collectAsState()
     Column(Modifier.padding(horizontal = Edge, vertical = 8.dp)) {
         Buttons {
-            Action("Registrar el que falta", Modifier.testTag("record-missing")) { navigator.open(Place.Record(missing(a, difference, date), now())) }
-            Action("Ajustar la diferencia", Modifier.testTag("adjust"), enabled = doing.can(CLOSE, ADJUST)) { tasks.adjust(date, difference) }
+            Action(tr("Registrar el que falta"), Modifier.testTag("record-missing")) { navigator.open(Place.Record(missing(a, difference, date), now())) }
+            Action(tr("Ajustar la diferencia"), Modifier.testTag("adjust"), enabled = doing.can(CLOSE, ADJUST)) { tasks.adjust(date, difference) }
         }
-        Muted("Un ajuste corrige el saldo y no cuenta como gasto ni como ingreso.")
+        Muted(tr("Un ajuste corrige el saldo y no cuenta como gasto ni como ingreso."))
     }
 }

@@ -5,6 +5,8 @@ import type { CsvOptions } from "../../../api/types/CsvOptions";
 import type { FoundCategory } from "../../../api/types/FoundCategory";
 import type { ParsedCsv } from "../../../api/types/ParsedCsv";
 import type { ParsedStatements } from "../../../api/types/ParsedStatements";
+import type { PlatformReading } from "../../../api/types/PlatformReading";
+import type { PlatformResult } from "../../../api/types/PlatformResult";
 import type { ProductStatements } from "../../../api/types/ProductStatements";
 import type { Reading } from "../../../api/types/Reading";
 import type { ReadingResult } from "../../../api/types/ReadingResult";
@@ -27,6 +29,9 @@ export function sendActual(file: File, statements: ProductStatements[], accounts
   f.set("options", JSON.stringify({ statements: statements.flatMap((p) => p.statements), accounts }));
   return request<ActualImport>("POST", preview ? "/imports/actual/preview" : "/imports/actual", f);
 }
+
+export const sendPlatform = (body: PlatformReading, preview: boolean) =>
+  request<PlatformResult>("POST", preview ? "/imports/investments/preview" : "/imports/investments", body);
 
 export const sendReadings = (body: { file: string; readings: Reading[] }, preview: boolean) =>
   request<ReadingResult[]>("POST", preview ? "/imports/reading/preview" : "/imports/reading", body);

@@ -4,7 +4,7 @@ import type { Category } from "../../../api/types/Category";
 import type { Schedule } from "../../../api/types/Schedule";
 import type { ScheduleData } from "../../../api/types/ScheduleData";
 import { today } from "../../../shared/lib/dates.ts";
-import { CURRENCY_NAME, parseAmount } from "../../../shared/lib/money.ts";
+import { parseAmount } from "../../../shared/lib/money.ts";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { CategoryOptions } from "../../../shared/ui/blocks/CategoryOptions.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
@@ -13,10 +13,13 @@ import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { dateErrors, draftOfDates, recurrenceOf, type DatesDraft } from "../model/schedules.ts";
 import { AccountSelect } from "./AccountSelect.tsx";
 import { LastDay, RecurrenceFields } from "./RecurrenceFields.tsx";
+import { currencyName } from "../../../shared/lib/currencies.ts";
+import { isTaxed, mainCurrency, taxName } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
-const KINDS = { expense: "Pago", income: "Ingreso", transfer: "Transferencia" } as const;
+const KINDS = { expense: tr("Pago"), income: tr("Ingreso"), transfer: tr("Transferencia") } as const;
 type Kind = keyof typeof KINDS;
-const NEXT: Record<Kind, string> = { expense: "Próximo pago", income: "Próximo ingreso", transfer: "Próxima transferencia" };
+const NEXT: Record<Kind, string> = { expense: tr("Próximo pago"), income: tr("Próximo ingreso"), transfer: tr("Próxima transferencia") };
 
 type Props = {
   schedule?: Schedule;
@@ -48,14 +51,15 @@ export function ScheduleForm({ schedule: s, categories, pending, error, onSubmit
   const { account, target, usable, others, setAccount, setTarget } = useChosen(s, p.accounts, p.suggested, isTransfer);
   if (p.accountsKnown && !account) return <NoAccount onLeave={onLeave} />;
 
-  const paysGmf = kind !== "income" && account?.currency === "COP" && (account.kind !== "card" || account.charges_gmf);
-  const gmf = paysGmf && (chosenGmf ?? account.charges_gmf);
+  const paysGmf = kind !== "income" && isTaxed(account?.currency) && (account?.kind !== "card" || account.charges_gmf);
+  const currency = account?.currency ?? mainCurrency();
+  const gmf = paysGmf && (chosenGmf ?? account?.charges_gmf ?? false);
   const recurrence = recurrenceOf(dates, initial, s);
   const value = parseAmount(amount);
   const errors = {
-    name: name.trim() ? undefined : "Escribe un nombre.",
-    amount: s || value ? undefined : "Escribe el monto.",
-    target: isTransfer && !target ? "Necesitas otra cuenta con la misma moneda." : undefined,
+    name: name.trim() ? undefined : tr("Escribe un nombre."),
+    amount: s || value ? undefined : tr("Escribe el monto."),
+    target: isTransfer && !target ? tr("Necesitas otra cuenta con la misma moneda.") : undefined,
     ...dateErrors(dates),
   };
   const show = (e: string | undefined) => (submitted ? e : undefined);
@@ -93,23 +97,23 @@ export function ScheduleForm({ schedule: s, categories, pending, error, onSubmit
           }}
         />
       )}
-      <Field label="Nombre" error={show(errors.name)} help="Como aparece en el banco, para reconocerlo.">
+      <Field label={tr("Nombre")} error={show(errors.name)} help={tr("Como aparece en el banco, para reconocerlo.")}>
         {(a) => <input {...a} value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
       </Field>
       {!s && (
-        <Field className="large" label={`Monto en ${CURRENCY_NAME[account?.currency ?? "COP"].toLowerCase()}`} error={show(errors.amount)}>
-          {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+        <Field className="large" label={tr("Monto en {currency}", { currency: currencyName(currency) })} error={show(errors.amount)}>
+          {(a) => <AmountInput {...a} currency={currency} value={amount} onChange={setAmount} placeholder="0" />}
         </Field>
       )}
       <div className="pair">
-        <AccountSelect label={isTransfer ? "Desde" : "Cuenta"} value={account?.id} accounts={usable.filter((x) => !s || x.currency === s.currency)} onChange={setAccount} />
+        <AccountSelect label={isTransfer ? tr("Desde") : tr("Cuenta")} value={account?.id} accounts={usable.filter((x) => !s || x.currency === s.currency)} onChange={setAccount} />
         {isTransfer ? (
-          <AccountSelect label="Hacia" value={target?.id} accounts={others} disabled={!target} error={errors.target} onChange={setTarget} />
+          <AccountSelect label={tr("Hacia")} value={target?.id} accounts={others} disabled={!target} error={errors.target} onChange={setTarget} />
         ) : (
-          <Field label="Categoría">
+          <Field label={tr("Categoría")}>
             {(a) => (
               <select {...a} value={category} onChange={(e) => setCategory(e.target.value)}>
-                <option value="">Sin categoría</option>
+                <option value="">{tr("Sin categoría")}</option>
                 <CategoryOptions categories={categories.filter((c) => !c.system)} kind={kind} />
               </select>
             )}
@@ -118,18 +122,18 @@ export function ScheduleForm({ schedule: s, categories, pending, error, onSubmit
       </div>
       <RecurrenceFields dates={dates} onChange={setDates} next={NEXT[kind]} min={s ? undefined : today()} error={show(errors.every)} />
       <fieldset className="segment">
-        <legend>Cuando llegue la fecha</legend>
+        <legend>{tr("Cuando llegue la fecha")}</legend>
         {[false, true].map((v) => (
           <label key={String(v)}>
             <input type="radio" name="automatic" checked={automatic === v} onChange={() => setAutomatic(v)} />
-            <span>{v ? "Registrarlo solo" : "Preguntarme"}</span>
+            <span>{v ? tr("Registrarlo solo") : tr("Preguntarme")}</span>
           </label>
         ))}
       </fieldset>
-      {kind === "expense" && <Check checked={subscription} onChange={setSubscription} label="Es una suscripción" />}
-      {paysGmf && <Check checked={gmf} onChange={setGmf} label="Sumar el 4x1000" />}
+      {kind === "expense" && <Check checked={subscription} onChange={setSubscription} label={tr("Es una suscripción")} />}
+      {paysGmf && <Check checked={gmf} onChange={setGmf} label={tr("Sumar el {taxName}", { taxName: taxName() })} />}
       {dates.unit !== "once" && <LastDay dates={dates} onChange={setDates} error={show(errors.until)} />}
-      <SheetFoot error={error} pending={pending} label={s ? "Guardar cambios" : "Programar"} />
+      <SheetFoot error={error} pending={pending} label={s ? tr("Guardar cambios") : tr("Programar")} />
     </form>
   );
 }
@@ -147,16 +151,16 @@ function useChosen(s: Schedule | undefined, accounts: Account[], suggested: stri
 
 const NoAccount = ({ onLeave }: { onLeave: () => void }) => (
   <div className="empty">
-    <p>Para programar un pago necesitas una cuenta.</p>
+    <p>{tr("Para programar un pago necesitas una cuenta.")}</p>
     <Link className="button strong" href="/cuentas" onClick={onLeave}>
-      Ir a cuentas
+      {tr("Ir a cuentas")}
     </Link>
   </div>
 );
 
 const KindField = ({ value, onChange }: { value: Kind; onChange: (k: Kind) => void }) => (
   <fieldset className="segment">
-    <legend className="sr-only">Qué se programa</legend>
+    <legend className="sr-only">{tr("Qué se programa")}</legend>
     {(Object.keys(KINDS) as Kind[]).map((k) => (
       <label key={k}>
         <input type="radio" name="schedule-kind" checked={value === k} onChange={() => onChange(k)} />

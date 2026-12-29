@@ -8,18 +8,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.creies.keel.core.design.effects.gleam
+import io.creies.keel.core.design.effects.titleColor
 import io.creies.keel.core.design.effects.turningOn
 import io.creies.keel.core.design.theme.Cards
 import io.creies.keel.core.design.theme.OnCard
+import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.card
 import io.creies.keel.core.design.theme.cardColor
+import io.creies.keel.core.design.theme.edgeOf
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.design.theme.turnOf
@@ -45,6 +53,23 @@ fun Sheet(modifier: Modifier = Modifier, soft: Int = 0, onClick: (() -> Unit)? =
         .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(16.dp),
     Arrangement.spacedBy(10.dp),
 ) { OnCard(soft) { content() } }
+
+/** A way in as filled as the cards it goes with. */
+@Composable
+fun CardAction(text: String, icon: ImageVector, soft: Int, modifier: Modifier = Modifier, color: Color = palette.accent, note: String? = null, onClick: () -> Unit) = Row(
+    modifier.fillMaxWidth().turningOn().card(soft).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+    Arrangement.spacedBy(12.dp),
+    Alignment.CenterVertically,
+) {
+    OnCard(soft) {
+        Badge(icon, if (finish.cards == Cards.Lit) edgeOf(soft) else color)
+        Column(Modifier.weight(1f)) {
+            Text(text, color = titleColor, fontWeight = Strong)
+            if (note != null) Muted(note)
+        }
+        Icon(Pictures.Next, null, Modifier.size(20.dp), palette.muted)
+    }
+}
 
 /** What goes together on the page: in the themes with cards, it has its own. Its content keeps the margin of the screen. */
 @Composable

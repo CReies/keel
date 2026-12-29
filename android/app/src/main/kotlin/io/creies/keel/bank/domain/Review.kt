@@ -9,6 +9,7 @@ import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.daysBetween
 import io.creies.keel.core.format.toInput
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.EntryRole
 import io.creies.keel.transactions.domain.Form
 import io.creies.keel.transactions.domain.Reading
@@ -18,11 +19,18 @@ import io.creies.keel.transactions.domain.TransactionInput
 import io.creies.keel.transactions.domain.TransactionKind
 import kotlin.math.abs
 
+/** Those a bank can notify something about. */
+fun notifiable(accounts: List<Account>) = accounts.filter { !it.archived && it.kind != AccountKind.Loan && it.kind != AccountKind.Investment }
+
 /** The account of a product: the one chosen the last time or, before that, the one its name suggests. */
 fun accountOf(source: String, accounts: List<Account>, memory: Memory): Account? {
-    val open = accounts.filter { !it.archived && it.kind != AccountKind.Loan && it.kind != AccountKind.Investment }
+    val open = notifiable(accounts)
     open.find { it.id == memory.account(source) }?.let { return it }
-    val brand = if (source.startsWith("Rappi")) Regex("rappi", RegexOption.IGNORE_CASE) else Regex("""\bnu(?:bank)?\b""", RegexOption.IGNORE_CASE)
+    val brand = when (source) {
+        "RappiCard", "RappiPay", "RappiCuenta" -> "rappi"
+        "Nu", "Nu crédito", "Nu cuenta" -> """\bnu(?:bank)?\b"""
+        else -> """(?<!\p{L})${Regex.escape(source)}(?!\p{L})"""
+    }.toRegex(RegexOption.IGNORE_CASE)
     val named = open.filter { brand.containsMatchIn(it.name) }
     return when (source) {
         "RappiCard", "Nu crédito" -> named.singleOrNull { it.kind == AccountKind.Card }
@@ -74,10 +82,12 @@ fun automaticOf(n: Notice, accounts: List<Account>, categories: List<Category>, 
 
 /** What to tell the Banker about it, besides what the user explains. */
 fun about(n: Notice, account: Account?, explanation: String): String {
-    val m = n.movement ?: return "Aviso de ${n.app.label}\n«${n.text}»\nEsto fue: $explanation"
-    val kind = if (m.refund) "Devolución" else m.kind.label
-    val where = account?.let { " Cuenta: ${it.name}." }.orEmpty()
-    return "Aviso de ${m.source}: ${m.place.ifEmpty { "sin comercio" }}\n$kind de ${toInput(m.amount)} ${m.currency.name}, el ${dayOf(n.at / 1000)}.$where\nEsto fue: $explanation"
+    val was = tr("Esto fue: {explanation}", "explanation" to explanation)
+    val m = n.movement ?: return tr("Aviso de {source}", "source" to n.app.label) + "\n«${n.text}»\n$was"
+    val kind = if (m.refund) tr("Devolución") else m.kind.label
+    val where = account?.let { " " + tr("Cuenta: {name}.", "name" to it.name) }.orEmpty()
+    val said = tr("{kind} de {amount}, el {date}.", "kind" to kind, "amount" to "${toInput(m.amount)} ${m.currency.name}", "date" to dayOf(n.at / 1000))
+    return "${tr("Aviso de {source}", "source" to m.source)}: ${m.place.ifEmpty { tr("sin comercio") }}\n$said$where\n$was"
 }
 
 sealed interface Outcome {
@@ -103,6 +113,6 @@ fun outcomeOf(n: Notice, proposals: List<Proposal>): Outcome? {
 }
 
 /** «¿Qué fue este pago?» */
-val Movement.asked get() = if (kind == TransactionKind.Income) "este ingreso" else if (refund) "esta devolución" else "este pago"
+val Movement.asked get() = if (kind == TransactionKind.Income) tr("este ingreso") else if (refund) tr("esta devolución") else tr("este pago")
 
-val Movement.said get() = if (kind == TransactionKind.Income) "Ingreso" else if (refund) "Devolución" else "Gasto"
+val Movement.said get() = if (kind == TransactionKind.Income) tr("Ingreso") else if (refund) tr("Devolución") else tr("Gasto")

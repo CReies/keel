@@ -24,7 +24,6 @@ import io.creies.keel.importing.domain.FoundCategory
 import io.creies.keel.importing.domain.FoundChild
 import io.creies.keel.importing.domain.NamedFile
 import io.creies.keel.importing.domain.ParsedCsv
-import io.creies.keel.importing.domain.Product
 import io.creies.keel.importing.domain.Statement
 import io.creies.keel.importing.domain.StatementRow
 import io.creies.keel.importing.domain.Target
@@ -41,6 +40,7 @@ import io.creies.keel.transactions.domain.TransactionInput
 import io.creies.keel.transactions.domain.TransactionKind
 import io.creies.keel.transactions.domain.asTransaction
 import java.io.ByteArrayOutputStream
+import java.text.Normalizer
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
@@ -77,9 +77,15 @@ class ImportTest {
     }
 
     @Test
-    fun `text is read in both encodings the banks use`() {
-        assertEquals("Descripción", decode("Descripción".toByteArray()))
-        assertEquals("Descripción", decode("Descripción".toByteArray(charset("windows-1252"))))
+    fun `the accents are read in each encoding a file may come in`() {
+        val spanish = "Descripción;áéíóú ÁÉÍÓÚ ñÑ üÜ ¿¡;Dinámico"
+        assertEquals(spanish, decode(spanish.toByteArray()))
+        assertEquals(spanish, decode(spanish.toByteArray(charset("windows-1252"))))
+        // "Unicode text" in Excel.
+        assertEquals(spanish, decode(byteArrayOf(-1, -2) + spanish.toByteArray(Charsets.UTF_16LE)))
+        assertEquals(spanish, decode(byteArrayOf(-2, -1) + spanish.toByteArray(Charsets.UTF_16BE)))
+        // An accent written apart from its letter is the same letter.
+        assertEquals(spanish, decode(Normalizer.normalize(spanish, Normalizer.Form.NFD).toByteArray()))
         assertEquals("a", decode("\ufeffa".toByteArray()))
     }
 
@@ -91,7 +97,7 @@ class ImportTest {
 
     @Test
     fun `a new account starts so that its first statement matches`() {
-        val s = Statement(Product.Nequi, "2026-11-01", "2026-11-30", 50_000, listOf(StatementRow("2026-11-05", "Shop", -20_000), StatementRow("2026-11-09", "Pay", 30_000)), 5_000)
+        val s = Statement("demo", "2026-11-01", "2026-11-30", 50_000, listOf(StatementRow("2026-11-05", "Shop", -20_000), StatementRow("2026-11-09", "Pay", 30_000)), 5_000)
         assertEquals(35_000L to "2026-10-31", openingFor(s))
         assertEquals(45_000L to "2026-11-30", openingFor(s.copy(rows = emptyList())))
     }
@@ -153,13 +159,13 @@ class ImportTest {
         val models = listOf(KnownModel(Provider.OpenAi, "https://api.openai.com/v1", "one", price), KnownModel(Provider.Anthropic, "https://api.anthropic.com/v1", "two", price.copy(input = 2_000_000)))
         val status = AssistantStatus(null, ready = false, listens = false, spent = 0, stopped = false, models = models)
         val form = formOf(status).copy(accepted = true)
-        assertNotNull(SetupReading(form, "", "", null).keyError)
-        val first = SetupReading(form, " key ", "", null)
+        assertNotNull(SetupReading(form, "", "", status).keyError)
+        val first = SetupReading(form, " key ", "", status)
         assertTrue(first.isReady)
         assertEquals("key", first.input().key)
         // Without a new one it is not sent, and the saved one stays.
-        assertFalse("\"key\"" in json.encodeToString(AssistantInput.serializer(), SetupReading(form, "", "", null).input()))
-        val saved = io.creies.keel.banker.domain.AssistantSettings(Provider.OpenAi, "https://api.openai.com/v1", "one", KeyState.Saved, true, price, null, 5_000_000)
+        assertFalse("\"key\"" in json.encodeToString(AssistantInput.serializer(), SetupReading(form, "", "", status).input()))
+        val saved = io.creies.keel.banker.domain.AssistantSettings(Provider.OpenAi, "https://api.openai.com/v1", "one", KeyState.Saved, true, price, null, 5_000_000).let { status.copy(settings = it) }
         assertTrue(SetupReading(form, "", "", saved).isReady)
         val other = form.withProvider(Provider.Anthropic, models)
         assertEquals("two" to "2", other.model to other.input)

@@ -13,6 +13,7 @@ import io.creies.keel.core.design.components.Loading
 import io.creies.keel.core.design.components.Option
 import io.creies.keel.core.design.components.Pick
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.language.tr
 import io.creies.keel.loans.domain.Loan
 import io.creies.keel.loans.domain.MoneyForm
 import io.creies.keel.loans.domain.MoneyReading
@@ -30,7 +31,7 @@ internal fun loanOf(id: String, title: String): Loan? {
     val l = list?.find { it.id == id }
     if (l == null) Column {
         Header(title, onBack = navigator::back, close = true)
-        if (list == null) Loading() else Empty("Ese préstamo no existe.")
+        if (list == null) Loading() else Empty(tr("Ese préstamo no existe."))
     }
     return l
 }
@@ -44,10 +45,10 @@ internal fun MoneyFields(
 ) {
     val form = read.form
     val options = read.options.map { Option<Pair<Source, String?>>(Source.Account to it.id, it.name) } +
-        Option(Source.Existing to null, "Ya está en mis movimientos") +
+        Option(Source.Existing to null, tr("Ya está en mis movimientos")) +
         listOfNotNull(none?.let { Option(Source.None to null, it) })
     val chosen = if (form.source == Source.Account && read.account == null) null else form.source to read.account?.id
-    Pick(label, listOfNotNull(Option<Pair<Source, String?>?>(null, "Elige…").takeIf { chosen == null }) + options, chosen, { v -> if (v != null) onChange(form.copy(source = v.first, account = v.second, repeated = false)) }, "money")
+    Pick(label, listOfNotNull(Option<Pair<Source, String?>?>(null, tr("Elige…")).takeIf { chosen == null }) + options, chosen, { v -> if (v != null) onChange(form.copy(source = v.first, account = v.second, repeated = false)) }, "money")
     if (read.isExisting) MovementPicker(kind, currency, form.movement?.id, { onChange(form.copy(movement = it)) }, error)
-    else if (isRepeated || form.repeated) Check("Es otro movimiento distinto", form.repeated, Modifier.testTag("repeated")) { onChange(form.copy(repeated = it)) }
+    else if (isRepeated || form.repeated) Check(tr("Es otro movimiento distinto"), form.repeated, Modifier.testTag("repeated")) { onChange(form.copy(repeated = it)) }
 }

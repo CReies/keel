@@ -2,7 +2,6 @@ import { useInstallments } from "../facades/installments.ts";
 import type { Loan } from "../../../api/types/Loan";
 import { LoanTerm } from "../../../shared/ui/blocks/LoanTerm.tsx";
 import { loanPath, loanTotal } from "../../loans/model/loans.ts";
-import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
 import { Progress } from "../../../shared/ui/elements/Progress.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
@@ -10,24 +9,28 @@ import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { installmentsOf, type Installments } from "../model/installments.ts";
 import { PurchaseRow } from "../../../shared/ui/blocks/PurchaseRow.tsx";
+import { currencyName } from "../../../shared/lib/currencies.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 /** Everything paid in installments, of the cards and the loans, in one place. */
 export function InstallmentsPage() {
   const { cards, loans, views } = useInstallments();
   const all = [cards, loans, ...views];
   const failed = all.find((q) => q.isError);
-  if (failed) return <Failure title="Cuotas" error={failed.error!} onRetry={() => all.forEach((q) => q.isError && void q.refetch())} />;
-  if (all.some((q) => q.isPending)) return <Loading title="Cuotas" />;
+  if (failed) return <Failure title={tr("Cuotas")} error={failed.error!} onRetry={() => all.forEach((q) => q.isError && void q.refetch())} />;
+  if (all.some((q) => q.isPending)) return <Loading title={tr("Cuotas")} />;
   const groups = installmentsOf(views.map((v) => v.data!), loans.data!);
   const unknown = cards.data!.filter((c) => !c.status && c.debt > 0);
   return (
     <>
       <header className="head">
-        <h1>Cuotas</h1>
+        <h1>{tr("Cuotas")}</h1>
       </header>
       {!groups.length && (
         <div className="empty">
-          <p>No debes compras a cuotas ni préstamos. Al registrar una compra con tarjeta puedes decir a cuántas cuotas fue.</p>
+          <p>{tr("No debes compras a cuotas ni préstamos. Al registrar una compra con tarjeta puedes decir a cuántas cuotas fue.")}</p>
         </div>
       )}
       {groups.map((g) => (
@@ -35,10 +38,9 @@ export function InstallmentsPage() {
       ))}
       {unknown.map((c) => (
         <p key={c.account_id} className="hint">
-          Configura el cupo y el corte para ver las cuotas de esta tarjeta.
-          <Link className="button" href={`/tarjeta?id=${c.account_id}`}>
-            Configurar {c.name}
-          </Link>
+          {rich("Configura el cupo y el corte para ver las cuotas de esta tarjeta.{link}", { link: <Link className="button" href={`/tarjeta?id=${c.account_id}`}>
+            {tr("Configurar {name}", { name: c.name })}
+          </Link> })}
         </p>
       ))}
     </>
@@ -46,18 +48,18 @@ export function InstallmentsPage() {
 }
 
 function Group({ group: { currency, purchases, loans, monthly, pending } }: { group: Installments }) {
-  const title = currency === "COP" ? "En pesos" : `En ${CURRENCY_NAME[currency].toLowerCase()}`;
+  const title = tr("En {currency}", { currency: currencyName(currency) });
   return (
     <section className="sum" aria-label={title}>
-      {currency !== "COP" && <h2>{title}</h2>}
+      {currency !== mainCurrency() && <h2>{title}</h2>}
       <BigFigure className="grand-total" value={monthly} currency={currency} />
       <p>
-        Suman tus próximas cuotas, sin los intereses de las tarjetas. En total te falta pagar <Amount value={pending} currency={currency} />.
+        {rich("Suman tus próximas cuotas, sin los intereses de las tarjetas. En total te falta pagar {amount}.", { amount: <Amount value={pending} currency={currency} /> })}
       </p>
       <div className="reconciliation card-detail">
         {purchases.length > 0 && (
-          <section aria-label="Compras con tarjeta">
-            <h2>Compras con tarjeta</h2>
+          <section aria-label={tr("Compras con tarjeta")}>
+            <h2>{tr("Compras con tarjeta")}</h2>
             <ul>
               {purchases.map(({ card, purchase }) => (
                 <PurchaseRow key={`${card.id} ${purchase.transaction_id}`} purchase={purchase} currency={currency} card={card} />
@@ -66,8 +68,8 @@ function Group({ group: { currency, purchases, loans, monthly, pending } }: { gr
           </section>
         )}
         {loans.length > 0 && (
-          <section aria-label="Préstamos">
-            <h2>Préstamos</h2>
+          <section aria-label={tr("Préstamos")}>
+            <h2>{tr("Préstamos")}</h2>
             <ul>
               {loans.map((l) => (
                 <LoanRow key={l.id} loan={l} />

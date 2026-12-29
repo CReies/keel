@@ -1,6 +1,6 @@
 //! The categories of a Cashew export. Its transactions are not read: the statements rule.
 
-use super::columns::cells;
+use super::columns::{cells, check_size};
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
@@ -72,6 +72,7 @@ type Tree = BTreeMap<String, (bool, BTreeMap<String, String>)>;
 
 fn read(text: &str) -> ApiResult<Vec<(String, CategoryKind, Vec<String>)>> {
     let invalid = || ApiError::Invalid(ErrorCode::CsvColumnsNotFound);
+    check_size(text)?;
     let rows = cells(text, ',')?;
     let (headers, rows) = rows.split_first().ok_or_else(invalid)?;
     let column = |name: &str| headers.iter().position(|h| h == name).ok_or_else(invalid);

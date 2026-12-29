@@ -1,6 +1,7 @@
 package io.creies.keel.accounts.domain
 
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.language.tr
 import io.creies.keel.loans.domain.Loan
 import io.creies.keel.loans.domain.LoanDirection
 import kotlinx.serialization.SerialName
@@ -19,13 +20,13 @@ data class NewAccount(
 
 @Serializable
 enum class AccountKind(val label: String) {
-    @SerialName("bank") Bank("Cuenta de banco"),
-    @SerialName("wallet") Wallet("Billetera"),
-    @SerialName("cash") Cash("Efectivo"),
-    @SerialName("platform") Platform("Plataforma"),
-    @SerialName("card") Card("Tarjeta de crédito"),
-    @SerialName("investment") Investment("Inversión"),
-    @SerialName("loan") Loan("Préstamo"),
+    @SerialName("bank") Bank(tr("Cuenta de banco")),
+    @SerialName("wallet") Wallet(tr("Billetera")),
+    @SerialName("cash") Cash(tr("Efectivo")),
+    @SerialName("platform") Platform(tr("Plataforma")),
+    @SerialName("card") Card(tr("Tarjeta de crédito")),
+    @SerialName("investment") Investment(tr("Inversión")),
+    @SerialName("loan") Loan(tr("Préstamo")),
 }
 
 @Serializable

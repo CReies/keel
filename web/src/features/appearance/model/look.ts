@@ -4,6 +4,8 @@ import { seasonOf } from "./calendar.ts";
 import { today } from "../../../shared/lib/dates.ts";
 import { SCENE_COLORS, SEASONS, SUGGESTIONS, THEMES, type Colors, type Mode, type Palette, type SceneId, type Theme } from "./themes.ts";
 import { behind, tint } from "./tint.ts";
+import { locale } from "../../../shared/language/current.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /**
  * How a person wants Keel to look, in pieces: the theme in use, the colors chosen for each theme of Keel and
@@ -50,13 +52,13 @@ function colorsOf(p: LookPiece | null | undefined): Colors {
 }
 
 export function outfits(s: LookState, date?: string): Outfit[] {
-  const own = THEMES.map(({ id }) => themeOf(id, date)!).map((theme) => ({ id: theme.id, name: theme.name, theme, colors: colorsOf(s.pieces[theme.id]?.value), mine: false }));
+  const own = THEMES.map(({ id }) => themeOf(id, date)!).map((theme) => ({ id: theme.id, name: tr(theme.name), theme, colors: colorsOf(s.pieces[theme.id]?.value), mine: false }));
   const made = Object.entries(s.pieces).flatMap(([id, { value }]) => {
     // One made on a newer version, from a theme that is not here yet, waits without being lost.
     const theme = value?.name && themeOf(value.theme, date);
     return theme ? [{ id, name: value.name!, theme, colors: colorsOf(value), mine: true }] : [];
   });
-  return [...own, ...made.sort((a, b) => a.name.localeCompare(b.name, "es") || a.id.localeCompare(b.id))];
+  return [...own, ...made.sort((a, b) => a.name.localeCompare(b.name, locale) || a.id.localeCompare(b.id))];
 }
 
 export function worn(s: LookState, date?: string): Outfit {

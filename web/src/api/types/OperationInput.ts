@@ -20,6 +20,6 @@ units: ExactDecimal,
  */
 amount: number, fee: number, 
 /**
- * Pesos for each unit of the currency. Empty takes the one in force that day.
+ * How much of the main currency each unit is. Empty takes the one in force that day.
  */
 fx: ExactDecimal | null, };

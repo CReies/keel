@@ -36,7 +36,10 @@ import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayName
 import io.creies.keel.core.format.dayOf
+import io.creies.keel.core.format.inside
 import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.language.tr
+import io.creies.keel.language.ui.LanguageSettings
 import io.creies.keel.login.ui.MIN_PASSWORD
 import io.creies.keel.login.ui.PasswordEntry
 import io.creies.keel.navigation.LocalNavigator
@@ -55,7 +58,8 @@ fun AccountSettings() {
     val navigator = LocalNavigator.current
     val person by LocalSession.current.person.collectAsState()
     person?.let { p -> key(p.name) { Name(p) } }
-    Part("Contraseña") { Action("Cambiar la contraseña", Modifier.testTag("change-password")) { navigator.open(Place.ChangePassword(now())) } }
+    Part(tr("Contraseña")) { Action(tr("Cambiar la contraseña"), Modifier.testTag("change-password")) { navigator.open(Place.ChangePassword(now())) } }
+    LanguageSettings()
     Sessions()
     Leave()
 }
@@ -69,12 +73,12 @@ private fun Name(person: Person) {
     var name by rememberSaveable { mutableStateOf(person.name) }
     Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(10.dp)) {
         TextEntry(
-            "Usuario", name, { name = it }, "my-name", limit = 40, fill = ContentType.Username,
-            help = if (person.admin) "Con este nombre entras a Keel. Tú lo administras." else "Con este nombre entras a Keel.",
+            tr("Usuario"), name, { name = it }, "my-name", limit = 40, fill = ContentType.Username,
+            help = if (person.admin) tr("Con este nombre entras a Keel. Tú lo administras.") else tr("Con este nombre entras a Keel."),
             keyboard = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
         )
         AnimatedVisibility(name.trim() != person.name) {
-            Action(if (doing.busy) "Guardando…" else "Guardar", Modifier.testTag("save-name"), Look.Strong, !doing.busy && connection.online && name.isNotBlank()) {
+            Action(if (doing.busy) tr("Guardando…") else tr("Guardar"), Modifier.testTag("save-name"), Look.Strong, !doing.busy && connection.online && name.isNotBlank()) {
                 doing.run { model.rename(name) }
             }
         }
@@ -94,7 +98,7 @@ fun ChangePasswordScreen(place: Place.ChangePassword) {
     var visible by remember { mutableStateOf(false) }
     val isReady = current.isNotEmpty() && password.length >= MIN_PASSWORD
     FormPage(
-        "Cambiar la contraseña", "Cambiar la contraseña", navigator::back,
+        tr("Cambiar la contraseña"), tr("Cambiar la contraseña"), navigator::back,
         {
             saving.save(isReady, { navigator.leave(place) }) {
                 model.changePassword(current, password)
@@ -102,10 +106,10 @@ fun ChangePasswordScreen(place: Place.ChangePassword) {
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
     ) {
-        PasswordEntry("Contraseña actual", current, { current = it }, "current-password", visible, error = saving.said("Escribe la que usas hoy.".takeIf { current.isEmpty() }))
-        PasswordEntry("Contraseña nueva", password, { password = it }, "new-password", visible, isNew = true, tried = saving.submitted)
-        Check("Mostrar las contraseñas", visible) { visible = it }
-        Muted("Se cierran tus demás sesiones: en esos celulares y navegadores tendrás que entrar de nuevo.")
+        PasswordEntry(tr("Contraseña actual"), current, { current = it }, "current-password", visible, error = saving.said(tr("Escribe la que usas hoy.").takeIf { current.isEmpty() }))
+        PasswordEntry(tr("Contraseña nueva"), password, { password = it }, "new-password", visible, isNew = true, tried = saving.submitted)
+        Check(tr("Mostrar las contraseñas"), visible) { visible = it }
+        Muted(tr("Se cierran tus demás sesiones: en esos celulares y navegadores tendrás que entrar de nuevo."))
     }
 }
 
@@ -119,24 +123,24 @@ private fun Sessions() {
     val list by model.state.collectAsState()
     val asked = rememberAsked { model.load() }
     Column {
-        Part("Dónde está abierta tu cuenta") {}
+        Part(tr("Dónde está abierta tu cuenta")) {}
         val all = list ?: return@Column Unseen(asked)
         all.sortedByDescending { it.current }.forEach { d ->
-            val name = d.name.ifEmpty { "Navegador" }
+            val name = d.name.ifEmpty { tr("Navegador") }
             LineRow(
                 Modifier.testTag("session"),
                 icon = { Badge(if (d.app) Pictures.Phone else Icons.Browser, palette.accent) },
                 end = {
-                    if (!d.current) Action("Cerrar", Modifier.semantics { contentDescription = "Cerrar la sesión de $name" }, Look.Quiet, !doing.busy && connection.online) {
+                    if (!d.current) Action(tr("Cerrar"), Modifier.semantics { contentDescription = tr("Cerrar la sesión de {name}", "name" to name) }, Look.Quiet, !doing.busy && connection.online) {
                         doing.run { model.close(d.id) }
                     }
                 },
             ) {
                 Text(name)
-                Muted(if (d.current) "Esta sesión" else "${if (d.app) "App de Android. " else ""}Último uso: ${dayName(dayOf(d.seenAt)).lowercase()}")
+                Muted(if (d.current) tr("Esta sesión") else listOfNotNull(tr("App de Android.").takeIf { d.app }, tr("Último uso: {day}", "day" to dayName(dayOf(d.seenAt)).inside())).joinToString(" "))
             }
         }
-        Muted("Si pierdes un celular, cierra aquí su sesión: cuando se conecte, borra lo que tenía guardado y pide la contraseña.", Modifier.padding(horizontal = Edge, vertical = 6.dp))
+        Muted(tr("Si pierdes un celular, cierra aquí su sesión: cuando se conecte, borra lo que tenía guardado y pide la contraseña."), Modifier.padding(horizontal = Edge, vertical = 6.dp))
     }
 }
 
@@ -149,9 +153,8 @@ private fun Leave() {
     val waiting = queued.size
     Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(10.dp)) {
         if (waiting > 0) {
-            val (stays, leaves) = if (waiting == 1) "se queda" to "se envía" else "se quedan" to "se envían"
-            Text("Tienes ${pluralize(waiting, "movimiento")} por enviar. Si cierras sesión, $stays en este celular y solo $leaves cuando vuelvas a entrar tú.")
+            Text(tr("Tienes {count} por enviar. Si cierras sesión, eso se queda en este dispositivo y solo se envía cuando vuelvas a entrar tú.", "count" to pluralize(waiting, "movimiento")))
         }
-        Action(if (doing.busy) "Cerrando…" else "Cerrar sesión", Modifier.testTag("log-out"), enabled = !doing.busy) { doing.run { session.logOut() } }
+        Action(if (doing.busy) tr("Cerrando…") else tr("Cerrar sesión"), Modifier.testTag("log-out"), enabled = !doing.busy) { doing.run { session.logOut() } }
     }
 }

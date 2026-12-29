@@ -1,11 +1,13 @@
 import type { AssistantStatus } from "../../../api/types/AssistantStatus";
 import type { ProposalStatus } from "../../../api/types/ProposalStatus";
+import { separators } from "../../../shared/lib/region.ts";
+import { localNumber } from "../../../shared/lib/money.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export const chatPath = (id?: string) => (id ? `/banker?c=${id}` : "/banker");
 
-const USD = new Intl.NumberFormat("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** Millionths of a dollar, as the user reads them. */
-export const usd = (micros: number) => (micros > 0 && micros < 10_000 ? "menos de 0,01 USD" : `${USD.format(micros / 1e6)} USD`);
+export const usd = (micros: number) => (micros > 0 && micros < 10_000 ? tr("menos de {number} USD", { number: localNumber(0.01, 2) }) : `${localNumber(micros / 1e6, 2, 2)} USD`);
 
 /** What is typed, in millionths of a dollar. `null` if it is not an amount. */
 export function parseUsd(text: string): number | null {
@@ -14,15 +16,15 @@ export function parseUsd(text: string): number | null {
 }
 export const usdInput = (micros: number) => {
   const cents = String(micros % 1e6).padStart(6, "0").replace(/0+$/, "");
-  return `${Math.trunc(micros / 1e6)}${cents && `,${cents.padEnd(2, "0")}`}`;
+  return `${Math.trunc(micros / 1e6)}${cents && separators()[1] + cents.padEnd(2, "0")}`;
 };
 
 export const STATUS_NAME: Record<Exclude<ProposalStatus, "open">, string> = {
-  confirmed: "Guardado",
-  cancelled: "Cancelado",
-  replaced: "Corregido más abajo",
-  expired: "Venció sin confirmar",
-  undone: "Eliminado",
+  confirmed: tr("Guardado"),
+  cancelled: tr("Cancelado"),
+  replaced: tr("Corregido más abajo"),
+  expired: tr("Venció sin confirmar"),
+  undone: tr("Eliminado"),
 };
 
 /** `0:07` */

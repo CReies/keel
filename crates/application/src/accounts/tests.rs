@@ -1,4 +1,5 @@
 use super::*;
+use crate::region::{Region, RegionReads};
 use jiff::civil::{Date, date};
 use keel_domain::money::Currency;
 use std::cell::Cell;
@@ -40,6 +41,12 @@ impl AccountBalances for Store {
     }
     fn has_investments(&self, _: &str) -> AppResult<bool> {
         Ok(false)
+    }
+}
+
+impl RegionReads for Store {
+    fn chosen_region(&self) -> AppResult<Option<Region>> {
+        Ok(None)
     }
 }
 

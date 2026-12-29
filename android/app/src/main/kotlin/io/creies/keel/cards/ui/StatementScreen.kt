@@ -21,6 +21,7 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.toInput
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
@@ -40,8 +41,8 @@ fun StatementScreen(place: Place.Statement) {
     val card = views[place.card]?.summary
     val c = remember { views[place.card]?.detail?.closed?.find { it.bill.cutoff == place.cutoff } }
     if (card == null || c == null) {
-        Header("Valores del extracto", onBack = navigator::back, close = true)
-        return Empty("Ese corte no existe.")
+        Header(tr("Valores del extracto"), onBack = navigator::back, close = true)
+        return Empty(tr("Ese corte no existe."))
     }
     val real = c.real
     var due by rememberSaveable { mutableStateOf(real?.due ?: c.bill.due) }
@@ -52,20 +53,20 @@ fun StatementScreen(place: Place.Statement) {
     // Empty is zero, but what cannot be read is not.
     val costs = listOf(interest, late).map { if (it.isEmpty()) 0L else parseAmount(it) }
     val isReady = parseAmount(minimum) != null && parseAmount(total) != null && costs.none { it == null }
-    fun wrong(text: String) = "Escribe el monto.".takeIf { parseAmount(text) == null }
+    fun wrong(text: String) = tr("Escribe el monto.").takeIf { parseAmount(text) == null }
     FormPage(
-        "Extracto del ${shortDate(place.cutoff)}", "Guardar valores", navigator::back,
+        tr("Extracto del {date}", "date" to shortDate(place.cutoff)), tr("Guardar valores"), navigator::back,
         {
             model.save(if (isReady) StatementInput(due, parseAmount(minimum)!!, parseAmount(total)!!, costs[0]!!, costs[1]!!) else null)
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !isReady, isOffline = !connection.online,
     ) {
-        AmountEntry("Pago mínimo", minimum, { minimum = it }, "minimum", large = true, error = saving.said(wrong(minimum)))
-        AmountEntry("Pago total", total, { total = it }, "total", help = "Con signo menos si es saldo a favor.", signed = true, error = saving.said(wrong(total)))
-        DateEntry("Fecha límite de pago", due, { due = it }, "due")
-        AmountEntry("Intereses corrientes", interest, { interest = it }, "interest", error = wrong(interest).takeIf { interest.isNotEmpty() })
-        AmountEntry("Intereses de mora", late, { late = it }, "late", error = wrong(late).takeIf { late.isNotEmpty() })
-        if (real != null && !real.imported) Action("Quitar estos valores", Modifier.testTag("remove-statement"), Look.Danger, !saving.busy && connection.online) {
+        AmountEntry(tr("Pago mínimo"), minimum, { minimum = it }, "minimum", large = true, error = saving.said(wrong(minimum)), currency = card.currency)
+        AmountEntry(tr("Pago total"), total, { total = it }, "total", help = tr("Con signo menos si es saldo a favor."), signed = true, error = saving.said(wrong(total)), currency = card.currency)
+        DateEntry(tr("Fecha límite de pago"), due, { due = it }, "due")
+        AmountEntry(tr("Intereses corrientes"), interest, { interest = it }, "interest", error = wrong(interest).takeIf { interest.isNotEmpty() }, currency = card.currency)
+        AmountEntry(tr("Intereses de mora"), late, { late = it }, "late", error = wrong(late).takeIf { late.isNotEmpty() }, currency = card.currency)
+        if (real != null && !real.imported) Action(tr("Quitar estos valores"), Modifier.testTag("remove-statement"), Look.Danger, !saving.busy && connection.online) {
             model.remove()
         }
     }

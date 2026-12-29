@@ -2,16 +2,18 @@ import type { Transaction } from "../../../api/types/Transaction";
 import type { Account } from "../../../api/types/Account";
 import type { AccountKind } from "../../../api/types/AccountKind";
 import type { Currency } from "../../../api/types/Currency";
-import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
+import { currencyName, currencyTitle, sortCurrencies } from "../../../shared/lib/currencies.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export const ACCOUNT_KIND_NAME: Record<AccountKind, string> = {
-  bank: "Cuenta de banco",
-  wallet: "Billetera",
-  cash: "Efectivo",
-  platform: "Plataforma",
-  card: "Tarjeta de crédito",
-  investment: "Inversión",
-  loan: "Préstamo",
+  bank: tr("Cuenta de banco"),
+  wallet: tr("Billetera"),
+  cash: tr("Efectivo"),
+  platform: tr("Plataforma"),
+  card: tr("Tarjeta de crédito"),
+  investment: tr("Inversión"),
+  loan: tr("Préstamo"),
 };
 
 /** Those an account can be given: a loan is only created from the loans. */
@@ -35,18 +37,20 @@ export interface AccountGroup {
   total: number;
 }
 
-const SECTION_NAME = { investments: "Inversiones", lent: "Me deben", cards: "Tarjetas", borrowed: "Debo en préstamos" };
+const SECTION_NAME = { investments: tr("Inversiones"), lent: tr("Me deben"), cards: tr("Tarjetas"), borrowed: tr("Debo en préstamos") };
 
-/** Pesos first and, within each currency, what is available, invested, lent and owed. */
+function titleOf(section: AccountGroup["section"], currency: Currency) {
+  if (section === "accounts") return currencyTitle(currency);
+  return currency === mainCurrency() ? SECTION_NAME[section] : tr("{section} en {currency}", { section: SECTION_NAME[section], currency: currencyName(currency) });
+}
+
+/** The main currency first and, within each currency, what is available, invested, lent and owed. */
 export function groupAccounts(accounts: Account[]): AccountGroup[] {
-  return (Object.keys(CURRENCY_NAME) as Currency[]).flatMap((currency) =>
+  return sortCurrencies(accounts.map((c) => c.currency)).flatMap((currency) =>
     SECTIONS.flatMap((section) => {
       const list = accounts.filter((c) => c.currency === currency && sectionOf(c) === section);
       if (!list.length) return [];
-      const inCurrency = CURRENCY_NAME[currency];
-      const title =
-        section === "accounts" ? inCurrency : SECTION_NAME[section] + (currency === "COP" ? "" : ` en ${inCurrency.toLowerCase()}`);
-      return [{ section, currency, title, accounts: list, total: list.reduce((a, c) => a + c.value, 0) }];
+      return [{ section, currency, title: titleOf(section, currency), accounts: list, total: list.reduce((a, c) => a + c.value, 0) }];
     }),
   );
 }
@@ -57,7 +61,7 @@ export const cashAccounts = (accounts: Account[], currency: Currency) =>
 
 /** Those that can be chosen for something new: the ones of an account in use and the one it already has. */
 export const currenciesIn = (accounts: Account[], chosen: Currency) =>
-  (Object.keys(CURRENCY_NAME) as Currency[]).filter((c) => c === chosen || accounts.some((a) => a.currency === c && !a.archived));
+  sortCurrencies([chosen, ...accounts.filter((a) => !a.archived).map((a) => a.currency)]);
 
 
 export const amountIn = (m: Transaction, account: Account) =>

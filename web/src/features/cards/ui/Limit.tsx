@@ -4,6 +4,8 @@ import type { Currency } from "../../../api/types/Currency";
 import { useAmountVisibility } from "../../../shared/lib/amounts.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { LOW, percentLeft } from "../model/cards.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 /** One segment per card, as wide as its limit. The dark part is what is left. */
 export function LimitBar({ cards, thin = false }: { cards: CardSummary[]; thin?: boolean }) {
@@ -26,13 +28,13 @@ export function LimitFoot({ limit, available, currency }: { limit: number; avail
   return (
     <p className="limit-foot muted">
       <span>
-        Cupo <Amount value={limit} currency={currency} />
+        {rich("Cupo {amount}", { amount: <Amount value={limit} currency={currency} /> })}
       </span>
       {limit > 0 && left < LOW ? (
-        <span className="error">Queda el {left}&nbsp;%</span>
+        <span className="error">{tr("Queda el {left}\u00a0%", { left })}</span>
       ) : (
         <span>
-          Usado <Amount value={limit - available} currency={currency} />
+          {rich("Usado {amount}", { amount: <Amount value={limit - available} currency={currency} /> })}
         </span>
       )}
     </p>

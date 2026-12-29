@@ -79,7 +79,8 @@ pub static MODELS: [KnownModel; 4] = [
     known(Provider::Anthropic, ANTHROPIC_URL, "claude-haiku-5-5", (100_000, 100_000, 500_000)),
 ];
 
-/// Where the keys may be sent. The administrator adds others with KEEL_PROVIDERS.
+/// Where the keys may be sent. The administrator adds others with KEEL_PROVIDERS,
+/// and those of the network in the settings.
 pub const ALLOWED: [&str; 9] = [
     "https://api.openai.com",
     "https://api.anthropic.com",
@@ -106,6 +107,15 @@ pub struct AssistantStatus {
     pub stopped: bool,
     pub models: &'static [KnownModel],
     pub allowed: Vec<String>,
+    /// Those of them that are in this network: they need no key and nothing goes out.
+    pub local: Vec<String>,
+}
+
+/// The models of this network that the administrator lets everyone use.
+#[derive(Debug, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LocalServices {
+    pub urls: Vec<String>,
 }
 
 #[derive(Debug, Serialize, TS)]

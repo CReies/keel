@@ -1,6 +1,6 @@
 import type { Goal } from "../../../api/types/Goal";
 import type { GoalList } from "../../../api/types/GoalList";
-import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
+import { currencyName } from "../../../shared/lib/currencies.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
@@ -8,6 +8,8 @@ import { Pair } from "../../../shared/ui/elements/Pair.tsx";
 import { Progress } from "../../../shared/ui/elements/Progress.tsx";
 import { goalPath } from "../model/goals.ts";
 import { GoalStatus } from "./GoalStatus.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 /** What is saved in each currency, for what, and what is still free. */
 export function OpenGoals({ list }: { list: GoalList }) {
@@ -15,21 +17,21 @@ export function OpenGoals({ list }: { list: GoalList }) {
   return (
     <>
       {used.map((t) => (
-        <section key={t.currency} className="invested" aria-label={`Ahorrado en ${CURRENCY_NAME[t.currency].toLowerCase()}`}>
+        <section key={t.currency} className="invested" aria-label={tr("Ahorrado en {currency}", { currency: currencyName(t.currency) })}>
           <BigFigure className="grand-total" value={t.assigned} currency={t.currency} />
           <p>
-            Ahorrado para tus objetivos. Tienes <Amount value={t.free} currency={t.currency} /> sin objetivo.
+            {rich("Ahorrado para tus objetivos. Tienes {amount} sin objetivo.", { amount: <Amount value={t.free} currency={t.currency} /> })}
           </p>
         </section>
       ))}
       <div className="reconciliation card-detail">
-        <ul aria-label="Objetivos abiertos">
+        <ul aria-label={tr("Objetivos abiertos")}>
           {list.goals.map((g) => (
             <GoalRow key={g.id} goal={g} />
           ))}
         </ul>
         <section aria-labelledby="t-free">
-          <h2 id="t-free">Sin objetivo</h2>
+          <h2 id="t-free">{tr("Sin objetivo")}</h2>
           <dl className="breakdown">
             {list.accounts
               .filter((a) => used.some((t) => t.currency === a.currency))

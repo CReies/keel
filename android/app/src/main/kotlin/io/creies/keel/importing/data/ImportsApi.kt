@@ -11,6 +11,8 @@ import io.creies.keel.importing.domain.FoundCategory
 import io.creies.keel.importing.domain.ImportRecord
 import io.creies.keel.importing.domain.ParsedCsv
 import io.creies.keel.importing.domain.ParsedStatements
+import io.creies.keel.importing.domain.PlatformReading
+import io.creies.keel.importing.domain.PlatformResult
 import io.creies.keel.importing.domain.ReadingResult
 import io.creies.keel.importing.domain.Readings
 import io.creies.keel.importing.domain.SavedCategories
@@ -37,6 +39,10 @@ class ImportsApi(private val http: Http) {
     suspend fun previewReading(d: Readings) = http.bring(ListSerializer(ReadingResult.serializer()), "/imports/reading/preview", Readings.serializer(), d)
 
     suspend fun confirmReading(d: Readings) = http.bring(ListSerializer(ReadingResult.serializer()), "/imports/reading", Readings.serializer(), d)
+
+    suspend fun previewPlatform(d: PlatformReading) = http.bring(PlatformResult.serializer(), "/imports/investments/preview", PlatformReading.serializer(), d)
+
+    suspend fun confirmPlatform(d: PlatformReading) = http.bring(PlatformResult.serializer(), "/imports/investments", PlatformReading.serializer(), d)
 
     /** Without options, the saved template is used, or they are inferred. */
     suspend fun parseCsv(text: String, options: CsvOptions?) = http.bring(

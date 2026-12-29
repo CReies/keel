@@ -51,6 +51,7 @@ import io.creies.keel.core.design.components.ends
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.dayOf
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -63,10 +64,10 @@ import io.creies.keel.session.rememberDoing
 import io.creies.keel.session.rememberSaving
 
 private fun stateOf(u: User) = when {
-    u.admin -> "Administra este Keel"
-    !u.active -> "Desactivado, no puede entrar"
-    u.invited -> "Falta que use su código"
-    else -> "Con acceso"
+    u.admin -> tr("Administra este Keel")
+    !u.active -> tr("Desactivado, no puede entrar")
+    u.invited -> tr("Falta que use su código")
+    else -> tr("Con acceso")
 }
 
 /** Only the administrator gets here. */
@@ -76,12 +77,12 @@ fun UsersScreen() {
     val navigator = LocalNavigator.current
     val list by model.state.collectAsState()
     val asked = rememberAsked { model.load() }
-    Header("Usuarios", onBack = navigator::back)
+    Header(tr("Usuarios"), onBack = navigator::back)
     val all = list ?: return Unseen(asked)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).ends(32.dp)) {
         Column(Modifier.padding(start = Edge, end = Edge, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
-            Muted("Cada persona tiene su propio Keel: sus cuentas, su Banker y su clave. Aquí no ves nada de eso, aunque quien administra el servidor sí puede leer sus archivos.")
-            Action("Invitar a alguien", Modifier.fillMaxWidth().testTag("invite"), Look.Strong) { navigator.open(Place.Invite(now())) }
+            Muted(tr("Cada persona tiene su propio Keel: sus cuentas, su Banker y su clave. Aquí no ves nada de eso, aunque quien administra el servidor sí puede leer sus archivos."))
+            Action(tr("Invitar a alguien"), Modifier.fillMaxWidth().testTag("invite"), Look.Strong) { navigator.open(Place.Invite(now())) }
         }
         all.forEach { u ->
             LineRow(
@@ -109,14 +110,14 @@ fun InviteScreen(place: Place.Invite) {
     var invitation by remember { mutableStateOf<Invitation?>(null) }
     invitation?.let { return Code(it) { navigator.leave(place) } }
     FormPage(
-        "Invitar a alguien", "Crear el código", navigator::back, { saving.save(name.isNotBlank(), {}) { invitation = model.invite(name) } },
+        tr("Invitar a alguien"), tr("Crear el código"), navigator::back, { saving.save(name.isNotBlank(), {}) { invitation = model.invite(name) } },
         saving.busy, saving.error, isIncomplete = saving.submitted && name.isBlank(), isOffline = !connection.online,
     ) {
         TextEntry(
-            "Usuario", name, { name = it }, "invited-name", limit = 40, keyboard = KeyboardOptions(autoCorrectEnabled = false),
-            help = "Con ese nombre va a entrar. Después lo puede cambiar.", error = saving.said("Escribe un nombre.".takeIf { name.isBlank() }),
+            tr("Usuario"), name, { name = it }, "invited-name", limit = 40, keyboard = KeyboardOptions(autoCorrectEnabled = false),
+            help = tr("Con ese nombre va a entrar. Después lo puede cambiar."), error = saving.said(tr("Escribe un nombre.").takeIf { name.isBlank() }),
         )
-        Muted("Keel te da un código para que se lo pases. Con él crea su contraseña, que tú no ves.")
+        Muted(tr("Keel te da un código para que se lo pases. Con él crea su contraseña, que tú no ves."))
     }
 }
 
@@ -132,18 +133,18 @@ fun UserScreen(id: String) {
     val asked = rememberAsked(id) { model.load(id) }
     invitation?.let { return Code(it) { invitation = null } }
     val u = list?.find { it.id == id }
-    Header(u?.name ?: "Usuario", onBack = navigator::back)
+    Header(u?.name ?: tr("Usuario"), onBack = navigator::back)
     if (u == null) return Unseen(asked)
     val enabled = !doing.busy && connection.online
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).ends(32.dp), Arrangement.spacedBy(28.dp)) {
         Muted(stateOf(u), Modifier.padding(horizontal = Edge))
-        if (u.active) Part("Dar un código nuevo") {
-            Muted(if (u.invited) "El código anterior deja de servir." else "Si olvidó su contraseña. La actual deja de servir y se cierran sus sesiones; sus finanzas quedan igual.")
-            Action("Dar un código nuevo", Modifier.testTag("renew-code"), enabled = enabled) { doing.run { invitation = model.renew(u) } }
+        if (u.active) Part(tr("Dar un código nuevo")) {
+            Muted(if (u.invited) tr("El código anterior deja de servir.") else tr("Si olvidó su contraseña. La actual deja de servir y se cierran sus sesiones; sus finanzas quedan igual."))
+            Action(tr("Dar un código nuevo"), Modifier.testTag("renew-code"), enabled = enabled) { doing.run { invitation = model.renew(u) } }
         }
-        Part(if (u.active) "Desactivar" else "Reactivar") {
-            Muted(if (u.active) "No podrá entrar y se cierran sus sesiones. Sus finanzas se quedan guardadas por si vuelve." else "Vuelve a entrar con su usuario y encuentra todo como lo dejó.")
-            Action(if (u.active) "Desactivar" else "Reactivar", Modifier.testTag("set-active"), if (u.active) Look.Danger else Look.Plain, enabled) {
+        Part(if (u.active) tr("Desactivar") else tr("Reactivar")) {
+            Muted(if (u.active) tr("No podrá entrar y se cierran sus sesiones. Sus finanzas se quedan guardadas por si vuelve.") else tr("Vuelve a entrar con su usuario y encuentra todo como lo dejó."))
+            Action(if (u.active) tr("Desactivar") else tr("Reactivar"), Modifier.testTag("set-active"), if (u.active) Look.Danger else Look.Plain, enabled) {
                 doing.run { model.toggle(u) }
             }
         }
@@ -159,35 +160,35 @@ private fun Code(i: Invitation, onDone: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val address = session.address.orEmpty()
     val until = shortDate(dayOf(i.expiresAt))
-    val message = "Entra a Keel en $address, toca «Tengo un código» y escribe ${i.code}. Tu usuario es «${i.user.name}». El código sirve una vez, hasta el $until."
+    val message = tr("Entra a Keel en {origin}, toca «Tengo un código» y escribe {code}. Tu usuario es «{name}». El código sirve una vez, hasta el {until}.", "origin" to address, "code" to i.code, "name" to i.user.name, "until" to until)
     Header(i.user.name)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).ends(32.dp), Arrangement.spacedBy(16.dp)) {
-        Text("Pásale este código a ${i.user.name}. No se vuelve a mostrar.", Modifier.padding(horizontal = Edge))
+        Text(tr("Pásale este código a {strong}. No se vuelve a mostrar.", "strong" to i.user.name), Modifier.padding(horizontal = Edge))
         Sheet {
             // In two halves it is easier to dictate. The spaces do not matter when it is typed.
             SelectionContainer { Text("${i.code.take(5)} ${i.code.drop(5)}", Modifier.testTag("invitation-code"), style = MaterialTheme.typography.displayLarge) }
-            Muted("En la web o en la app, toca «Tengo un código» y crea su contraseña. Sirve una vez, hasta el $until.")
+            Muted(tr("En la web o en la app, toca «Tengo un código» y crea su contraseña. Sirve una vez, hasta el {until}.", "until" to until))
         }
         Column(Modifier.padding(horizontal = Edge)) {
             Buttons {
-                Action("Compartir", Modifier.testTag("share-code")) {
+                Action(tr("Compartir"), Modifier.testTag("share-code")) {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     gate.isOutOnPurpose = true
                     context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, message), null))
                 }
-                Action("Copiar la invitación", Modifier.testTag("copy-code")) {
+                Action(tr("Copiar la invitación"), Modifier.testTag("copy-code")) {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     copySecret(context, message)
                 }
             }
-            Action("Listo", Modifier.fillMaxWidth().testTag("code-done"), Look.Strong, onClick = onDone)
+            Action(tr("Listo"), Modifier.fillMaxWidth().testTag("code-done"), Look.Strong, onClick = onDone)
         }
     }
 }
 
 /** Android says that it was copied, without showing what. */
 private fun copySecret(context: Context, text: String) {
-    val clip = ClipData.newPlainText("Invitación", text)
+    val clip = ClipData.newPlainText(tr("Invitación"), text)
     clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
 }

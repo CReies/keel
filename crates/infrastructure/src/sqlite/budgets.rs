@@ -1,5 +1,5 @@
 use super::Sqlite;
-use super::stored_date;
+use super::{known_currency, stored_date};
 use jiff::civil::Date;
 use keel_application::budgets::{BudgetReads, BudgetWrites};
 use keel_application::error::AppResult;
@@ -8,6 +8,12 @@ use rusqlite::params;
 use std::collections::HashMap;
 
 impl BudgetReads for Sqlite<'_> {
+    fn budget_currencies(&self) -> AppResult<Vec<Currency>> {
+        let codes: Vec<String> =
+            self.many("SELECT DISTINCT currency FROM budgets", [], |f| f.get(0))?;
+        codes.iter().map(|k| known_currency(k)).collect()
+    }
+
     fn limits(&self, currency: Currency, month: Date) -> AppResult<HashMap<String, i64>> {
         // With max(), SQLite takes the other columns from the row of the latest month.
         let sql = "SELECT category_id, amount, max(month) FROM budgets

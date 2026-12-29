@@ -1,12 +1,17 @@
 //! The whole installation: who uses it and where the finances of each one are.
 
+mod old;
+
+use self::old::Old;
 use crate::error::{ApiError, ApiResult};
+use crate::sqlite::Sqlite;
 use crate::{
-    AppState, assistant, backups, clock::Clock, config::Config, db::Db, discord, prices,
-    secrets::Secrets, session,
+    AppState, assistant, backups, chats, clock::Clock, config::Config, db::Db, discord, plugins,
+    prices, secrets::Secrets, session, telegram,
 };
+use keel_application::region::RegionReads;
 pub use keel_application::users::FIRST_NAME;
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{OptionalExtension, params};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -20,9 +25,12 @@ pub struct Hub {
     pub clock: Clock,
     pub config: Arc<Config>,
     pub login_guard: Arc<session::LoginGuard>,
-    pub discord: Arc<discord::Link>,
+    pub discord: Arc<chats::Link>,
+    pub telegram: Arc<chats::Link>,
     /// The one that encrypts the token of the bot.
     pub secrets: Secrets,
+    pub shelf: plugins::Shelf,
+    pub services: assistant::Services,
     price_wanted: Arc<tokio::sync::Notify>,
     funds: Arc<prices::FundList>,
     open: Arc<Mutex<HashMap<String, AppState>>>,
@@ -51,13 +59,24 @@ impl Hub {
         let now = clock.seconds();
         let system =
             Db::open_system(&config.data, &system_backups(&config), now).map_err(internal)?;
+        let secrets = Secrets::new(&config.data);
+        let shelf = plugins::Shelf {
+            system: system.clone(),
+            list: config.plugins.clone(),
+            sites: config.plugin_sites.clone(),
+            secrets: secrets.clone(),
+        };
+        let services = assistant::Services::load(&system, &config.providers).await?;
         let hub = Self {
             system,
-            secrets: Secrets::new(&config.data),
+            shelf,
+            services,
+            secrets,
             clock,
             config: Arc::new(config),
             login_guard: Arc::default(),
             discord: Arc::default(),
+            telegram: Arc::default(),
             price_wanted: Arc::default(),
             funds: Arc::default(),
             open: Arc::default(),
@@ -141,15 +160,18 @@ impl Hub {
             .await
             .map_err(internal)?
             .map_err(internal)?;
+        let region = db.read(|c| Ok(Sqlite(c).region()?)).await?;
         let e = AppState {
             user: id.into(),
             db,
             backups,
             secrets: Secrets::new(&folder),
-            clock: self.clock.clone(),
+            clock: self.clock.in_zone(&region.zone),
             config: self.config.clone(),
             price_wanted: self.price_wanted.clone(),
             funds: self.funds.clone(),
+            shelf: self.shelf.clone(),
+            services: self.services.clone(),
         };
         assistant::mark_interrupted(&e).await?;
         open.insert(id.to_owned(), e.clone());
@@ -181,6 +203,11 @@ impl Hub {
         people
     }
 
+    /// Asks for the prices without waiting for the next round.
+    pub fn want_prices(&self) {
+        self.price_wanted.notify_one();
+    }
+
     /// Runs the tasks of everyone until Keel stops.
     pub fn start_tasks(&self) {
         tokio::spawn(backups::watch(self.clone()));
@@ -188,71 +215,6 @@ impl Hub {
         tokio::spawn(prices::watch(self.clone(), self.price_wanted.clone()));
         tokio::spawn(assistant::watch(self.clone()));
         tokio::spawn(discord::watch(self.clone()));
-    }
-}
-
-/// What a Keel of a single person kept with its finances and now is of the installation.
-struct Old {
-    password: Option<String>,
-    sessions: Vec<OldSession>,
-    bot: Option<OldBot>,
-}
-
-struct OldSession {
-    fingerprint: String,
-    created_at: i64,
-    expires_at: i64,
-    seen_at: i64,
-    device: Option<String>,
-}
-
-struct OldBot {
-    token: String,
-    app_id: String,
-    bot_name: String,
-    user_id: Option<String>,
-    user_name: Option<String>,
-    conversation_id: Option<String>,
-}
-
-impl Old {
-    fn read(c: &Connection) -> ApiResult<Self> {
-        let password = c
-            .query_row("SELECT value FROM settings WHERE key = 'password'", [], |f| f.get(0))
-            .optional()?;
-        let sessions = c
-            .prepare(
-                "SELECT s.fingerprint, s.created_at, s.expires_at, coalesce(s.seen_at, s.created_at),
-                        s.device
-                 FROM sessions s JOIN settings g ON g.key = 'generation' AND g.value = s.generation",
-            )?
-            .query_map([], |f| {
-                Ok(OldSession {
-                    fingerprint: f.get(0)?,
-                    created_at: f.get(1)?,
-                    expires_at: f.get(2)?,
-                    seen_at: f.get(3)?,
-                    device: f.get(4)?,
-                })
-            })?
-            .collect::<Result<_, _>>()?;
-        let bot = c
-            .query_row(
-                "SELECT token, app_id, bot_name, user_id, user_name, conversation_id
-                 FROM discord WHERE id = 1",
-                [],
-                |f| {
-                    Ok(OldBot {
-                        token: f.get(0)?,
-                        app_id: f.get(1)?,
-                        bot_name: f.get(2)?,
-                        user_id: f.get(3)?,
-                        user_name: f.get(4)?,
-                        conversation_id: f.get(5)?,
-                    })
-                },
-            )
-            .optional()?;
-        Ok(Self { password, sessions, bot })
+        tokio::spawn(telegram::watch(self.clone()));
     }
 }

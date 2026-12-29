@@ -13,6 +13,9 @@ import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { PastDate } from "../../../shared/ui/blocks/PastDate.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { inCurrency, priceOf, priceOn, unitsFor } from "../model/investments.ts";
+import { currencyTitle, oneName, signOf } from "../../../shared/lib/currencies.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = {
   detail: AssetDetail;
@@ -42,13 +45,13 @@ export function OperationForm({ detail: { asset, prices }, operation: o, kind, d
   const count = countOf(kind, units, computed);
   const cost = fee.trim() ? parseAmount(fee) : 0;
   const errors = {
-    amount: value === null || (!value && kind !== "buy") ? "Escribe el monto." : undefined,
-    units: kind !== "dividend" && (!count || count === "0") ? "Escribe cuántas unidades." : undefined,
-    fee: cost === null ? "Ese monto no se puede leer." : undefined,
-    fx: fx.trim() && !parseDecimal(fx) ? "Esa tasa no se puede leer." : undefined,
+    amount: value === null || (!value && kind !== "buy") ? tr("Escribe el monto.") : undefined,
+    units: kind !== "dividend" && (!count || count === "0") ? tr("Escribe cuántas unidades.") : undefined,
+    fee: cost === null ? tr("Ese monto no se puede leer.") : undefined,
+    fx: fx.trim() && !parseDecimal(fx) ? tr("Esa tasa no se puede leer.") : undefined,
   };
   const shown = (e: string | undefined) => (submitted ? e : undefined);
-  const each = value && count && count !== "0" ? `Cada una a ${format(priceOf(value, count), asset.currency)}.` : undefined;
+  const each = value && count && count !== "0" ? tr("Cada una a {amount}.", { amount: format(priceOf(value, count), asset.currency) }) : undefined;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -59,35 +62,35 @@ export function OperationForm({ detail: { asset, prices }, operation: o, kind, d
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <Field className="large" label={`Monto en ${inCurrency(asset.currency)}`} error={shown(errors.amount)} help={kind === "buy" ? "Sin la comisión." : undefined}>
-        {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+      <Field className="large" label={tr("Monto en {inCurrency}", { inCurrency: inCurrency(asset.currency) })} error={shown(errors.amount)} help={kind === "buy" ? tr("Sin la comisión.") : undefined}>
+        {(a) => <AmountInput {...a} currency={asset.currency} value={amount} onChange={setAmount} placeholder="0" />}
       </Field>
-      <PastDate label="Fecha" value={date} onChange={onDate} />
+      <PastDate label={tr("Fecha")} value={date} onChange={onDate} />
       {kind !== "dividend" && (
         <DecimalField
-          label="Unidades"
+          label={tr("Unidades")}
           value={units}
           onChange={setUnits}
           error={shown(errors.units)}
-          help={!units.trim() && computed ? `Si lo dejas vacío, ${formatDecimal(computed)}: la unidad valía $\u00a0${formatDecimal(known!.price)} el ${shortDate(known!.date)}.` : each}
+          help={!units.trim() && computed ? tr("Si lo dejas vacío, {number}: la unidad valía {signOf}\u00a0{number2} el {date}.", { number: formatDecimal(computed), signOf: signOf(asset.currency), number2: formatDecimal(known!.price), date: shortDate(known!.date) }) : each}
         />
       )}
-      <Field label={kind === "dividend" ? "Retención" : "Comisión"} error={shown(errors.fee)}>
-        {(a) => <AmountInput {...a} value={fee} onChange={setFee} placeholder="0" />}
+      <Field label={kind === "dividend" ? tr("Retención") : tr("Comisión")} error={shown(errors.fee)}>
+        {(a) => <AmountInput {...a} currency={asset.currency} value={fee} onChange={setFee} placeholder="0" />}
       </Field>
-      {asset.currency !== "COP" && (
+      {asset.currency !== mainCurrency() && (
         <DecimalField
-          label={`Pesos por ${asset.currency === "USD" ? "dólar" : "euro"}`}
+          label={tr("{currencyTitle} por {oneName}", { currencyTitle: currencyTitle(mainCurrency()), oneName: oneName(asset.currency) })}
           value={fx}
           onChange={setFx}
           error={shown(errors.fx)}
-          help={rate ? `Si lo dejas vacío, ${formatDecimal(rate.rate)} del ${shortDate(rate.date)}.` : "Sin ella no se puede separar lo que ganó la moneda."}
+          help={rate ? tr("Si lo dejas vacío, {number} del {date}.", { number: formatDecimal(rate.rate), date: shortDate(rate.date) }) : tr("Sin ella no se puede separar lo que ganó la moneda.")}
         />
       )}
-      <SheetFoot error={p.error} pending={p.pending} label="Guardar">
+      <SheetFoot error={p.error} pending={p.pending} label={tr("Guardar")}>
         {o && (
           <button type="button" className="button danger" disabled={p.removing} onClick={p.onDelete}>
-            Eliminar
+            {tr("Eliminar")}
           </button>
         )}
       </SheetFoot>

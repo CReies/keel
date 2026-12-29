@@ -1,5 +1,6 @@
 package io.creies.keel.core.network
 
+import io.creies.keel.core.language.tr
 import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.TimeUnit
@@ -100,13 +101,13 @@ class Http(private val credentials: Credentials, private val onAnswer: (reached:
     }
 
     private fun outOfReach(e: IOException? = null) =
-        if (e is SSLException) ApiError(CERTIFICATE, "La conexión no es segura: el celular no confía en el certificado de esa dirección. Si es de una autoridad tuya, instala su certificado raíz.")
-        else ApiError(OFFLINE, "No hay conexión con Keel. Revisa tu red e intenta de nuevo.")
+        if (e is SSLException) ApiError(CERTIFICATE, tr("La conexión no es segura: el celular no confía en el certificado de esa dirección. Si es de una autoridad tuya, instala su certificado raíz."))
+        else ApiError(OFFLINE, tr("No hay conexión con Keel. Revisa tu red e intenta de nuevo."))
 
     fun <T> decode(type: KSerializer<T>, body: String): T = try {
         json.decodeFromString(type, body)
     } catch (_: SerializationException) {
-        throw ApiError("mismatch", "Keel respondió algo que esta versión de la app no entiende. Actualiza la app o el servidor.")
+        throw ApiError("mismatch", tr("Keel respondió algo que esta versión de la app no entiende. Actualiza la app o el servidor."))
     }
 
     suspend fun <T> get(type: KSerializer<T>, path: String): T = decode(type, send("GET", path).body)

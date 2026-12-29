@@ -10,19 +10,18 @@ import { useSchedules } from "../facades/schedules.ts";
 import { scheduleOf } from "../model/schedules.ts";
 import { AgendaRow } from "./AgendaRow.tsx";
 import { Notices } from "./Notices.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 /** What has to be paid soon, with the cards. Income only shows up if it waits for an answer or does not come from a schedule. */
 export function Soon() {
   return (
     <section className="soon" aria-labelledby="t-soon">
       <header className="head">
-        <h2 id="t-soon">Debo pagar pronto</h2>
+        <h2 id="t-soon">{tr("Debo pagar pronto")}</h2>
         <div className="steps">
-          <Link className="button quiet" href="/programados">
-            Programados
-          </Link>
           <Link className="button quiet" href="/calendario">
-            Calendario
+            {tr("Calendario")}
           </Link>
         </div>
       </header>
@@ -43,7 +42,7 @@ function Upcoming() {
       {totals.map((t) => (
         <BigFigure key={t.currency} className="second-total" value={t.to_pay} currency={t.currency} />
       ))}
-      <p className="muted">{totals.length ? `En los próximos ${SOON_DAYS} días.` : `Nada por pagar en los próximos ${SOON_DAYS} días.`}</p>
+      <p className="muted">{totals.length ? tr("En los próximos {SOON_DAYS} días.", { SOON_DAYS }) : tr("Nada por pagar en los próximos {SOON_DAYS} días.", { SOON_DAYS })}</p>
       {totals.map((t) => (
         <Left key={t.currency} currency={t.currency} toPay={t.to_pay} />
       ))}
@@ -65,9 +64,7 @@ function Left({ currency, toPay }: { currency: Currency; toPay: number }) {
   const left = own.reduce((s, a) => s + a.value, 0) - toPay;
   return (
     <p className={left < 0 ? "error" : undefined}>
-      {left < 0 ? "Te faltarían " : "Después de pagar te quedan "}
-      <Amount value={Math.abs(left)} currency={currency} />
-      {left < 0 ? " en tus cuentas para pagarlo." : " en tus cuentas."}
+      {rich(left < 0 ? "Te faltarían {amount} en tus cuentas para pagarlo." : "Después de pagar te quedan {amount} en tus cuentas.", { amount: <Amount value={Math.abs(left)} currency={currency} /> })}
     </p>
   );
 }

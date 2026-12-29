@@ -1,5 +1,6 @@
 package io.creies.keel.schedules.data
 
+import io.creies.keel.core.language.tr
 import io.creies.keel.schedules.domain.Candidate
 import io.creies.keel.schedules.domain.Resolution
 import io.creies.keel.schedules.domain.Schedule
@@ -13,17 +14,17 @@ import io.creies.keel.transactions.domain.Occurrence
 suspend fun answer(session: Session, s: Schedule, due: String, r: Resolution) {
     session.agenda.saw(session.client.schedules.answer(s.id, due, r))
     val said = when (r) {
-        is Resolution.Record -> "registrado"
-        is Resolution.Link -> "enlazado"
-        Resolution.Skip -> "omitido"
+        is Resolution.Record -> tr("{name} registrado", "name" to s.name)
+        is Resolution.Link -> tr("{name} enlazado", "name" to s.name)
+        Resolution.Skip -> tr("{name} omitido", "name" to s.name)
     }
     val changesPrice = r is Resolution.Link && r.updatePrice
-    session.notices.say("${s.name} $said", if (changesPrice) null else suspend { reopen(session, s, due) })
+    session.notices.say(said, if (changesPrice) null else suspend { reopen(session, s, due) })
 }
 
 suspend fun reopen(session: Session, s: Schedule, due: String) {
     session.agenda.saw(session.client.schedules.reopen(s.id, due))
-    session.notices.say("${s.name}: fecha abierta de nuevo")
+    session.notices.say(tr("{name}: fecha abierta de nuevo", "name" to s.name))
 }
 
 /** Records a date, also without a connection. `others` are the similar ones the user already saw. */
@@ -33,12 +34,12 @@ suspend fun confirm(session: Session, s: Schedule, due: String, date: String, am
     val saved = session.outbox.confirm(input, o)
     if (saved != null) session.agenda.saw(saved)
     session.notices.say(
-        if (saved != null) "${s.name} registrado" else HERE,
+        if (saved != null) tr("{name} registrado", "name" to s.name) else HERE,
         if (updatePrice) null else suspend {
             if (saved != null) reopen(session, s, due)
             else {
                 session.outbox.takeBack(input, o)
-                session.notices.say("${s.name} sin registrar")
+                session.notices.say(tr("{name} sin registrar", "name" to s.name))
             }
         },
     )
@@ -53,9 +54,9 @@ fun linkTo(s: Schedule, due: String, c: Candidate): Resolution.Link {
 suspend fun setStatus(session: Session, s: Schedule, status: ScheduleStatus) {
     session.agenda.saw(session.client.schedules.changeStatus(s, status))
     val said = when (status) {
-        ScheduleStatus.Active -> "activo de nuevo"
-        ScheduleStatus.Paused -> "en pausa"
-        ScheduleStatus.Cancelled -> "cancelado"
+        ScheduleStatus.Active -> tr("{name} activo de nuevo", "name" to s.name)
+        ScheduleStatus.Paused -> tr("{name} en pausa", "name" to s.name)
+        ScheduleStatus.Cancelled -> tr("{name} cancelado", "name" to s.name)
     }
-    session.notices.say("${s.name} $said")
+    session.notices.say(said)
 }

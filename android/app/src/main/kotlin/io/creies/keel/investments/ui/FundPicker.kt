@@ -27,21 +27,24 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.formatDecimal
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.symbol
+import io.creies.keel.core.language.tr
 import io.creies.keel.investments.domain.tidy
 
 /** The participation is recognized by the value of its unit, which the platform also shows. */
 @Composable
 internal fun FundPicker(value: String?, model: FundSearchViewModel, onChange: (String?) -> Unit, onName: (String) -> Unit) {
     val state by model.state.collectAsState()
-    TextEntry("Buscar el fondo", state.text, model::type, "fund-search", help = "Con el nombre o la entidad. Su valor se actualiza solo desde datos públicos.", placeholder = "acciones", limit = 80)
+    TextEntry(tr("Buscar el fondo"), state.text, model::type, "fund-search", help = tr("Con el nombre o la entidad. Su valor se actualiza solo desde datos públicos."), placeholder = "acciones", limit = 80)
     if (state.isLongEnough) {
         val list = state.found
         when {
             state.error != null -> Problem(state.error.orEmpty())
-            list == null -> Muted("Buscando…")
-            list.isEmpty() -> Muted("Ningún fondo coincide. Puedes escribir su precio a mano.")
+            list == null -> Muted(tr("Buscando…"))
+            list.isEmpty() -> Muted(tr("Ningún fondo coincide. Puedes escribir su precio a mano."))
             else -> Column(Modifier.selectableGroup()) {
                 list.forEach { f ->
                     val on = f.code == value
@@ -55,12 +58,12 @@ internal fun FundPicker(value: String?, model: FundSearchViewModel, onChange: (S
                         Badge(if (on) Icons.Check else Pictures.Growth, if (on) palette.accent else palette.muted)
                         Column(Modifier.weight(1f)) {
                             Text(tidy(f.name), fontWeight = if (on) Strong else null)
-                            Muted("${f.entity}. Participación ${f.participation}, unidad a $\u00a0${formatDecimal(f.price)} el ${shortDate(f.date)}")
+                            Muted(tr("{entity}. Participación {participation}, unidad a {symbol}\u00a0{value} el {date}", "entity" to f.entity, "participation" to f.participation, "symbol" to Currency.COP.symbol, "value" to formatDecimal(f.price), "date" to shortDate(f.date)))
                         }
                     }
                 }
             }
         }
     }
-    if (value != null) Action("Mejor escribir el precio a mano", look = Look.Quiet) { onChange(null) }
+    if (value != null) Action(tr("Mejor escribir el precio a mano"), look = Look.Quiet) { onChange(null) }
 }

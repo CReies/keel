@@ -11,8 +11,10 @@ import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { PastDate } from "../../../shared/ui/blocks/PastDate.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
-const HOW = { new: "Registrar la compra", existing: "Ya la registré", none: "Sin compra" };
+const HOW = { new: tr("Registrar la compra"), existing: tr("Ya la registré"), none: tr("Sin compra") };
 type How = keyof typeof HOW;
 
 type Props = {
@@ -63,7 +65,7 @@ export function CloseForm({ goal: g, purchaseId, accounts, categories, pending, 
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      <Field label="¿Compraste algo con este ahorro?">
+      <Field label={tr("¿Compraste algo con este ahorro?")}>
         {(a) => (
           <select {...a} value={how} onChange={(e) => setHow(e.target.value as How)}>
             {Object.entries(HOW).map(([k, n]) => (
@@ -74,13 +76,13 @@ export function CloseForm({ goal: g, purchaseId, accounts, categories, pending, 
           </select>
         )}
       </Field>
-      {how === "existing" && picker({ value: movement, onChange: setMovement, error: submitted && !movement ? "Elige la compra." : undefined })}
+      {how === "existing" && picker({ value: movement, onChange: setMovement, error: submitted && !movement ? tr("Elige la compra.") : undefined })}
       {how === "new" && (
         <>
-          <Field className="large" label="Costó" error={submitted && !value ? "Escribe cuánto costó." : undefined}>
-            {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+          <Field className="large" label={tr("Costó")} error={submitted && !value ? tr("Escribe cuánto costó.") : undefined}>
+            {(a) => <AmountInput {...a} currency={g.currency} value={amount} onChange={setAmount} placeholder="0" />}
           </Field>
-          <Field label="Pagaste con">
+          <Field label={tr("Pagaste con")}>
             {(a) => (
               <select {...a} value={from?.id} onChange={(e) => setChosen(e.target.value)}>
                 {payable.map((x) => (
@@ -91,21 +93,21 @@ export function CloseForm({ goal: g, purchaseId, accounts, categories, pending, 
               </select>
             )}
           </Field>
-          <Field label="Categoría">
+          <Field label={tr("Categoría")}>
             {(a) => (
               <select {...a} value={category} onChange={(e) => setCategory(e.target.value)}>
-                <option value="">Sin categoría</option>
+                <option value="">{tr("Sin categoría")}</option>
                 <CategoryOptions categories={categories.filter((c) => !c.system)} kind="expense" />
               </select>
             )}
           </Field>
         </>
       )}
-      {how !== "existing" && <PastDate label="Fecha" value={date} onChange={setDate} />}
+      {how !== "existing" && <PastDate label={tr("Fecha")} value={date} onChange={setDate} />}
       <p className="muted">
-        Los <Amount value={g.saved} currency={g.currency} /> que tenía asignados quedan sin objetivo.
+        {rich("Los {amount} que tenía asignados quedan sin objetivo.", { amount: <Amount value={g.saved} currency={g.currency} /> })}
       </p>
-      <SheetFoot error={error} pending={pending} label="Terminar objetivo" />
+      <SheetFoot error={error} pending={pending} label={tr("Terminar objetivo")} />
     </form>
   );
 }

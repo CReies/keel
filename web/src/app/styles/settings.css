@@ -12,6 +12,9 @@
 .welcome h1 {
   font-size: 2rem;
 }
+.proposed-region {
+  margin-top: 2.5rem;
+}
 .loading {
   display: block;
   padding: 1.5rem;
@@ -214,4 +217,15 @@
 }
 .tree ul button {
   color: var(--muted);
+}
+/* In the red of each theme, which already reads well on the paper and under it. */
+.button.support {
+  width: 100%;
+  margin-top: 1rem;
+  border-color: var(--alert);
+  background: var(--alert);
+  color: var(--paper);
+}
+.button.support:active:not(:disabled) {
+  background-color: var(--alert);
 }

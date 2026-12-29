@@ -3,6 +3,7 @@ import { navigate } from "../../../shared/lib/route.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { DeleteButton } from "../../../shared/ui/blocks/DeleteButton.tsx";
 import { useDeleteCdt, useDeleteReceipt } from "../facades/cdts.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { cdt: CdtView; back: string; onOpen: (sheet: "close" | "renew") => void };
 
@@ -18,16 +19,16 @@ export function Actions({ cdt, back, onOpen }: Props) {
       {matured && (
         <>
           <button type="button" className="button strong" disabled={waiting} onClick={() => onOpen("close")}>
-            Lo recibí
+            {tr("Lo recibí")}
           </button>
           <button type="button" className="button" disabled={waiting} onClick={() => onOpen("renew")}>
-            Lo renové
+            {tr("Lo renové")}
           </button>
         </>
       )}
       {cdt.status === "active" && (
         <button type="button" className="button" disabled={waiting} onClick={() => onOpen("close")}>
-          Terminó antes
+          {tr("Terminó antes")}
         </button>
       )}
       {closing && !closing.renewed_into && (
@@ -35,9 +36,9 @@ export function Actions({ cdt, back, onOpen }: Props) {
           type="button"
           className="button"
           disabled={reopen.isPending}
-          onClick={() => reopen.mutate(undefined, { onError: notifyError, onSuccess: () => notify("Cierre deshecho") })}
+          onClick={() => reopen.mutate(undefined, { onError: notifyError, onSuccess: () => notify(tr("Cierre deshecho")) })}
         >
-          Deshacer el cierre
+          {tr("Deshacer el cierre")}
         </button>
       )}
       {!closing?.renewed_into && (

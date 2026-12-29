@@ -18,4 +18,8 @@ spent: number,
 /**
  * It reached the limit and the user has not chosen to go on.
  */
-stopped: boolean, models: Array<KnownModel>, allowed: Array<string>, };
+stopped: boolean, models: Array<KnownModel>, allowed: Array<string>, 
+/**
+ * Those of them that are in this network: they need no key and nothing goes out.
+ */
+local: Array<string>, };

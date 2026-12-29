@@ -3,6 +3,8 @@
 package io.creies.keel.importing.domain
 
 import io.creies.keel.accounts.domain.AccountKind
+import io.creies.keel.core.format.Currency
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.CardNature
 import io.creies.keel.transactions.domain.Transaction
 import kotlinx.serialization.EncodeDefault
@@ -18,16 +20,6 @@ import kotlinx.serialization.json.JsonObject
 data class StatementText(val file: String, val lines: List<String>)
 
 @Serializable
-enum class Product(val label: String, val kind: AccountKind) {
-    @SerialName("nequi") Nequi("Nequi", AccountKind.Wallet),
-    @SerialName("nu_account") NuAccount("Nu Cuenta", AccountKind.Bank),
-    @SerialName("nu_card") NuCard("Tarjeta Nu", AccountKind.Card),
-    @SerialName("rappi_cuenta") RappiCuenta("RappiCuenta", AccountKind.Wallet),
-    @SerialName("rappi_card") RappiCard("RappiCard", AccountKind.Card),
-    @SerialName("davivienda_savings") Davivienda("Davivienda", AccountKind.Bank),
-}
-
-@Serializable
 data class StatementRow(
     val date: String,
     val description: String,
@@ -39,7 +31,7 @@ data class StatementRow(
 
 @Serializable
 data class Statement(
-    val product: Product,
+    val product: String,
     val from: String,
     val to: String,
     /** Negative for a card: what is owed. */
@@ -53,7 +45,11 @@ data class Statement(
 
 @Serializable
 data class ProductStatements(
-    val product: Product,
+    /** Each plugin has its own. */
+    val product: String,
+    val name: String,
+    val kind: AccountKind,
+    val currency: Currency,
     /** The Keel account it belongs to, if recognized. */
     @SerialName("account_id") val accountId: String? = null,
     /** One per period, from oldest to newest. */
@@ -64,7 +60,13 @@ data class ProductStatements(
 )
 
 @Serializable
-data class ParsedStatements(val products: List<ProductStatements>, /** Files that are not a known statement. */ val unread: List<String>)
+data class ParsedStatements(
+    val products: List<ProductStatements>,
+    /** Files that are not a known statement. */
+    val unread: List<String>,
+    /** The ones of investments. */
+    val platforms: List<PlatformStatements> = emptyList(),
+)
 
 @Serializable
 data class Cutoff(val to: String, val balance: Long)
@@ -72,7 +74,7 @@ data class Cutoff(val to: String, val balance: Long)
 @Serializable
 data class Reading(
     @SerialName("account_id") val accountId: String,
-    val product: Product?,
+    val product: String?,
     val rows: List<StatementRow>,
     /** Bank balances to compare against. */
     val cutoffs: List<Cutoff>,
@@ -89,11 +91,11 @@ data class Readings(val file: String, val readings: List<Reading>)
 
 @Serializable
 enum class RowStatus(val title: String) {
-    @SerialName("new") New("Nuevos"),
-    @SerialName("matches") Matches("Ya los registraste, se verifican"),
-    @SerialName("transfer") Transfer("Se unen como transferencia"),
-    @SerialName("skipped") Skipped("No entran"),
-    @SerialName("already_imported") AlreadyImported("Ya estaban"),
+    @SerialName("new") New(tr("Nuevos")),
+    @SerialName("matches") Matches(tr("Ya los registraste, se verifican")),
+    @SerialName("transfer") Transfer(tr("Se unen como transferencia")),
+    @SerialName("skipped") Skipped(tr("No entran")),
+    @SerialName("already_imported") AlreadyImported(tr("Ya estaban")),
 }
 
 @Serializable

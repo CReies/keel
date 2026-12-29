@@ -5,7 +5,7 @@ import type { PriceSource } from "./PriceSource";
 
 export type ExchangeRate = { currency: Currency, date: string, 
 /**
- * Pesos for each unit.
+ * How much of the main currency each unit is.
  */
 rate: ExactDecimal, source: PriceSource, 
 /**

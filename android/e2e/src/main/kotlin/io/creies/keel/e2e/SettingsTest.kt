@@ -28,7 +28,8 @@ class SettingsTest : Phone() {
             tap(By.text("Ajustes"))
             tag("settings-System")
             shot("80-ajustes-$look")
-            for (part in listOf("Account", "Look", "Money", "Banker", "Alerts", "Data", "System")) {
+            downTo(By.res("support"))
+            for (part in listOf("Account", "Look", "Money", "Banker", "Alerts", "Data", "Plugins", "System")) {
                 settings(part)
                 if (part == "Account") tag("session")
                 shot("81-$part-$look")
@@ -50,6 +51,26 @@ class SettingsTest : Phone() {
         containing("modo automático")
         // The next test stops the app by force: what was chosen has to be written.
         Thread.sleep(1_000)
+    }
+
+    @Test
+    fun a_theNameSetsSailUnlessAskedForLessMotion() {
+        fun insist() = tag("brand").run { repeat(5) { click() } }
+        open()
+        text("Wallet")
+        // The emulator runs without animations.
+        insist()
+        text("¡Buen viento y buena mar!")
+        shell("settings put global animator_duration_scale 1")
+        try {
+            Thread.sleep(5_000)
+            insist()
+            tag("voyage")
+            shot("14-barco")
+            gone(By.res("voyage"))
+        } finally {
+            shell("settings put global animator_duration_scale 0")
+        }
     }
 
     @Test
@@ -94,20 +115,13 @@ class SettingsTest : Phone() {
         downTo(By.res("discord")).click()
         find(By.desc("Volver"))
         shot("65-discord")
-    }
-
-    /** In the screen of Android that chooses files. */
-    private fun chooseFile(name: String) {
-        val file = By.text(name)
-        if (device.wait(Until.findObject(file), 8_000) == null) {
-            find(By.desc("Show roots")).click()
-            // The drawer and the list have to stop moving.
-            Thread.sleep(1_500)
-            find(By.text("Downloads")).click()
-        }
-        find(file)
-        Thread.sleep(1_500)
-        find(file).click()
+        back()
+        downTo(By.res("telegram")).click()
+        text("Háblale también desde Telegram, por mensaje privado con el bot de este Keel. A cada persona le responde sobre lo suyo. Lo que escribas ahí, las fotos y las notas de voz quedan además en Telegram.")
+        shot("66-telegram")
+        settingsDownTo("System", "licenses").click()
+        containing("Keel es software libre")
+        shot("66-licencias")
     }
 
     @Test
@@ -125,7 +139,7 @@ class SettingsTest : Phone() {
         shot("67-contrasena")
         tag("pdf-password").text = "123456"
         tag("open-pdf").click()
-        tag("create-Nequi").click()
+        tag("create-demo").click()
         text("Importar 3 movimientos")
         shot("68-revisar")
         tag("import-now").click()

@@ -128,7 +128,7 @@ class InvestmentViewModelsTest {
     fun `an asset is saved even if the prices of its fund cannot be asked`() {
         val names = mutableListOf<String>()
         var asked = 0
-        val writer = AssetWriter({ _, _, name, _, fund -> names += "$name $fund" }, { _, _, _, _ -> error("new") }) {
+        val writer = AssetWriter({ _, _, d -> names += "${d.name} ${d.fund}" }, { _, _ -> error("new") }) {
             asked++
             throw ApiError("offline", "")
         }
@@ -141,6 +141,14 @@ class InvestmentViewModelsTest {
         assertEquals(listOf("Fund 1", "Fund null"), names)
         assertEquals(1, asked)
         assertEquals(listOf("Saved", "Saved"), fake.ends)
+    }
+
+    @Test
+    fun `a new one starts as what was asked for`() {
+        val writer = AssetWriter({ _, _, _ -> }, { _, _ -> }) {}
+        fun kindOf(place: Place.EditAsset) = EditAssetViewModel(place, MutableStateFlow(emptyMap()), accounts, fake.tools, null, writer).state.value.form.kind
+        assertEquals(AssetKind.Fund, kindOf(Place.EditAsset("n", isNew = true, null, 0)))
+        assertEquals(AssetKind.Stock, kindOf(Place.EditAsset("n", isNew = true, null, 0, AssetKind.Stock)))
     }
 
     @Test

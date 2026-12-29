@@ -1,0 +1,21 @@
+{
+  "En el mundo": "Dans le monde",
+  "En ella se suman tus totales. Tus movimientos no cambian.": "Vos totaux y sont additionnés. Vos opérations ne changent pas.",
+  "En tu país": "Dans votre pays",
+  "Escribe cómo se llama.": "Saisissez son nom.",
+  "Hora universal (UTC)": "Heure universelle (UTC)",
+  "Impuesto por transacción": "Taxe par opération",
+  "Moneda principal": "Devise principale",
+  "Números": "Nombres",
+  "Otro": "Autre",
+  "Otro país": "Autre pays",
+  "País": "Pays",
+  "País y moneda guardados": "Pays et devise enregistrés",
+  "Pone lo demás. Puedes cambiar cada cosa.": "Le reste est réglé. Vous pouvez modifier chaque élément.",
+  "Porcentaje": "Pourcentage",
+  "Se cobra en las cuentas en {currency}. Cambiarlo no toca lo ya registrado.": "Prélevé sur les comptes en {currency}. La modifier ne touche pas à ce qui est déjà enregistré.",
+  "Sí, ahí": "Oui, là",
+  "Zona horaria": "Fuseau horaire",
+  "{proposalText}, con la hora de {zoneName}.": "{proposalText}, à l'heure de {zoneName}.",
+  "¿Dónde llevas tus cuentas?": "Où tenez-vous vos comptes ?"
+}

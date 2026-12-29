@@ -28,7 +28,7 @@ sealed interface Target {
 data class AccountTarget(
     /** Identifier in Actual. */
     val key: String,
-    val product: Product?,
+    val product: String?,
     /** Up to which date it comes in. If the account has statements, the last one rules. */
     val to: String?,
     val target: Target,

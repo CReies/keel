@@ -9,6 +9,7 @@ use keel_application::assistant::credentials::{
     validated_voice_price,
 };
 
+use keel_application::assistant::services::is_local;
 pub use keel_application::assistant::settings::*;
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -65,9 +66,9 @@ pub fn ready(c: &Connection, e: &AppState) -> ApiResult<Active> {
         .active(&e.secrets)?
         .ok_or(ApiError::Invalid(ErrorCode::AssistantOff))?;
     // The administrator may have removed it from the list since it was saved.
-    check_url(&e.config.providers, &active.endpoint.url)?;
+    check_url(&e.services.all(), &active.endpoint.url)?;
     if let Some((voice, _)) = &active.voice {
-        check_url(&e.config.providers, &voice.url)?;
+        check_url(&e.services.all(), &voice.url)?;
     }
     Ok(active)
 }
@@ -79,7 +80,7 @@ pub fn keep_days(c: &Connection) -> ApiResult<Option<u32>> {
 fn status(c: &Connection, e: &AppState) -> ApiResult<AssistantStatus> {
     let month = month_of(e.clock.today());
     let spent = spent(c, &month)?;
-    let allowed = ALLOWED.iter().map(|a| (*a).to_owned()).chain(e.config.providers.clone());
+    let allowed = ALLOWED.iter().map(|a| (*a).to_owned()).chain(e.services.all());
     let row = row(c)?;
     let active = row.as_ref().map(|r| r.active(&e.secrets)).transpose()?.flatten();
     let state = |purpose, sealed: &Option<String>| -> ApiResult<KeyState> {
@@ -123,6 +124,7 @@ fn status(c: &Connection, e: &AppState) -> ApiResult<AssistantStatus> {
         spent,
         models: &MODELS,
         allowed: allowed.collect(),
+        local: e.services.local(),
     })
 }
 
@@ -135,11 +137,11 @@ pub async fn save(
     JsonBody(d): JsonBody<AssistantInput>,
 ) -> ApiResult<Json<AssistantStatus>> {
     let voice_price = validated_voice_price(&d)?;
-    let (url, model) = (check_url(&e.config.providers, &d.url)?, check_model(&d.model)?);
+    let (url, model) = (check_url(&e.services.all(), &d.url)?, check_model(&d.model)?);
     let voice = d
         .voice
         .map(|v| -> ApiResult<_> {
-            Ok((check_url(&e.config.providers, &v.url)?, check_model(&v.model)?, v.key))
+            Ok((check_url(&e.services.all(), &v.url)?, check_model(&v.model)?, v.key))
         })
         .transpose()?;
     let now = e.clock.seconds();
@@ -165,6 +167,7 @@ pub async fn save(
             if let Some(v) = &voice_url
                 && voice_key.is_none()
                 && !same(v, &url)
+                && !is_local(v)
             {
                 return Err(ApiError::Invalid(ErrorCode::VoiceKeyMissing));
             }

@@ -1,17 +1,21 @@
-//! Public prices: the official dollar and the unit value of the funds. Only the public code of a
-//! fund is sent. If a source fails, the last value known stays with its date.
+//! Public prices: the official dollar, the other currencies, the unit value of the funds and what the
+//! plugins ask for. Only the public code of something, or those of two currencies, is sent. If a source fails, the last value
+//! known stays with its date.
 
+mod frankfurter;
 mod funds;
 mod trm;
 mod watch;
 
+use crate::config::PluginSites;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::outgoing;
+use crate::plugins::Shelf;
 pub use crate::sqlite::{stored_date, stored_decimal};
 use crate::{AppState, sqlite::Sqlite};
 use funds::{fund_list, fund_prices};
 use jiff::civil::Date;
-use keel_application::prices::{self, Fund, PriceFeed, PriceReads, Quotes, Source};
+use keel_application::prices::{self, AssetQuote, Fund, PriceFeed, PriceReads, Quotes, Source};
 pub use keel_application::prices::{ExchangeRate, PriceSource, is_fund_code};
 use keel_domain::money::{Currency, decimal::Decimal};
 use rusqlite::Connection;
@@ -32,17 +36,52 @@ pub fn all_rates(c: &Connection, date: Date) -> ApiResult<Vec<ExchangeRate>> {
     Ok(prices::all_rates(&Sqlite(c), date)?)
 }
 
-struct Official(String);
-impl PriceFeed for Official {
+/// Each source answers somewhere, or is turned off.
+struct Feed {
+    prices: Option<String>,
+    rates: Option<String>,
+    shelf: Shelf,
+    today: Date,
+}
+
+impl Feed {
+    fn of(e: &AppState) -> Self {
+        Self {
+            prices: e.config.prices.clone(),
+            rates: e.config.rates.clone(),
+            shelf: e.shelf.clone(),
+            today: e.clock.today(),
+        }
+    }
+
+    fn place(&self, source: &Source) -> Option<&String> {
+        if matches!(source, Source::Pair(..)) { self.rates.as_ref() } else { self.prices.as_ref() }
+    }
+}
+
+impl PriceFeed for Feed {
+    fn has(&self, source: &Source) -> bool {
+        match source {
+            Source::Quote { .. } => self.shelf.sites != PluginSites::Off,
+            _ => self.place(source).is_some(),
+        }
+    }
+
     async fn quotes(
         &self,
-        code: Source,
+        source: Source,
         since: Date,
     ) -> keel_application::error::AppResult<Quotes> {
-        let base = self.0.clone();
-        Ok(in_thread(move || match code {
-            Some(code) => fund_prices(&base, &code, since),
-            None => trm(&base),
+        if let Source::Quote { plugin, code, currency } = source {
+            let quote = AssetQuote { plugin, code };
+            return Ok(self.shelf.quotes(quote, currency, (since, self.today)).await?);
+        }
+        let base =
+            self.place(&source).cloned().ok_or(ApiError::Invalid(ErrorCode::PricesUnavailable))?;
+        Ok(in_thread(move || match source {
+            Source::Fund(code) => fund_prices(&base, &code, since),
+            Source::Pair(currency, main) => frankfurter::rates(&base, currency, main, since),
+            Source::Trm | Source::Quote { .. } => trm(&base),
         })
         .await?)
     }
@@ -89,9 +128,9 @@ static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
         .into()
 });
 
-fn ask<T: DeserializeOwned>(base: &str, set: &str, query: &[(&str, &str)]) -> Result<T, String> {
+fn ask<T: DeserializeOwned>(url: String, query: &[(&str, &str)]) -> Result<T, String> {
     AGENT
-        .get(format!("{base}/{set}.json"))
+        .get(url)
         .query_pairs(query.iter().copied())
         .call()
         .and_then(|mut r| r.body_mut().with_config().limit(8 * 1024 * 1024).read_json())
@@ -102,6 +141,24 @@ type Row = HashMap<String, String>;
 
 fn field<'a>(row: &'a Row, name: &str) -> &'a str {
     row.get(name).map_or("", |v| v.trim())
+}
+
+/// The source keeps the quotes and dashes of the old Windows encoding as control characters.
+fn text(row: &Row, name: &str) -> String {
+    let readable = |c: char| match c {
+        '\u{85}' => '…',
+        '\u{91}' => '‘',
+        '\u{92}' => '’',
+        '\u{93}' => '“',
+        '\u{94}' => '”',
+        '\u{95}' => '•',
+        '\u{96}' => '–',
+        '\u{97}' => '—',
+        c if c.is_control() => ' ',
+        c => c,
+    };
+    let clean: String = field(row, name).chars().map(readable).collect();
+    clean.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn day(row: &Row, name: &str) -> Option<Date> {

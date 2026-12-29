@@ -1,5 +1,6 @@
 import type { CompareWith } from "../../../api/types/CompareWith";
 import { addDays, daysBetween, monthName, monthOffset, monthOnly, shortDate } from "../../../shared/lib/dates.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export type PeriodKind = "month" | "year" | "range";
 export interface Period {
@@ -53,17 +54,17 @@ export function step(p: Period, n: 1 | -1): Period {
   return { ...p, from: addDays(p.from, days), to: addDays(p.to, days) };
 }
 
-const spanOf = (from: string, to: string) => (from === to ? `del ${shortDate(from)}` : `del ${shortDate(from)} al ${shortDate(to)}`);
+const spanOf = (from: string, to: string) => (from === to ? tr("del {date}", { date: shortDate(from) }) : tr("del {date} al {date2}", { date: shortDate(from), date2: shortDate(to) }));
 
 export function titleOf(p: Period, today: string): string {
-  if (p.kind === "year") return `de ${p.from.slice(0, 4)}`;
+  if (p.kind === "year") return tr("de {period}", { period: p.from.slice(0, 4) });
   if (p.kind === "range") return spanOf(p.from, p.to);
-  return `de ${p.from.slice(0, 4) === today.slice(0, 4) ? monthOnly(p.from) : monthName(p.from)}`;
+  return tr("de {period}", { period: p.from.slice(0, 4) === today.slice(0, 4) ? monthOnly(p.from) : monthName(p.from) });
 }
 
 /** The other side of the comparison: `noviembre`, `2025`, `el 3 y el 9 de…`. */
 export function pairName(p: Period, previous: { from: string; to: string }): string {
   if (p.kind === "year") return previous.from.slice(0, 4);
   if (p.kind === "month") return previous.from.slice(0, 4) === p.from.slice(0, 4) || p.compare === "previous" ? monthOnly(previous.from) : monthName(previous.from);
-  return spanOf(previous.from, previous.to).replace(/^del /, "el ").replace(" al ", " a ");
+  return previous.from === previous.to ? shortDate(previous.from) : tr("{date} a {date2}", { date: shortDate(previous.from), date2: shortDate(previous.to) });
 }

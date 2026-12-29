@@ -19,17 +19,54 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 
 - El dinero va en enteros de centavos. Tasas, cantidades y precios se guardan como decimal exacto en texto.
 - Un **movimiento** agrupa **partidas** y cada partida afecta una cuenta. Una transferencia son dos partidas del mismo movimiento, así que no puede quedar a medias ni contarse como gasto.
-- La **categoría** pertenece a la partida, para admitir compras divididas entre varias. Los impuestos por transacción (4x1000) son una partida aparte.
+- La **categoría** pertenece a la partida, para admitir compras divididas entre varias. Los impuestos por transacción (el 4x1000 en Colombia) son una partida aparte.
 - Los saldos se calculan desde las partidas. Nunca se guardan.
 - Cada movimiento nace con un identificador creado en el dispositivo. Repetir un envío no lo duplica.
 - Los movimientos se ordenan por fecha, del día más reciente al más antiguo. Dentro del día aparece primero el último registrado en el servidor. Si coinciden en el mismo segundo, desempata el identificador.
 - Cada registro lleva versión. Editar sobre una versión vieja se rechaza en lugar de pisar la nueva.
 - Eliminar marca el movimiento y se puede deshacer.
 
+## Idiomas: decisiones
+
+- El español del código es la clave. Quien lee en español no descarga ni carga nada más.
+- El idioma es de la persona y se guarda en Keel, para que también lo sepan el Banker y los bots. Quien ya usaba Keel sigue en español.
+- Al cambiarlo, la página o la app se abren de nuevo: muchos textos se leen una sola vez.
+- En Android lo guarda el sistema (idioma por app), así aparece en los ajustes del teléfono.
+- Los títulos «Nota de voz» y «Foto» de las conversaciones se guardan en español y se traducen al mostrarlos.
+- Donde la moneda pide género o caso, los otros idiomas usan su código (USD).
+- Quedan fuera los países con monedas de tres decimales. Ahí se elige «Otro».
+
+## País y monedas: decisiones
+
+- Son de cada persona, no del servidor. Quien ya usaba Keel sigue en Colombia sin que se le pregunte; a quien llega nuevo se le propone lo que dice su dispositivo, y no cambia nada hasta que acepta.
+- Todo monto se guarda en centavos, también en las monedas que no los usan: ahí no se muestran ni se piden. Quedan fuera las siete monedas con tres decimales.
+- La moneda principal solo decide en qué se suman los totales. Cada movimiento conserva la de su cuenta.
+- El impuesto por transacción se cobra en las cuentas de la moneda del país. Cambiarlo no toca lo registrado.
+- Una tasa escrita a mano manda sobre la publicada de ese día.
+- Antes de cambiar el formato de la base, Keel guarda una copia. Una versión anterior no abre la base nueva: para volver atrás hay que restaurar esa copia.
+
+## Plugins: decisiones
+
+- Los bancos no van en el núcleo. Un `.keel` es un ZIP con una ficha (`plugin.json`: productos, reglas de la tarjeta y de los avisos) y un WebAssembly que recibe el texto y devuelve el extracto en JSON.
+- WebAssembly y no un programa aparte ni un guion: corre igual en cualquier equipo y no puede hacer nada que Keel no le dé. No se le da nada: sin importaciones, 64 MB de memoria y un tope de instrucciones. Se ejecuta con `wasmi`, un intérprete, que es más pequeño que un compilador y alcanza para leer texto.
+- El servidor revisa lo que responde: fechas, montos, y que el producto sea de los que declara la ficha. Dos plugins no pueden leer el mismo producto.
+- Los instala el administrador para todo el servidor. Viven en `system.db`, con su huella, y por eso van en las copias.
+- La lista oficial es un `index.json` con la ficha y la huella de cada archivo. Solo se consulta cuando el administrador abre Plugins o el aviso de Importar.
+- Uno propio se instala desde un archivo y no hace falta publicarlo.
+- Los códigos de los productos no cambian: lo importado antes de que existieran los plugins sigue enlazado, y quien usaba un banco ve en Importar cuál le falta.
+- Un plugin también trae cómo distinguir los avisos de su aplicación. La app los usa al marcarla, y desde ahí las reglas son de la persona.
+- El extracto de una plataforma trae el efectivo, las operaciones y lo que había al final. Keel recalcula las unidades y avisa si no coinciden: no las corrige solo. Una venta de más unidades de las que conoce no entra.
+- Los precios de un extracto no se guardan: el valor del día sale de la fuente o de la persona.
+- Un plugin de precios no se conecta. Dice una dirección, Keel la consulta y le pasa la respuesta. Así Keel decide a dónde se conecta, y el plugin no puede mandar nada a otro lado.
+- Solo se consultan los sitios de la ficha, que se aceptan al instalarlo. Una versión que pide otro se vuelve a aceptar. HTTPS, sin redirecciones y sin direcciones de una red privada, para que un plugin no alcance el router ni otros equipos de la casa.
+- La clave de un sitio la pone Keel en la consulta y se guarda cifrada. El plugin no la recibe. Se borra si una versión nueva pregunta a otro sitio.
+- El precio de una inversión sale de un solo sitio: un fondo público, un plugin o la persona.
+- Una mascota también es un `.keel`, pero sin WebAssembly: la ficha y un PNG en tira, con cuadros de 32 × 26. No pasa por Plugins ni está en la lista oficial. Como no ejecuta nada, cada persona agrega la suya sin el administrador.
+
 ## Varios usuarios: decisiones
 
 - Cada persona tiene su propia base de datos, con el mismo formato de siempre. Se comparó con una columna `user_id`: habría que agregarla a cada consulta, y un solo olvido mostraría lo ajeno; además obligaba a rehacer las tablas pensadas para una persona. Con bases separadas, copiar, restaurar o desactivar a alguien no toca a los demás. El costo es algo de memoria por persona.
-- `system.db` guarda los usuarios, sus contraseñas, las sesiones y el bot de Discord. Nunca finanzas.
+- `system.db` guarda los usuarios, sus contraseñas, las sesiones, los bots y las direcciones de los modelos locales. Nunca finanzas.
 - Una ruta no puede elegir la base: la recibe de la sesión. Sin sesión no hay base. Una prueba recorre todas las rutas declaradas con dos usuarios que usan los mismos identificadores, y falla si aparece una ruta nueva sin probar.
 - La base del primer usuario se queda donde estaba y no cambia de formato, así que la versión anterior la puede volver a abrir.
 - No hay registro abierto. El administrador invita con un código, y es uno solo.
@@ -39,13 +76,14 @@ Los módulos se organizan por área: cuentas, movimientos, tarjetas, CDT, invers
 - En el navegador, cada persona tiene su propia base sin conexión. Una página muestra a una sola persona en toda su vida: si entra otra, empieza de cero, y las demás pestañas también. Lo pendiente de cada quien espera a que vuelva. Lo que había de cuando Keel tenía un solo usuario solo lo toma el administrador.
 - Cerrar sesión con movimientos por enviar ya no se bloquea: se avisa cuántos quedan esperando.
 - Los precios públicos se consultan una vez para todos.
-- Un solo bot de Discord. Cada cuenta de Discord queda unida a un solo usuario.
+- Un solo bot de Discord y uno de Telegram. Cada cuenta de esos servicios queda unida a un solo usuario.
 - Los ajustes van por categorías, cada una en su página. En el computador se ven la lista y la categoría a la vez.
+- En ventanas anchas las páginas van centradas. Desde 1600 px, Movimientos y el Banker tienen el formulario fijo al lado: muestra lo que se elige y, si no hay nada elegido, sirve para registrar. Antes de perder algo sin guardar, pregunta.
 
 ## Decisiones de producto
 
 - **Importación desde Actual Budget.** Lee el zip de exportación (`db.sqlite` y `metadata.json`) en una copia, sin modificarlo. Actual guarda cada transferencia como dos transacciones enlazadas, que aquí se unen en un movimiento. Las compras divididas pasan a ser varias partidas. Las cuentas que solo guardan una valoración (inversiones, CDT, dólares) se importan como saldo y luego pasan a su módulo.
-- **Dólares.** Son una cuenta en USD. Al convertir, la aplicación sugiere la TRM y el usuario decide la tasa o los pesos recibidos.
+- **Otras monedas.** Cada cuenta tiene la suya. Al convertir desde o hacia la moneda principal, la aplicación sugiere la tasa oficial y el usuario decide la tasa o lo que llegó.
 - **Oro.** Es un fondo de inversión basado en oro y se maneja como los demás fondos.
 - **Tarjetas.** Cada una muestra su cupo disponible con una barra que se acorta. Una vista suma los cupos de todas. Ver `maquetas/tarjetas.html`.
 - **Acceso.** Keel sirve HTTP; HTTPS lo pone un proxy inverso delante de él.
@@ -72,7 +110,7 @@ Cada tarjeta guarda sus propias reglas. Una tarjeta nueva empieza con estas:
 - Una compra a cuotas nunca se oculta. Si el extracto siguiente no encuentra su movimiento porque la fecha es otra, usa el que ya enlazó un extracto anterior. Sin movimiento, sale con el nombre del extracto.
 - Los intereses y cargos calculados no son gasto hasta registrarlos. Los del extracto entran con la importación.
 
-El método de interés, el primer cobro, el redondeo de las cuotas y el destino de los excedentes cambian según el emisor. Los lectores de extractos configuran esas reglas al importar el primero. Las tarjetas sin lector se configuran a mano y sus movimientos entran por CSV.
+El método de interés, el primer cobro, el redondeo de las cuotas y el destino de los excedentes cambian según el emisor. Los plugins de los bancos configuran esas reglas al importar el primero. Las tarjetas sin plugin se configuran a mano y sus movimientos entran por CSV.
 
 ## Programados: decisiones
 
@@ -95,7 +133,7 @@ El método de interés, el primer cobro, el redondeo de las cuotas y el destino 
 - Si un extracto ya trajo ese dinero, Keel lo avisa en vez de contarlo dos veces.
 - **Fondos y acciones.** Costo promedio, con comisiones. Ninguna venta puede superar lo que había ese día.
 - El precio es el más reciente entre el publicado, el escrito a mano y el de la última operación. Uno escrito a mano nunca se reemplaza.
-- En otra moneda, la ganancia en pesos se separa entre lo que hizo la inversión y lo que hizo la moneda. Si falta una tasa, no se inventa.
+- En otra moneda, la ganancia en la moneda principal se separa entre lo que hizo la inversión y lo que hizo la moneda. Si falta una tasa, no se inventa.
 
 ## Objetivos, presupuestos y préstamos: decisiones
 
@@ -150,7 +188,7 @@ El método de interés, el primer cobro, el redondeo de las cuotas y el destino 
 - Al abrir pide un PIN propio de cuatro números, y otra vez tras un minuto fuera. La huella o el rostro son opcionales y se activan en los ajustes; el PIN también se puede quitar. Se guarda cifrado con el chip seguro. Tras 10 errores seguidos, o si se olvida, se cierra la sesión en ese celular y se entra con la contraseña; lo que está por enviar se conserva. Es una puerta de la app: los datos los protege el bloqueo del celular.
 - El panel de la app muestra las mismas cifras y gráficos que el de la web, por mes o por año contra el anterior. Las fechas sueltas y la comparación con un año antes siguen en la web.
 - Las animaciones dicen de dónde viene cada cosa o qué cambió, y duran menos de un segundo. Si el celular tiene quitadas las animaciones, no hay.
-- Las notificaciones de pagos se leen en el celular, con reglas y sin IA. Al Banker solo le llega lo que se le explica: comercio, monto, fecha y cuenta, o el texto del aviso si no se entendió. Android entrega todas las notificaciones: las que no son de una aplicación compatible se descartan sin leerlas. La primera vez que aparece un comercio, la persona le explica al Banker qué fue o lo llena a mano; eso se recuerda en el servidor y los siguientes se guardan solos, siempre con un aviso que permite deshacer.
+- Las notificaciones de pagos se leen en el celular, con reglas y sin IA. Al Banker solo le llega lo que se le explica: comercio, monto, fecha y cuenta, o el texto del aviso si no se entendió. Android entrega todas las notificaciones: las que no son de una aplicación elegida se descartan sin leerlas. En Ajustes → Avisos se eligen las aplicaciones y, con palabras, a qué cuenta va cada aviso; Nu y Rappi ya vienen con las suyas, y un plugin puede traer las de su banco. Para mostrar la lista, Android solo le deja ver a Keel las aplicaciones que se pueden abrir. La lista y las reglas no salen del celular; el servidor recuerda el nombre de cada producto y su cuenta. La primera vez que aparece un comercio, la persona le explica al Banker qué fue o lo llena a mano; eso se recuerda en el servidor y los siguientes se guardan solos, siempre con un aviso que permite deshacer.
 - Solo se guarda sin preguntar lo que no deja dudas: comercio explicado, cuenta ya usada con ese producto, misma moneda y nada igual ese día. Sin permiso para avisar no se guarda nada solo. Deshacer olvida lo aprendido y vuelve a preguntar.
 - Lo que no ocurrió (rechazos, códigos, ofertas) no se propone. Lo que habla de dinero y no se entiende se muestra con sus palabras, para decidir.
 - El widget solo tiene botones: la pantalla de inicio la ve cualquiera, sin PIN. Al tocarlos se pide el PIN como siempre. No usa biblioteca ni despierta la app.
@@ -191,6 +229,15 @@ El método de interés, el primer cobro, el redondeo de las cuotas y el destino 
 - Solo se envía a una lista de direcciones, para que nadie use Keel para alcanzar otros equipos.
 - El tope mensual es un cálculo de Keel con los precios configurados. El cobro real es el del proveedor.
 - El bot de Discord se conecta hacia afuera, sin abrir puertos ni pedir permisos especiales. Responde solo a la cuenta vinculada con un código de 15 minutos. Tras 6 horas de silencio empieza otra conversación, para no pagar por releer la anterior.
+- El bot de Telegram hace lo mismo: Keel le pregunta a Telegram qué hay de nuevo y espera ahí la respuesta. Se vincula abriendo un enlace. No tiene formularios: una propuesta se corrige escribiendo.
+- Un modelo local es para Keel otro servicio compatible con OpenAI. Lo reconoce porque su dirección es de la red: no pide clave, no cuesta y se le espera más tiempo. Solo el administrador agrega direcciones.
+- Se le puede poner nombre y mascota, cada persona los suyos. Se llega a eso por un huevo de Pascua escondido en la web y la app: está en una pantalla a la vez, siempre en un espacio vacío, y cambia de sitio cada día y cada vez que alguien lo encuentra. A la quinta vez se puede elegir, y después queda en Ajustes → Banker. El nombre no cambia el del bot de Discord.
+- Los huevos y la elección viajan con las piezas del aspecto (`eggs` y `banker`): ya son de cada persona, funcionan sin conexión y no necesitan otra tabla. Guardar la mascota en un dispositivo es solo de ese dispositivo.
+- La mascota es un adorno: no tapa los formularios, se puede guardar con un toque y se queda quieta si el dispositivo pide menos movimiento. Se carga después de la primera pantalla. Los dibujos salen de `web/scripts/companions.ts` para la web y la app, y las dos comparten el mismo comportamiento (`life.ts` y `Life.kt`).
+- Cada persona puede traer hasta 12 mascotas suyas, y solo ella las ve. Se guardan en su base (`companions`) y por eso van en sus copias. La elegida va en la misma pieza `banker`, como `own-<id>`; si se quita, nadie acompaña al Banker hasta elegir otra.
+- Bastan cuatro cuadros. El servidor deduce los demás y los entrega ya resueltos (`cells`), para que la web y la app muestren lo mismo.
+- Del PNG solo se guarda lo que lo dibuja, no sus datos de autor o lugar, y tiene que medir lo que dice la ficha. El borde claro del tema oscuro lo pone cada cliente.
+- Agregar una mascota solo aparece a quien ya encontró el huevo cinco veces: la opción no cuenta la sorpresa antes de tiempo.
 - Las herramientas del asistente están en su propio módulo (`assistant/tools.rs`). No se usa OpenClaw: sería otro programa siempre encendido con acceso a las finanzas, y no añade nada a este flujo.
 
 ## Apariencia: decisiones
@@ -226,10 +273,11 @@ En un equipo ARM de 8 GB con SSD, con la imagen final, tres años de movimientos
 | Dato | Fuente |
 |---|---|
 | TRM | datos.gov.co, automática |
+| Tasas entre otras monedas | Frankfurter, automática |
 | Fondos | datos.gov.co, automática, eligiendo la participación |
-| Acciones y euro | Manual. No hay fuente gratuita con condiciones claras |
+| Acciones | Manual, o un plugin. No hay fuente gratuita con condiciones claras, así que Keel no trae ninguna |
 
-Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el último valor con su fecha. Se consultan al arrancar y cada 6 horas. Solo se envía el código público del fondo: la búsqueda por nombre se hace dentro de Keel. Con `KEEL_PRICES=off` no se consulta nada.
+Siempre se puede escribir el precio a mano. Si una fuente falla, se conserva el último valor con su fecha. Se consultan al arrancar y cada 6 horas. Solo se envían el código público del fondo, los códigos de las monedas y las fechas: la búsqueda por nombre se hace dentro de Keel. Con `KEEL_PRICES=off` no se consulta nada; con `KEEL_RATES=off`, tampoco Frankfurter, y con `KEEL_PLUGIN_SITES=off`, tampoco los sitios de los plugins.
 
 ## Etapas
 

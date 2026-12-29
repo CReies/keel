@@ -1,12 +1,13 @@
 import { messageOf } from "../../lib/errors.ts";
 import { Link } from "../elements/Link.tsx";
 import { ScreenTitle } from "../elements/ScreenTitle.tsx";
+import { tr } from "../../language/tr.ts";
 
 /** `title`, in these three, is the name of the page when nothing else says it. */
 export const Loading = ({ title }: { title?: string }) => (
   <>
     <ScreenTitle>{title}</ScreenTitle>
-    <output className="loading">Cargando…</output>
+    <output className="loading">{tr("Cargando…")}</output>
   </>
 );
 
@@ -16,7 +17,7 @@ export const Failure = ({ title, error, onRetry }: { title?: string; error: unkn
     <div className="empty" role="alert">
       <p>{messageOf(error)}</p>
       <button type="button" className="button" onClick={onRetry}>
-        Reintentar
+        {tr("Reintentar")}
       </button>
     </div>
   </>

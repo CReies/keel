@@ -73,6 +73,30 @@ test("sets the assistant up from the settings", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Grabar una nota de voz" })).toHaveCount(0);
 });
 
+test("a model of the network needs neither a key nor a price", async ({ page }) => {
+  await setUp(page);
+  await put(page.request, "/assistant/services", { urls: [] });
+  await page.goto("/asistente");
+  await page.getByLabel("Proveedor").selectOption("Modelo local");
+  await page.getByText("Direcciones de modelos locales").click();
+  await page.getByLabel("Nueva dirección").fill("https://example.com/v1");
+  await page.getByRole("button", { name: "Agregar dirección" }).click();
+  await expect(page.getByText(/^Solo se admiten direcciones de tu propia red/)).toBeVisible();
+  await page.getByLabel("Nueva dirección").fill("http://127.0.0.1:9");
+  await page.getByRole("button", { name: "Agregar dirección" }).click();
+  await expect(page.getByLabel("Dirección del modelo")).toHaveValue("http://127.0.0.1:9/v1");
+  await page.getByLabel("Modelo", { exact: true }).fill("small");
+  await expect(page.getByLabel("Tope al mes, en dólares")).toHaveCount(0);
+  await expect(page.getByText(/^Nada sale de tu red/)).toBeVisible();
+  await review(page, "banker-local");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByText(/^Usas un modelo de tu red/)).toBeVisible();
+  await page.getByText("Direcciones de modelos locales").click();
+  await page.getByRole("button", { name: "Quitar 127.0.0.1:9" }).click();
+  await expect(page.getByRole("button", { name: "Quitar 127.0.0.1:9" })).toHaveCount(0);
+  await setUp(page);
+});
+
 test("a message becomes a transaction only when confirmed, and can be corrected", async ({ page }) => {
   const m = unique();
   await setUp(page);
@@ -248,6 +272,25 @@ test("the Discord bot is set up from the settings", async ({ page }) => {
   await discord.getByRole("button", { name: "Quitar Discord" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Quitar el bot" }).click();
   await expect(discord.getByLabel("Token del bot")).toBeVisible();
+});
+
+test("the Telegram bot is found with its link", async ({ page }) => {
+  await setUp(page);
+  await page.goto("/asistente");
+  const telegram = page.getByRole("region", { name: "Telegram" });
+  await telegram.getByLabel("Token del bot").fill("901:other");
+  await telegram.getByRole("button", { name: "Guardar el bot" }).click();
+  await expect(telegram.getByRole("alert")).toHaveText("Telegram no aceptó ese token. Cópialo de nuevo.");
+  await telegram.getByLabel("Token del bot").fill("900:made-up");
+  await telegram.getByRole("button", { name: "Guardar el bot" }).click();
+  await expect(telegram.getByRole("status")).toContainText("Falta que te reconozca.");
+  const code = await telegram.locator(".link-code").textContent();
+  await expect(telegram.getByRole("link", { name: "Abrir el bot en Telegram" })).toHaveAttribute("href", `https://t.me/made_up_bot?start=${code}`);
+  await telegram.scrollIntoViewIfNeeded();
+  await review(page, "banker-telegram");
+  await telegram.getByRole("button", { name: "Quitar Telegram" }).click();
+  await page.getByRole("button", { name: "Quitar el bot" }).click();
+  await expect(telegram.getByLabel("Token del bot")).toBeVisible();
 });
 
 test("everyone links their own Discord, and only the administrator changes the bot", async ({ page, browser, playwright, baseURL }) => {

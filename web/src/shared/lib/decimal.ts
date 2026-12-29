@@ -1,3 +1,6 @@
+import { groupThousands, plainNumber } from "./money.ts";
+import { separators } from "./region.ts";
+
 /** Units, prices and rates travel as exact text, "2345.678912", and are never turned into decimals. */
 const PLACES = 8;
 export const ONE = 10n ** BigInt(PLACES);
@@ -17,18 +20,18 @@ const withSign = (cents: number, f: (v: bigint) => bigint) => (cents < 0 ? -Numb
 
 /** What was typed, "7.171,96", as the text the server understands. `null` if it cannot be read. */
 export function parseDecimal(text: string): string | null {
-  const m = /^(\d{1,10})(?:,(\d{0,8}))?$/.exec(text.replaceAll(".", ""));
+  const m = /^(\d{1,10})(?:\.(\d{0,8}))?$/.exec(plainNumber(text));
   return m ? unscaled(scaled(`${m[1]}.${m[2] ?? ""}`)) : null;
 }
 
 /** For reading and for filling a field. */
 export function formatDecimal(text: string): string {
   const [integer = "0", fraction] = text.split(".");
-  return integer.replace(/\B(?=(\d{3})+$)/g, ".") + (fraction ? `,${fraction}` : "");
+  return groupThousands(integer) + (fraction ? separators()[1] + fraction : "");
 }
 
-export const toPesos = (cents: number, rate: string) => withSign(cents, (v) => divide(v * scaled(rate), ONE));
-export const fromPesos = (cents: number, rate: string) => withSign(cents, (v) => divide(v * ONE, scaled(rate)));
+export const toMain = (cents: number, rate: string) => withSign(cents, (v) => divide(v * scaled(rate), ONE));
+export const fromMain = (cents: number, rate: string) => withSign(cents, (v) => divide(v * ONE, scaled(rate)));
 
 export const isPercent = (text: string) => /^\d{1,3}([.,]\d{1,4})?$/.test(text.trim());
 

@@ -1,18 +1,22 @@
-//! Public prices: the official dollar and the unit value of the funds. Only the public code of a
-//! fund is sent. If a source fails, the last value known stays with its date.
+//! Public prices: the official dollar, the other currencies, the unit value of the funds and what the
+//! plugins ask for. Only the public code of something, or those of two currencies, is sent. If a source fails, the last value
+//! known stays with its date.
+
+mod quotes;
+mod sources;
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::input::check_date;
-use jiff::{ToSpan, civil::Date};
+use crate::region::RegionReads;
+use jiff::civil::Date;
 use keel_domain::{
     money::{Currency, decimal::Decimal},
     text::normalize,
 };
+pub use quotes::{AssetQuote, SentQuote};
 use serde::{Deserialize, Serialize};
+pub use sources::{Quotes, Source, Target, Wanted, wanted};
 use ts_rs::TS;
-
-/// Name the official dollar is noted with in `price_checks`.
-pub const TRM_SOURCE: &str = "trm";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
@@ -36,7 +40,7 @@ pub struct ExchangeRate {
     pub currency: Currency,
     #[ts(type = "string")]
     pub date: Date,
-    /// Pesos for each unit.
+    /// How much of the main currency each unit is.
     pub rate: Decimal,
     pub source: PriceSource,
     /// The source did not answer the last time.
@@ -65,47 +69,66 @@ pub struct Fund {
     pub date: Date,
 }
 
-pub type Quotes = Vec<(Date, Decimal)>;
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct AssetPrice {
+    #[ts(type = "string")]
+    pub date: Date,
+    pub price: Decimal,
+    pub source: PriceSource,
+}
 
-/// One public source: the dollar, or a fund by its code.
-pub type Source = Option<String>;
-
-pub struct FundCheck {
+/// An asset whose price arrives by itself.
+pub struct AssetCheck {
     pub id: String,
-    pub code: String,
+    pub source: Source,
+    /// The last one that arrived.
     pub last: Option<Date>,
+    /// When the source answered for the last time.
+    pub answered: Option<i64>,
 }
 
 pub trait PriceReads {
+    /// In the main currency.
     fn rate_on(&self, currency: Currency, date: Date) -> AppResult<Option<ExchangeRate>>;
-    fn needs_rates(&self) -> AppResult<bool>;
-    fn fund_checks(&self) -> AppResult<Vec<FundCheck>>;
+    /// The currencies with some rate in the main one.
+    fn rated(&self) -> AppResult<Vec<Currency>>;
+    /// The currencies of the accounts, and the day of the last official rate of each.
+    fn rate_checks(&self) -> AppResult<Vec<(Currency, Option<Date>)>>;
+    fn asset_checks(&self) -> AppResult<Vec<AssetCheck>>;
 }
 
 pub trait PriceWrites {
     fn save_manual_rate(&self, d: &ExchangeRateInput) -> AppResult<()>;
-    fn save_official_prices(&self, source: &str, found: Option<&Quotes>, now: i64)
-    -> AppResult<()>;
+    fn save_official_prices(
+        &self,
+        target: &Target,
+        found: Option<&Quotes>,
+        now: i64,
+    ) -> AppResult<()>;
 }
 
-/// Receives only a public code and a date, never an account or a user.
+/// Receives only public codes and a date, never an account or a user.
 pub trait PriceFeed {
-    fn quotes(&self, code: Source, since: Date) -> impl Future<Output = AppResult<Quotes>> + Send;
+    /// Whether it is asked at all: the owner may have turned it off.
+    fn has(&self, source: &Source) -> bool;
+    fn quotes(&self, source: Source, since: Date)
+    -> impl Future<Output = AppResult<Quotes>> + Send;
 }
 
 pub fn all_rates(c: &(impl PriceReads + ?Sized), date: Date) -> AppResult<Vec<ExchangeRate>> {
-    let found = [Currency::Usd, Currency::Eur].map(|m| c.rate_on(m, date));
-    Ok(found.into_iter().collect::<AppResult<Vec<_>>>()?.into_iter().flatten().collect())
+    let found = c.rated()?.into_iter().map(|m| c.rate_on(m, date));
+    Ok(found.collect::<AppResult<Vec<_>>>()?.into_iter().flatten().collect())
 }
 
 /// A typed rate is worth more than the official one of the same day.
 pub fn save_rate(
-    c: &(impl PriceReads + PriceWrites + ?Sized),
+    c: &(impl PriceReads + PriceWrites + RegionReads + ?Sized),
     d: ExchangeRateInput,
     today: Date,
 ) -> AppResult<Vec<ExchangeRate>> {
     check_date(d.date)?;
-    if d.currency == Currency::Cop || d.rate.is_zero() {
+    if d.currency == c.region()?.currency || d.rate.is_zero() {
         return Err(AppError::Invalid(ErrorCode::InvalidPrice));
     }
     if d.date > today {
@@ -126,58 +149,8 @@ pub fn search(list: &[Fund], text: &str) -> Vec<Fund> {
     list.iter().filter(matches).take(60).cloned().collect()
 }
 
-/// What a database lacks: the name it has there, its source and since when.
-pub fn wanted(
-    c: &(impl PriceReads + ?Sized),
-    start: Date,
-) -> AppResult<Vec<(String, Source, Date)>> {
-    let mut wanted = vec![];
-    if c.needs_rates()? {
-        wanted.push((TRM_SOURCE.to_owned(), None, start));
-    }
-    for FundCheck { id, code, last } in c.fund_checks()? {
-        let since = last.map_or(start, |date| date.saturating_sub(7.days()));
-        wanted.push((id, Some(code), since));
-    }
-    Ok(wanted)
-}
-
 /// The five numbers that identify a participation, joined by hyphens.
 pub fn is_fund_code(code: &str) -> bool {
     let number = |p: &str| (1..=12).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit());
     code.split('-').count() == 5 && code.split('-').all(number)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    struct Portfolio;
-    impl PriceReads for Portfolio {
-        fn rate_on(&self, _: Currency, _: Date) -> AppResult<Option<ExchangeRate>> {
-            unreachable!()
-        }
-        fn needs_rates(&self) -> AppResult<bool> {
-            Ok(true)
-        }
-        fn fund_checks(&self) -> AppResult<Vec<FundCheck>> {
-            Ok(vec![FundCheck {
-                id: "asset".into(),
-                code: "1-2-3-4-5".into(),
-                last: Some("2025-02-05".parse().unwrap()),
-            }])
-        }
-    }
-
-    #[test]
-    fn the_rate_uses_the_start_and_funds_repeat_the_last_week() {
-        let start = "2024-01-01".parse().unwrap();
-        assert_eq!(
-            wanted(&Portfolio, start).unwrap(),
-            [
-                (TRM_SOURCE.into(), None, start),
-                ("asset".into(), Some("1-2-3-4-5".into()), "2025-01-29".parse().unwrap())
-            ]
-        );
-    }
 }

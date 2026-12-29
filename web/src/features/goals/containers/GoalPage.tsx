@@ -17,14 +17,15 @@ import { GoalStatus } from "../ui/GoalStatus.tsx";
 import { CloseSheet } from "./CloseSheet.tsx";
 import { GoalSheet } from "./GoalSheet.tsx";
 import { SharesSheet } from "./SharesSheet.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function GoalPage() {
   const id = new URLSearchParams(useSearch()).get("id");
   const q = useGoals();
-  if (q.isPending) return <Loading title="Objetivo" />;
-  if (q.isError) return <Failure title="Objetivo" error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title={tr("Objetivo")} />;
+  if (q.isError) return <Failure title={tr("Objetivo")} error={q.error} onRetry={() => void q.refetch()} />;
   const goal = [...q.data.goals, ...q.data.closed].find((g) => g.id === id);
-  if (!goal) return <Missing title="Objetivo" text="Ese objetivo no existe." href="/objetivos" back="Ver objetivos" />;
+  if (!goal) return <Missing title={tr("Objetivo")} text={tr("Ese objetivo no existe.")} href="/objetivos" back={tr("Ver objetivos")} />;
   return <Page key={goal.id} goal={goal} accounts={q.data.accounts.filter((a) => a.currency === goal.currency)} />;
 }
 
@@ -38,13 +39,13 @@ function Page({ goal: g, accounts }: { goal: Goal; accounts: GoalAccount[] }) {
   return (
     <>
       <Link className="back" href="/objetivos">
-        Objetivos
+        {tr("Objetivos")}
       </Link>
       <header className="head">
         <h1>{g.name}</h1>
         {!closing && (
           <button type="button" className="button quiet" onClick={() => setSheet("edit")}>
-            Editar
+            {tr("Editar")}
           </button>
         )}
       </header>
@@ -65,17 +66,17 @@ function Page({ goal: g, accounts }: { goal: Goal; accounts: GoalAccount[] }) {
             type="button"
             className="button"
             disabled={reopen.isPending}
-            onClick={() => reopen.mutate(undefined, { onError: notifyError, onSuccess: () => notify("Objetivo abierto de nuevo") })}
+            onClick={() => reopen.mutate(undefined, { onError: notifyError, onSuccess: () => notify(tr("Objetivo abierto de nuevo")) })}
           >
-            Volver a abrir
+            {tr("Volver a abrir")}
           </button>
         ) : (
           <>
             <button type="button" className={g.places.length ? "button" : "button strong"} disabled={!accounts.length} onClick={() => setSheet("shares")}>
-              {g.places.length ? "Cambiar el reparto" : "Asignar dinero"}
+              {g.places.length ? tr("Cambiar el reparto") : tr("Asignar dinero")}
             </button>
             <button type="button" className="button" onClick={() => setSheet("close")}>
-              Terminar
+              {tr("Terminar")}
             </button>
           </>
         )}

@@ -2,20 +2,21 @@ import { reportOnline } from "../offline/connection.ts";
 import { ownerId } from "../storage/owner.ts";
 import { ApiError, errorText } from "../../shared/lib/errors.ts";
 import type { ErrorCode } from "../../api/types/ErrorCode";
+import { tr } from "../../shared/language/tr.ts";
 
 /** Beyond this, in milliseconds, it is taken as out of reach. */
 export const PATIENCE = 8_000;
 
 function outOfReach() {
   reportOnline(false);
-  return new ApiError("offline", "No hay conexión con Keel. Revisa tu red e intenta de nuevo.");
+  return new ApiError("offline", tr("No hay conexión con Keel. Revisa tu red e intenta de nuevo."));
 }
 
 /** With `patience`, in milliseconds, it does not wait longer for an answer. */
 export async function request<T>(method: string, path: string, body?: unknown, patience?: number): Promise<T> {
   let r: Response;
   let data: unknown;
-  const isForm = body instanceof FormData;
+  const isFile = body instanceof FormData || body instanceof Blob;
   const user = ownerId();
   try {
     r = await fetch(`/api${path}`, {
@@ -23,10 +24,10 @@ export async function request<T>(method: string, path: string, body?: unknown, p
       headers: {
         // If the session is of someone else, Keel does nothing.
         ...(user && { "X-Keel-User": user }),
-        ...(body !== undefined && !isForm && { "Content-Type": "application/json" }),
+        ...(body !== undefined && !isFile && { "Content-Type": "application/json" }),
       },
       ...(patience && { signal: AbortSignal.timeout(patience) }),
-      ...(body !== undefined && { body: isForm ? body : JSON.stringify(body) }),
+      ...(body !== undefined && { body: isFile ? body : JSON.stringify(body) }),
     });
     const isJson = r.headers.get("Content-Type")?.includes("json");
     // Something else answered: a proxy with Keel stopped, or the login page of a public network.
@@ -38,7 +39,7 @@ export async function request<T>(method: string, path: string, body?: unknown, p
   reportOnline(true);
   if (!r.ok) {
     const e = data as ErrorCode | null;
-    throw new ApiError(e?.code ?? "internal", (e?.code && errorText(e)) ?? "El servidor no respondió bien. Intenta de nuevo.", e?.code ? e : undefined);
+    throw new ApiError(e?.code ?? "internal", (e?.code && errorText(e)) ?? tr("El servidor no respondió bien. Intenta de nuevo."), e?.code ? e : undefined);
   }
   return data as T;
 }

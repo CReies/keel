@@ -1,39 +1,47 @@
 import { useState } from "react";
 import type { AssetDetail } from "../../../api/types/AssetDetail";
+import type { AssetKind } from "../../../api/types/AssetKind";
 import type { AssetView } from "../../../api/types/AssetView";
 import type { Place } from "../../../api/types/Place";
 import { newId } from "../../../shared/lib/id.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
 import { navigate } from "../../../shared/lib/route.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
+import { useCurrencies } from "../../region/facades/region.ts";
 import { useChangeAsset, useCreateAsset } from "../facades/assets.ts";
 import { useRefreshPrices } from "../facades/rates.ts";
 import { assetPath } from "../model/investments.ts";
 import { AssetForm, type AssetDraft } from "../ui/AssetForm.tsx";
 import { FundPicker } from "./FundPicker.tsx";
+import { QuotePicker } from "./QuotePicker.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
-type Props = { asset?: AssetView; account?: string | undefined; onClose: () => void };
+type Props = { asset?: AssetView; account?: string | undefined; /** The one proposed for a new one. */ kind?: AssetKind; onClose: () => void };
 
 /** Adds a fund or a stock, or edits one. */
 export function AssetSheet({ open, ...p }: Props & { open: boolean }) {
   return (
-    <Sheet title={p.asset ? "Editar inversión" : "Agregar fondo o acción"} open={open} onClose={p.onClose}>
+    <Sheet title={p.asset ? tr("Editar inversión") : tr("Agregar fondo o acción")} open={open} onClose={p.onClose}>
       {p.asset ? <Edit asset={p.asset} onClose={p.onClose} /> : <Add {...p} />}
     </Sheet>
   );
 }
 
-/** The price of a fund that was just chosen is asked for right away. */
+const sourceOf = (a: AssetView | undefined) => JSON.stringify(a && [a.fund_code, a.quote]);
+
+/** The price of a source that was just chosen is asked for right away. */
 function useFirstPrice() {
   const refresh = useRefreshPrices();
-  return (saved: AssetDetail, before?: string | null) => {
-    if (saved.asset.fund_code && saved.asset.fund_code !== before) void refresh.mutateAsync(undefined).catch(notifyError);
+  return ({ asset }: AssetDetail, before?: AssetView) => {
+    if ((asset.fund_code ?? asset.quote) && sourceOf(asset) !== sourceOf(before)) void refresh.mutateAsync(undefined).catch(notifyError);
   };
 }
 
-function Add({ account, onClose }: Props) {
+function Add({ account, kind, onClose }: Props) {
   const { data: accounts = [] } = useAccounts();
+  const currencies = useCurrencies(mainCurrency());
   const [id] = useState(newId);
   const firstPrice = useFirstPrice();
   const { mutate, isPending, error } = useCreateAsset();
@@ -43,13 +51,13 @@ function Add({ account, onClose }: Props) {
       {
         onSuccess(saved) {
           onClose();
-          notify("Inversión guardada");
+          notify(tr("Inversión guardada"));
           firstPrice(saved);
           navigate(assetPath(saved.asset.id));
         },
       },
     );
-  return <AssetForm account={account} accounts={accounts} FundPicker={FundPicker} pending={isPending} error={error} onSubmit={save} />;
+  return <AssetForm account={account} kind={kind} accounts={accounts} currencies={currencies} FundPicker={FundPicker} QuotePicker={QuotePicker} pending={isPending} error={error} onSubmit={save} />;
 }
 
 function Edit({ asset, onClose }: { asset: AssetView; onClose: () => void }) {
@@ -61,10 +69,10 @@ function Edit({ asset, onClose }: { asset: AssetView; onClose: () => void }) {
       {
         onSuccess(saved) {
           onClose();
-          notify("Inversión guardada");
-          firstPrice(saved, asset.fund_code);
+          notify(tr("Inversión guardada"));
+          firstPrice(saved, asset);
         },
       },
     );
-  return <AssetForm asset={asset} accounts={[]} FundPicker={FundPicker} pending={isPending} error={error} onSubmit={save} />;
+  return <AssetForm asset={asset} accounts={[]} FundPicker={FundPicker} QuotePicker={QuotePicker} pending={isPending} error={error} onSubmit={save} />;
 }

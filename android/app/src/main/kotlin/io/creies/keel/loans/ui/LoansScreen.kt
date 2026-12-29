@@ -39,9 +39,11 @@ import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.here
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.loans.domain.Loan
 import io.creies.keel.loans.domain.LoanDirection
 import io.creies.keel.loans.domain.groupsOf
@@ -63,16 +65,16 @@ fun LoansScreen() {
     val asked = rememberAsked { session.loans.refresh() }
     var showsArchived by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditLoan(newId(), isNew = true, now()))
-    Header("Préstamos", onBack = navigator::back) {
-        Action("Cuotas", Modifier.testTag("installments"), Look.Quiet) { navigator.open(Place.Installments) }
-        IconAction(Pictures.Plus, "Agregar préstamo", Modifier.testTag("add-loan")) { add() }
+    Header(tr("Préstamos"), onBack = navigator::back) {
+        Action(tr("Cuotas"), Modifier.testTag("installments"), Look.Quiet) { navigator.open(Place.Installments) }
+        IconAction(Pictures.Plus, tr("Agregar préstamo"), Modifier.testTag("add-loan")) { add() }
     }
     val list = loans ?: return Unseen(asked)
-    val groups = remember(list) { groupsOf(list) }
+    val groups = remember(list, here) { groupsOf(list) }
     val archived = list.filter { it.archived }
     Page(Modifier.fillMaxSize().testTag("loan-list"), 32.dp) {
         if (groups.isEmpty()) item("none") {
-            Empty("Anota lo que debes y lo que te deben. Los abonos no son gastos ni ingresos: solo los intereses.", action = "Agregar préstamo", look = Look.Strong) { add() }
+            Empty(tr("Anota lo que debes y lo que te deben. Los abonos no son gastos ni ingresos: solo los intereses."), action = tr("Agregar préstamo"), look = Look.Strong) { add() }
         }
         groups.forEachIndexed { i, g ->
             item(g.title) {
@@ -84,7 +86,7 @@ fun LoansScreen() {
             items(g.loans, { it.id }) { LoanRow(it, Modifier.animateItem()) }
         }
         if (archived.isNotEmpty()) {
-            item("archived") { Fold("los archivados", archived.size, showsArchived) { showsArchived = it } }
+            item("archived") { Fold(tr("Ver los archivados ({count})", "count" to archived.size), tr("Ocultar los archivados ({count})", "count" to archived.size), showsArchived) { showsArchived = it } }
             if (showsArchived) items(archived, { it.id }) { l ->
                 Column(Modifier.padding(horizontal = Edge)) { Rule() }
                 LineRow(onClick = { navigator.open(Place.LoanPage(l.id)) }, icon = { Badge(Pictures.Loan, palette.muted) }, end = { Amount(l.repaid, l.currency) }) {
@@ -104,8 +106,8 @@ private fun LoanRow(l: Loan, modifier: Modifier) {
     val navigator = LocalNavigator.current
     val late = l.due != null && l.due < today() && l.owed > 0
     val text = listOfNotNull(
-        if (l.owed <= 0) "Pagado." else "Pagado ${said(l.repaid, l.currency)} de ${said(l.total, l.currency)}.",
-        l.due?.takeIf { l.owed > 0 }?.let { "${if (late) "Debía terminar" else "Termina"} el ${shortDate(it)}." },
+        if (l.owed <= 0) tr("Pagado.") else tr("Pagado {amount} de {amount2}.", "amount" to said(l.repaid, l.currency), "amount2" to said(l.total, l.currency)),
+        l.due?.takeIf { l.owed > 0 }?.let { if (late) tr("Debía terminar el {date}.", "date" to shortDate(it)) else tr("Termina el {date}.", "date" to shortDate(it)) },
     ).joinToString(" ")
     Column(modifier.testTag("loan")) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
@@ -125,10 +127,10 @@ private fun LoanRow(l: Loan, modifier: Modifier) {
 fun LoanTerm(l: Loan) {
     if (l.owed <= 0) return
     if (l.installment == null) {
-        if (l.direction == LoanDirection.Borrowed) Muted("Escribe el valor de la cuota al editar el préstamo y Keel dirá cuántas faltan.")
+        if (l.direction == LoanDirection.Borrowed) Muted(tr("Escribe el valor de la cuota al editar el préstamo y Keel dirá cuántas faltan."))
         return
     }
     Text(termText(l.installmentsLeft, said(l.installment, l.currency)), fontWeight = Strong)
-    if (l.installmentsLeft == null) Muted("No alcanza a cubrir los intereses: así la deuda no termina.")
-    if (l.installmentGuessed) Muted("Calculado con tus abonos. Al editar el préstamo puedes escribir la cuota exacta.")
+    if (l.installmentsLeft == null) Muted(tr("No alcanza a cubrir los intereses: así la deuda no termina."))
+    if (l.installmentGuessed) Muted(tr("Calculado con tus abonos. Al editar el préstamo puedes escribir la cuota exacta."))
 }

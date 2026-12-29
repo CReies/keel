@@ -28,6 +28,12 @@ export async function startModel() {
     // Also a Discord that knows a bot and never lets it listen.
     if (req.url === "/applications/@me") return req.headers.authorization === "Bot made-up-token" ? answer({ id: "900", bot: { username: "Banker de prueba" } }) : answer({}, 401);
     if (req.url === "/gateway/bot") return answer({}, 500);
+    // And a Telegram that knows a bot and never has anything to tell.
+    if (req.url?.startsWith("/bot")) {
+      if (!req.url.startsWith("/bot900:made-up/")) return answer({ ok: false }, 401);
+      if (req.url.endsWith("/getUpdates")) return answer({ ok: false }, 500);
+      return answer({ ok: true, result: { id: 900, username: "made_up_bot" } });
+    }
     const messages: Message[] = JSON.parse(Buffer.from(body, "latin1").toString("utf8")).messages;
     const last = messages.at(-1)!;
     const whole = typeof last.content === "string" ? last.content : (last.content.find((p) => p.type === "text")?.text ?? "");

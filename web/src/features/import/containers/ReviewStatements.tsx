@@ -6,8 +6,9 @@ import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { pluralize } from "../../../shared/lib/money.ts";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
-import { PRODUCTS, readingFor } from "../model/statements.ts";
+import { readingFor } from "../model/statements.ts";
 import { ReviewReadings } from "./ReviewReadings.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { name: string; products: ProductStatements[]; hasNext: boolean; onDone: () => void };
 
@@ -23,21 +24,19 @@ export function ReviewStatements({ name, products, hasNext, onDone }: Props) {
   return (
     <>
       <section>
-        <h2>Extractos</h2>
+        <h2>{tr("Extractos")}</h2>
         <ul>
           {products.map((p) => {
             const last = p.statements.at(-1)!;
             return (
               <li key={p.product} className="imported-account">
                 <Field
-                  label={PRODUCTS[p.product].name}
-                  help={`${pluralize(p.statements.length, "extracto")}, del ${shortDate(p.statements[0]!.from)} al ${shortDate(last.to)}.${
-                    p.duplicates ? ` ${pluralize(p.duplicates, "repetido")} no ${p.duplicates === 1 ? "se usa" : "se usan"}.` : ""
-                  }`}
+                  label={p.name}
+                  help={[tr("{count}, del {date} al {date2}.", { count: pluralize(p.statements.length, "extracto"), date: shortDate(p.statements[0]!.from), date2: shortDate(last.to) }), p.duplicates && tr("Repetidos: {count}.", { count: p.duplicates })].filter(Boolean).join(" ")}
                 >
                   {(a) => (
                     <select {...a} value={targets[p.product]} onChange={(e) => set(p, e.target.value)}>
-                      <option value="">No importar</option>
+                      <option value="">{tr("No importar")}</option>
                       {accounts.filter((c) => c.kind !== "loan").map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
@@ -55,18 +54,18 @@ export function ReviewStatements({ name, products, hasNext, onDone }: Props) {
                       create.mutate(p, {
                         onSuccess(c) {
                           set(p, c.id);
-                          notify(`Cuenta ${c.name} creada`);
+                          notify(tr("Cuenta {name} creada", { name: c.name }));
                         },
                         onError: notifyError,
                       })
                     }
                   >
-                    Crear la cuenta {PRODUCTS[p.product].name}
+                    {tr("Crear la cuenta {name}", { name: p.name })}
                   </button>
                 )}
                 {p.gaps.map(([a, b]) => (
                   <p key={a} className="error">
-                    Falta un extracto entre el {shortDate(a)} y el {shortDate(b)}.
+                    {tr("Falta un extracto entre el {date} y el {date2}.", { date: shortDate(a), date2: shortDate(b) })}
                   </p>
                 ))}
               </li>
@@ -76,12 +75,12 @@ export function ReviewStatements({ name, products, hasNext, onDone }: Props) {
       </section>
       {repeated ? (
         <p className="error" role="alert">
-          Dos bancos apuntan a la misma cuenta. Elige una distinta para cada uno.
+          {tr("Dos bancos apuntan a la misma cuenta. Elige una distinta para cada uno.")}
         </p>
       ) : readings.length ? (
         <ReviewReadings file={name} readings={readings} hasNext={hasNext} onDone={onDone} />
       ) : (
-        <p className="muted">Elige o crea la cuenta de cada banco para ver qué entra.</p>
+        <p className="muted">{tr("Elige o crea la cuenta de cada banco para ver qué entra.")}</p>
       )}
     </>
   );

@@ -104,7 +104,7 @@ pub fn build(c: &dyn Reading, from: Date, to: Date, today: Date) -> AppResult<Ca
             overdue.push(i);
         }
     }
-    let totals = totals(overdue.iter().chain(&items));
+    let totals = totals(overdue.iter().chain(&items), c.region()?.currency);
     Ok(Calendar { overdue, items, totals })
 }
 
@@ -231,7 +231,7 @@ fn add_loans(
     Ok(())
 }
 
-fn totals<'a>(items: impl Iterator<Item = &'a CalendarItem>) -> Vec<CalendarTotal> {
+fn totals<'a>(items: impl Iterator<Item = &'a CalendarItem>, main: Currency) -> Vec<CalendarTotal> {
     let mut all: Vec<CalendarTotal> = vec![];
     for i in items.filter(|i| i.status != CalendarStatus::Recorded && !i.on_card) {
         let (pay, receive) = match i.flow {
@@ -250,6 +250,6 @@ fn totals<'a>(items: impl Iterator<Item = &'a CalendarItem>) -> Vec<CalendarTota
         t.to_pay = t.to_pay.saturating_add(pay);
         t.to_receive = t.to_receive.saturating_add(receive);
     }
-    all.sort_by_key(|t| t.currency != Currency::Cop);
+    all.sort_by_key(|t| t.currency != main);
     all
 }

@@ -62,7 +62,7 @@ impl From<AmountOutOfRange> for HoldingError {
 }
 
 impl Operation {
-    fn is_complete(&self) -> bool {
+    pub(super) fn is_complete(&self) -> bool {
         let money = self.amount >= 0 && self.fee >= 0;
         money
             && match self.kind {

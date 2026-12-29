@@ -13,6 +13,7 @@ import io.creies.keel.bank.tell
 import io.creies.keel.bank.tellSaved
 import io.creies.keel.bank.untell
 import io.creies.keel.banker.domain.Proposal
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.session.Session
 import io.creies.keel.transactions.domain.TransactionInput
@@ -30,7 +31,7 @@ class BankNotices(private val app: Context, private val session: Session) {
     fun settle(notice: String, input: TransactionInput): String? {
         val concept = session.inbox.settle(notice, input)
         untell(app, notice)
-        return concept?.takeIf { it.automatic && canTell(app) }?.let { "Los próximos de ${tidyPlace(it.place)} se guardan solos" }
+        return concept?.takeIf { it.automatic && canTell(app) }?.let { tr("Los próximos de {value} se guardan solos", "value" to tidyPlace(it.place)) }
     }
 
     private val arriving = Mutex()

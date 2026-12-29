@@ -27,7 +27,8 @@ function rc4(password: Buffer, data: Buffer) {
 
 /** A one-page PDF with one text row per line. With `password`, it uses standard 40-bit encryption. */
 export function pdf(lines: string[], password?: string): Buffer {
-  const text = lines.map((l, i) => `1 0 0 1 40 ${780 - i * 16} Tm (${l.replace(/[\\()]/g, "\\$&")}) Tj`).join("\n");
+  const step = Math.min(16, 800 / lines.length);
+  const text = lines.map((l, i) => `1 0 0 1 40 ${820 - i * step} Tm (${l.replace(/[\\()]/g, "\\$&")}) Tj`).join("\n");
   let content: Buffer = Buffer.from(`BT /F1 10 Tf\n${text}\nET`, "latin1");
   const id = md5(Buffer.from("keel"));
   let encryption = "";
@@ -61,34 +62,71 @@ export function pdf(lines: string[], password?: string): Buffer {
   return Buffer.from(output, "latin1");
 }
 
-export const NEQUI_STATEMENT = [
-  "NEQUI S.A.",
-  "Estado de cuenta para el período de: 2026/11/01 a 2026/11/30",
-  "Saldo anterior $0.00",
-  "Saldo actual $181,000.00",
-  "20/11/2026 PAGO UTILITY $-4,000.00 $181,000.00",
-  "15/11/2026 COMPRA ALPHA STORE $-15,000.00 $185,000.00",
-  "13/11/2026 RECIBISTE DE FIRST BANK $200,000.00 $200,000.00",
-];
+const PLUGIN = join(import.meta.dirname, "../../crates/infrastructure/tests/plugin");
+
+export const pluginCard = (fields: Record<string, unknown>): Record<string, unknown> => ({ ...JSON.parse(readFileSync(join(PLUGIN, "plugin.json"), "utf8")), ...fields });
+
+/** The plugin of a made-up bank, with changes in its card. Its statements say in JSON what it has to answer. */
+export function plugin(fields: Record<string, unknown> = {}): Buffer {
+  return Buffer.from(zipSync({ "plugin.json": Buffer.from(JSON.stringify(pluginCard(fields))), "plugin.wasm": readFileSync(join(PLUGIN, "plugin.wasm")) }));
+}
+
+export const brokerCard = (fields: Record<string, unknown> = {}): Record<string, unknown> => ({ ...JSON.parse(readFileSync(join(PLUGIN, "investment.json"), "utf8")), ...fields });
+
+/** The one of a made-up platform, that reads statements and brings prices. */
+export function broker(fields: Record<string, unknown> = {}): Buffer {
+  return Buffer.from(zipSync({ "plugin.json": Buffer.from(JSON.stringify(brokerCard(fields))), "plugin.wasm": readFileSync(join(PLUGIN, "investment.wasm")) }));
+}
+
+/** A made-up companion: its card and four drawings. */
+export function plum(fields: Record<string, unknown> = {}): Buffer {
+  const card = { ...JSON.parse(readFileSync(join(PLUGIN, "companion.json"), "utf8")), ...fields };
+  return Buffer.from(zipSync({ "plugin.json": Buffer.from(JSON.stringify(card)), "companion.png": readFileSync(join(PLUGIN, "companion.png")) }));
+}
+
+/** The lines of its PDF. A row per field: none is wider than the page. */
+export const statement = (s: object) => ["DEMO BANK", ...JSON.stringify(s, null, 1).split("\n")];
+
+const row = (date: string, description: string, amount: number) => ({ date, description, amount: amount * 100 });
+
+export const DEMO_STATEMENT = statement({
+  product: "demo", from: "2026-11-01", to: "2026-11-30", opening_balance: 0,
+  account: { final_balance: 181_000_00, rows: [row("2026-11-20", "PAGO UTILITY", -4_000), row("2026-11-15", "COMPRA ALPHA STORE", -15_000), row("2026-11-13", "RECIBISTE DE FIRST BANK", 200_000)] },
+});
+
+const traded = (date: string, kind: string, units: string, amount: number) => ({ asset: "DEMO", date, kind, units, amount: amount * 100, fee: 100 });
+
+/** 1.000 dollars at the beginning, 40 bought and 5 sold. The `units` are those it says there were at the end. */
+export const brokerStatement = (units = "35") => statement({
+  platform: "demo_broker", from: "2026-11-01", to: "2026-11-30", opening_cash: 1_000_00, final_cash: 1_153_00,
+  cash: [{ date: "2026-11-04", description: "Deposit", amount: 500_00, kind: "transfer" }],
+  assets: [{ code: "DEMO", name: "Demo Corp", kind: "stock", units }],
+  operations: [traded("2026-11-05", "buy", "40", 400), traded("2026-11-12", "sell", "5", 55)],
+});
+
+const line = (what: object, nature: string, billed = 0, remaining = 0, installment = 1, installments = 1, monthly_rate: string | null = null) =>
+  ({ ...what, nature, is_new: installment === 1, billed: billed * 100, remaining: remaining * 100, installment, installments, monthly_rate });
 
 /** Two statements in a row. The purchase in installments appears in both. */
 export const CARD_STATEMENTS = [
-  [
-    "Extracto de tarjeta de crédito app de Rappi", "Número de tarjeta Física 2222", "Desde 31 ago 2026 10 oct 2026", "Hasta 30 sep 2026 *",
-    "Cupo total: $3.000.000,00", "Pago total $140.600,00", "Saldo periodo anterior $0,00", "+ Consumos del mes $140.000,00",
-    "+ Intereses corrientes $600,00", "+ Intereses corrientes del mes $600,00", "Pago mínimo $80.600,00",
-    "Virtual 2026-09-19 FURNITURE $90.000,00 $30.000,00 1 de 3 $60.000,00 1,6667% 21,94%",
-    "Fisica 2026-09-20 MERCADO $50.000,00 $50.000,00 1 de 1 $0,00 0,0000% 0,00%",
-  ],
-  [
-    "Extracto de tarjeta de crédito app de Rappi", "Número de tarjeta Física 2222", "Desde 1 oct 2026 10 nov 2026", "Hasta 28 oct 2026 *",
-    "Cupo total: $3.000.000,00", "Pago total $80.900,00", "Saldo periodo anterior $140.600,00", "+ Consumos del mes $25.000,00",
-    "+ Intereses corrientes $900,00", "+ Intereses corrientes del mes $900,00", "Pago mínimo $50.900,00",
-    "Virtual 2026-09-19 FURNITURE $90.000,00 $30.000,00 2 de 3 $30.000,00 1,6667% 21,94%",
-    "- 2026-10-04 PAGOS POR PSE $-80.600,00 N/A N/A N/A 0% 0,00%",
-    "- 2026-10-11 DEVOLUCION $-5.000,00 N/A N/A N/A 0% 0,00%",
-    "Fisica 2026-10-13 CAFE $25.000,00 $20.000,00 1 de 1 $0,00 0,0000% 0,00%",
-  ],
+  statement({
+    product: "demo_card", from: "2026-08-31", to: "2026-09-30", opening_balance: 0,
+    card: { due: "2026-10-10", minimum: 80_600_00, total: 140_600_00, interest: 600_00, credit_limit: 3_000_000_00, last4: "2222", lines: [
+      line(row("2026-09-19", "FURNITURE", -90_000), "purchase", 30_000, 60_000, 1, 3, "1.6667"),
+      line(row("2026-09-20", "MERCADO", -50_000), "purchase", 50_000),
+      line(row("2026-09-30", "Intereses corrientes", -600), "interest", 600),
+    ] },
+  }),
+  statement({
+    product: "demo_card", from: "2026-10-01", to: "2026-10-28", opening_balance: -140_600_00,
+    card: { due: "2026-11-10", minimum: 50_900_00, total: 80_900_00, interest: 900_00, credit_limit: 3_000_000_00, last4: "2222", lines: [
+      line(row("2026-09-19", "FURNITURE", -90_000), "purchase", 30_000, 30_000, 2, 3, "1.6667"),
+      line(row("2026-10-04", "PAGOS POR PSE", 80_600), "payment"),
+      line(row("2026-10-11", "DEVOLUCION", 5_000), "refund"),
+      line(row("2026-10-13", "CAFE", -25_000), "purchase", 20_000),
+      line(row("2026-10-28", "Intereses corrientes", -900), "interest", 900),
+    ] },
+  }),
 ];
 
 /** An Actual export with two accounts, a transfer and a split purchase. */

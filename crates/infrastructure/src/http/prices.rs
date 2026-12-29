@@ -1,15 +1,16 @@
 use crate::{
     AppState,
-    error::ApiResult,
+    error::{ApiError, ApiResult, ErrorCode},
     prices::{funds, sync},
     web::JsonBody,
 };
 use axum::{Json, extract::Query};
-use jiff::civil::Date;
+use jiff::{ToSpan, civil::Date};
 use keel_application::{
     Database,
-    prices::{self, ExchangeRate, ExchangeRateInput, Fund},
+    prices::{self, AssetPrice, AssetQuote, ExchangeRate, ExchangeRateInput, Fund, PriceSource},
 };
+use keel_domain::money::Currency;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -41,5 +42,24 @@ pub async fn search_funds(e: AppState, Query(q): Query<FundQuery>) -> ApiResult<
 }
 
 pub async fn refresh(e: AppState) -> ApiResult<Json<bool>> {
-    Ok(Json(sync(&[e]).await?))
+    Ok(Json(sync(&[e], true).await?))
+}
+
+#[derive(Deserialize)]
+pub struct QuoteQuery {
+    plugin: String,
+    code: String,
+    currency: Currency,
+}
+
+/// What a code is worth today, to know whether it is the right one before saving it.
+pub async fn quote(e: AppState, Query(q): Query<QuoteQuery>) -> ApiResult<Json<AssetPrice>> {
+    let quote = AssetQuote { plugin: q.plugin, code: q.code };
+    quote.check()?;
+    let today = e.clock.today();
+    // What is published once a month also has one.
+    let days = (today.saturating_sub(40.days()), today);
+    let last = e.shelf.quotes(quote, q.currency, days).await?.pop();
+    let (date, price) = last.ok_or(ApiError::Invalid(ErrorCode::QuoteNotFound))?;
+    Ok(Json(AssetPrice { date, price, source: PriceSource::Official }))
 }

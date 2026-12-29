@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,6 +39,9 @@ import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.listed
+import io.creies.keel.core.format.usd
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
@@ -47,7 +51,7 @@ import io.creies.keel.session.rememberAsked
 import io.creies.keel.session.rememberSaving
 import io.creies.keel.session.screenModel
 
-private val KEEP = listOf(null to "Siempre", 365 to "Un año", 90 to "90 días", 30 to "30 días")
+private val KEEP = listOf(null to tr("Siempre"), 365 to tr("Un año"), 90 to tr("90 días"), 30 to tr("30 días"))
 
 @Composable
 fun SetUpBankerScreen(place: Place.SetUpBanker) {
@@ -57,7 +61,7 @@ fun SetUpBankerScreen(place: Place.SetUpBanker) {
     val asked = rememberAsked { model.load() }
     val s = status
     if (s == null) return Column {
-        Header("Banker", onBack = navigator::back, close = true)
+        Header(tr("Banker"), onBack = navigator::back, close = true)
         Unseen(asked)
     }
     SetupFields(place, s, model)
@@ -74,8 +78,8 @@ private fun SecretEntry(label: String, value: String, onChange: (String) -> Unit
 )
 
 private fun savedText(state: KeyState) = when (state) {
-    KeyState.Saved -> "Ya hay una guardada. Escribe otra solo para cambiarla."
-    KeyState.Unreadable -> "La clave se guardó en otra instalación: escríbela de nuevo."
+    KeyState.Saved -> tr("Ya hay una guardada. Escribe otra solo para cambiarla.")
+    KeyState.Unreadable -> tr("La clave se guardó en otra instalación: escríbela de nuevo.")
     KeyState.Missing -> null
 }
 
@@ -90,9 +94,9 @@ private fun SetupFields(place: Place.SetUpBanker, s: AssistantStatus, model: Set
     var key by remember { mutableStateOf("") }
     var voiceKey by remember { mutableStateOf("") }
     var showsPrices by rememberSaveable { mutableStateOf(false) }
-    val read = remember(form, key, voiceKey, s) { SetupReading(form, key, voiceKey, was) }
+    val read = remember(form, key, voiceKey, s) { SetupReading(form, key, voiceKey, s) }
     FormPage(
-        "Banker", "Guardar", navigator::back,
+        tr("Banker"), tr("Guardar"), navigator::back,
         {
             saving.save(read.isReady, { navigator.leave(place) }) {
                 model.save(read)
@@ -100,54 +104,69 @@ private fun SetupFields(place: Place.SetUpBanker, s: AssistantStatus, model: Set
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !connection.online,
     ) {
-        if (was != null) {
+        if (s.staysHome) Muted(tr("Usas un modelo de tu red: no tiene costo y nada de lo que le escribas sale de ahí.")) else if (was != null) {
             Gauge(if (was.monthlyLimit > 0) (s.spent.toDouble() / was.monthlyLimit).toFloat() else 0f, if (s.stopped) palette.alert else palette.accent, height = 10.dp)
-            Muted("Este mes: ${usd(s.spent)} de ${usd(was.monthlyLimit)}. Es un cálculo de Keel; el cobro real lo ves en tu proveedor.")
+            Muted(tr("Este mes: {usd} de {usd2}. Es un cálculo de Keel; el cobro real lo ves en tu proveedor.", "usd" to usd(s.spent), "usd2" to usd(was.monthlyLimit)))
         }
-        Pick("Proveedor", Provider.entries.map { Option(it, it.label) }, form.provider, { form = form.withProvider(it, s.models) }, "provider")
-        if (form.provider == Provider.Compatible) {
+        Pick(
+            tr("Proveedor"), Provider.entries.map { Option<Provider?>(it, it.label) } + Option(null, tr("Modelo local")), form.provider.takeIf { !form.isLocal },
+            { form = if (it == null) form.withLocal(s.local) else form.withProvider(it, s.models) }, "provider",
+        )
+        if (form.isLocal) LocalModel(model, s.local, form.url, saving.said(read.urlError)) { form = form.copy(url = it) }
+        else if (form.provider == Provider.Compatible) {
             TextEntry(
-                "Dirección del servicio", form.url, { form = form.copy(url = it) }, "url", placeholder = "https://", error = saving.said(read.urlError), limit = 300, keyboard = URI,
-                help = "Solo se admiten los proveedores de la lista. Quien administra Keel puede agregar otros.",
+                tr("Dirección del servicio"), form.url, { form = form.copy(url = it) }, "url", placeholder = "https://", error = saving.said(read.urlError), limit = 300, keyboard = URI,
+                help = tr("Solo se admiten los proveedores de la lista. Quien administra Keel puede agregar otros."),
             )
             Suggested(s.allowed.filter { originOf(form.url) != originOf(it) }) { form = form.copy(url = it) }
         }
-        TextEntry("Modelo", form.model, { form = form.withModel(it, s.models) }, "model", error = saving.said(read.modelError), limit = 100, keyboard = PLAIN)
+        TextEntry(tr("Modelo"), form.model, { form = form.withModel(it, s.models) }, "model", error = saving.said(read.modelError), limit = 100, keyboard = PLAIN)
         Suggested(s.models.filter { it.provider == form.provider && it.model != form.model }.map { it.model }) { form = form.withModel(it, s.models) }
         SecretEntry(
-            "Clave", key, { key = it }, "key", savedText(read.keyState) ?: "La creas en la página de tu proveedor. Se guarda cifrada en tu Keel y no se vuelve a mostrar.", saving.said(read.keyError),
+            if (form.isLocal) tr("Clave, si la pide") else tr("Clave"), key, { key = it }, "key",
+            savedText(read.keyState) ?: if (form.isLocal) tr("La mayoría de los modelos locales no usa clave.") else tr("La creas en la página de tu proveedor. Se guarda cifrada en tu Keel y no se vuelve a mostrar."),
+            saving.said(read.keyError),
         )
-        Check("El modelo entiende fotos", form.reads) { form = form.copy(reads = it) }
-        Check("Usar notas de voz", form.listens) { form = form.copy(listens = it) }
-        if (form.listens && !read.sameService) SecretEntry(
-            "Clave para la voz, de ${hostOf(form.voiceUrl)}", voiceKey, { voiceKey = it }, "voice-key",
-            savedText(read.voiceState) ?: "Este proveedor no convierte audio en texto: eso lo hace otro servicio, con su propia clave.", saving.said(read.voiceKeyError),
+        Check(tr("El modelo entiende fotos"), form.reads) { form = form.copy(reads = it) }
+        Check(tr("Usar notas de voz"), form.listens) { form = form.copy(listens = it) }
+        if (read.asksVoiceKey) SecretEntry(
+            tr("Clave para la voz, de {hostOf}", "hostOf" to hostOf(form.voiceUrl)), voiceKey, { voiceKey = it }, "voice-key",
+            savedText(read.voiceState) ?: tr("Este proveedor no convierte audio en texto: eso lo hace otro servicio, con su propia clave."), saving.said(read.voiceKeyError),
         )
-        TextEntry("Tope al mes, en dólares", form.limit, { form = form.copy(limit = it) }, "limit", help = "Al llegar, tú decides si sigues.", error = saving.said(read.limitError), limit = 13, keyboard = DECIMAL)
-        val keep = if (KEEP.any { it.first == form.keep }) KEEP else KEEP + (form.keep to "${form.keep} días")
-        Pick("Guardar las conversaciones", keep.map { Option(it.first, it.second) }, form.keep, { form = form.copy(keep = it) }, "keep")
+        if (!read.staysHome) TextEntry(tr("Tope al mes, en dólares"), form.limit, { form = form.copy(limit = it) }, "limit", help = tr("Al llegar, tú decides si sigues."), error = saving.said(read.limitError), limit = 13, keyboard = DECIMAL)
+        val keep = if (KEEP.any { it.first == form.keep }) KEEP else KEEP + (form.keep to tr("{day_count} días", "day_count" to form.keep))
+        Pick(tr("Guardar las conversaciones"), keep.map { Option(it.first, it.second) }, form.keep, { form = form.copy(keep = it) }, "keep")
         // Something wrong in there has to be seen.
-        val isOpen = showsPrices || saving.said(read.pricesError) != null
-        Action(if (isOpen) "Ocultar precios y voz" else "Precios y voz", look = Look.Quiet) { showsPrices = !isOpen }
+        val isOpen = form.isLocal || showsPrices || saving.said(read.pricesError) != null
+        if (!form.isLocal) Action(if (isOpen) tr("Ocultar precios y voz") else tr("Precios y voz"), look = Look.Quiet) { showsPrices = !isOpen }
         if (isOpen) {
-            Muted("Sirven para calcular el gasto del mes, en dólares por millón de tokens. Cambian si tu proveedor los cambia.")
-            TextEntry("Entrada", form.input, { form = form.copy(input = it) }, "price-input", limit = 13, keyboard = DECIMAL)
-            TextEntry("Entrada repetida", form.cached, { form = form.copy(cached = it) }, "price-cached", limit = 13, keyboard = DECIMAL)
-            TextEntry("Respuesta", form.output, { form = form.copy(output = it) }, "price-output", limit = 13, keyboard = DECIMAL)
+            if (!form.isLocal) ModelPrices(form) { form = it }
             if (form.listens) {
-                TextEntry("Servicio de voz", form.voiceUrl, { form = form.copy(voiceUrl = it) }, "voice-url", limit = 300, keyboard = URI)
-                TextEntry("Modelo de voz", form.voiceModel, { form = form.copy(voiceModel = it) }, "voice-model", limit = 100, keyboard = PLAIN)
-                TextEntry("Dólares por minuto", form.voicePrice, { form = form.copy(voicePrice = it) }, "voice-price", limit = 13, keyboard = DECIMAL)
+                TextEntry(tr("Servicio de voz"), form.voiceUrl, { form = form.copy(voiceUrl = it) }, "voice-url", limit = 300, keyboard = URI)
+                TextEntry(tr("Modelo de voz"), form.voiceModel, { form = form.copy(voiceModel = it) }, "voice-model", limit = 100, keyboard = PLAIN)
+                if (!read.voiceIsLocal) TextEntry(tr("Dólares por minuto"), form.voicePrice, { form = form.copy(voicePrice = it) }, "voice-price", limit = 13, keyboard = DECIMAL)
             }
             saving.said(read.pricesError)?.let { Problem(it) }
         }
-        Check(
-            "Acepto que lo que le escriba, las fotos, las notas de voz y las cifras que consulte salgan de Keel hacia ${hostOf(form.url)}${if (form.listens && !read.sameService) " y ${hostOf(form.voiceUrl)}" else ""}.",
+        if (read.staysHome) Text(tr("Nada sale de tu red: lo que le escribas, las fotos y las cifras que consulte van solo a ese modelo."))
+        else Check(
+            read.leavesTo.toList().listed().let { places ->
+                if (form.isLocal) tr("Acepto que las notas de voz salgan de Keel hacia {places}.", "places" to places)
+                else tr("Acepto que lo que le escriba, las fotos, las notas de voz y las cifras que consulte salgan de Keel hacia {places}.", "places" to places)
+            },
             form.accepted, Modifier.testTag("accepted"),
         ) { form = form.copy(accepted = it) }
         saving.said(read.acceptedError)?.let { Problem(it) }
-        Muted("Keel guarda las fotos en la conversación y en el movimiento que confirmes, y borra los audios apenas los lee. Oculta los números de tarjeta que escribas, pero en una foto no puede ocultarlos.")
+        Muted(tr("Keel guarda las fotos en la conversación y en el movimiento que confirmes, y borra los audios apenas los lee. Oculta los números de tarjeta que escribas, pero en una foto no puede ocultarlos."))
     }
+}
+
+@Composable
+private fun ModelPrices(form: SetupForm, onChange: (SetupForm) -> Unit) {
+    Muted(tr("Sirven para calcular el gasto del mes, en dólares por millón de tokens. Cambian si tu proveedor los cambia."))
+    TextEntry(tr("Entrada"), form.input, { onChange(form.copy(input = it)) }, "price-input", limit = 13, keyboard = DECIMAL)
+    TextEntry(tr("Entrada repetida"), form.cached, { onChange(form.copy(cached = it)) }, "price-cached", limit = 13, keyboard = DECIMAL)
+    TextEntry(tr("Respuesta"), form.output, { onChange(form.copy(output = it)) }, "price-output", limit = 13, keyboard = DECIMAL)
 }
 
 @Composable

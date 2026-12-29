@@ -11,12 +11,13 @@ import { useSuggestions } from "../../transactions/facades/transactions.ts";
 import { useChangeSchedule, useCreateSchedule } from "../facades/schedules.ts";
 import { schedulePath } from "../model/schedules.ts";
 import { ScheduleForm } from "../ui/ScheduleForm.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { schedule?: Schedule; onClose: () => void };
 
 export function ScheduleSheet({ open, ...p }: Props & { open: boolean }) {
   return (
-    <Sheet title={p.schedule ? "Editar programado" : "Programar"} open={open} onClose={p.onClose}>
+    <Sheet title={p.schedule ? tr("Editar programado") : tr("Programar")} open={open} onClose={p.onClose}>
       {p.schedule ? <Edit schedule={p.schedule} onClose={p.onClose} /> : <Create onClose={p.onClose} />}
     </Sheet>
   );
@@ -52,7 +53,7 @@ function Edit({ schedule, onClose }: { schedule: Schedule; onClose: () => void }
     mutate(d, {
       onSuccess() {
         onClose();
-        notify("Programado guardado");
+        notify(tr("Programado guardado"));
       },
     });
   return <ScheduleForm schedule={schedule} {...useChoices()} pending={isPending} error={error} onSubmit={save} onLeave={onClose} />;

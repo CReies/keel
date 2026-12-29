@@ -81,9 +81,16 @@ kbd {
   border-radius: var(--radius-small);
 }
 @media (hover: hover) and (pointer: fine) {
-  .button:hover:not(:disabled):not(.strong),
+  .button:hover:not(:disabled):not(.strong, .support),
   .chip:hover {
     background-color: var(--track);
+  }
+  .marks button:hover,
+  .day-cell:hover {
+    background-color: var(--track);
+  }
+  .button.support:hover {
+    filter: brightness(1.08);
   }
   .button.strong:hover:not(:disabled) {
     background-color: color-mix(in oklab, var(--fill) 88%, var(--ink));
@@ -98,11 +105,35 @@ kbd {
     text-underline-offset: 0.2em;
   }
   .agenda-row a:hover,
-  .event:hover > :first-child,
   .category-bar:hover > span:first-child {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
+}
+
+/* What a row or a card is about opens from any point of it. Its other controls stay above. */
+.agenda-row,
+.card-row,
+.line,
+.breakdown > :is(li, div) {
+  position: relative;
+}
+.agenda-row > :is(div, p) > :is(a, .link)::after,
+.card-row h2 > a::after,
+.line > a::after,
+.line > h2 > a::after,
+.breakdown > div > dt > a::after,
+.breakdown > li .link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.row-actions {
+  position: relative;
+  z-index: 1;
+}
+.table tbody tr {
+  cursor: pointer;
 }
 
 input:not([type="checkbox"], [type="radio"]),

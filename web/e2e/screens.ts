@@ -127,8 +127,8 @@ export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | 
   { name: "cdt-missing", path: "/cdt?id=none" },
   { name: "asset", path: `/activo?id=${ids.asset}` },
   { name: "asset-foreign", path: `/activo?id=${ids.foreign}` },
-  { name: "asset-new", path: "/inversiones", act: press("Agregar fondo o acción") },
-  { name: "asset-new-errors", path: "/inversiones", act: inTurn(press("Agregar fondo o acción"), press("Guardar", true)) },
+  { name: "asset-new", path: "/inversiones", act: press("Buscar fondo") },
+  { name: "asset-new-errors", path: "/inversiones", act: inTurn(press("Buscar fondo"), press("Guardar", true)) },
   { name: "asset-edit", path: `/activo?id=${ids.asset}`, act: press("Editar") },
   { name: "asset-price", path: `/activo?id=${ids.asset}`, act: press("Escribir precio") },
   { name: "asset-buy", path: `/activo?id=${ids.foreign}`, act: press("Compra") },
@@ -169,6 +169,7 @@ export const screensOf = (ids: Record<"card" | "account" | "schedule" | "cdt" | 
   { name: "appearance", path: "/apariencia" },
   { name: "assistant", path: "/asistente" },
   { name: "data", path: "/datos" },
+  { name: "plugins", path: "/plugins" },
   { name: "system", path: "/sistema" },
   { name: "users", path: "/usuarios" },
 ];

@@ -1,7 +1,8 @@
 use crate::error::{ApiError, ErrorCode};
 use crate::http::{cards, investments};
+use crate::plugins::package::MAX_SIZE as MAX_PLUGIN;
 use crate::{
-    Hub, assistant, backups, discord, files, http, import, schedules, session, start_over, users,
+    Hub, assistant, backups, chats, files, http, import, schedules, session, start_over, users,
 };
 use axum::{
     Json, Router,
@@ -31,15 +32,17 @@ impl From<JsonRejection> for ApiError {
 /// The voice notes of the Banker use the microphone; nothing else of the device is asked for.
 const PERMISSIONS: &str = "camera=(), geolocation=(), microphone=(self), payment=(), usb=()";
 
-const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; \
+const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self'; \
                    object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 pub fn create_app(state: Hub) -> Router {
     let imports = Router::new()
         .route("/imports", get(import::list))
         .route("/imports/{id}/undo", post(import::undo))
-        .route("/imports/statements", post(import::reading::read_statements))
+        .route("/imports/statements", post(import::statements::read_statements))
         .route("/imports/csv", post(import::columns::read))
+        .route("/imports/investments", post(import::platforms::confirm))
+        .route("/imports/investments/preview", post(import::platforms::preview))
         .route("/imports/reading", post(import::reading::confirm))
         .route("/imports/reading/preview", post(import::reading::preview))
         .route("/imports/categories", post(import::cashew::confirm))
@@ -51,12 +54,25 @@ pub fn create_app(state: Hub) -> Router {
     let messages = Router::new()
         .route("/conversations/{id}/messages", post(assistant::send))
         .layer(DefaultBodyLimit::max(assistant::MAX_SIZE));
+    let plugins = Router::new()
+        .route("/plugins", get(http::plugins::list))
+        .route("/plugins/official", get(http::plugins::official))
+        .route("/plugins/official/{id}", post(http::plugins::install_official))
+        .route("/plugins/file", post(http::plugins::install_file))
+        .route("/plugins/file/preview", post(http::plugins::preview_file))
+        .route("/plugins/installed/{id}", delete(http::plugins::remove))
+        .route("/plugins/installed/{id}/key", put(http::plugins::save_key))
+        .route("/companions", get(http::companions::list).post(http::companions::add))
+        .route("/companions/preview", post(http::companions::preview))
+        .route("/companions/{id}", delete(http::companions::remove))
+        .layer(DefaultBodyLimit::max(MAX_PLUGIN));
     let attachments = Router::new()
         .route("/transactions/{id}/files", post(files::attach))
         .layer(DefaultBodyLimit::max(files::MAX_SIZE));
     let private_routes = Router::new()
         .route("/assistant", get(assistant::show).put(assistant::save))
         .route("/assistant/unlock", post(assistant::unlock))
+        .route("/assistant/services", get(assistant::list_services).put(assistant::save_services))
         .route("/devices", get(session::devices))
         .route("/devices/{id}", delete(session::revoke))
         .route("/sessions", get(session::sessions))
@@ -66,9 +82,6 @@ pub fn create_app(state: Hub) -> Router {
         .route("/users", get(users::list).post(users::invite))
         .route("/users/{id}", put(users::set_status))
         .route("/users/{id}/code", post(users::renew_code))
-        .route("/discord", get(discord::show).put(discord::save).delete(discord::remove))
-        .route("/discord/code", post(discord::new_code))
-        .route("/discord/link", delete(discord::unlink))
         .route("/conversations", get(assistant::list))
         .route("/conversations/{id}", get(assistant::show_conversation).delete(assistant::delete))
         .route("/proposals/{id}/confirm", post(assistant::confirm))
@@ -128,9 +141,13 @@ pub fn create_app(state: Hub) -> Router {
         .route("/loans/{id}/payments", post(http::loans::pay))
         .route("/loans/{id}/payments/{transaction}", delete(http::loans::forget))
         .route("/loans/{id}/payments/{transaction}/interest", put(http::loans::set_interest))
+        .route("/language", get(http::language::show).put(http::language::save))
         .route("/look", get(http::look::show).put(http::look::save))
+        .route("/prices/quote", get(http::prices::quote))
         .route("/prices/refresh", post(http::prices::refresh))
         .route("/rates", get(http::prices::rates).put(http::prices::save_rate))
+        .route("/region", get(http::region::show).put(http::region::save))
+        .route("/region/options", get(http::region::options))
         .route("/schedules", get(schedules::list).post(schedules::create))
         .route(
             "/schedules/{id}",
@@ -160,6 +177,9 @@ pub fn create_app(state: Hub) -> Router {
         .merge(imports)
         .merge(messages)
         .merge(attachments)
+        .merge(chats::routes(chats::Service::Discord))
+        .merge(chats::routes(chats::Service::Telegram))
+        .merge(plugins)
         .route_layer(from_fn_with_state(state.clone(), session::require));
     let api = Router::new()
         .route("/health", get(|| async { "ok" }))

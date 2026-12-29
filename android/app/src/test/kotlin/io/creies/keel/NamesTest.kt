@@ -42,13 +42,13 @@ class NamesTest {
     fun theOpenScreensKeepTheirName() {
         val names = """
             Accounts AccountPage EditAccount Reconcile Categories EditCategory Backups WidgetStyles
-            EditLook Import SetUpBanker Discord Statement Movements Panel CategoryPage
+            EditLook Import SetUpBanker Discord Telegram Licenses Statement Movements Panel CategoryPage
             Banker Settings SettingsPage ChangePassword Users UserPage Invite Notices
-            Learned Record Cards Installments CardPage Configure Schedules SchedulePage Confirm
+            Banks EditBank Learned Record Cards Installments CardPage Configure Schedules SchedulePage Confirm
             NewPrice EditSchedule Calendar Goals GoalPage EditGoal ShareGoal CloseGoal
             Budgets EditBudget Loans LoanPage EditLoan PayLoan LoanInterest Investments
             InvestmentPage CdtPage EditCdt ReceiveCdt AssetPage EditAsset Operate WritePrice
-            WriteRate CorrectCash
+            WriteRate CorrectCash EditRegion
         """.trim().split(Regex("\\s+"))
         val screens = Place.serializer().descriptor.getElementDescriptor(1)
         assertEquals(names.map { "io.creies.keel.Place.$it" }.sorted(), (0 until screens.elementsCount).map(screens::getElementName).sorted())
@@ -75,7 +75,7 @@ class NamesTest {
 
     @Test
     fun theKeysOfWhatIsKeptStay() {
-        assertEquals("accounts asset budgets card cards categories goals investments loans month recent schedule schedules soon suggestions summary trends", written("""Kept(?:Each)?\(store, "(\w+)""""))
+        assertEquals("accounts asset between budgets card cards categories companions goals investments loans month recent schedule schedules soon suggestions summary trends", written("""Kept(?:Each)?\(store, "(\w+)""""))
         assertEquals("desk", written("""store\.(?:read|write)\("(\w+)""""))
         assertEquals("keel.db", written("""SQLiteOpenHelper\(context, "([\w.]+)", null, 4\)"""))
     }
@@ -84,7 +84,7 @@ class NamesTest {
     fun thePreferencesOfThePhoneStay() {
         assertEquals("device", written("""getSharedPreferences\("(\w+)""""))
         assertEquals(
-            "address admin effects effects_saver fingerprint hidden last lock name person pie pin pin_failures reads reads_since recorded_in reminds theme token widget",
+            "address admin banks companion effects effects_saver eggs eggs_skipped fingerprint hidden last lock name person pie pin pin_failures reads reads_since reminds theme token widget",
             written("""(?:get|put)(?:String|Boolean|Long|Int)\("(\w+)""""),
         )
         assertEquals("session", written("""const val NAME = "(\w+)""""))

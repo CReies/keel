@@ -1,6 +1,7 @@
 //! The rules, over categories and limits kept in memory. All data is made up.
 
 use super::*;
+use crate::region::Region;
 use jiff::civil::date;
 use keel_domain::money::Currency;
 use std::cell::RefCell;
@@ -15,6 +16,14 @@ type Limit = (&'static str, Date, i64);
 struct Fake {
     categories: RefCell<Vec<Category>>,
     limits: Vec<Limit>,
+    region: Option<Region>,
+    used: bool,
+}
+
+impl RegionReads for Fake {
+    fn chosen_region(&self) -> AppResult<Option<Region>> {
+        Ok(self.region.clone())
+    }
 }
 
 impl Fake {
@@ -63,6 +72,10 @@ impl CategoryReads for Fake {
     fn has_subcategories(&self, id: &str) -> AppResult<bool> {
         Ok(self.categories.borrow().iter().any(|c| c.parent_id.as_deref() == Some(id)))
     }
+
+    fn is_used(&self, _: &str) -> AppResult<bool> {
+        Ok(self.used)
+    }
 }
 
 impl CategoryWrites for Fake {
@@ -87,6 +100,10 @@ impl CategoryWrites for Fake {
 }
 
 impl BudgetReads for Fake {
+    fn budget_currencies(&self) -> AppResult<Vec<Currency>> {
+        Ok(vec![Currency::Cop])
+    }
+
     fn limits(&self, currency: Currency, month: Date) -> AppResult<HashMap<String, i64>> {
         let mut own = self.limits.clone();
         own.retain(|(_, from, _)| currency == Currency::Cop && *from <= month);
@@ -108,6 +125,16 @@ fn code<T>(r: AppResult<T>) -> ErrorCode {
 
 fn new(name: &str, kind: CategoryKind, parent: Option<&str>) -> NewCategory {
     NewCategory { name: name.into(), kind, parent_id: parent.map(Into::into) }
+}
+
+#[test]
+fn the_one_of_the_tax_is_only_shown_where_it_is_paid() {
+    let shown = |s: &Fake| list(s).unwrap().iter().any(|c| c.id == GMF);
+    assert!(shown(&Fake::new()));
+    let without = || Some(Region { tax: None, ..Region::default() });
+    assert!(!shown(&Fake { region: without(), ..Fake::new() }));
+    // What was charged before is still somewhere.
+    assert!(shown(&Fake { region: without(), used: true, ..Fake::new() }));
 }
 
 #[test]

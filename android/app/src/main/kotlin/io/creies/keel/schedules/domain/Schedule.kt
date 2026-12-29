@@ -1,6 +1,7 @@
 package io.creies.keel.schedules.domain
 
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.TransactionKind
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -11,12 +12,12 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 
 @Serializable
 enum class FrequencyUnit(val label: String) {
-    @SerialName("month") Month("Cada mes"),
-    @SerialName("half_month") HalfMonth("Dos veces al mes"),
-    @SerialName("week") Week("Cada semana"),
-    @SerialName("year") Year("Cada año"),
-    @SerialName("day") Day("Cada cierto número de días"),
-    @SerialName("once") Once("Una sola vez"),
+    @SerialName("month") Month(tr("Cada mes")),
+    @SerialName("half_month") HalfMonth(tr("Dos veces al mes")),
+    @SerialName("week") Week(tr("Cada semana")),
+    @SerialName("year") Year(tr("Cada año")),
+    @SerialName("day") Day(tr("Cada cierto número de días")),
+    @SerialName("once") Once(tr("Una sola vez")),
 }
 
 @Serializable
@@ -31,9 +32,9 @@ data class Recurrence(
 
 @Serializable
 enum class ScheduleStatus(val code: String, val label: String) {
-    @SerialName("active") Active("active", "Activo"),
-    @SerialName("paused") Paused("paused", "En pausa"),
-    @SerialName("cancelled") Cancelled("cancelled", "Cancelado"),
+    @SerialName("active") Active("active", tr("Activo")),
+    @SerialName("paused") Paused("paused", tr("En pausa")),
+    @SerialName("cancelled") Cancelled("cancelled", tr("Cancelado")),
 }
 
 @Serializable
@@ -46,9 +47,9 @@ data class Candidate(@SerialName("transaction_id") val transactionId: String, va
 /** Why an automatic one was not recorded on its own. */
 @Serializable
 enum class Issue(val text: String) {
-    @SerialName("account_archived") AccountArchived("No se registró: la cuenta está archivada."),
-    @SerialName("closed_period") ClosedPeriod("No se registró solo: la cuenta ya está cuadrada hasta una fecha posterior."),
-    @SerialName("possible_duplicate") PossibleDuplicate("No se registró solo: hay un movimiento parecido."),
+    @SerialName("account_archived") AccountArchived(tr("No se registró: la cuenta está archivada.")),
+    @SerialName("closed_period") ClosedPeriod(tr("No se registró solo: la cuenta ya está cuadrada hasta una fecha posterior.")),
+    @SerialName("possible_duplicate") PossibleDuplicate(tr("No se registró solo: hay un movimiento parecido.")),
 }
 
 @Serializable
@@ -111,11 +112,11 @@ data class Price(val from: String, val amount: Long)
 
 @Serializable
 enum class OccurrenceStatus(val label: String) {
-    @SerialName("recorded") Recorded("Registrado"),
-    @SerialName("linked") Linked("Enlazado a un movimiento"),
-    @SerialName("skipped") Skipped("Omitido"),
-    @SerialName("paused") Paused("En pausa"),
-    @SerialName("deleted") Deleted("Movimiento eliminado"),
+    @SerialName("recorded") Recorded(tr("Registrado")),
+    @SerialName("linked") Linked(tr("Enlazado a un movimiento")),
+    @SerialName("skipped") Skipped(tr("Omitido")),
+    @SerialName("paused") Paused(tr("En pausa")),
+    @SerialName("deleted") Deleted(tr("Movimiento eliminado")),
 }
 
 @Serializable

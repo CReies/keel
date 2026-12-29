@@ -9,6 +9,14 @@
 
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- To choose which banks are read: only the apps that can be opened. The list never leaves the phone. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <!-- Nothing of Keel goes to the backups of the phone or to another one. -->
     <application
         android:name=".KeelApp"
@@ -16,6 +24,7 @@
         android:dataExtractionRules="@xml/data_extraction"
         android:icon="@mipmap/icon"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales"
         android:networkSecurityConfig="@xml/network_security"
         android:theme="@style/Keel">
 

@@ -9,12 +9,11 @@ use crate::input::check_date;
 use crate::transactions::{self, TransactionInput};
 use crate::{Reading, Writing, import::RowKeys};
 use jiff::{ToSpan, civil::Date};
-use keel_domain::cards::{
-    CardNature, CardRates, CardTerms, ExcessPolicy, InterestMethod, PaymentRule,
-};
+use keel_domain::banks::CardStyle;
+use keel_domain::cards::{CardNature, CardRates, CardTerms};
 use keel_domain::money::MAX_AMOUNT;
 use keel_domain::money::rate::Rate;
-use keel_domain::statements::{CardLine, CardStatement, Product};
+use keel_domain::statements::{CardLine, CardStatement};
 use keel_domain::transactions::TransactionKind;
 use serde::Deserialize;
 use std::collections::HashSet;
@@ -89,6 +88,7 @@ pub fn record_costs(
         .iter()
         .find(|x| x.cutoff() == cutoff)
         .ok_or(AppError::NotFound(ErrorCode::StatementNotFound))?;
+    let language = c.language()?;
     let kinds = [
         (CardNature::Interest, "Intereses corrientes"),
         (CardNature::LateInterest, "Intereses de mora"),
@@ -100,7 +100,7 @@ pub fn record_costs(
         }
         let new_id = Uuid::now_v7().to_string();
         let input = TransactionInput {
-            description: description.into(),
+            description: language.say(description).into(),
             category_id: category_for(c, nature)?,
             card: Some(plain(nature)),
             ..TransactionInput::new(new_id, cutoff, TransactionKind::Expense, id.to_owned(), amount)

@@ -6,6 +6,7 @@ sealed interface ImportPart {
 
     class Actual(override val id: String, val file: NamedFile, val statements: List<ProductStatements>) : ImportPart
     class Statements(override val id: String, val name: String, val products: List<ProductStatements>) : ImportPart
+    class Platform(override val id: String, val platform: PlatformStatements) : ImportPart
     class Csv(override val id: String, val name: String, val text: String) : ImportPart
     class Categories(override val id: String, val text: String) : ImportPart
 }

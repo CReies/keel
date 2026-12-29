@@ -35,6 +35,7 @@ import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.effects.below
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
@@ -48,20 +49,20 @@ fun MovementsScreen(filter: Filter) {
     val navigator = LocalNavigator.current
     var choosing by rememberSaveable { mutableStateOf(false) }
     val connection by LocalSession.current.connection.state.collectAsState()
-    val export = rememberDownload("text/csv", "Movimientos exportados")
+    val export = rememberDownload("text/csv", tr("Movimientos exportados"))
     val change = { f: Filter -> navigator.replace(Place.Movements(f)) }
     if (choosing) return Filters(filter, change) { choosing = false }
     // From the panel or an account there is a way back; from the bar there is not.
-    Header("Movimientos", onBack = if (navigator.places.size > 2) navigator::back else null) {
-        if (connection.online) IconAction(Pictures.Export, "Exportar los que se ven", Modifier.testTag("export-these")) { export("keel-${today()}.csv", exportPath(filter)) }
-        Action(if (filter.active > 0) "Filtros (${filter.active})" else "Filtros", Modifier.testTag("filters"), Look.Quiet) { choosing = true }
+    Header(tr("Movimientos"), onBack = if (navigator.places.size > 2) navigator::back else null) {
+        if (connection.online) IconAction(Pictures.Export, tr("Exportar los que se ven"), Modifier.testTag("export-these")) { export("keel-${today()}.csv", exportPath(filter)) }
+        Action(if (filter.active > 0) tr("Filtros ({active})", "active" to filter.active) else tr("Filtros"), Modifier.testTag("filters"), Look.Quiet) { choosing = true }
     }
     Row(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(6.dp), Alignment.Bottom) {
         TextEntry(
-            "Buscar en descripciones y notas", filter.text, { change(filter.copy(text = it)) }, "search", Modifier.weight(1f),
+            tr("Buscar en descripciones y notas"), filter.text, { change(filter.copy(text = it)) }, "search", Modifier.weight(1f),
             keyboard = KeyboardOptions(imeAction = ImeAction.Search),
         )
-        if (!filter.isEmpty) Action("Quitar", look = Look.Quiet) { change(Filter()) }
+        if (!filter.isEmpty) Action(tr("Quitar"), look = Look.Quiet) { change(Filter()) }
     }
     TransactionList(filter)
 }
@@ -73,22 +74,22 @@ private fun Filters(f: Filter, onChange: (Filter) -> Unit, onDone: () -> Unit) {
     val categories by session.categories.all.collectAsState()
     val suggestions by session.suggestions.collectAsState()
     BackHandler(onBack = onDone)
-    Header("Filtros", onBack = onDone, close = true)
+    Header(tr("Filtros"), onBack = onDone, close = true)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 8.dp).padding(bottom = below), Arrangement.spacedBy(16.dp)) {
-        Pick("Cuenta", listOf(Option<String?>(null, "Todas")) + accounts.orEmpty().map { Option(it.id, it.name) }, f.account, { onChange(f.copy(account = it)) }, "filter-account")
+        Pick(tr("Cuenta"), listOf(Option<String?>(null, tr("Todas"))) + accounts.orEmpty().map { Option(it.id, it.name) }, f.account, { onChange(f.copy(account = it)) }, "filter-account")
         Pick(
-            "Categoría",
-            listOf(Option(null, "Todas"), Option(Filter.NO_CATEGORY, "Sin categoría")) + categoryOptions(inOrder(categories.orEmpty().filter { !it.archived })),
+            tr("Categoría"),
+            listOf(Option(null, tr("Todas")), Option(Filter.NO_CATEGORY, tr("Sin categoría"))) + categoryOptions(inOrder(categories.orEmpty().filter { !it.archived })),
             f.category, { onChange(f.copy(category = it, direct = false)) }, "filter-category",
         )
-        Pick("Tipo", listOf(Option<TransactionKind?>(null, "Todos")) + TransactionKind.entries.map { Option(it, it.label) }, f.kind, { onChange(f.copy(kind = it)) }, "filter-kind")
+        Pick(tr("Tipo"), listOf(Option<TransactionKind?>(null, tr("Todos"))) + TransactionKind.entries.map { Option(it, it.label) }, f.kind, { onChange(f.copy(kind = it)) }, "filter-kind")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DateEntry("Desde", f.from, { onChange(f.copy(from = it)) }, "filter-from", Modifier.weight(1f)) { onChange(f.copy(from = null)) }
-            DateEntry("Hasta", f.to, { onChange(f.copy(to = it)) }, "filter-to", Modifier.weight(1f)) { onChange(f.copy(to = null)) }
+            DateEntry(tr("Desde"), f.from, { onChange(f.copy(from = it)) }, "filter-from", Modifier.weight(1f)) { onChange(f.copy(from = null)) }
+            DateEntry(tr("Hasta"), f.to, { onChange(f.copy(to = it)) }, "filter-to", Modifier.weight(1f)) { onChange(f.copy(to = null)) }
         }
         val tags = suggestions?.tags.orEmpty()
-        if (tags.isNotEmpty()) Pick("Etiqueta", listOf(Option<String?>(null, "Todas")) + tags.map { Option(it, it) }, f.tag, { onChange(f.copy(tag = it)) }, "filter-tag")
-        Action("Ver movimientos", Modifier.fillMaxWidth(), Look.Strong, onClick = onDone)
-        if (f.active > 0) Action("Quitar filtros", Modifier.fillMaxWidth(), Look.Quiet) { onChange(Filter(text = f.text)) }
+        if (tags.isNotEmpty()) Pick(tr("Etiqueta"), listOf(Option<String?>(null, tr("Todas"))) + tags.map { Option(it, it) }, f.tag, { onChange(f.copy(tag = it)) }, "filter-tag")
+        Action(tr("Ver movimientos"), Modifier.fillMaxWidth(), Look.Strong, onClick = onDone)
+        if (f.active > 0) Action(tr("Quitar filtros"), Modifier.fillMaxWidth(), Look.Quiet) { onChange(Filter(text = f.text)) }
     }
 }

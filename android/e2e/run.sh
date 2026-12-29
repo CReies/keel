@@ -22,7 +22,8 @@ fresh() {
   adb uninstall "$package" > /dev/null 2>&1
   # On a slow emulator, the launcher may stop responding and cover the app with its warning.
   adb shell "settings put global hide_error_dialogs 1; settings put global animator_duration_scale 0; cmd uimode night no; cmd connectivity airplane-mode disable; cmd statusbar collapse; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS" > /dev/null
-  adb install "$app" && adb install "$tests"
+  # The tests read what is on the screen, in Spanish.
+  adb install "$app" && adb install "$tests" && adb shell cmd locale set-app-locales io.creies.keel.prueba --user 0 --locales es-CO
 }
 
 # run NAME WHAT: the instrumentation ends well even if a test fails, or if there was none.

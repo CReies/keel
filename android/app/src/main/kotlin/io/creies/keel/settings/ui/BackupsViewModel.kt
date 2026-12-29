@@ -1,6 +1,7 @@
 package io.creies.keel.settings.ui
 
 import androidx.compose.runtime.Composable
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.Http
 import io.creies.keel.session.Notices
 import io.creies.keel.session.ScreenModel
@@ -21,7 +22,7 @@ class BackupsViewModel(private val api: BackupsApi, private val http: Http, priv
 
     suspend fun create() {
         files.value = api.backUp()
-        notices.say("Copia guardada")
+        notices.say(tr("Copia guardada"))
     }
 
     suspend fun download(path: String, to: () -> OutputStream) = http.download(path, to)

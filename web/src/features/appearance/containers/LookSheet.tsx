@@ -10,8 +10,9 @@ import { notify } from "../../../shared/lib/toasts.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { ColorChoice } from "./ColorChoice.tsx";
 import { MiniScreen } from "./MiniScreen.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
-const MODE_NAME: Record<Mode, string> = { light: "Claro", dark: "Oscuro" };
+const MODE_NAME: Record<Mode, string> = { light: tr("Claro"), dark: tr("Oscuro") };
 
 /** Everything is tried here first: nothing changes in Keel until it is used or saved. */
 export function LookEditor({ outfit, onDone }: { outfit: Outfit; onDone: () => void }) {
@@ -36,9 +37,9 @@ export function LookEditor({ outfit, onDone }: { outfit: Outfit; onDone: () => v
     setColors(next);
   };
   const adjusted = (part: keyof Colors, used: string) =>
-    wasAdjusted(colors[part], used) ? `Lo ajustamos para que se lea bien en modo ${MODE_NAME[mode].toLowerCase()}.` : undefined;
+    wasAdjusted(colors[part], used) ? tr("Lo ajustamos para que se lea bien en modo {name}.", { name: MODE_NAME[mode].toLowerCase() }) : undefined;
 
-  const alarming = colors.accent && looksLikeAlert(p) ? "Se parece al rojo de las alertas. Puedes usarlo, pero será más difícil distinguirlas." : undefined;
+  const alarming = colors.accent && looksLikeAlert(p) ? tr("Se parece al rojo de las alertas. Puedes usarlo, pero será más difícil distinguirlas.") : undefined;
 
   function use(e: FormEvent) {
     e.preventDefault();
@@ -57,14 +58,14 @@ export function LookEditor({ outfit, onDone }: { outfit: Outfit; onDone: () => v
     const id = newId();
     changeLook({ [id]: { theme: theme.id, name: mine.trim(), ...colors }, [ACTIVE]: { theme: id } });
     onDone();
-    notify(`«${mine.trim()}» quedó en tus temas`);
+    notify(tr("«{name}» quedó en tus temas", { name: mine.trim() }));
   }
   function remove() {
     tick();
     const back = { theme: theme.id, name: outfit.name, ...outfit.colors };
     changeLook({ [outfit.id]: null, ...(isWorn && { [ACTIVE]: { theme: theme.id } }) });
     onDone();
-    notify(`Eliminaste «${outfit.name}»`, async () => changeLook({ [outfit.id]: back, ...(isWorn && { [ACTIVE]: { theme: outfit.id } }) }));
+    notify(tr("Eliminaste «{name}»", { name: outfit.name }), async () => changeLook({ [outfit.id]: back, ...(isWorn && { [ACTIVE]: { theme: outfit.id } }) }));
   }
 
   return (
@@ -78,52 +79,52 @@ export function LookEditor({ outfit, onDone }: { outfit: Outfit; onDone: () => v
         ))}
       </div>
       <form className="form" onSubmit={use}>
-        {theme.season && scene && <p className="muted">Cambia sola con la fecha: ahora es {SCENE_NAME[scene]}.</p>}
+        {theme.season && scene && <p className="muted">{tr("Cambia sola con la fecha: ahora es {value}.", { value: tr(SCENE_NAME[scene]) })}</p>}
         {outfit.mine && (
-          <Field label="Nombre" error={name.trim() ? undefined : "Ponle un nombre."}>
+          <Field label={tr("Nombre")} error={name.trim() ? undefined : tr("Ponle un nombre.")}>
             {(a) => <input {...a} value={name} maxLength={40} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
           </Field>
         )}
-        <ColorChoice part="accent" label="Acento" value={colors.accent} own={theme[mode].accent} used={p.accent} note={[adjusted("accent", p.accent), alarming].filter(Boolean).join(" ") || undefined} onChange={set("accent")} />
-        <ColorChoice part="paper" label="Fondo" value={colors.paper} own={theme[mode].paper} used={p.paper} note={adjusted("paper", p.paper)} onChange={set("paper")} />
-        <ColorChoice part="chart" label="Gráficos" value={colors.chart} own={theme[mode].bar} used={p.bar} note={adjusted("chart", p.bar)} onChange={set("chart")} />
-        <p className="muted">Los colores de ingresos, gastos y alertas no cambian, para que siempre digan lo mismo.</p>
+        <ColorChoice part="accent" label={tr("Acento")} value={colors.accent} own={theme[mode].accent} used={p.accent} note={[adjusted("accent", p.accent), alarming].filter(Boolean).join(" ") || undefined} onChange={set("accent")} />
+        <ColorChoice part="paper" label={tr("Fondo")} value={colors.paper} own={theme[mode].paper} used={p.paper} note={adjusted("paper", p.paper)} onChange={set("paper")} />
+        <ColorChoice part="chart" label={tr("Gráficos")} value={colors.chart} own={theme[mode].bar} used={p.bar} note={adjusted("chart", p.bar)} onChange={set("chart")} />
+        <p className="muted">{tr("Los colores de ingresos, gastos y alertas no cambian, para que siempre digan lo mismo.")}</p>
         <div className="actions">
           {!plain && (
             <button type="button" className="button" onClick={() => { tick(); setColors({}); }}>
-              Restablecer
+              {tr("Restablecer")}
             </button>
           )}
           {!plain && !saving && !full && (
             <button type="button" className="button" onClick={() => { tick(); setSaving(true); }}>
-              {outfit.mine ? "Guardar como otro" : "Guardar como tema mío"}
+              {outfit.mine ? tr("Guardar como otro") : tr("Guardar como tema mío")}
             </button>
           )}
           {outfit.mine && (
             <button type="button" className="button danger" onClick={remove}>
-              Eliminar
+              {tr("Eliminar")}
             </button>
           )}
         </div>
         {!saving && (
           <footer className="sheet-foot">
             <button className="button strong" disabled={isWorn && !changed}>
-              {!isWorn ? "Usar este tema" : changed ? "Guardar" : "En uso"}
+              {!isWorn ? tr("Usar este tema") : changed ? tr("Guardar") : tr("En uso")}
             </button>
           </footer>
         )}
       </form>
       {saving && (
         <form className="form" onSubmit={saveAs}>
-          <Field label="Nombre del tema">
-            {(a) => <input {...a} value={mine} maxLength={40} autoFocus autoComplete="off" placeholder="Mi tema" onChange={(e) => setMine(e.target.value)} />}
+          <Field label={tr("Nombre del tema")}>
+            {(a) => <input {...a} value={mine} maxLength={40} autoFocus autoComplete="off" placeholder={tr("Mi tema")} onChange={(e) => setMine(e.target.value)} />}
           </Field>
           <footer className="sheet-foot">
             <button type="button" className="button" onClick={() => setSaving(false)}>
-              Cancelar
+              {tr("Cancelar")}
             </button>
             <button className="button strong" disabled={!mine.trim()}>
-              Guardar y usar
+              {tr("Guardar y usar")}
             </button>
           </footer>
         </form>

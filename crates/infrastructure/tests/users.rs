@@ -4,6 +4,7 @@
 
 mod common;
 
+use axum::body::Body;
 use axum::http::{Method, StatusCode};
 use common::*;
 use http_body_util::BodyExt;
@@ -28,6 +29,10 @@ fn id() -> String {
 async fn send(p: &TestApp, cookie: &str, r: &Step) -> (StatusCode, String) {
     let request = if r.route.contains("/imports/actual") || r.route.ends_with("/messages") {
         form(&r.path, cookie, b"not a zip", &json!({}))
+    } else if r.route.starts_with("/companions") && r.method == "POST" {
+        let mut request = http_request("POST", &r.path, cookie, &Value::Null);
+        *request.body_mut() = Body::from(plum::demo(r.body.clone()));
+        request
     } else if r.route == "/transactions/{id}/files" && r.method == "POST" {
         let (id, name) = (text(&r.body["id"]), text(&r.body["name"]));
         attachment(&r.path, cookie, &id, &name, name.as_bytes())
@@ -223,6 +228,13 @@ async fn no_route_reaches_what_belongs_to_another() {
     let look = json!({ "changes": [{ "key": "mine", "value": mine, "ago": 0 }] });
     w.ok("PUT", "/look", &[], look).await;
     w.get("/look", &[]).await;
+    let companion = json!({ "name": format!("{SECRET} dragon") });
+    w.ok("POST", "/companions/preview", &[], companion.clone()).await;
+    w.ok("POST", "/companions", &[], companion.clone()).await;
+    w.delete("/companions/{id}", &["own-plum"]).await;
+    w.ok("POST", "/companions", &[], companion).await;
+    let v = w.get("/companions", &[]).await;
+    assert!(v.to_string().contains(SECRET), "the test would not notice a leak");
 
     // Cards.
     let settings = json!({ "version": 0, "credit_limit": 5_000_000_00_i64, "last4": "1234",
@@ -334,6 +346,15 @@ async fn no_route_reaches_what_belongs_to_another() {
     w.ok("POST", "/prices/refresh", &[], none.clone()).await;
     w.step("GET", "/funds?text=made", &[], none.clone(), 422).await;
 
+    let region = json!({ "country": "CO", "currency": "COP", "zone": "America/Bogota", "numbers": "comma",
+        "tax": { "name": format!("{SECRET} tax"), "percent": "0.4" } });
+    w.ok("PUT", "/region", &[], region).await;
+    w.get("/region", &[]).await;
+    w.ok("PUT", "/language", &[], json!({ "language": "en" })).await;
+    w.get("/language", &[]).await;
+    w.ok("PUT", "/language", &[], json!({ "language": "es" })).await;
+    w.get("/region/options", &[]).await;
+
     // Goals and loans.
     let goal = id();
     let fields = json!({ "name": format!("{SECRET} trip"), "kind": "saving", "target": 900_000_00,
@@ -389,8 +410,9 @@ async fn no_route_reaches_what_belongs_to_another() {
     w.ok("POST", "/imports/reading", &[], reading).await;
     let v = w.get("/imports", &[]).await;
     w.ok("POST", "/imports/{id}/undo", &[&text(&v[0]["id"])], none.clone()).await;
-    for route in ["/imports/actual/preview", "/imports/actual"] {
-        w.step("POST", route, &[], none.clone(), 422).await;
+    let routes = ["/actual/preview", "/actual", "/investments/preview", "/investments"];
+    for route in routes.map(|r| format!("/imports{r}")) {
+        w.step("POST", &route, &[], none.clone(), 422).await;
     }
     w.step("POST", "/imports/categories/preview", &[], json!({ "text": SECRET }), 422).await;
     let chosen = json!([{ "name": format!("{SECRET} play"), "kind": "expense", "children": [] }]);
@@ -445,11 +467,23 @@ async fn no_route_reaches_what_belongs_to_another() {
     w.delete("/conversations/{id}", &[&chat]).await;
 
     // What belongs to the installation: of the others, only their own part.
-    w.get("/discord", &[]).await;
-    w.step("PUT", "/discord", &[], json!({ "token": "made-up" }), 422).await;
-    w.step("POST", "/discord/code", &[], none.clone(), 422).await;
-    w.delete("/discord/link", &[]).await;
-    w.delete("/discord", &[]).await;
+    for bot in ["/discord", "/telegram"] {
+        w.get(bot, &[]).await;
+        w.step("PUT", bot, &[], json!({ "token": "made-up" }), 422).await;
+        w.step("POST", &format!("{bot}/code"), &[], none.clone(), 422).await;
+        w.delete(&format!("{bot}/link"), &[]).await;
+        w.delete(bot, &[]).await;
+    }
+    w.get("/assistant/services", &[]).await;
+    w.ok("PUT", "/assistant/services", &[], json!({ "urls": [] })).await;
+    w.get("/plugins", &[]).await;
+    w.step("GET", "/plugins/official", &[], none.clone(), 409).await;
+    w.step("POST", "/plugins/official/{id}", &["demo"], none.clone(), 409).await;
+    w.step("POST", "/plugins/file", &[], none.clone(), 422).await;
+    w.step("POST", "/plugins/file/preview", &[], none.clone(), 422).await;
+    w.step("DELETE", "/plugins/installed/{id}", &["demo"], none.clone(), 404).await;
+    w.step("PUT", "/plugins/installed/{id}/key", &["demo"], json!({ "key": "made-up" }), 404).await;
+    w.step("GET", "/prices/quote?plugin=demo&code=A&currency=USD", &[], none.clone(), 404).await;
     w.get("/users", &[]).await;
     let other = w.ok("POST", "/users", &[], json!({ "name": "Third" })).await;
     let third = text(&other["user"]["id"]);
@@ -474,13 +508,17 @@ async fn no_route_reaches_what_belongs_to_another() {
     // Whoever arrives with everything full and tries it all, backwards, does not find anything.
     let (late, _) = w.p.guest("Late").await;
     let (a, b) = (state_of(&w.p.db).await, state_of(&w.guest_state.db).await);
-    let admin_only = ["/users", "/users/{id}", "/users/{id}/code"];
+    let admin_only = ["/users", "/users/{id}", "/users/{id}/code", "/assistant/services"];
     let mut steps = w.done.clone();
     steps.reverse();
     for r in steps.iter().filter(|r| r.route != "/setup") {
         let (status, text) = send(&w.p, &late, r).await;
         Walk::check("late", r, status, &text, SECRET);
-        if admin_only.contains(&r.route.as_str()) || (r.route == "/discord" && r.method != "GET") {
+        let is_plugin = r.route.starts_with("/plugins/");
+        if is_plugin
+            || admin_only.contains(&r.route.as_str())
+            || (["/discord", "/telegram"].contains(&r.route.as_str()) && r.method != "GET")
+        {
             assert_eq!(status, StatusCode::FORBIDDEN, "{} {}", r.method, r.path);
         }
     }
@@ -883,7 +921,7 @@ async fn the_tasks_attend_everyone_and_ask_for_each_price_once() {
         assert_eq!(u.request("POST", "/api/schedules", s).await.0, StatusCode::OK);
     }
     p.ok("PUT", &format!("/api/users/{off_id}"), json!({ "active": false })).await;
-    assert!(prices::sync(&p.hub.people().await).await.unwrap());
+    assert!(prices::sync(&p.hub.people().await, true).await.unwrap());
     assert_eq!(asked.load(Ordering::Relaxed), 1);
 
     p.clock.fetch_add(20 * 24 * 3600, Ordering::Relaxed);

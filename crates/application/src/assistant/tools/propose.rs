@@ -4,7 +4,7 @@ use crate::cards::CardDetail;
 use crate::categories::CategoryKind;
 use crate::transactions::TransactionInput;
 use keel_domain::cards::CardNature;
-use keel_domain::money::{Currency, MAX_AMOUNT};
+use keel_domain::money::MAX_AMOUNT;
 use keel_domain::transactions::TransactionKind;
 use serde_json::Value;
 use uuid::Uuid;
@@ -136,7 +136,7 @@ pub(super) fn propose(book: &Book, a: &Value) -> Told<Proposed> {
         }
         _ => 1,
     };
-    fit_accounts(&mut d, account, target, installments, a["with_interest"] != false);
+    fit_accounts(book, &mut d, account, target, installments, a["with_interest"] != false);
     Ok(Proposed {
         input: d,
         corrects: a["corrects"].as_i64(),
@@ -148,6 +148,7 @@ pub(super) fn propose(book: &Book, a: &Value) -> Told<Proposed> {
 
 /// What depends on the accounts, with the same defaults as the form.
 fn fit_accounts(
+    book: &Book,
     d: &mut TransactionInput,
     account: &Account,
     target: Option<&Account>,
@@ -156,7 +157,7 @@ fn fit_accounts(
 ) {
     let refund = d.kind == TransactionKind::Expense && d.amount < 0;
     let leaves = d.kind != TransactionKind::Income && !refund;
-    d.charges_gmf = leaves && account.currency == Currency::Cop && account.charges_gmf;
+    d.charges_gmf = leaves && account.charges_gmf && book.region.tax_on(account.currency).is_some();
     let nature = if target.is_some_and(|t| t.kind == AccountKind::Card) {
         CardNature::Payment
     } else if account.kind != AccountKind::Card {
@@ -191,7 +192,7 @@ pub fn refit(book: &Book, d: &mut TransactionInput) {
         .card
         .as_ref()
         .map_or((1, true), |k| (k.installments, k.with_interest || k.installments == 1));
-    fit_accounts(d, account, target, n, interest);
+    fit_accounts(book, d, account, target, n, interest);
 }
 
 #[cfg(test)]
@@ -199,6 +200,7 @@ pub fn refit(book: &Book, d: &mut TransactionInput) {
 mod tests {
     use super::super::money;
     use super::*;
+    use keel_domain::money::Currency;
     use serde_json::json;
 
     #[test]

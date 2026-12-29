@@ -1,7 +1,7 @@
 import { useDeleteTransaction, useRestore, useSaveTransaction } from "../facades/changes.ts";
 import { useAttachments, changeFiles, discard, takeBack } from "../facades/pending.ts";
 import type { NewFile } from "../../../shared/lib/pending.ts";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useRates } from "../../investments/facades/rates.ts";
 import { useSuggestions } from "../facades/transactions.ts";
@@ -15,10 +15,13 @@ import { parseAmount, toInput } from "../../../shared/lib/money.ts";
 import { today } from "../../../shared/lib/dates.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { cardErrors, detailFor, draftOf } from "../model/card.ts";
-import { fromPesos, toPesos } from "../../../shared/lib/decimal.ts";
+import { fromMain, toMain } from "../../../shared/lib/decimal.ts";
 import { KIND_NAME } from "../model/transactions.ts";
 import { type EditableSplit } from "../ui/RecordFields.tsx";
 import { accountChoices, cardPurpose, categoryChoices, noticeFor, splitProblem } from "../model/record.ts";
+import { roundIn } from "../../../shared/lib/currencies.ts";
+import { isTaxed, mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Data a new transaction starts with. */
 export interface Draft {
@@ -37,32 +40,51 @@ export interface FormProps {
   draftId: string;
   proposal: boolean;
   amountRef: React.RefObject<HTMLInputElement | null>;
+  /** Whether there is something written that would be lost. */
+  onDirty: (dirty: boolean) => void;
   onDone: () => void;
 }
 
 const SAVED: Record<TransactionKind, string> = {
-  expense: "Gasto guardado",
-  income: "Ingreso guardado",
-  transfer: "Transferencia guardada",
-  adjustment: "Ajuste guardado",
-  opening: "Saldo inicial guardado",
+  expense: tr("Gasto guardado"),
+  income: tr("Ingreso guardado"),
+  transfer: tr("Transferencia guardada"),
+  adjustment: tr("Ajuste guardado"),
+  opening: tr("Saldo inicial guardado"),
 };
 
-export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDone }: FormProps) {
-  const { data: allAccounts = [], isSuccess } = useAccounts();
-  const { data: categories = [] } = useCategories();
-  const { data: suggestions } = useSuggestions();
-
+/** What the form starts with from a transaction that already exists. */
+function partsOf(tx: Transaction | undefined) {
   const mainEntries = tx?.entries.filter((p) => p.role === "main") ?? [];
   const [source, second] = mainEntries;
   const arrival = tx?.kind === "transfer" ? second : undefined;
   const divided = !arrival && mainEntries.length > 1;
   const signed = tx?.kind === "adjustment" || tx?.kind === "opening";
-  const [kind, setKind] = useState<TransactionKind>(tx?.kind ?? draft?.kind ?? "expense");
   // The sign that subtracts from an expense or an income means it is a refund.
   const ownSign = tx?.kind === "expense" ? -1 : 1;
   const total = mainEntries.reduce((a, p) => a + p.amount, 0) * ownSign;
   const initial = signed ? total : Math.abs(arrival ? source!.amount : total);
+  return { mainEntries, source, arrival, divided, signed, ownSign, total, initial };
+}
+
+/** Tells whether what is written is still what there was at the beginning. */
+function useUnsaved(onDirty: (dirty: boolean) => void, values: unknown[]) {
+  const written = JSON.stringify(values);
+  const [untouched] = useState(written);
+  const dirty = written !== untouched;
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
+}
+
+export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDirty, onDone }: FormProps) {
+  const { data: allAccounts = [], isSuccess } = useAccounts();
+  const { data: categories = [] } = useCategories();
+  const { data: suggestions } = useSuggestions();
+
+  const { mainEntries, source, arrival, divided, signed, ownSign, total, initial } = partsOf(tx);
+  const [kind, setKind] = useState<TransactionKind>(tx?.kind ?? draft?.kind ?? "expense");
   const [refund, setRefund] = useState(!arrival && !signed && total < 0);
   const draftAmount = draft ? toInput(draft.amount) : "";
   const [amount, setAmount] = useState(tx ? toInput(initial) : draftAmount);
@@ -78,13 +100,19 @@ export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDone 
   const [date, setDate] = useState(tx?.date ?? draft?.date ?? today());
   const [note, setNote] = useState(tx?.note ?? "");
   const [tags, setTags] = useState(tx?.tags.join(", ") ?? "");
-  const [chosenGmf, setGmf] = useState(tx ? tx.entries.some((p) => p.role === "gmf") : undefined);
+  const paidTax = tx?.entries.some((p) => p.role === "gmf");
+  const [chosenGmf, setGmf] = useState(paidTax);
   const [card, setCard] = useState(() => draftOf(tx?.card));
   const [submitted, setSubmitted] = useState(false);
   const [added, setAdded] = useState<NewFile[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
   const [reading, setReading] = useState(false);
   const files = useAttachments(tx, added, removed);
+
+  useUnsaved(onDirty, [
+    kind, refund, amount, splits.map((s) => [s.category, s.amount]), toDate, toAmount, chosenAccount, chosenTarget,
+    category, description, date, note, tags, chosenGmf, card, added.length, removed.length,
+  ]);
 
   // Version zero: it is still waiting on this device.
   const waiting = tx?.version === 0 && !proposal;
@@ -96,12 +124,14 @@ export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDone 
   const isTransfer = kind === "transfer";
   const hasCategory = kind === "expense" || kind === "income";
   const changesCurrency = isTransfer && target && account && target.currency !== account.currency;
-  // With pesos on one side, the official rate suggests the other. What really arrived is typed.
+  const main = mainCurrency();
+  // With the main currency on one side, the official rate suggests the other. What really arrived is typed.
   const { data: rates } = useRates(date, Boolean(changesCurrency));
-  const foreign = account?.currency === "COP" ? target?.currency : account?.currency;
-  const official = changesCurrency && [account.currency, target.currency].includes("COP") ? rates?.find((r) => r.currency === foreign) : undefined;
-  const paysGmf = (kind === "expense" || isTransfer) && account?.currency === "COP" && (account.kind !== "card" || account.charges_gmf);
-  const gmf = paysGmf && !refund && (chosenGmf ?? account.charges_gmf);
+  const foreign = account?.currency === main ? target?.currency : account?.currency;
+  const official = changesCurrency && [account.currency, target.currency].includes(main) ? rates?.find((r) => r.currency === foreign) : undefined;
+  // What already paid it keeps it, even if there is no tax anymore.
+  const paysGmf = (kind === "expense" || isTransfer) && (isTaxed(account?.currency) || paidTax === true) && (account?.kind !== "card" || account.charges_gmf);
+  const gmf = paysGmf && !refund && (chosenGmf ?? account?.charges_gmf ?? false);
 
   const cardUse = cardPurpose(kind, account, target, refund, tx);
   const cardId = cardUse === "payment" && isTransfer ? target?.id : account?.id;
@@ -109,10 +139,10 @@ export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDone 
 
   const value = parseAmount(amount);
   const toValue = parseAmount(toAmount);
-  const convert = account?.currency === "COP" ? fromPesos : toPesos;
-  const suggested = official && value ? convert(value, official.rate) : 0;
-  const amountError = value === null || (!value && kind !== "opening") ? "Escribe el monto." : undefined;
-  const targetError = changesCurrency && !toValue ? "Escribe cuánto llegó." : undefined;
+  const convert = account?.currency === main ? fromMain : toMain;
+  const suggested = official && target && value ? roundIn(convert(value, official.rate), target.currency) : 0;
+  const amountError = value === null || (!value && kind !== "opening") ? tr("Escribe el monto.") : undefined;
+  const targetError = changesCurrency && !toValue ? tr("Escribe cuánto llegó.") : undefined;
   const noTarget = isTransfer && !target;
   const splitting = hasCategory && splits.length > 0;
   const splitAmounts = splits.map((p) => parseAmount(p.amount));
@@ -153,30 +183,29 @@ export function useRecordForm({ tx, draft, draftId, proposal, amountRef, onDone 
       charges_gmf: gmf,
       ...(cardDetail && { card: cardDetail }),
     };
-    save.mutate(input, {
-      onSuccess(m) {
-        // A correction of the Banker is saved in the transaction it corrects.
-        void changeFiles(m === "queued" ? input.id : m.id, added, removed);
-        onDone();
-        const undone = () => notify(`${KIND_NAME[kind]} sin guardar`);
-        if (m === "queued") notify("Guardado en este dispositivo", tx ? undefined : () => takeBack(input).then(undone));
-        else notify(SAVED[kind], tx && !proposal ? undefined : () => deletion.mutateAsync(m).then(undone));
-      },
-    });
+    // Beside the page, what changes in it may take this form away first, and `mutate` would not say anything.
+    void save.mutateAsync(input).then((m) => {
+      // A correction of the Banker is saved in the transaction it corrects.
+      void changeFiles(m === "queued" ? input.id : m.id, added, removed);
+      onDone();
+      const undone = () => notify(tr("{name} sin guardar", { name: KIND_NAME[kind] }));
+      if (m === "queued") notify(tr("Guardado en este dispositivo"), tx ? undefined : () => takeBack(input).then(undone));
+      else notify(SAVED[kind], tx && !proposal ? undefined : () => deletion.mutateAsync(m).then(undone));
+    }, () => {}); // The form shows its own error.
   }
 
   function remove() {
     if (waiting) {
       void discard(tx!.id).then(() => {
         onDone();
-        notify("Movimiento descartado");
+        notify(tr("Movimiento descartado"));
       }, notifyError);
       return;
     }
     deletion.mutate(tx!, {
       onSuccess() {
         onDone();
-        notify("Movimiento eliminado", () => undo.mutateAsync([tx!.id]).then(() => notify("Movimiento recuperado")));
+        notify(tr("Movimiento eliminado"), () => undo.mutateAsync([tx!.id]).then(() => notify(tr("Movimiento recuperado"))));
       },
       onError: notifyError,
     });

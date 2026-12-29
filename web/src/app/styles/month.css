@@ -1,0 +1,50 @@
+/* The calendar: the month that is shown and the move to another one. */
+.month-head {
+  flex-wrap: nowrap;
+}
+/* On a narrow phone it gives way to the arrows: some languages are written with a wider letter, of the device. */
+.month-head .month-title {
+  min-width: 0;
+  font-size: clamp(1.2rem, 5.6vw, 1.5rem);
+}
+.month-head .steps .step {
+  min-width: 44px;
+  padding: 0;
+}
+/* The finger over the grid changes the month: it does not scroll the page. Zooming still works. */
+.month-slide {
+  overflow-x: clip;
+  touch-action: pinch-zoom;
+}
+.month-slide button {
+  touch-action: pinch-zoom;
+}
+/* Days of the months beside: shaded and quieter, still easy to read. */
+.marks button.outside,
+.day-cell.outside {
+  background: color-mix(in oklab, var(--track) 70%, transparent);
+  color: var(--muted);
+}
+.day-cell.outside .event.recorded {
+  background: var(--sheet);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .month-slide > .from-next {
+    animation: from-next 0.22s var(--ease-out);
+  }
+  .month-slide > .from-previous {
+    animation: from-previous 0.22s var(--ease-out);
+  }
+}
+@keyframes from-next {
+  from {
+    opacity: 0;
+    transform: translateX(30%);
+  }
+}
+@keyframes from-previous {
+  from {
+    opacity: 0;
+    transform: translateX(-30%);
+  }
+}

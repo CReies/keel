@@ -40,6 +40,7 @@ import io.creies.keel.core.design.components.ends
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.language.tr
 import io.creies.keel.look.domain.WidgetStyle
 import io.creies.keel.lookOf
 import io.creies.keel.navigation.LocalNavigator
@@ -55,10 +56,10 @@ fun WidgetScreen() {
     val haptic = LocalHapticFeedback.current
     val corner = RoundedCornerShape(finish.corners.card + 4.dp)
     val chosen by model.widgetStyle.collectAsState()
-    Header("Widget", onBack = navigator::back)
+    Header(tr("Widget"), onBack = navigator::back)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).ends(32.dp).padding(horizontal = Edge), Arrangement.spacedBy(14.dp)) {
-        Muted("Registra desde la pantalla de inicio, sin buscar la app. No muestra tus saldos.")
-        if (remember { canPlaceWidget(context) }) Action("Poner el widget", Modifier.testTag("place-widget"), Look.Strong) { placeWidget(context) }
+        Muted(tr("Registra desde la pantalla de inicio, sin buscar la app. No muestra tus saldos."))
+        if (remember { canPlaceWidget(context) }) Action(tr("Poner el widget"), Modifier.testTag("place-widget"), Look.Strong) { placeWidget(context) }
         Column(Modifier.selectableGroup(), Arrangement.spacedBy(14.dp)) {
             WidgetStyle.entries.forEach { style ->
                 val on = style == chosen

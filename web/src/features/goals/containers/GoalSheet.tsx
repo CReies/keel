@@ -10,11 +10,12 @@ import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useChangeGoal, useCreateGoal, useGoals } from "../facades/goals.ts";
 import { goalPath } from "../model/goals.ts";
 import { GoalForm } from "../ui/GoalForm.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Creates a goal or edits the one it receives. */
 export function GoalSheet({ goal, open, onClose }: { goal?: Goal; open: boolean; onClose: () => void }) {
   return (
-    <Sheet title={goal ? "Editar objetivo" : "Agregar objetivo"} open={open} onClose={onClose}>
+    <Sheet title={goal ? tr("Editar objetivo") : tr("Agregar objetivo")} open={open} onClose={onClose}>
       {goal ? <Edit goal={goal} onClose={onClose} /> : <Create onClose={onClose} />}
     </Sheet>
   );
@@ -35,7 +36,7 @@ function Create({ onClose }: { onClose: () => void }) {
       {
         onSuccess() {
           onClose();
-          notify("Objetivo guardado");
+          notify(tr("Objetivo guardado"));
           navigate(goalPath(id));
         },
       },
@@ -49,7 +50,7 @@ function Edit({ goal, onClose }: { goal: Goal; onClose: () => void }) {
     mutate(d, {
       onSuccess() {
         onClose();
-        notify("Objetivo guardado");
+        notify(tr("Objetivo guardado"));
       },
     });
   return <GoalForm goal={goal} {...useSituation()} pending={isPending} error={error} onSubmit={save} />;

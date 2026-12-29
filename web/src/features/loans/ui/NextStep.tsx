@@ -1,4 +1,5 @@
 import type { Loan } from "../../../api/types/Loan";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { loan: Loan; pending: boolean; onPay: () => void; onArchive: (archived: boolean) => void };
 
@@ -7,21 +8,21 @@ export function NextStep({ loan: l, pending, onPay, onArchive }: Props) {
   if (l.archived) {
     return (
       <button type="button" className="button" disabled={pending} onClick={() => onArchive(false)}>
-        Reactivar
+        {tr("Reactivar")}
       </button>
     );
   }
   if (l.owed > 0) {
     return (
       <button type="button" className="button strong" onClick={onPay}>
-        Registrar abono
+        {tr("Registrar abono")}
       </button>
     );
   }
   if (l.owed < 0) return null;
   return (
     <button type="button" className="button" disabled={pending} onClick={() => onArchive(true)}>
-      Archivar
+      {tr("Archivar")}
     </button>
   );
 }

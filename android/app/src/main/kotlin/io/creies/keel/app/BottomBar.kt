@@ -32,8 +32,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.creies.keel.companion.ui.bankerName
 import io.creies.keel.core.design.components.IconAction
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.Rule
@@ -45,6 +47,7 @@ import io.creies.keel.core.design.theme.Cards
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.Navigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.transactions.domain.Form
@@ -71,16 +74,16 @@ internal fun BottomBar(navigator: Navigator, behind: Behind?, modifier: Modifier
         if (lit) Rule(palette.accent, finish.border)
         if (round == 0.dp && !lit) Rule()
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Tab("Cuentas", Pictures.Wallet, root !is Place.Movements && root !is Place.Panel && root !is Place.Banker) { navigator.tab(Place.Accounts) }
-            Tab("Movimientos", Pictures.Entries, root is Place.Movements) { navigator.tab(Place.Movements()) }
+            Tab(tr("Cuentas"), Pictures.Wallet, root !is Place.Movements && root !is Place.Panel && root !is Place.Banker) { navigator.tab(Place.Accounts) }
+            Tab(tr("Movimientos"), Pictures.Entries, root is Place.Movements) { navigator.tab(Place.Movements()) }
             Box(Modifier.weight(1f), Alignment.Center) {
-                IconAction(Pictures.Plus, "Registrar", Modifier.size(56.dp, 48.dp).testTag("record"), strong = true) {
+                IconAction(Pictures.Plus, tr("Registrar"), Modifier.size(56.dp, 48.dp).testTag("record"), strong = true) {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     navigator.open(Place.Record(Form(), SystemClock.elapsedRealtime()))
                 }
             }
-            Tab("Panel", Pictures.Pie, root is Place.Panel) { navigator.tab(Place.Panel()) }
-            Tab("Banker", Pictures.Chat, root is Place.Banker) { navigator.tab(Place.Banker()) }
+            Tab(tr("Panel"), Pictures.Pie, root is Place.Panel) { navigator.tab(Place.Panel()) }
+            Tab(bankerName().name, Pictures.Chat, root is Place.Banker) { navigator.tab(Place.Banker()) }
         }
     }
 }
@@ -94,6 +97,6 @@ private fun RowScope.Tab(name: String, icon: ImageVector, on: Boolean, onClick: 
         Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, Modifier.background(pill, CircleShape).padding(horizontal = 14.dp, vertical = 3.dp).size(22.dp), color)
-        Text(name, color = color, fontWeight = if (on) Strong else null, fontSize = 12.sp, maxLines = 1, softWrap = false)
+        Text(name, color = color, fontWeight = if (on) Strong else null, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }

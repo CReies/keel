@@ -32,6 +32,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.relativeDay
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.schedules.data.answer
@@ -87,8 +88,8 @@ fun PendingRow(s: Schedule, o: PendingOccurrence, modifier: Modifier = Modifier,
         }
         Column(Modifier.padding(horizontal = Edge)) {
             Buttons {
-                Action("Confirmar", Modifier.testTag("confirm"), Look.Strong, !doing.busy) { navigator.open(Place.Confirm(s.id, o.date, SystemClock.elapsedRealtime())) }
-                Action("Omitir", look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { answer(session, s, o.date, Resolution.Skip) } }
+                Action(tr("Confirmar"), Modifier.testTag("confirm"), Look.Strong, !doing.busy) { navigator.open(Place.Confirm(s.id, o.date, SystemClock.elapsedRealtime())) }
+                Action(tr("Omitir"), look = Look.Quiet, enabled = !doing.busy && connection.online) { doing.run { answer(session, s, o.date, Resolution.Skip) } }
             }
         }
     }
@@ -111,8 +112,8 @@ fun PriceNotices(schedules: List<Schedule>, modifier: Modifier = Modifier) {
 private fun Increase(s: Schedule, i: PriceIncrease) {
     val navigator = LocalNavigator.current
     Sheet(Modifier.testTag("increase"), onClick = { navigator.open(Place.SchedulePage(s.id)) }) {
-        Text("${s.name} ${if (i.from > today()) "sube" else "subió"} un ${percentUp(i.previous, i.amount)}\u00a0%", fontWeight = Strong)
-        Muted("De ${said(i.previous, s.currency)} a ${said(i.amount, s.currency)} desde el ${shortDate(i.from)}.")
+        Text(percentUp(i.previous, i.amount).let { if (i.from > today()) tr("{name} sube un {percent}\u00a0%", "name" to s.name, "percent" to it) else tr("{name} subió un {percent}\u00a0%", "name" to s.name, "percent" to it) }, fontWeight = Strong)
+        Muted(tr("De {value} a {value2} desde el {date}.", "value" to said(i.previous, s.currency), "value2" to said(i.amount, s.currency), "date" to shortDate(i.from)))
     }
 }
 
@@ -122,9 +123,9 @@ private fun Charged(s: Schedule, m: Mismatch) {
     val connection by session.connection.state.collectAsState()
     val doing = rememberDoing()
     Sheet(Modifier.testTag("mismatch")) {
-        Text("${s.name} está dos veces", fontWeight = Strong)
-        Muted("El banco cobró ${said(m.charged.amount, s.currency)} el ${shortDate(m.charged.date)}, y aquí quedó registrado ${said(m.recorded, s.currency)}.")
-        Action("Dejar solo el del banco", enabled = !doing.busy && connection.online) { doing.run { answer(session, s, m.date, Resolution.Link(m.charged.transactionId, updatePrice = true)) } }
+        Text(tr("{name} está dos veces", "name" to s.name), fontWeight = Strong)
+        Muted(tr("El banco cobró {value} el {date}, y aquí quedó registrado {value2}.", "value" to said(m.charged.amount, s.currency), "date" to shortDate(m.charged.date), "value2" to said(m.recorded, s.currency)))
+        Action(tr("Dejar solo el del banco"), enabled = !doing.busy && connection.online) { doing.run { answer(session, s, m.date, Resolution.Link(m.charged.transactionId, updatePrice = true)) } }
     }
 }
 
@@ -141,14 +142,14 @@ fun AgendaRow(i: CalendarItem, schedule: Schedule?, modifier: Modifier = Modifie
     val notes = listOfNotNull(
         if (showsDate && i.status != CalendarStatus.Recorded) "${shortDate(i.date)}, ${relativeDay(i.date, now)}" else null,
         when (i.source) {
-            CalendarSource.Card -> if (late) "Pago vencido" else if (i.estimated) "Pago mínimo estimado" else "Pago mínimo"
-            CalendarSource.Cdt -> if (i.status == CalendarStatus.Due) "CDT: ya debió llegar" else "Paga tu CDT"
-            CalendarSource.Loan -> if (i.date < now) "Préstamo: ya pasó su fecha" else "Último día del préstamo"
-            CalendarSource.Schedule -> if (i.status == CalendarStatus.Due) "Por confirmar" else null
+            CalendarSource.Card -> if (late) tr("Pago vencido") else if (i.estimated) tr("Pago mínimo estimado") else tr("Pago mínimo")
+            CalendarSource.Cdt -> if (i.status == CalendarStatus.Due) tr("CDT: ya debió llegar") else tr("Paga tu CDT")
+            CalendarSource.Loan -> if (i.date < now) tr("Préstamo: ya pasó su fecha") else tr("Último día del préstamo")
+            CalendarSource.Schedule -> if (i.status == CalendarStatus.Due) tr("Por confirmar") else null
         },
-        if (waits) "Por enviar" else if (i.status == CalendarStatus.Recorded) "Registrado" else null,
-        if (i.onCard) "Se carga a ${accounts?.find { it.id == schedule?.accountId }?.name ?: "la tarjeta"}" else null,
-        if (i.source == CalendarSource.Schedule && i.kind == TransactionKind.Transfer) "Transferencia" else null,
+        if (waits) tr("Por enviar") else if (i.status == CalendarStatus.Recorded) tr("Registrado") else null,
+        if (i.onCard) accounts?.find { it.id == schedule?.accountId }?.name?.let { tr("Se carga a {card}", "card" to it) } ?: tr("Se carga a la tarjeta") else null,
+        if (i.source == CalendarSource.Schedule && i.kind == TransactionKind.Transfer) tr("Transferencia") else null,
     ).joinToString(". ")
     val place = placeOf(i.source, i.id)
     Column(modifier.testTag("agenda")) {
@@ -170,7 +171,7 @@ fun AgendaRow(i: CalendarItem, schedule: Schedule?, modifier: Modifier = Modifie
             if (late) Problem(notes) else Muted(notes)
         }
         if (schedule != null && i.status == CalendarStatus.Due) {
-            Action("Confirmar", Modifier.padding(start = Edge, end = Edge, bottom = 10.dp).testTag("confirm")) { navigator.open(Place.Confirm(schedule.id, i.date, SystemClock.elapsedRealtime())) }
+            Action(tr("Confirmar"), Modifier.padding(start = Edge, end = Edge, bottom = 10.dp).testTag("confirm")) { navigator.open(Place.Confirm(schedule.id, i.date, SystemClock.elapsedRealtime())) }
         }
     }
 }

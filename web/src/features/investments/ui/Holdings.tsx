@@ -8,6 +8,9 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { assetPath, cdtPath } from "../model/investments.ts";
+import { formatDecimal } from "../../../shared/lib/decimal.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 /** What an account holds, its cash and what already ended. */
 export function Holdings({ account: a }: { account: InvestmentAccount }) {
@@ -25,23 +28,24 @@ export function Holdings({ account: a }: { account: InvestmentAccount }) {
           <AssetRow key={x.id} asset={x} />
         ))}
         <li className="line">
-          <span>Efectivo sin invertir</span>
+          <span>{tr("Efectivo sin invertir")}</span>
           <Amount value={a.cash} currency={a.currency} />
         </li>
       </ul>
-      {a.cash < 0 && <p className="muted">Está en negativo: falta registrar una transferencia hacia esta cuenta, o corregir el efectivo.</p>}
+      {!a.value && !a.cash && !a.cdts.length && !a.assets.length && <p className="muted">{tr("Todavía no has agregado lo que tienes aquí.")}</p>}
+      {a.cash < 0 && <p className="muted">{tr("Está en negativo: falta registrar una transferencia hacia esta cuenta, o corregir el efectivo.")}</p>}
       {closed.length + sold.length > 0 && (
         <details>
-          <summary>Terminadas ({closed.length + sold.length})</summary>
+          <summary>{tr("Terminadas ({value})", { value: closed.length + sold.length })}</summary>
           <ul>
             {closed.map((c) => (
               <HoldingRow key={c.id} name={c.name} href={cdtPath(c.id)} value={c.earned.net} currency={a.currency} signed>
-                <p className="muted">Terminó el <Day date={c.closing!.date} /></p>
+                <p className="muted">{rich("Terminó el {date}", { date: <Day date={c.closing!.date} /> })}</p>
               </HoldingRow>
             ))}
             {sold.map((x) => (
               <HoldingRow key={x.id} name={x.name} href={assetPath(x.id)} value={x.gain} currency={a.currency} signed>
-                <p className="muted">Sin unidades</p>
+                <p className="muted">{tr("Sin unidades")}</p>
               </HoldingRow>
             ))}
           </ul>
@@ -66,25 +70,26 @@ const HoldingRow = ({ name, href, value, currency, signed = false, children }: R
 const CdtRow = ({ cdt: c, currency }: { cdt: CdtView; currency: Currency }) => (
   <HoldingRow name={c.name} href={cdtPath(c.id)} value={c.value} currency={currency}>
     <p className="muted">
-      CDT al {c.terms.annual.replace(".", ",")} %. {c.status === "matured" ? "Venció" : "Vence"} el <Day date={c.terms.maturity} />, {relativeDay(c.terms.maturity, today())}
+      {tr("CDT al {rate} %.", { rate: formatDecimal(c.terms.annual) })}{" "}
+      {rich(c.status === "matured" ? "Venció el {date}, {when}." : "Vence el {date}, {when}.", { date: <Day date={c.terms.maturity} />, when: relativeDay(c.terms.maturity, today()) })}
     </p>
-    {c.pending.length > 0 && <p className="muted">Tiene intereses por registrar</p>}
+    {c.pending.length > 0 && <p className="muted">{tr("Tiene intereses por registrar")}</p>}
   </HoldingRow>
 );
 
 const AssetRow = ({ asset: x }: { asset: AssetView }) => (
   <HoldingRow name={x.name} href={assetPath(x.id)} value={x.value} currency={x.currency}>
-    <p className="muted">{x.units === "0" ? "Sin unidades todavía" : <Standing asset={x} />}</p>
-    {x.stale && <p className="muted">La fuente no respondió la última vez</p>}
+    <p className="muted">{x.units === "0" ? tr("Sin unidades todavía") : <Standing asset={x} />}</p>
+    {x.stale && <p className="muted">{tr("La fuente no respondió la última vez")}</p>}
   </HoldingRow>
 );
 
 const Standing = ({ asset: x }: { asset: AssetView }) => (
   <>
-    {x.gain < 0 ? "Pierde" : "Gana"} <Amount value={Math.abs(x.gain)} currency={x.currency} />
+    {x.gain < 0 ? tr("Pierde") : tr("Gana")} <Amount value={Math.abs(x.gain)} currency={x.currency} />
     {x.price && (
       <>
-        . Precio del <Day date={x.price.date} />
+        {rich(". Precio del {date}", { date: <Day date={x.price.date} /> })}
       </>
     )}
   </>

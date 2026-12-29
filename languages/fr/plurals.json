@@ -1,0 +1,87 @@
+{
+  "adjunto": {
+    "one": "pièce jointe",
+    "many": "pièces jointes",
+    "other": "pièces jointes"
+  },
+  "aviso": {
+    "one": "notification",
+    "many": "notifications",
+    "other": "notifications"
+  },
+  "categoría": {
+    "one": "catégorie",
+    "many": "catégories",
+    "other": "catégories"
+  },
+  "corte": {
+    "one": "arrêté",
+    "many": "arrêtés",
+    "other": "arrêtés"
+  },
+  "cuota": {
+    "one": "mensualité",
+    "many": "mensualités",
+    "other": "mensualités"
+  },
+  "día": {
+    "one": "jour",
+    "many": "jours",
+    "other": "jours"
+  },
+  "extracto": {
+    "one": "relevé",
+    "many": "relevés",
+    "other": "relevés"
+  },
+  "foto": {
+    "one": "photo",
+    "many": "photos",
+    "other": "photos"
+  },
+  "mes": {
+    "one": "mois",
+    "many": "mois",
+    "other": "mois"
+  },
+  "movimiento": {
+    "one": "opération",
+    "many": "opérations",
+    "other": "opérations"
+  },
+  "operación": {
+    "one": "transaction",
+    "many": "transactions",
+    "other": "transactions"
+  },
+  "persona": {
+    "one": "personne",
+    "many": "personnes",
+    "other": "personnes"
+  },
+  "programado": {
+    "one": "programmée",
+    "many": "programmées",
+    "other": "programmées"
+  },
+  "registrado": {
+    "one": "enregistrée",
+    "many": "enregistrées",
+    "other": "enregistrées"
+  },
+  "seleccionado": {
+    "one": "sélectionnée",
+    "many": "sélectionnées",
+    "other": "sélectionnées"
+  },
+  "suscripción": {
+    "one": "abonnement",
+    "many": "abonnements",
+    "other": "abonnements"
+  },
+  "unidad": {
+    "one": "unité",
+    "many": "unités",
+    "other": "unités"
+  }
+}

@@ -1,5 +1,6 @@
 package io.creies.keel.people.data
 
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.core.network.Http
@@ -19,7 +20,7 @@ class SessionApi(private val http: Http) {
         http.decode(SessionStatus.serializer(), http.send("GET", "/session", address = address).body)
 
     suspend fun login(address: String, name: String, password: String, device: String): Access {
-        if (!session(address).configured) throw ApiError("password_not_set", "Ese Keel es nuevo. Ábrelo primero en el navegador para crear tu contraseña.")
+        if (!session(address).configured) throw ApiError("password_not_set", tr("Ese Keel es nuevo. Ábrelo primero en el navegador para crear tu contraseña."))
         return enter(address, "/session", device) {
             put("name", name)
             put("password", password)
@@ -40,7 +41,7 @@ class SessionApi(private val http: Http) {
         val reply = http.send("POST", path, body.toString().toRequestBody(JSON_TYPE), address)
         val token = reply.token ?: throw ApiError(ErrorDetail("internal"))
         // A server from when there was a single user ignores the name: it would let anyone in as the owner.
-        val person = http.decode(SessionStatus.serializer(), reply.body).user ?: throw ApiError("old_server", "Ese Keel tiene una versión anterior a la app. Actualiza primero el servidor.")
+        val person = http.decode(SessionStatus.serializer(), reply.body).user ?: throw ApiError("old_server", tr("Ese Keel tiene una versión anterior a la app. Actualiza primero el servidor."))
         return Access(address, token, person)
     }
 

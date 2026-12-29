@@ -49,6 +49,7 @@ import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.groove
 import io.creies.keel.core.design.theme.leading
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.language.tr
 
 private val BARS = listOf(0.38f, 0.64f, 0.46f, 0.82f, 0.58f, 1f)
 private val LINE = listOf(0.83f, 0.63f, 0.71f, 0.38f, 0.46f, 0.13f)
@@ -67,7 +68,7 @@ fun MiniScreen(theme: Theme, colors: Colors, dark: Boolean, scene: Scene?, modif
         modifier.fillMaxWidth().clip(f.card).background(p.paper).grid().miniature(scenery).border(1.dp, p.rule, f.card).padding(12.dp).clearAndSetSemantics {},
         Arrangement.spacedBy(6.dp),
     ) {
-        Text("Tengo", color = p.muted, style = small)
+        Text(tr("Tengo"), color = p.muted, style = small)
         Text("$ 2.480.000", color = p.ink, style = small.copy(fontSize = 17.sp, fontWeight = Strong).leading(), maxLines = 1, softWrap = false)
         Column(Modifier.fillMaxWidth().card(if (f.cards == Cards.Lit) 1 else 0).padding(8.dp), Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.fillMaxWidth().height(32.dp)) {
@@ -105,7 +106,7 @@ fun MiniScreen(theme: Theme, colors: Colors, dark: Boolean, scene: Scene?, modif
             }
         }
         Box(Modifier.halo(p.fill.copy(alpha = haloAlpha), f.glow * 0.4f, f.corners.button).clip(f.button).background(p.fill).padding(horizontal = 10.dp, vertical = 5.dp)) {
-            Text("Registrar", color = p.onFill, style = small, fontWeight = Strong)
+            Text(tr("Registrar"), color = p.onFill, style = small, fontWeight = Strong)
         }
     }
 }

@@ -1,13 +1,15 @@
+import { mainCurrency } from "../../lib/region.ts";
 import type { Currency } from "../../../api/types/Currency";
 import { useAmountVisibility } from "../../lib/amounts.ts";
 import { format } from "../../lib/money.ts";
+import { tr } from "../../language/tr.ts";
 
-export function Amount({ value, currency = "COP", signed = false }: { value: number; currency?: Currency; signed?: boolean }) {
+export function Amount({ value, currency = mainCurrency(), signed = false }: { value: number; currency?: Currency; signed?: boolean }) {
   if (useAmountVisibility() === "hidden") {
     return (
       <span className="amount">
         <span aria-hidden="true">•••••</span>
-        <span className="sr-only">Monto oculto</span>
+        <span className="sr-only">{tr("Monto oculto")}</span>
       </span>
     );
   }

@@ -1,10 +1,11 @@
 package io.creies.keel.importing.domain
 
+import io.creies.keel.core.files.readUpTo
 import java.io.IOException
-import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
+import java.text.Normalizer
 import java.util.zip.ZipInputStream
 
 /** The same rules as `web/src/import/files.ts`. */
@@ -27,8 +28,16 @@ const val MAX_PDF_SIZE = 25_000_000
 const val MAX_FILE_SIZE = 64_000_000
 private const val MAX_PDFS = 300
 
-/** Banks export in UTF-8 or in the old Windows encoding. */
-fun decode(data: ByteArray): String = try {
+private fun ByteArray.startsWith(first: Int, second: Int) = size >= 2 && this[0] == first.toByte() && this[1] == second.toByte()
+
+/** Banks export in UTF-8 or in the old Windows encoding, and Excel also in UTF-16. An accent apart from its letter is joined to it. */
+fun decode(data: ByteArray): String = Normalizer.normalize(
+    // It says by itself which of the two it is.
+    if (data.startsWith(0xff, 0xfe) || data.startsWith(0xfe, 0xff)) String(data, Charsets.UTF_16) else decodeBytes(data),
+    Normalizer.Form.NFC,
+)
+
+private fun decodeBytes(data: ByteArray): String = try {
     Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(data)).toString().removePrefix("\ufeff")
 } catch (_: CharacterCodingException) {
     String(data, Charset.forName("windows-1252"))
@@ -40,9 +49,6 @@ private val CASHEW = Regex("""^[^\n]*\bcategory name,subcategory name\b""")
 fun isCashew(text: String): Boolean = CASHEW.find(text) != null
 
 private fun String.isA(vararg extensions: String) = extensions.any { endsWith(it, ignoreCase = true) }
-
-/** Up to a limit. `null` if there is more. */
-fun InputStream.readUpTo(limit: Int): ByteArray? = readNBytes(limit + 1).takeIf { it.size <= limit }
 
 /** The PDFs inside a ZIP. `null` if it is the one of Actual. */
 private fun pdfsIn(data: ByteArray): List<NamedFile>? {

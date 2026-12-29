@@ -1,10 +1,13 @@
 package io.creies.keel.banker.ui
 
 import io.creies.keel.banker.data.AssistantApi
-import io.creies.keel.banker.data.DiscordApi
+import io.creies.keel.banker.data.BotApi
 import io.creies.keel.banker.domain.AssistantStatus
-import io.creies.keel.banker.domain.DiscordStatus
+import io.creies.keel.banker.domain.BotService
+import io.creies.keel.banker.domain.BotStatus
+import io.creies.keel.banker.domain.LocalServices
 import io.creies.keel.banker.domain.SetupReading
+import io.creies.keel.core.language.tr
 import io.creies.keel.session.Notices
 import io.creies.keel.session.ScreenModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,35 +22,53 @@ class SetupViewModel(private val api: AssistantApi, private val notices: Notices
         if (status.value == null) status.value = api.assistant()
     }
 
+    private val services = MutableStateFlow<List<String>?>(null)
+
+    /** Those that were added by hand. Empty until they are asked for. */
+    val added: StateFlow<List<String>?> = services
+
+    suspend fun loadServices() {
+        services.value = api.localServices().urls
+    }
+
+    /** Answers the new one, as it was saved. */
+    suspend fun saveServices(urls: List<String>): String? {
+        val before = services.value.orEmpty()
+        val now = api.saveLocalServices(LocalServices(urls)).urls
+        services.value = now
+        status.value = api.assistant()
+        return now.firstOrNull { it !in before }
+    }
+
     suspend fun save(read: SetupReading) {
         api.setUpAssistant(read.input())
-        notices.say("Banker configurado")
+        notices.say(tr("Banker configurado"))
     }
 }
 
-class DiscordViewModel(private val api: DiscordApi, private val notices: Notices) : ScreenModel() {
-    private val status = MutableStateFlow<DiscordStatus?>(null)
-    val state: StateFlow<DiscordStatus?> = status
+class BotViewModel(private val api: BotApi, private val service: BotService, private val notices: Notices) : ScreenModel() {
+    private val status = MutableStateFlow<BotStatus?>(null)
+    val state: StateFlow<BotStatus?> = status
 
     suspend fun refresh() {
-        status.value = api.discord()
+        status.value = api.status()
     }
 
     suspend fun connect(token: String) {
-        status.value = api.connectDiscord(token.trim())
+        status.value = api.connect(token.trim())
     }
 
     suspend fun link() {
-        status.value = api.discordCode()
+        status.value = api.newCode()
     }
 
     suspend fun unlink() {
-        status.value = api.unlinkDiscord()
-        notices.say("El bot ya no te responde")
+        status.value = api.unlink()
+        notices.say(tr("El bot ya no te responde"))
     }
 
     suspend fun disconnect() {
-        status.value = api.disconnectDiscord()
-        notices.say("Discord desconectado")
+        status.value = api.disconnect()
+        notices.say(tr("{label} desconectado", "label" to service.label))
     }
 }

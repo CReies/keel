@@ -87,7 +87,8 @@ pub(super) async fn load(e: &AppState, m: &Incoming) -> ApiResult<Context> {
         }
         let photos = read(c, &conversation, &id)?;
         let items = history(c, &conversation, &id, &photos)?;
-        Ok(Context { book, items, open: all, photos })
+        let name = keel_application::look::banker_name(&Sqlite(c))?;
+        Ok(Context { book, items, open: all, photos, name })
     })
     .await
 }

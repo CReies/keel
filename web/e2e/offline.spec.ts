@@ -285,7 +285,7 @@ test("with Keel stopped behind a proxy, or an answer that never comes, it is als
 test("every main screen opens without a connection", async ({ page, context }, info) => {
   await install(page);
   await context.setOffline(true);
-  for (const [path, text] of [["/", "Tengo en cuentas"], ["/movimientos", "Lunch"], ["/cuentas", "North Bank"], ["/tarjetas", "Tarjetas"], ["/inversiones", "Inversiones"], ["/prestamos", "Préstamos"], ["/cuotas", "Cuotas"], ["/objetivos", "Objetivos"], ["/presupuestos", "Presupuestos"], ["/programados", "Programados"], ["/ajustes", "Apariencia"], ["/sistema", "Listo para abrir sin conexión"]] as const) {
+  for (const [path, text] of [["/", "Tengo en cuentas"], ["/movimientos", "Lunch"], ["/cuentas", "North Bank"], ["/tarjetas", "Tarjetas"], ["/inversiones", "Inversiones"], ["/prestamos", "Préstamos"], ["/cuotas", "Cuotas"], ["/objetivos", "Objetivos"], ["/presupuestos", "Presupuestos"], ["/programados", "Programados"], ["/calendario", "Programar"], ["/ajustes", "Apariencia"], ["/sistema", "Listo para abrir sin conexión"]] as const) {
     await page.goto(path);
     await expect(page.locator("main").getByText(text).first()).toBeVisible();
     if (path === "/") await page.screenshot({ path: `screenshots/${info.project.name}-offline-dashboard.png` });

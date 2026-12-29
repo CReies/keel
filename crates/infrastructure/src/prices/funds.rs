@@ -1,4 +1,4 @@
-use super::{Date, Fund, Quotes, Row, ask, day, field, is_fund_code, price};
+use super::{Date, Fund, Quotes, Row, ask, day, field, is_fund_code, price, text};
 
 const FUNDS: &str = "qhpu-8ixx";
 const KEY: [&str; 5] = [
@@ -22,7 +22,7 @@ pub(super) fn fund_prices(base: &str, code: &str, since: Date) -> Result<Quotes,
         ("$order", "fecha_corte DESC"),
         ("$limit", "2000"),
     ];
-    let rows: Vec<Row> = ask(base, FUNDS, &query)?;
+    let rows: Vec<Row> = ask(format!("{base}/{FUNDS}.json"), &query)?;
     let quote = |r: &Row| Some((day(r, "fecha_corte")?, price(r, "valor_unidad_operaciones")?));
     Ok(rows.iter().filter_map(quote).collect())
 }
@@ -35,7 +35,7 @@ pub(super) fn fund_list(base: &str) -> Result<Vec<Fund>, String> {
         ("$order", "fecha_corte DESC"),
         ("$limit", "10"),
     ];
-    let days: Vec<Row> = ask(base, FUNDS, &query)?;
+    let days: Vec<Row> = ask(format!("{base}/{FUNDS}.json"), &query)?;
     let count = |r: &Row| field(r, "n").parse::<u32>().unwrap_or(0);
     let fullest = days
         .iter()
@@ -47,14 +47,14 @@ pub(super) fn fund_list(base: &str) -> Result<Vec<Fund>, String> {
         format!("{},nombre_entidad,nombre_patrimonio,valor_unidad_operaciones", KEY.join(","));
     let filter = format!("fecha_corte='{fullest}'");
     let query = [("$select", select.as_str()), ("$where", filter.as_str()), ("$limit", "5000")];
-    let rows: Vec<Row> = ask(base, FUNDS, &query)?;
+    let rows: Vec<Row> = ask(format!("{base}/{FUNDS}.json"), &query)?;
     let mut funds: Vec<Fund> = rows
         .iter()
         .filter_map(|r| {
             Some(Fund {
                 code: KEY.map(|k| field(r, k)).join("-"),
-                name: field(r, "nombre_patrimonio").to_owned(),
-                entity: field(r, "nombre_entidad").to_owned(),
+                name: text(r, "nombre_patrimonio"),
+                entity: text(r, "nombre_entidad"),
                 participation: field(r, "tipo_participacion").to_owned(),
                 price: price(r, "valor_unidad_operaciones")?,
                 date: fullest,

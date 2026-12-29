@@ -165,7 +165,7 @@ fun Corner(modifier: Modifier = Modifier, height: Dp = 60.dp) {
     val s = scenery ?: return
     if (!s.scene.corner) return
     val moves = LocalEffects.current
-    Canvas(modifier.size(height * 1.6f, height)) {
+    Canvas(modifier.solid(Solid.Drawing).size(height * 1.6f, height)) {
         if (s.isReady) scale(size.height / 60, Offset.Zero) { pieces(s.drawing.corner, s, moves) }
     }
 }

@@ -3,11 +3,15 @@ package io.creies.keel.investments.ui
 import androidx.lifecycle.viewModelScope
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.newId
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.investments.domain.Asset
 import io.creies.keel.investments.domain.AssetDetail
+import io.creies.keel.investments.domain.AssetInput
 import io.creies.keel.investments.domain.AssetKind
+import io.creies.keel.investments.domain.AssetQuote
 import io.creies.keel.investments.domain.ExchangeRate
 import io.creies.keel.investments.domain.Holder
 import io.creies.keel.investments.domain.HolderForm
@@ -33,7 +37,7 @@ import kotlinx.serialization.Serializable
 class AssetViewModel(tools: Tools, private val sendDelete: suspend (Asset) -> Unit, private val deletePrice: suspend (asset: String, date: String) -> Unit) : PageModel(tools) {
     fun delete(a: Asset) = tasks.run(DELETE) {
         sendDelete(a)
-        notices.say("${a.name} eliminado")
+        notices.say(tr("{name} eliminado", "name" to a.name))
     }
 
     /** The one typed for each date on its own. */
@@ -41,20 +45,26 @@ class AssetViewModel(tools: Tools, private val sendDelete: suspend (Asset) -> Un
 }
 
 @Serializable
-data class AssetForm(val kind: AssetKind = AssetKind.Fund, val name: String = "", val fund: String? = null, val holder: HolderForm = HolderForm()) {
+data class AssetForm(val kind: AssetKind = AssetKind.Fund, val name: String = "", val fund: String? = null, val quote: AssetQuote? = null, val holder: HolderForm = HolderForm()) {
     /** What was found only counts for a fund. */
     val code get() = fund.takeIf { kind == AssetKind.Fund }
+
+    /** A price comes from a single place. */
+    fun input() = AssetInput(name.trim(), kind, code, if (code != null) null else quote?.let { it.copy(code = it.code.trim()) })
 }
 
 class AssetFormReading(form: AssetForm, val asset: Asset?, isNew: Boolean, accounts: List<Account>) {
     val holder = HolderReading(form.holder, accounts)
-    val nameError = "Escribe un nombre para reconocerla.".takeIf { form.name.isBlank() }
-    val isReady = nameError == null && (!isNew || holder.error == null)
+    val nameError = tr("Escribe un nombre para reconocerla.").takeIf { form.name.isBlank() }
+    val codeError = tr("Escribe el código.").takeIf { form.input().quote?.code?.isEmpty() == true }
+    /** The one its prices have to be in. */
+    val currency = asset?.currency ?: holder.currency
+    val isReady = nameError == null && codeError == null && (!isNew || holder.error == null)
 }
 
 /** The ways an asset is saved. */
 class AssetWriter(
-    val add: suspend (id: String, holder: Holder, name: String, kind: AssetKind, fund: String?) -> Unit, val change: suspend (Asset, name: String, kind: AssetKind, fund: String?) -> Unit,
+    val add: suspend (id: String, Holder, AssetInput) -> Unit, val change: suspend (Asset, AssetInput) -> Unit,
     val refreshPrices: suspend () -> Unit,
 )
 
@@ -72,10 +82,11 @@ class EditAssetViewModel(
     fun save() {
         val (form, read) = state.value
         submit.save(read.isReady) {
-            val name = form.name.trim()
-            if (read.asset != null) send.change(read.asset, name, form.kind, form.code) else send.add(place.id, read.holder.holder(), name, form.kind, form.code)
-            notices.say("Inversión guardada")
-            if (form.code != null && form.code != read.asset?.fundCode) askPrices()
+            val d = form.input()
+            if (read.asset != null) send.change(read.asset, d) else send.add(place.id, read.holder.holder(), d)
+            notices.say(tr("Inversión guardada"))
+            val isNewSource = d.fund != read.asset?.fundCode || d.quote != read.asset?.quote
+            if (isNewSource && (d.fund != null || d.quote != null)) askPrices()
         }
     }
 
@@ -89,7 +100,7 @@ class EditAssetViewModel(
 }
 
 private fun assetFormOf(place: Place.EditAsset, a: Asset?) =
-    if (place.isNew || a == null) AssetForm(holder = HolderForm(place.account)) else AssetForm(a.kind, a.name, a.fundCode, HolderForm(place.account))
+    if (place.isNew || a == null) AssetForm(place.kind, holder = HolderForm(place.account)) else AssetForm(a.kind, a.name, a.fundCode, a.quote, HolderForm(place.account))
 
 /** What the form of an operation means, and the official rate of its day. */
 class OperateReading(val read: OperationReading, val rate: ExchangeRate?)
@@ -126,7 +137,7 @@ class OperateViewModel(
     private fun askRate(date: String) {
         asking?.cancel()
         val currency = opened.asset.currency
-        if (currency == Currency.COP) return
+        if (currency == mainCurrency()) return
         asking = viewModelScope.launch {
             rate.value = try {
                 send.rate(currency, date)
@@ -143,7 +154,7 @@ class OperateViewModel(
             // It was just created: its version is the first one.
             notices.say("$name: guardado", if (operation != null) null else suspend {
                 send.delete(place.asset, form.id, 1)
-                notices.say("Deshecho")
+                notices.say(tr("Deshecho"))
             })
         }
     }
@@ -152,7 +163,7 @@ class OperateViewModel(
         send.delete(place.asset, o.id, o.version)
         notices.say("$name: eliminado") {
             send.operate(place.asset, o.copy(version = 0))
-            notices.say("Recuperado")
+            notices.say(tr("Recuperado"))
         }
     }
 }

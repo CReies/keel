@@ -44,8 +44,11 @@ import io.creies.keel.core.design.effects.haloAlpha
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.leading
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.formatInput
+import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.parsePasted
+import io.creies.keel.core.format.placesOf
 
 /** A label, what it names and, under it, its error or its help. */
 @Composable
@@ -111,9 +114,25 @@ fun TextEntry(
     }
 }
 
-/** An amount that groups its thousands while it is typed. The cursor is kept by counting from the end. */
+/** An amount, with cents only if its currency has them. */
 @Composable
 fun AmountEntry(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier,
+    field: Modifier = Modifier,
+    help: String? = null,
+    error: String? = null,
+    signed: Boolean = false,
+    large: Boolean = false,
+    currency: Currency,
+) = NumberEntry(label, value, onChange, tag, modifier, field, help, error, signed, large, placesOf(currency))
+
+/** A number that groups its thousands while it is typed. The cursor is kept by counting from the end. */
+@Composable
+fun NumberEntry(
     label: String,
     value: String,
     onChange: (String) -> Unit,
@@ -141,7 +160,7 @@ fun AmountEntry(
                 val text = when {
                     typed == state.text -> typed
                     // Some keyboards only offer the point as decimal separator.
-                    typed.length == state.text.length + 1 && cursor > 0 && typed[cursor - 1] == '.' -> typed.replaceRange(cursor - 1, cursor, ",")
+                    typed.length == state.text.length + 1 && cursor > 0 && typed[cursor - 1] == '.' -> typed.replaceRange(cursor - 1, cursor, localDecimals("."))
                     typed.length > state.text.length + 1 -> parsePasted(typed, places)
                     else -> typed
                 }
@@ -155,7 +174,7 @@ fun AmountEntry(
                 if (error != null) error(error)
             },
             textStyle = base.copy(color = palette.ink),
-            keyboardOptions = KeyboardOptions(keyboardType = if (signed) KeyboardType.Text else KeyboardType.Decimal),
+            keyboardOptions = KeyboardOptions(keyboardType = if (signed) KeyboardType.Text else if (places > 0) KeyboardType.Decimal else KeyboardType.Number),
             keyboardActions = actions,
             singleLine = true,
             interactionSource = source,

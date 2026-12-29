@@ -6,6 +6,7 @@ import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useDeleteReceipt } from "../facades/cdts.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** An interest payment that arrived. */
 export function Received({ cdt, received: r, currency }: { cdt: CdtView; received: ReceivedInterest; currency: Currency }) {
@@ -19,10 +20,10 @@ export function Received({ cdt, received: r, currency }: { cdt: CdtView; receive
           type="button"
           className="button quiet"
           disabled={forget.isPending}
-          aria-label={`Quitar los intereses del ${shortDate(r.date)}`}
-          onClick={() => forget.mutate(undefined, { onError: notifyError, onSuccess: () => notify("Intereses quitados") })}
+          aria-label={tr("Quitar los intereses del {date}", { date: shortDate(r.date) })}
+          onClick={() => forget.mutate(undefined, { onError: notifyError, onSuccess: () => notify(tr("Intereses quitados")) })}
         >
-          Quitar
+          {tr("Quitar")}
         </button>
       )}
     </li>

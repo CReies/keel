@@ -39,7 +39,9 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.taxName
 import io.creies.keel.core.format.toInput
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -57,19 +59,19 @@ internal fun missing(a: Account, amount: Long, date: String, description: String
 @Composable
 internal fun Changed(c: Closing, a: Account, onReview: () -> Unit) {
     Sheet(Modifier.padding(bottom = 16.dp)) {
-        Problem("El saldo al ${shortDate(c.date)} cambió en ${said(c.change, a.currency)} después de cuadrar la cuenta.")
-        c.changed.forEach { Muted("${it.description.ifEmpty { "Sin descripción" }}, ${shortDate(it.date)}${if (it.deleted) " (eliminado)" else ""}") }
-        Action("Revisar esa fecha", onClick = onReview)
+        Problem(tr("El saldo al {date} cambió en {amount} después de cuadrar la cuenta.", "date" to shortDate(c.date), "amount" to said(c.change, a.currency)))
+        c.changed.forEach { Muted("${it.description.ifEmpty { tr("Sin descripción") }}, ${shortDate(it.date)}${if (it.deleted) " (${tr("eliminado")})" else ""}") }
+        Action(tr("Revisar esa fecha"), onClick = onReview)
     }
 }
 
 private fun titleOf(e: Explanation) = when (e.reason) {
-    ExplanationReason.Duplicate -> "Está dos veces"
-    ExplanationReason.Pending -> if (e.ids.size > 1) "El banco quizá no los muestra todavía" else "El banco quizá no lo muestra todavía"
-    ExplanationReason.InvertedSign -> "Tiene el signo al revés"
-    ExplanationReason.AfterCutoff -> "El banco ya lo contó y aquí tiene una fecha posterior"
-    ExplanationReason.MissingGmf -> "Le falta el 4x1000"
-    ExplanationReason.MissingRecurring -> "El mes pasado hubo uno igual y este no está"
+    ExplanationReason.Duplicate -> tr("Está dos veces")
+    ExplanationReason.Pending -> if (e.ids.size > 1) tr("El banco quizá no los muestra todavía") else tr("El banco quizá no lo muestra todavía")
+    ExplanationReason.InvertedSign -> tr("Tiene el signo al revés")
+    ExplanationReason.AfterCutoff -> tr("El banco ya lo contó y aquí tiene una fecha posterior")
+    ExplanationReason.MissingGmf -> tr("Le falta el {taxName}", "taxName" to taxName())
+    ExplanationReason.MissingRecurring -> tr("El mes pasado hubo uno igual y este no está")
 }
 
 @Composable
@@ -82,21 +84,21 @@ internal fun Hint(e: Explanation, transactions: List<Transaction>, a: Account, d
     fun open() = navigator.open(Place.Record(formOf(last), now()))
     Sheet(modifier.padding(vertical = 6.dp).testTag("hint")) {
         Text(titleOf(e), fontWeight = Strong)
-        if (!e.explainsAll) Muted("Explica ${said(e.amount, a.currency)} de la diferencia.")
+        if (!e.explainsAll) Muted(tr("Explica {amount} de la diferencia.", "amount" to said(e.amount, a.currency)))
         own.take(SAMPLE).forEach { m ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Muted("${describe(m).title}, ${shortDate(m.date)}", Modifier.weight(1f))
                 Amount(amountIn(m, a.id), a.currency, signed = true, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (own.size > SAMPLE) Muted("y ${own.size - SAMPLE} más")
+        if (own.size > SAMPLE) Muted(tr("y {value} más", "value" to own.size - SAMPLE))
         when (e.reason) {
-            ExplanationReason.Duplicate -> Action("Eliminar el del ${shortDate(last.date)}", enabled = doing.can(deleting(last))) { tasks.delete(last) }
+            ExplanationReason.Duplicate -> Action(tr("Eliminar el del {date}", "date" to shortDate(last.date)), enabled = doing.can(deleting(last))) { tasks.delete(last) }
             ExplanationReason.Pending -> Unit
-            ExplanationReason.InvertedSign -> Action("Corregir", onClick = ::open)
-            ExplanationReason.AfterCutoff -> Action("Cambiar la fecha", onClick = ::open)
-            ExplanationReason.MissingGmf -> Action("Agregar el 4x1000", onClick = ::open)
-            ExplanationReason.MissingRecurring -> Action("Registrarlo") {
+            ExplanationReason.InvertedSign -> Action(tr("Corregir"), onClick = ::open)
+            ExplanationReason.AfterCutoff -> Action(tr("Cambiar la fecha"), onClick = ::open)
+            ExplanationReason.MissingGmf -> Action(tr("Agregar el {taxName}", "taxName" to taxName()), onClick = ::open)
+            ExplanationReason.MissingRecurring -> Action(tr("Registrarlo")) {
                 navigator.open(Place.Record(missing(a, amountIn(last, a.id), date, last.description, last.entries.firstOrNull()?.categoryId), now()))
             }
         }
@@ -111,9 +113,9 @@ internal fun LazyListScope.unverified(page: TransactionPage, a: Account, tasks: 
     item("unverified") {
         val doing by tasks.state.collectAsState()
         Column(Modifier.padding(start = Edge, end = Edge, top = 28.dp, bottom = 8.dp), Arrangement.spacedBy(6.dp)) {
-            Title("Sin verificar")
-            Muted(if (list.isEmpty()) "Todos los movimientos están verificados." else "Marca los que ya viste en el banco.")
-            if (list.size > 1) Action("Verificar ${if (page.next != null) "estos ${list.size}" else "todos"}", Modifier.testTag("verify-all"), enabled = doing.can(VERIFY_ALL)) { tasks.verify(VERIFY_ALL, list) }
+            Title(tr("Sin verificar"))
+            Muted(if (list.isEmpty()) tr("Todos los movimientos están verificados.") else tr("Marca los que ya viste en el banco."))
+            if (list.size > 1) Action(if (page.next != null) tr("Verificar estos {count}", "count" to list.size) else tr("Verificar todos"), Modifier.testTag("verify-all"), enabled = doing.can(VERIFY_ALL)) { tasks.verify(VERIFY_ALL, list) }
         }
     }
     items(list, { "verify ${it.id}" }) { m ->
@@ -137,13 +139,13 @@ internal fun Closings(closings: List<Closing>, a: Account, tasks: ReconcileTasks
     val doing by tasks.state.collectAsState()
     var open by rememberSaveable { mutableStateOf(false) }
     Column {
-        Fold("las fechas cuadradas", closings.size, open) { open = it }
+        Fold(tr("Ver las fechas cuadradas ({count})", "count" to closings.size), tr("Ocultar las fechas cuadradas ({count})", "count" to closings.size), open) { open = it }
         if (open) closings.forEach { c ->
             Column(Modifier.padding(horizontal = Edge)) { Rule() }
             LineRow(end = { Amount(c.balance, a.currency) }) {
                 Text(shortDate(c.date))
-                if (c.change != 0L) Problem("Cambió después")
-                Action("Quitar", look = Look.Quiet, enabled = doing.can(REOPEN)) { tasks.reopen(c) }
+                if (c.change != 0L) Problem(tr("Cambió después"))
+                Action(tr("Quitar"), look = Look.Quiet, enabled = doing.can(REOPEN)) { tasks.reopen(c) }
             }
         }
     }

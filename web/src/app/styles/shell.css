@@ -47,6 +47,13 @@
   .bottom-bar .record {
     padding: 0 0.45rem;
   }
+  .top-actions > .brand {
+    gap: 0.3rem;
+    font-size: 1.1rem;
+  }
+  .top-actions > .brand > svg {
+    width: 1.2rem;
+  }
 }
 .bottom-bar + main {
   position: relative;
@@ -56,6 +63,67 @@
   justify-content: flex-end;
   gap: 0.25rem;
   margin: -0.4rem 0 0.5rem;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin-right: auto;
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+}
+.brand > svg {
+  width: 1.5rem;
+}
+:is(.brand, .voyage) path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 36;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.voyage {
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 calc(4rem + env(safe-area-inset-bottom));
+  overflow: clip;
+  pointer-events: none;
+}
+.boat {
+  display: block;
+  width: 7rem;
+  overflow: visible;
+  animation: cross calc(7s * var(--pace)) linear both;
+}
+.boat > g {
+  transform-origin: 50% 80%;
+  animation: sway calc(1.8s * var(--pace)) ease-in-out infinite;
+}
+.boat > g > .sail {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.boat > g > .hull {
+  fill: var(--paper);
+}
+.waves {
+  display: block;
+  width: calc(100% + 60px);
+  height: 16px;
+  margin: -0.9rem 0 0 -60px;
+  color: var(--accent);
+  animation: drift calc(1.4s * var(--pace)) linear infinite;
+}
+.waves path {
+  stroke-width: 3;
+}
+@keyframes cross {
+  from { transform: translateX(-8rem); }
+  to { transform: translateX(calc(100vw + 1rem)); }
 }
 .head {
   display: flex;

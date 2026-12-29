@@ -33,10 +33,13 @@ import io.creies.keel.core.design.components.Segment
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.Strong
+import io.creies.keel.core.format.inWords
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.taxName
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.SIMILAR
 import io.creies.keel.navigation.LocalNavigator
@@ -66,7 +69,7 @@ private fun scheduleOf(id: String, title: String): Schedule? {
     val s = list?.schedules?.find { it.id == id }
     if (s == null) Column {
         Header(title, onBack = navigator::back, close = true)
-        if (list == null) Loading() else Empty("Ese programado no existe.")
+        if (list == null) Loading() else Empty(tr("Ese programado no existe."))
     }
     return s
 }
@@ -76,7 +79,7 @@ private fun scheduleOf(id: String, title: String): Schedule? {
 fun ConfirmScreen(place: Place.Confirm) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val s = scheduleOf(place.schedule, "Registrar") ?: return
+    val s = scheduleOf(place.schedule, tr("Registrar")) ?: return
     val accounts by session.accounts.collectAsState(null)
     val connection by session.connection.state.collectAsState()
     val details by session.agenda.details.collectAsState()
@@ -95,7 +98,7 @@ fun ConfirmScreen(place: Place.Confirm) {
     val closed = accounts?.find { (it.id == s.accountId || it.id == s.toAccountId) && it.closedUntil != null && date <= it.closedUntil }
     val leave = { navigator.leave(place) }
     FormPage(
-        "Registrar ${s.name}", if (candidate != null) "Registrar otro" else "Registrar", navigator::back,
+        tr("Registrar {name}", "name" to s.name), if (candidate != null) tr("Registrar otro") else tr("Registrar"), navigator::back,
         {
             saving.save(value != null, leave) {
                 try {
@@ -108,7 +111,7 @@ fun ConfirmScreen(place: Place.Confirm) {
         },
         saving.busy, saving.error, isIncomplete = saving.submitted && value == null,
     ) {
-        Muted("Del ${shortDate(place.due)}")
+        Muted(tr("Del {date}", "date" to shortDate(place.due)))
         if (candidate != null) Similar(candidate, s, enabled = !saving.busy && connection.online) {
             saving.save(isReady = true, leave) {
                 answer(session, s, place.due, linkTo(s, place.due, candidate))
@@ -117,27 +120,28 @@ fun ConfirmScreen(place: Place.Confirm) {
             }
         }
         AmountEntry(
-            "Monto en ${s.currency.label.lowercase()}", amount, { amount = it }, "amount", large = true, error = saving.said("Escribe el monto.".takeIf { value == null }),
-            help = if (difference != 0L) "Son ${said(abs(difference), s.currency)} ${if (difference > 0) "más" else "menos"} que lo previsto." else null,
+            tr("Monto en {currency}", "currency" to s.currency.inWords), amount, { amount = it }, "amount", large = true, error = saving.said(tr("Escribe el monto.").takeIf { value == null }),
+            help = said(abs(difference), s.currency).let { if (difference == 0L) null else if (difference > 0) tr("Son {amount} más que lo previsto.", "amount" to it) else tr("Son {amount} menos que lo previsto.", "amount" to it) },
+            currency = s.currency,
         )
-        if (difference != 0L) Check("Usar este monto de ahora en adelante", update, Modifier.testTag("update-price")) { update = it }
-        DateEntry("Fecha", date, { date = it }, "date", help = closed?.let { "${it.name}: cuadrada hasta el ${shortDate(it.closedUntil!!)}. Guardar aquí puede cambiar ese saldo." })
-        if (!connection.online) Muted("Sin conexión, queda en este celular y se envía una sola vez cuando vuelva.")
+        if (difference != 0L) Check(tr("Usar este monto de ahora en adelante"), update, Modifier.testTag("update-price")) { update = it }
+        DateEntry(tr("Fecha"), date, { date = it }, "date", help = closed?.let { tr("{names}: cuadrada hasta el {date}. Guardar aquí puede cambiar ese saldo.", "names" to it.name, "date" to shortDate(it.closedUntil!!)) })
+        if (!connection.online) Muted(tr("Sin conexión, queda en este celular y se envía una sola vez cuando vuelva."))
     }
 }
 
 @Composable
 private fun ColumnScope.Similar(c: Candidate, s: Schedule, enabled: Boolean, onLink: () -> Unit) {
-    Text("Ya hay un movimiento parecido", fontWeight = Strong)
-    Muted("${c.description.ifEmpty { "Sin descripción" }}, ${said(c.amount, s.currency)}, del ${shortDate(c.date)}.")
-    Action("Es ese mismo", Modifier.testTag("same"), enabled = enabled, onClick = onLink)
+    Text(tr("Ya hay un movimiento parecido"), fontWeight = Strong)
+    Muted(tr("{name}, {amount}, del {date}.", "name" to c.description.ifEmpty { tr("Sin descripción") }, "amount" to said(c.amount, s.currency), "date" to shortDate(c.date)))
+    Action(tr("Es ese mismo"), Modifier.testTag("same"), enabled = enabled, onClick = onLink)
 }
 
 @Composable
 fun NewPriceScreen(place: Place.NewPrice) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
-    val s = scheduleOf(place.schedule, "Cambiar el monto") ?: return
+    val s = scheduleOf(place.schedule, tr("Cambiar el monto")) ?: return
     val connection by session.connection.state.collectAsState()
     val model = screenModel { PriceViewModel(tools, agenda::changePrice) }
     val saving by model.submit.state.collectAsState()
@@ -146,21 +150,21 @@ fun NewPriceScreen(place: Place.NewPrice) {
     var from by rememberSaveable { mutableStateOf(s.pending.firstOrNull()?.date ?: s.next?.date ?: today()) }
     val value = parseAmount(amount)?.takeIf { it > 0 }
     FormPage(
-        "Cambiar el monto", "Cambiar monto", navigator::back,
+        tr("Cambiar el monto"), tr("Cambiar monto"), navigator::back,
         { model.save(s, value, from) },
         saving.busy, saving.error, isIncomplete = saving.submitted && value == null, isOffline = !connection.online,
     ) {
-        AmountEntry("Nuevo monto en ${s.currency.label.lowercase()}", amount, { amount = it }, "amount", large = true, error = saving.said("Escribe el monto.".takeIf { value == null }))
-        DateEntry("Desde", from, { from = it }, "from", help = "Lo que ya está registrado no cambia.")
+        AmountEntry(tr("Nuevo monto en {currency}", "currency" to s.currency.inWords), amount, { amount = it }, "amount", large = true, error = saving.said(tr("Escribe el monto.").takeIf { value == null }), currency = s.currency)
+        DateEntry(tr("Desde"), from, { from = it }, "from", help = tr("Lo que ya está registrado no cambia."))
     }
 }
 
-private val KINDS = listOf(TransactionKind.Expense to "Pago", TransactionKind.Income to "Ingreso", TransactionKind.Transfer to "Transferencia")
+private val KINDS = listOf(TransactionKind.Expense to tr("Pago"), TransactionKind.Income to tr("Ingreso"), TransactionKind.Transfer to tr("Transferencia"))
 
 @Composable
 fun EditScheduleScreen(place: Place.EditSchedule) {
     val navigator = LocalNavigator.current
-    if (!place.isNew) scheduleOf(place.id, "Editar programado") ?: return
+    if (!place.isNew) scheduleOf(place.id, tr("Editar programado")) ?: return
     val model = screenModel { draft -> EditScheduleViewModel(place, agenda.schedules, accounts, categories.all, suggestions, tools, draft, agenda::save) }
     val state by model.state.collectAsState()
     val s = state.read.schedule
@@ -171,11 +175,11 @@ fun EditScheduleScreen(place: Place.EditSchedule) {
         if (s != null) navigator.leave(place) else if (navigator.here == place) navigator.replace(Place.SchedulePage(place.id))
     }
     FormPage(
-        if (s == null) "Programar" else "Editar programado", if (s == null) "Programar" else "Guardar cambios", navigator::back,
+        if (s == null) tr("Programar") else tr("Editar programado"), if (s == null) tr("Programar") else tr("Guardar cambios"), navigator::back,
         model::save,
         saving.busy, saving.error, isIncomplete = saving.submitted && !read.isReady, isOffline = !state.isOnline,
     ) {
-        if (state.read.loaded && read.account == null) Muted("Para programar un pago necesitas una cuenta. Se agrega desde Cuentas.")
+        if (state.read.loaded && read.account == null) Muted(tr("Para programar un pago necesitas una cuenta. Se agrega desde Cuentas."))
         else ScheduleFields(state.form, { change -> model.edit { change(this) } }, s, read, saving::said)
     }
 }
@@ -187,17 +191,17 @@ private fun ColumnScope.ScheduleFields(form: ScheduleForm, onChange: ((ScheduleF
     fun change(f: (DatesForm) -> DatesForm) = onChange { it.copy(dates = f(it.dates)) }
     if (s == null) Segment(KINDS, form.kind, { v -> onChange { it.copy(kind = v, category = null) } })
     TextEntry(
-        "Nombre", form.name, { v -> onChange { it.copy(name = v) } }, "name", help = "Como aparece en el banco, para reconocerlo.", error = said(read.nameError),
+        tr("Nombre"), form.name, { v -> onChange { it.copy(name = v) } }, "name", help = tr("Como aparece en el banco, para reconocerlo."), error = said(read.nameError),
         limit = 60, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences),
     )
-    if (s == null) AmountEntry("Monto en ${read.currency.label.lowercase()}", form.amount, { v -> onChange { it.copy(amount = v) } }, "amount", large = true, error = said(read.amountError))
-    Pick(if (read.isTransfer) "Desde" else "Cuenta", read.accounts.map { Option<String?>(it.id, it.name) }, read.account?.id, { v -> onChange { it.copy(account = v) } }, "account")
+    if (s == null) AmountEntry(tr("Monto en {currency}", "currency" to read.currency.inWords), form.amount, { v -> onChange { it.copy(amount = v) } }, "amount", large = true, error = said(read.amountError), currency = read.currency)
+    Pick(if (read.isTransfer) tr("Desde") else tr("Cuenta"), read.accounts.map { Option<String?>(it.id, it.name) }, read.account?.id, { v -> onChange { it.copy(account = v) } }, "account")
     if (read.isTransfer) {
-        Pick("Hacia", read.targets.map { Option<String?>(it.id, it.name) }, read.target?.id, { v -> onChange { it.copy(target = v) } }, "target", error = read.targetError, enabled = read.target != null)
+        Pick(tr("Hacia"), read.targets.map { Option<String?>(it.id, it.name) }, read.target?.id, { v -> onChange { it.copy(target = v) } }, "target", error = read.targetError, enabled = read.target != null)
     } else {
-        Pick("Categoría", listOf(Option<String?>(null, "Sin categoría")) + categoryOptions(read.categories), form.category, { v -> onChange { it.copy(category = v) } }, "category")
+        Pick(tr("Categoría"), listOf(Option<String?>(null, tr("Sin categoría"))) + categoryOptions(read.categories), form.category, { v -> onChange { it.copy(category = v) } }, "category")
     }
-    Pick("Se repite", FrequencyUnit.entries.map { Option(it, it.label) }, dates.unit, { v -> change { it.copy(unit = v, every = if (v == FrequencyUnit.Day) "30" else "1") } }, "unit")
+    Pick(tr("Se repite"), FrequencyUnit.entries.map { Option(it, it.label) }, dates.unit, { v -> change { it.copy(unit = v, every = if (v == FrequencyUnit.Day) "30" else "1") } }, "unit")
     read.everyLabel?.let {
         TextEntry(
             it, dates.every, { v -> change { it.copy(every = v.filter(Char::isDigit)) } }, "every",
@@ -205,19 +209,19 @@ private fun ColumnScope.ScheduleFields(form: ScheduleForm, onChange: ((ScheduleF
         )
     }
     val next = when (form.kind) {
-        TransactionKind.Income -> "Próximo ingreso"
-        TransactionKind.Transfer -> "Próxima transferencia"
-        else -> "Próximo pago"
+        TransactionKind.Income -> tr("Próximo ingreso")
+        TransactionKind.Transfer -> tr("Próxima transferencia")
+        else -> tr("Próximo pago")
     }
     DateEntry(next, dates.start, { v -> change { it.copy(start = v) } }, "start")
     read.question?.let { Check(it, dates.monthEnd) { on -> change { d -> d.copy(monthEnd = on) } } }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Muted("Cuando llegue la fecha")
-        Segment(listOf(false to "Preguntarme", true to "Registrarlo solo"), form.automatic, { v -> onChange { it.copy(automatic = v) } })
+        Muted(tr("Cuando llegue la fecha"))
+        Segment(listOf(false to tr("Preguntarme"), true to tr("Registrarlo solo")), form.automatic, { v -> onChange { it.copy(automatic = v) } })
     }
-    if (form.kind == TransactionKind.Expense) Check("Es una suscripción", form.subscription, Modifier.testTag("subscription")) { v -> onChange { it.copy(subscription = v) } }
-    if (read.paysGmf) Check("Sumar el 4x1000", read.gmf) { v -> onChange { it.copy(gmf = v) } }
+    if (form.kind == TransactionKind.Expense) Check(tr("Es una suscripción"), form.subscription, Modifier.testTag("subscription")) { v -> onChange { it.copy(subscription = v) } }
+    if (read.paysGmf) Check(tr("Sumar el {taxName}", "taxName" to taxName()), read.gmf) { v -> onChange { it.copy(gmf = v) } }
     if (dates.unit != FrequencyUnit.Once) {
-        DateEntry("Último día", dates.until, { v -> change { it.copy(until = v) } }, "until", help = said(read.untilError) ?: "Déjalo sin elegir si no termina.", onClear = { change { it.copy(until = null) } })
+        DateEntry(tr("Último día"), dates.until, { v -> change { it.copy(until = v) } }, "until", help = said(read.untilError) ?: tr("Déjalo sin elegir si no termina."), onClear = { change { it.copy(until = null) } })
     }
 }

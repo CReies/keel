@@ -1,18 +1,18 @@
 import type { Statement } from "../../../api/types/Statement";
 import type { ProductStatements } from "../../../api/types/ProductStatements";
 import type { Reading } from "../../../api/types/Reading";
-import type { Product } from "../../../api/types/Product";
-import type { AccountKind } from "../../../api/types/AccountKind";
+import type { RowStatus } from "../../../api/types/RowStatus";
 import { addDays } from "../../../shared/lib/dates.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
-export const PRODUCTS: Record<Product, { name: string; kind: AccountKind }> = {
-  nequi: { name: "Nequi", kind: "wallet" },
-  nu_account: { name: "Nu Cuenta", kind: "bank" },
-  nu_card: { name: "Tarjeta Nu", kind: "card" },
-  rappi_cuenta: { name: "RappiCuenta", kind: "wallet" },
-  rappi_card: { name: "RappiCard", kind: "card" },
-  davivienda_savings: { name: "Davivienda", kind: "bank" },
-};
+/** In the order they are reviewed. */
+export const ROW_GROUPS: { status: RowStatus; title: string }[] = [
+  { status: "new", title: tr("Nuevos") },
+  { status: "matches", title: tr("Ya los registraste, se verifican") },
+  { status: "transfer", title: tr("Se unen como transferencia") },
+  { status: "skipped", title: tr("No entran") },
+  { status: "already_imported", title: tr("Ya estaban") },
+];
 
 export const readingFor = (p: ProductStatements, account_id: string): Reading => ({
   account_id,

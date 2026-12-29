@@ -1,6 +1,7 @@
 use super::{GoalData, GoalKind, GoalShare, NewGoal};
 use crate::accounts::AccountBalances;
 use crate::error::AppResult;
+use crate::region::RegionReads;
 use crate::summary::SummaryReads;
 use jiff::civil::Date;
 use keel_domain::money::Currency;
@@ -49,5 +50,8 @@ pub trait GoalWrites {
     fn remove_goal(&self, id: &str) -> AppResult<()>;
 }
 
-pub trait GoalBook: GoalReads + GoalWrites + AccountBalances + SummaryReads {}
-impl<S: GoalReads + GoalWrites + AccountBalances + SummaryReads + ?Sized> GoalBook for S {}
+pub trait GoalBook: GoalReads + GoalWrites + AccountBalances + SummaryReads + RegionReads {}
+impl<S: GoalReads + GoalWrites + AccountBalances + SummaryReads + RegionReads + ?Sized> GoalBook
+    for S
+{
+}

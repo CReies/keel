@@ -3,8 +3,10 @@ package io.creies.keel.importing.data
 import android.content.Context
 import android.net.Uri
 import io.creies.keel.core.files.nameOf
+import io.creies.keel.core.files.readUpTo
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.importing.domain.ImportPart
 import io.creies.keel.importing.domain.Loaded
@@ -14,7 +16,6 @@ import io.creies.keel.importing.domain.ParsedStatements
 import io.creies.keel.importing.domain.StatementText
 import io.creies.keel.importing.domain.Step
 import io.creies.keel.importing.domain.isCashew
-import io.creies.keel.importing.domain.readUpTo
 import io.creies.keel.importing.domain.sort
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val NOTHING = "Ninguno de esos archivos se reconoce. Sirven extractos de Nequi, Nu, Rappi y Davivienda, el ZIP de Actual y archivos CSV."
+private val NOTHING = tr("Ninguno de esos archivos se reconoce. Sirven extractos de los bancos y plataformas que tengas en Plugins, el ZIP de Actual y archivos CSV.")
 
 /** An import under way. It outlives the screen, not the app: the files are never kept in the phone. */
 class Importing(private val api: ImportsApi, private val scope: CoroutineScope) {
@@ -42,7 +43,7 @@ class Importing(private val api: ImportsApi, private val scope: CoroutineScope) 
             } catch (e: ApiError) {
                 now.value = Step.Start(e.message)
             } catch (_: IOException) {
-                now.value = Step.Start("No se pudo leer el archivo. Elígelo otra vez.")
+                now.value = Step.Start(tr("No se pudo leer el archivo. Elígelo otra vez."))
             }
         }
     }
@@ -96,6 +97,7 @@ class Importing(private val api: ImportsApi, private val scope: CoroutineScope) 
         val parts = buildList {
             if (l.files.actual != null) add(ImportPart.Actual(newId(), l.files.actual, parsed.products))
             else if (parsed.products.isNotEmpty()) add(ImportPart.Statements(newId(), pluralize(l.texts.size, "extracto"), parsed.products))
+            parsed.platforms.forEach { add(ImportPart.Platform(newId(), it)) }
             l.files.csv.forEach { add(if (isCashew(it.text)) ImportPart.Categories(newId(), it.text) else ImportPart.Csv(newId(), it.name, it.text)) }
         }
         now.value = if (parts.isEmpty()) Step.Start(NOTHING) else Step.Review(parts, l.files.unrecognized + l.broken + parsed.unread + l.locked.map { it.name })

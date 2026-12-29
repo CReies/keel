@@ -59,9 +59,19 @@ impl Decimal {
         i64::try_from(price).ok().filter(|p| *p > 0 && i128::from(*p) < max).map(Self)
     }
 
-    /// Cents of another currency turned into cents of pesos, with this many pesos for each unit.
+    /// Cents of another currency turned into cents of the main one, with this many for each unit.
     pub fn convert(self, cents: i64) -> Result<i64, AmountOutOfRange> {
         in_range(divide_rounding(i128::from(cents) * i128::from(self.0), i128::from(ONE)))
+    }
+
+    /// How many of the other currency each unit of this one is. `None` if it is too small to tell.
+    pub fn inverse(self) -> Option<Self> {
+        if self.is_zero() {
+            return None;
+        }
+        let one = i128::from(ONE);
+        let value = divide_rounding(one * one, i128::from(self.0));
+        i64::try_from(value).ok().filter(|v| *v > 0).map(Self)
     }
 
     /// The part of an amount that corresponds to these units out of a total.
@@ -129,6 +139,14 @@ mod tests {
         assert_eq!(d("42.631578").at_price(d("2345.678912")), Ok(99_999_99));
         assert_eq!(Decimal::ZERO.at_price(d("9999999999")), Ok(0));
         assert!(d("9999999999").at_price(d("9999999999")).is_err());
+    }
+
+    #[test]
+    fn turns_a_rate_around() {
+        assert_eq!(d("4000").inverse(), Some(d("0.00025")));
+        assert_eq!(d("3429.09").inverse(), Some(d("0.00029162")));
+        assert_eq!(Decimal::ZERO.inverse(), None);
+        assert_eq!(d("9999999999").inverse(), None);
     }
 
     #[test]

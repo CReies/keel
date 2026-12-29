@@ -52,6 +52,7 @@ pub enum ErrorCode {
     InvalidCdtTerms,
     InvalidOperation,
     InvalidPrice,
+    InvalidTax,
     InvestmentChanged,
     MoneyAlreadyRecorded {
         date: String,
@@ -149,6 +150,7 @@ pub enum ErrorCode {
         name: String,
     },
     ActualTooLarge,
+    TooManyRows,
     CsvColumnsNotFound,
     ImportNotFound,
     MissingFile,
@@ -157,6 +159,42 @@ pub enum ErrorCode {
     NotCsv,
     SeparatorNotSupported,
     UploadFailed,
+    // Plugins.
+    /// It wants something from outside the file it is given.
+    PluginAsksForMore,
+    PluginDamaged,
+    /// It is opened where files are read, and it reads none. It does not say what it is: whoever has not found
+    /// the companions does not know that there are.
+    PluginReadsNothing,
+    /// It is not the one that the official list says.
+    PluginChanged,
+    /// The site of its prices wants one and nobody typed it.
+    PluginKeyMissing,
+    PluginKeyRejected,
+    PluginListUnavailable,
+    /// It was made for a newer Keel.
+    PluginNeedsUpdate,
+    /// Whoever installs it has not seen that it asks these.
+    PluginNewSites {
+        sites: Vec<String>,
+    },
+    PluginNotFound,
+    /// Another one already reads one of its products.
+    PluginProductTaken {
+        plugin: String,
+    },
+    // Companions.
+    CompanionExpected,
+    CompanionNotFound,
+    TooManyCompanions {
+        max: usize,
+    },
+    /// The site answers in another one.
+    QuoteCurrency {
+        currency: String,
+    },
+    /// The site does not know that code.
+    QuoteNotFound,
     // Assistant.
     AssistantBusy,
     AssistantInterrupted,
@@ -174,12 +212,16 @@ pub enum ErrorCode {
     DiscordOff,
     DiscordTokenRejected,
     DiscordUnavailable,
+    TelegramOff,
+    TelegramTokenRejected,
+    TelegramUnavailable,
     FileNotSupported,
     NothingHeard,
     ProposalClosed,
     ProposalExpired,
     ProposalNotFound,
     ProviderNotAllowed,
+    ServiceNotLocal,
     VoiceKeyMissing,
     // General.
     BackupNotFound,

@@ -41,6 +41,7 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.goals.domain.Goal
 import io.creies.keel.goals.domain.GoalTotal
 import io.creies.keel.navigation.LocalNavigator
@@ -58,7 +59,7 @@ fun GoalsScreen() {
     val asked = rememberAsked { session.goals.refresh() }
     var showsClosed by rememberSaveable { mutableStateOf(false) }
     fun add() = navigator.open(Place.EditGoal(newId(), isNew = true, now()))
-    Header("Objetivos", onBack = navigator::back) { IconAction(Pictures.Plus, "Agregar objetivo", Modifier.testTag("add-goal")) { add() } }
+    Header(tr("Objetivos"), onBack = navigator::back) { IconAction(Pictures.Plus, tr("Agregar objetivo"), Modifier.testTag("add-goal")) { add() } }
     val all = list ?: return Unseen(asked)
     val (goals, closed) = all
     if (goals.isEmpty() && closed.isEmpty()) return NoGoals(::add)
@@ -72,11 +73,11 @@ fun GoalsScreen() {
         }
         val accounts = all.accounts.filter { a -> used.any { it.currency == a.currency } }
         if (accounts.isNotEmpty()) item("free") {
-            Title("Sin objetivo", Modifier.padding(start = Edge, end = Edge, top = 28.dp, bottom = 10.dp))
+            Title(tr("Sin objetivo"), Modifier.padding(start = Edge, end = Edge, top = 28.dp, bottom = 10.dp))
             accounts.forEach { Fact(it.name, it.currency, it.free) }
         }
         if (closed.isNotEmpty()) {
-            item("closed") { Fold("los terminados", closed.size, showsClosed) { showsClosed = it } }
+            item("closed") { Fold(tr("Ver los terminados ({count})", "count" to closed.size), tr("Ocultar los terminados ({count})", "count" to closed.size), showsClosed) { showsClosed = it } }
             if (showsClosed) items(closed, { it.id }) { ClosedRow(it, Modifier.animateItem()) }
         }
     }
@@ -84,8 +85,8 @@ fun GoalsScreen() {
 
 @Composable
 private fun NoGoals(onAdd: () -> Unit) = Empty(
-    "Di para qué ahorras y qué parte de tus cuentas es para eso. El dinero no se mueve: Keel solo cuida que no lo cuentes dos veces.",
-    action = "Agregar objetivo", look = Look.Strong, onClick = onAdd,
+    tr("Di para qué ahorras y qué parte de tus cuentas es para eso. El dinero no se mueve: Keel solo cuida que no lo cuentes dos veces."),
+    action = tr("Agregar objetivo"), look = Look.Strong, onClick = onAdd,
 )
 
 /** What is saved for something, and what is still for nothing in particular. */
@@ -95,7 +96,7 @@ private fun Assigned(t: GoalTotal, own: List<Goal>, goals: List<Goal>, first: Bo
     val whole = parts.sumOf { it.first } + maxOf(0, t.free)
     Column(modifier.padding(horizontal = Edge), Arrangement.spacedBy(8.dp)) {
         BigFigure(t.assigned, t.currency, first = first)
-        Text("Ahorrado para tus objetivos. Tienes ${said(t.free, t.currency)} sin objetivo.")
+        Text(tr("Ahorrado para tus objetivos. Tienes {amount} sin objetivo.", "amount" to said(t.free, t.currency)))
         Portions(parts, whole)
     }
 }
@@ -119,7 +120,7 @@ private fun ClosedRow(g: Goal, modifier: Modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
         LineRow(onClick = { navigator.open(Place.GoalPage(g.id)) }, icon = { Badge(Icons.Check, palette.muted) }, end = { Amount(closing.amount, g.currency) }) {
             Text(g.name)
-            Muted("Terminó el ${shortDate(closing.date)}")
+            Muted(tr("Terminó el {date}", "date" to shortDate(closing.date)))
         }
     }
 }

@@ -32,11 +32,14 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
-import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.capital
 import io.creies.keel.core.format.dayName
 import io.creies.keel.core.format.format
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.format.taxName
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
@@ -62,8 +65,8 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
     val category = categories?.find { it.id == d.categoryId }
     val parent = categories?.find { it.id == category?.parentId }
     val kind = when {
-        d.kind != TransactionKind.Transfer && d.amount < 0 -> "Devolución"
-        d.card?.nature == CardNature.Payment -> "Pago de tarjeta"
+        d.kind != TransactionKind.Transfer && d.amount < 0 -> tr("Devolución")
+        d.card?.nature == CardNature.Payment -> tr("Pago de tarjeta")
         else -> d.kind.label
     }
 
@@ -83,42 +86,42 @@ fun ProposalCard(p: Proposal, onChanged: () -> Unit) {
     ) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(kind, fontWeight = Strong)
-            Amount(abs(d.amount), account?.currency ?: Currency.COP, style = MaterialTheme.typography.titleLarge)
+            Amount(abs(d.amount), account?.currency ?: mainCurrency(), style = MaterialTheme.typography.titleLarge)
         }
-        if (d.description.isNotEmpty()) Fact("Descripción", d.description)
-        Fact(if (target != null) "Desde" else "Cuenta", account?.name ?: "Cuenta archivada")
+        if (d.description.isNotEmpty()) Fact(tr("Descripción"), d.description)
+        Fact(if (target != null) tr("Desde") else tr("Cuenta"), account?.name ?: tr("Cuenta archivada"))
         if (target != null) {
-            val arrives = d.toAmount?.let { if (LocalHidden.current) ", llega otro monto" else ", llegan ${format(it, target.currency)}" }.orEmpty()
-            Fact("Hacia", target.name + arrives)
+            val arrives = d.toAmount?.let { if (LocalHidden.current) tr(", llega otro monto") else ", llegan ${format(it, target.currency)}" }.orEmpty()
+            Fact(tr("Hacia"), target.name + arrives)
         }
-        if (d.kind != TransactionKind.Transfer) Fact("Categoría", category?.let { listOfNotNull(parent?.name, it.name).joinToString(", ") } ?: "Sin categoría")
-        Fact("Fecha", if (d.date == today()) "Hoy, ${shortDate(d.date)}" else dayName(d.date))
+        if (d.kind != TransactionKind.Transfer) Fact(tr("Categoría"), category?.let { listOfNotNull(parent?.name, it.name).joinToString(", ") } ?: tr("Sin categoría"))
+        Fact(tr("Fecha"), if (d.date == today()) tr("Hoy, {date}", "date" to shortDate(d.date)) else dayName(d.date))
         val card = d.card
         if (card != null && (card.nature == CardNature.Purchase || card.nature == CardNature.Advance)) {
-            Fact("Cuotas", "${card.installments}${if (card.installments > 1) (if (card.withInterest) ", con interés" else ", sin interés") else ""}")
+            Fact(tr("Cuotas"), installmentsText(card.installments, card.withInterest))
         }
-        if (d.chargesGmf) Fact("4x1000", "Se suma")
-        if (d.note.isNotEmpty()) Fact("Nota", d.note)
+        if (d.chargesGmf) Fact(taxName().capital(), tr("Se suma"))
+        if (d.note.isNotEmpty()) Fact(tr("Nota"), d.note)
         if (p.files.isNotEmpty()) {
-            Muted("Adjuntos")
+            Muted(tr("Adjuntos"))
             FileList(p.files)
         }
         if (p.similar.isNotEmpty()) {
-            Text("Puede estar repetido. Mismo monto y misma cuenta:", Modifier.padding(top = 6.dp), fontWeight = Strong)
-            p.similar.forEach { Muted("${it.description.ifEmpty { "Sin descripción" }}, ${shortDate(it.date)}${if (it.waiting) " (propuesto antes, sin confirmar)" else ""}") }
+            Text(tr("Puede estar repetido. Mismo monto y misma cuenta:"), Modifier.padding(top = 6.dp), fontWeight = Strong)
+            p.similar.forEach { Muted("${it.description.ifEmpty { tr("Sin descripción") }}, ${shortDate(it.date)}${if (it.waiting) tr(" (propuesto antes, sin confirmar)") else ""}") }
         }
         if (open) {
-            if (p.changesSaved) Muted("Al confirmar, cambia el que ya guardaste.")
+            if (p.changesSaved) Muted(tr("Al confirmar, cambia el que ya guardaste."))
             Buttons {
-                Action(if (busy) "Guardando…" else "Confirmar", Modifier.testTag("confirm"), Look.Strong, !busy) { run { model.confirm(p.id) } }
-                Action("Editar", Modifier.testTag("edit"), enabled = !busy) { navigator.open(Place.Record(formOf(asTransaction(d).copy(files = p.files), proposal = true), SystemClock.elapsedRealtime())) }
-                Action("Cancelar", look = Look.Quiet, enabled = !busy) { run { model.cancel(p.id) } }
+                Action(if (busy) tr("Guardando…") else tr("Confirmar"), Modifier.testTag("confirm"), Look.Strong, !busy) { run { model.confirm(p.id) } }
+                Action(tr("Editar"), Modifier.testTag("edit"), enabled = !busy) { navigator.open(Place.Record(formOf(asTransaction(d).copy(files = p.files), proposal = true), SystemClock.elapsedRealtime())) }
+                Action(tr("Cancelar"), look = Look.Quiet, enabled = !busy) { run { model.cancel(p.id) } }
             }
         } else {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(p.status.label, Modifier.testTag("status"), fontWeight = Strong)
                 if (p.status == ProposalStatus.Confirmed) {
-                    Action(if (p.changesSaved) "Dejarlo como estaba" else "Deshacer", look = Look.Quiet, enabled = !busy) { run { model.undo(p.id) } }
+                    Action(if (p.changesSaved) tr("Dejarlo como estaba") else tr("Deshacer"), look = Look.Quiet, enabled = !busy) { run { model.undo(p.id) } }
                 }
             }
         }
@@ -131,4 +134,10 @@ fun Fact(name: String, value: String) {
         Muted(name, Modifier.width(96.dp).alignByBaseline())
         Text(value, Modifier.weight(1f).alignByBaseline())
     }
+}
+
+private fun installmentsText(n: Int, withInterest: Boolean) = when {
+    n <= 1 -> "$n"
+    withInterest -> tr("{count}, con interés", "count" to n)
+    else -> tr("{count}, sin interés", "count" to n)
 }

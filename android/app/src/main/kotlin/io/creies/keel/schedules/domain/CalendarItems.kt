@@ -6,6 +6,8 @@ import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.dayAndMonth
 import io.creies.keel.core.format.daysBetween
 import io.creies.keel.core.format.monthOffset
+import io.creies.keel.core.format.roundIn
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.Occurrence
 import io.creies.keel.transactions.domain.Queued
 import io.creies.keel.transactions.domain.TransactionInput
@@ -20,15 +22,21 @@ import kotlinx.serialization.Serializable
 /** The same rules as `web/src/schedules/model.ts`. */
 
 private fun namesOf(u: FrequencyUnit): Pair<String, String>? = when (u) {
-    FrequencyUnit.Day -> "día" to "días"
-    FrequencyUnit.Week -> "semana" to "semanas"
-    FrequencyUnit.Month -> "mes" to "meses"
-    FrequencyUnit.Year -> "año" to "años"
+    FrequencyUnit.Day -> tr("día") to tr("días")
+    FrequencyUnit.Week -> tr("semana") to tr("semanas")
+    FrequencyUnit.Month -> tr("mes") to tr("meses")
+    FrequencyUnit.Year -> tr("año") to tr("años")
     FrequencyUnit.Once, FrequencyUnit.HalfMonth -> null
 }
 
 /** What is asked about the number, if the unit admits one. */
-fun everyLabel(u: FrequencyUnit): String? = namesOf(u)?.let { "Cada ${if (u == FrequencyUnit.Week) "cuántas" else "cuántos"} ${it.second}" }
+fun everyLabel(u: FrequencyUnit): String? = when (u) {
+    FrequencyUnit.Day -> tr("Cada cuántos días")
+    FrequencyUnit.Week -> tr("Cada cuántas semanas")
+    FrequencyUnit.Month -> tr("Cada cuántos meses")
+    FrequencyUnit.Year -> tr("Cada cuántos años")
+    else -> null
+}
 
 private fun dayIn(date: String) = date.takeLast(2).toInt()
 private fun isMonthEnd(date: String) = addDays(date, 1).endsWith("-01")
@@ -38,13 +46,13 @@ fun frequencyText(r: Recurrence): String {
     val day = dayIn(r.start)
     if (r.unit == FrequencyUnit.HalfMonth) {
         val (early, late) = if (r.monthEnd) 15 to 31 else if (day > 15) min(day - 15, 15) to day else day to day + 15
-        return "El $early y el ${if (late == 31) "último día" else late} de cada mes"
+        return if (late == 31) tr("El {day} y el último día de cada mes", "day" to early) else tr("El {day} y el {day2} de cada mes", "day" to early, "day2" to late)
     }
-    val (one, many) = namesOf(r.unit) ?: return "Una sola vez"
-    val base = if (r.every == 1) "Cada $one" else "Cada ${r.every} $many"
+    val (one, many) = namesOf(r.unit) ?: return tr("Una sola vez")
+    val base = if (r.every == 1) tr("Cada {one}", "one" to one) else tr("Cada {every} {many}", "every" to r.every, "many" to many)
     return when (r.unit) {
-        FrequencyUnit.Month -> "$base, el ${if (r.monthEnd || day == 31) "último día" else "día $day"}"
-        FrequencyUnit.Year -> "$base, el ${if (r.monthEnd) "último día de febrero" else dayAndMonth(r.start)}"
+        FrequencyUnit.Month -> if (r.monthEnd || day == 31) tr("{often}, el último día", "often" to base) else tr("{often}, el día {day}", "often" to base, "day" to day)
+        FrequencyUnit.Year -> if (r.monthEnd) tr("{often}, el último día de febrero", "often" to base) else tr("{often}, el {date}", "often" to base, "date" to dayAndMonth(r.start))
         else -> base
     }
 }
@@ -53,9 +61,9 @@ fun frequencyText(r: Recurrence): String {
 fun monthEndQuestion(unit: FrequencyUnit, start: String): String? {
     val last = isMonthEnd(start)
     return when (unit) {
-        FrequencyUnit.HalfMonth -> "El 15 y el último día del mes".takeIf { last || dayIn(start) == 15 }
-        FrequencyUnit.Month -> "Siempre el último día del mes".takeIf { last && dayIn(start) < 31 }
-        FrequencyUnit.Year -> "Siempre el último día de febrero".takeIf { last && start.substring(5, 7) == "02" }
+        FrequencyUnit.HalfMonth -> tr("El 15 y el último día del mes").takeIf { last || dayIn(start) == 15 }
+        FrequencyUnit.Month -> tr("Siempre el último día del mes").takeIf { last && dayIn(start) < 31 }
+        FrequencyUnit.Year -> tr("Siempre el último día de febrero").takeIf { last && start.substring(5, 7) == "02" }
         else -> null
     }
 }
@@ -91,15 +99,15 @@ fun recurrenceOf(d: DatesForm, initial: DatesForm, s: Schedule?): Recurrence? {
 /** How much it went up, in whole percent. Never zero. */
 fun percentUp(previous: Long, amount: Long): Int = max(1, ((amount - previous) * 100.0 / previous).roundToInt())
 
-/** An average does not need cents in pesos. */
-fun rounded(value: Long, currency: Currency): Long = if (currency == Currency.COP) (value / 100.0).roundToLong() * 100 else value
+/** An average does not need cents where a unit is worth little. */
+fun rounded(value: Long, currency: Currency): Long = if (currency == Currency.COP) (value / 100.0).roundToLong() * 100 else roundIn(value, currency)
 
-/** The weeks of a month from Monday to Sunday. `null` outside the month. */
-fun weeksOf(month: String): List<List<String?>> {
+/** The weeks of a month from Monday to Sunday, the first and the last one filled with the days beside it. */
+fun weeksOf(month: String): List<List<String>> {
     val length = daysBetween(month, monthOffset(month, 1))
     val lead = LocalDate.parse(month).dayOfWeek.value - 1
-    val cells = List<String?>(lead) { null } + List(length) { addDays(month, it.toLong()) }
-    return cells.chunked(7).map { week -> week + List(7 - week.size) { null } }
+    val cells = (lead + length + 6) / 7 * 7
+    return List(cells) { addDays(month, (it - lead).toLong()) }.chunked(7)
 }
 
 /** The transaction Keel will create for a date. Only to show it meanwhile. */
@@ -217,9 +225,9 @@ fun remindersOf(c: Calendar, schedules: List<Schedule>, today: String): List<Rem
         // Once its date arrives without being recorded, it was because of a doubt: that is for the user.
         if (i.source == CalendarSource.Schedule && i.id in automatic && i.status != CalendarStatus.Due) return@mapNotNull null
         when (daysBetween(today, i.date)) {
-            1 -> Reminder(i, "Mañana")
-            0 -> Reminder(i, "Hoy")
-            -1 -> if (i.source == CalendarSource.Card) Reminder(i, "Ayer") else null
+            1 -> Reminder(i, tr("Mañana"))
+            0 -> Reminder(i, tr("Hoy"))
+            -1 -> if (i.source == CalendarSource.Card) Reminder(i, tr("Ayer")) else null
             else -> null
         }
     }

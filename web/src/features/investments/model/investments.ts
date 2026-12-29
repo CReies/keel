@@ -1,10 +1,12 @@
-import type { Account } from "../../../api/types/Account";
 import type { AssetPrice } from "../../../api/types/AssetPrice";
 import type { ExchangeRate } from "../../../api/types/ExchangeRate";
 import type { OperationKind } from "../../../api/types/OperationKind";
 import type { Payout } from "../../../api/types/Payout";
 import { divide, formatDecimal, ONE, scaled, unscaled } from "../../../shared/lib/decimal.ts";
-import { CURRENCY_NAME } from "../../../shared/lib/money.ts";
+import { localNumber } from "../../../shared/lib/money.ts";
+import { capitalize, currencyName, oneName, signOf } from "../../../shared/lib/currencies.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** Units an amount buys at a price. */
 export const unitsFor = (cents: number, price: string) => unscaled(divide(BigInt(cents) * ONE * ONE, scaled(price) * 100n));
@@ -16,35 +18,33 @@ export function priceOn(prices: AssetPrice[], date: string): AssetPrice | undefi
   return prices.find((p) => p.date <= date && Date.parse(date) - Date.parse(p.date) <= 7 * 86_400_000);
 }
 
-export const rateText = (r: ExchangeRate) => `${r.currency === "USD" ? "Dólar" : "Euro"} a $\u00a0${formatDecimal(r.rate)}`;
+export const rateText = (r: ExchangeRate) => tr("{currency} a {price}", { currency: capitalize(oneName(r.currency)), price: `${signOf(mainCurrency())}\u00a0${formatDecimal(r.rate)}` });
 
 /** `4,3 %` of what was put in. Empty if nothing was. */
 export function percentText(gain: number, base: number): string {
   if (base <= 0) return "";
   const tenths = Math.round((gain * 1000) / base);
-  return `${tenths < 0 ? "−" : ""}${Math.trunc(Math.abs(tenths) / 10)},${Math.abs(tenths) % 10} %`;
+  return `${tenths < 0 ? "−" : ""}${localNumber(Math.abs(tenths) / 10, 1, 1)} %`;
 }
 
 export const PAYOUT_NAME: Record<Payout, string> = {
-  maturity: "Al vencimiento",
-  monthly: "Cada mes",
-  quarterly: "Cada tres meses",
-  semiannual: "Cada seis meses",
-  annual: "Cada año",
+  maturity: tr("Al vencimiento"),
+  monthly: tr("Cada mes"),
+  quarterly: tr("Cada tres meses"),
+  semiannual: tr("Cada seis meses"),
+  annual: tr("Cada año"),
 };
 
 export const OPERATION_NAME: Record<"fund" | "stock", Record<OperationKind, string>> = {
-  fund: { buy: "Aporte", sell: "Retiro", dividend: "Rendimiento" },
-  stock: { buy: "Compra", sell: "Venta", dividend: "Dividendo" },
+  fund: { buy: tr("Aporte"), sell: tr("Retiro"), dividend: tr("Rendimiento") },
+  stock: { buy: tr("Compra"), sell: tr("Venta"), dividend: tr("Dividendo") },
 };
 
 export const investmentPath = (id: string) => `/inversiones?id=${id}`;
 export const cdtPath = (id: string) => `/cdt?id=${id}`;
 export const assetPath = (id: string) => `/activo?id=${id}`;
 
-export const inCurrency = (c: Account["currency"]) => CURRENCY_NAME[c].toLowerCase();
+export const inCurrency = currencyName;
 
 /** Interest whose day arrived. */
 export type DuePayment = { date: string; amount: number };
-
-export const SYMBOL = { COP: "$", USD: "US$", EUR: "€" };

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { messageOf } from "../../lib/errors.ts";
+import { tr } from "../../language/tr.ts";
 
 export function SheetFoot({ error, pending, label, children }: { error: unknown; pending: boolean; label: string; children?: ReactNode }) {
   return (
@@ -10,7 +11,7 @@ export function SheetFoot({ error, pending, label, children }: { error: unknown;
         </p>
       )}
       <button className="button strong" disabled={pending}>
-        {pending ? "Guardando…" : label}
+        {pending ? tr("Guardando…") : label}
       </button>
       {children}
     </footer>

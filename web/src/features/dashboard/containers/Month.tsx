@@ -16,8 +16,10 @@ import { readInside, withInside } from "../model/breakdown.ts";
 import { monthOf, pairName, periodPath, rangeOf, readPeriod, step, titleOf, yearOf, type Period } from "../model/period.ts";
 import { Trends } from "./Trends.tsx";
 import { transactionsPath } from "../../transactions/model/transactions.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
-const STEP_NAME = { month: "Mes", year: "Año", range: "Periodo" };
+const STEP_NAME = { month: tr("Mes"), year: tr("Año"), range: tr("Periodo") };
 
 export function Month() {
   const day = today();
@@ -31,13 +33,13 @@ export function Month() {
   return (
     <section className="month" aria-labelledby="t-month">
       <header className="head">
-        <h2 id="t-month">Gastos {titleOf(period, day)}</h2>
+        <h2 id="t-month">{tr("Gastos {titleOf}", { titleOf: titleOf(period, day) })}</h2>
         <div className="steps">
-          <button type="button" className="button quiet" aria-label={`${stepName} anterior`} disabled={period.from <= "1991"} onClick={() => go(step(period, -1))}>
-            Anterior
+          <button type="button" className="button quiet" aria-label={tr("{value} anterior", { value: stepName })} disabled={period.from <= "1991"} onClick={() => go(step(period, -1))}>
+            {tr("Anterior")}
           </button>
-          <button type="button" className="button quiet" aria-label={`${stepName} siguiente`} disabled={period.to >= day} onClick={() => go(step(period, 1))}>
-            Siguiente
+          <button type="button" className="button quiet" aria-label={tr("{value} siguiente", { value: stepName })} disabled={period.to >= day} onClick={() => go(step(period, 1))}>
+            {tr("Siguiente")}
           </button>
         </div>
       </header>
@@ -48,11 +50,11 @@ export function Month() {
         <Failure error={q.error} onRetry={() => void q.refetch()} />
       ) : (
         <div className={q.isPlaceholderData ? "month-body old" : "month-body"}>
-          {waiting && <p className="muted">Lo que está por enviar todavía no suma aquí.</p>}
+          {waiting && <p className="muted">{tr("Lo que está por enviar todavía no suma aquí.")}</p>}
           {q.data.currencies.length ? (
             q.data.currencies.map((m) => <MonthFigures key={m.currency} m={m} summary={q.data} period={period} pair={pairName(period, q.data.previous)} />)
           ) : (
-            <p className="muted">Sin ingresos ni gastos en estas fechas ni en las que se comparan.</p>
+            <p className="muted">{tr("Sin ingresos ni gastos en estas fechas ni en las que se comparan.")}</p>
           )}
         </div>
       )}
@@ -68,24 +70,24 @@ function PeriodFields({ period: p, onChange }: { period: Period; onChange: (p: P
   return (
     <div className="period">
       <select
-        aria-label="Periodo"
+        aria-label={tr("Periodo")}
         value={p.kind}
         onChange={(e) => onChange(e.target.value === "month" ? monthOf(around, p.compare) : e.target.value === "year" ? yearOf(around, p.compare) : rangeOf(p.from, p.to < day ? p.to : day, p.compare))}
       >
-        <option value="month">Un mes</option>
-        <option value="year">Un año</option>
-        <option value="range">Otras fechas</option>
+        <option value="month">{tr("Un mes")}</option>
+        <option value="year">{tr("Un año")}</option>
+        <option value="range">{tr("Otras fechas")}</option>
       </select>
-      <select aria-label="Comparar con" value={p.compare} onChange={(e) => onChange({ ...p, compare: e.target.value as Period["compare"] })}>
-        <option value="previous">Contra {p.kind === "month" ? "el mes anterior" : p.kind === "year" ? "el año anterior" : "los días anteriores"}</option>
-        {(p.kind !== "year" || p.compare === "year") && <option value="year">Contra un año antes</option>}
+      <select aria-label={tr("Comparar con")} value={p.compare} onChange={(e) => onChange({ ...p, compare: e.target.value as Period["compare"] })}>
+        <option value="previous">{p.kind === "month" ? tr("Contra el mes anterior") : p.kind === "year" ? tr("Contra el año anterior") : tr("Contra los días anteriores")}</option>
+        {(p.kind !== "year" || p.compare === "year") && <option value="year">{tr("Contra un año antes")}</option>}
       </select>
       {p.kind === "range" && (
         <>
-          <Field label="Desde">
+          <Field label={tr("Desde")}>
             {(a) => <input {...a} type="date" min="1991-01-01" max={p.to} value={p.from} onChange={(e) => e.target.value >= "1991" && onChange(rangeOf(e.target.value, p.to, p.compare))} />}
           </Field>
-          <Field label="Hasta">
+          <Field label={tr("Hasta")}>
             {(a) => <input {...a} type="date" min={p.from} max="2100-12-31" value={p.to} onChange={(e) => e.target.value >= "1991" && onChange(rangeOf(p.from, e.target.value, p.compare))} />}
           </Field>
         </>
@@ -97,11 +99,14 @@ function PeriodFields({ period: p, onChange }: { period: Period; onChange: (p: P
 function PeriodComparison({ m, pair, inProgress }: { m: CurrencySummary; pair: string; inProgress: boolean }) {
   const d = m.expenses - m.previous_expenses;
   if (!m.previous_expenses) return null;
+  const amount = <Amount value={Math.abs(d)} currency={m.currency} />;
+  // Halfway through, it is compared with the same days of the other one.
+  const when = inProgress ? tr("{period} a esta altura", { period: pair }) : pair;
   return (
     <p className="muted">
-      {d === 0 ? "Igual que en " : <><Amount value={Math.abs(d)} currency={m.currency} /> {d > 0 ? "más" : "menos"} que en </>}
-      {pair}
-      {inProgress ? " a esta altura" : ""}.
+      {d === 0
+        ? tr("Igual que en {period}.", { period: when })
+        : rich(d > 0 ? "{amount} más que en {period}." : "{amount} menos que en {period}.", { amount, period: when })}
     </p>
   );
 }
@@ -115,10 +120,10 @@ function MonthFigures({ m, summary, period, pair }: { m: CurrencySummary; summar
       <Pace key={`${from}${summary.previous.from}`} m={m} period={summary.period} previous={summary.previous} pair={pair} />
       <Categories m={m} period={summary.period} />
       <p className="line">
-        <Link href={`/presupuestos?mes=${from.slice(0, 7)}`}>Presupuestos</Link>
+        <Link href={`/presupuestos?mes=${from.slice(0, 7)}`}>{tr("Presupuestos")}</Link>
       </p>
       <p className="line total">
-        <Link href={transactionsPath({ kind: "income", from, to })}>Ingresos</Link>
+        <Link href={transactionsPath({ kind: "income", from, to })}>{tr("Ingresos")}</Link>
         <span className="inflow">
           <Amount value={m.income} currency={m.currency} signed />
         </span>

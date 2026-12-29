@@ -1,0 +1,21 @@
+{
+  "En el mundo": "В мире",
+  "En ella se suman tus totales. Tus movimientos no cambian.": "В нём суммируются ваши итоги. Ваши операции не меняются.",
+  "En tu país": "В вашей стране",
+  "Escribe cómo se llama.": "Введите название.",
+  "Hora universal (UTC)": "Всемирное время (UTC)",
+  "Impuesto por transacción": "Налог с операции",
+  "Moneda principal": "Основная валюта",
+  "Números": "Числа",
+  "Otro": "Другое",
+  "Otro país": "Другая страна",
+  "País": "Страна",
+  "País y moneda guardados": "Страна и валюта сохранены",
+  "Pone lo demás. Puedes cambiar cada cosa.": "Остальное задано автоматически. Каждый пункт можно изменить.",
+  "Porcentaje": "Процент",
+  "Se cobra en las cuentas en {currency}. Cambiarlo no toca lo ya registrado.": "Списывается со счетов в {currency}. Изменение не затрагивает уже записанное.",
+  "Sí, ahí": "Да, здесь",
+  "Zona horaria": "Часовой пояс",
+  "{proposalText}, con la hora de {zoneName}.": "{proposalText}, часовой пояс: {zoneName}.",
+  "¿Dónde llevas tus cuentas?": "Где вы ведёте счета?"
+}

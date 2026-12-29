@@ -4,7 +4,9 @@
 pub mod actual;
 pub mod cashew;
 pub mod columns;
+pub mod platforms;
 pub mod reading;
+pub mod statements;
 
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::sqlite::Sqlite;
@@ -12,8 +14,8 @@ use crate::{AppState, backups};
 use axum::{Json, extract::Path};
 use jiff::civil::Date;
 use keel_application::cards;
+use keel_application::import::undo::{LogEntry, UndoTransaction};
 pub use keel_application::import::{Comparison, Effect};
-use keel_application::import::{LogEntry, UndoTransaction};
 use keel_application::reconciliation::ReconciliationReads;
 use keel_application::transactions::TransactionWrites;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -22,6 +24,8 @@ use ts_rs::TS;
 use uuid::Uuid;
 
 pub const MAX_SIZE: usize = 64 * 1024 * 1024;
+/// Of a file. Decades of anyone's movements are far fewer.
+const MAX_ROWS: usize = 200_000;
 
 #[derive(Serialize, TS)]
 #[ts(export)]
@@ -34,6 +38,8 @@ pub struct ImportRecord {
     pub undone: bool,
     /// Transactions it created that still exist.
     pub transactions: i64,
+    /// The same, of the investments.
+    pub operations: i64,
 }
 
 #[derive(Serialize, TS)]
@@ -122,7 +128,9 @@ pub async fn list(e: AppState) -> ApiResult<Json<Vec<ImportRecord>>> {
             "SELECT i.id, i.source, i.file, i.created_at, i.undone_at IS NOT NULL,
                     (SELECT count(DISTINCT m.id) FROM imported x
                      JOIN transactions m ON m.id = x.entity_id AND m.deleted_at IS NULL
-                     WHERE x.import_id = i.id AND x.kind = 'transaction' AND x.effect = 'created')
+                     WHERE x.import_id = i.id AND x.kind = 'transaction' AND x.effect = 'created'),
+                    (SELECT count(*) FROM imported x JOIN operations o ON o.id = x.entity_id
+                     WHERE x.import_id = i.id AND x.kind = 'operation' AND x.effect = 'created')
              FROM imports i ORDER BY i.created_at DESC, i.id DESC LIMIT 100",
         )?;
         let rows = s
@@ -134,6 +142,7 @@ pub async fn list(e: AppState) -> ApiResult<Json<Vec<ImportRecord>>> {
                     created_at: f.get(3)?,
                     undone: f.get(4)?,
                     transactions: f.get(5)?,
+                    operations: f.get(6)?,
                 })
             })?
             .collect::<Result<_, _>>()?;
@@ -192,6 +201,7 @@ fn revert(c: &Connection, id: &str, now: i64) -> ApiResult<Undone> {
             c.execute("DELETE FROM closings WHERE account_id = ?1 AND date = ?2", [account, date])?;
         }
     }
+    deleted += platforms::revert(c, &entries)?;
     let mut kept = vec![];
     for a in of("account").filter(|a| a.was_created()) {
         let used = c

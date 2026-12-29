@@ -4,7 +4,8 @@ import type { GoalShare } from "../../../api/types/GoalShare";
 import type { Milestone } from "../../../api/types/Milestone";
 import type { Share } from "../../../api/types/Share";
 import { formatDecimal } from "../../../shared/lib/decimal.ts";
-import { format, parseAmount, pluralize, toInput } from "../../../shared/lib/money.ts";
+import { format, parseAmount, pluralize, toInput, localNumber } from "../../../shared/lib/money.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export const goalPath = (id: string) => `/objetivo?id=${id}`;
 
@@ -22,7 +23,7 @@ export function draftOfShare(s: Share | undefined): ShareDraft {
 /** What is wrong with what was typed, if anything. */
 export function shareError(d: ShareDraft): string | undefined {
   if (readShare(d) !== undefined) return undefined;
-  return d.by === "amount" ? "Ese monto no se puede leer." : "Escribe un porcentaje hasta 100.";
+  return d.by === "amount" ? tr("Ese monto no se puede leer.") : tr("Escribe un porcentaje hasta 100.");
 }
 
 /** `null` if it is empty and `undefined` if it cannot be read. */
@@ -48,13 +49,13 @@ export function readShares(drafts: Record<string, ShareDraft>): GoalShare[] | nu
 /** `2,5 meses`, `1 mes`. */
 export function monthsText(tenths: number): string {
   const whole = Math.trunc(tenths / 10);
-  return tenths % 10 ? `${whole},${tenths % 10} meses` : pluralize(whole, "mes", "meses");
+  return tenths % 10 ? tr("{value} meses", { value: localNumber(tenths / 10) }) : pluralize(whole, "mes", "meses");
 }
 
 /** How long the money lasts. Under a month, in days. `null` if it does not last a thing. */
 export function lastsText(tenths: number): string | null {
   if (tenths <= 0) return null;
-  return tenths < 10 ? `unos ${tenths * 3} días` : monthsText(tenths);
+  return tenths < 10 ? tr("unos {value} días", { value: tenths * 3 }) : monthsText(tenths);
 }
 
 /** What a stage is called: its months or, without them, its amount. */

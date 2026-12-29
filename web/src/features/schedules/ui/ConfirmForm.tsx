@@ -12,6 +12,8 @@ import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import type { OpenDate } from "../model/schedules.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 type Props = { schedule: Schedule; occurrence: OpenDate; accounts: Account[]; pending: boolean; error: unknown; onSubmit: (r: Resolution) => void };
 
@@ -45,33 +47,40 @@ export function ConfirmForm({ schedule: s, occurrence: o, accounts, pending, err
       )}
       <Field
         className="large"
-        label="Monto"
-        error={submitted && !value ? "Escribe el monto." : undefined}
-        help={value && difference ? `Son ${format(Math.abs(difference), s.currency)} ${difference > 0 ? "más" : "menos"} que lo previsto.` : undefined}
+        label={tr("Monto")}
+        error={submitted && !value ? tr("Escribe el monto.") : undefined}
+        help={value && difference ? gapText(difference, s.currency) : undefined}
       >
-        {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+        {(a) => <AmountInput {...a} currency={s.currency} value={amount} onChange={setAmount} placeholder="0" />}
       </Field>
       {Boolean(value && difference) && (
         <label className="check">
           <input type="checkbox" checked={update} onChange={(e) => setUpdate(e.target.checked)} />
-          Usar este monto de ahora en adelante
+          {tr("Usar este monto de ahora en adelante")}
         </label>
       )}
-      <Field label="Fecha" help={closed ? `${closed.name}: cuadrada hasta el ${shortDate(closed.closed_until!)}. Guardar aquí puede cambiar ese saldo.` : undefined}>
+      <Field label={tr("Fecha")} help={closed ? tr("{name}: cuadrada hasta el {date}. Guardar aquí puede cambiar ese saldo.", { name: closed.name, date: shortDate(closed.closed_until!) }) : undefined}>
         {(a) => <input {...a} type="date" min="1990-01-01" max="2100-12-31" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />}
       </Field>
-      <SheetFoot error={error} pending={pending} label={candidate ? "Registrar otro" : "Registrar"} />
+      <SheetFoot error={error} pending={pending} label={candidate ? tr("Registrar otro") : tr("Registrar")} />
     </form>
   );
 }
 
+const gapText = (cents: number, currency: Currency) =>
+  cents > 0 ? tr("Son {amount} más que lo previsto.", { amount: format(cents, currency) }) : tr("Son {amount} menos que lo previsto.", { amount: format(-cents, currency) });
+
 const Similar = ({ candidate, currency, pending, onLink }: { candidate: Candidate; currency: Currency; pending: boolean; onLink: () => void }) => (
   <div className="change-notice">
     <p>
-      Ya hay un movimiento parecido: {candidate.description || "sin descripción"}, <Amount value={candidate.amount} currency={currency} />, del <Day date={candidate.date} />.
+      {rich("Ya hay un movimiento parecido: {name}, {amount}, del {date}.", {
+        name: candidate.description || tr("sin descripción"),
+        amount: <Amount value={candidate.amount} currency={currency} />,
+        date: <Day date={candidate.date} />,
+      })}
     </p>
     <button type="button" className="button" disabled={pending} onClick={onLink}>
-      Es ese mismo
+      {tr("Es ese mismo")}
     </button>
   </div>
 );

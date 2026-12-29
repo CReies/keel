@@ -11,19 +11,21 @@ import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useDeleteAsset } from "../facades/assets.ts";
 import { useAsset } from "../facades/investments.ts";
-import { investmentPath, OPERATION_NAME, SYMBOL } from "../model/investments.ts";
+import { investmentPath, OPERATION_NAME } from "../model/investments.ts";
 import { AssetFigures, PriceNote } from "../ui/AssetFigures.tsx";
 import { Operations } from "../ui/Operations.tsx";
 import { AssetSheet } from "./AssetSheet.tsx";
 import { OperationSheet } from "./OperationSheet.tsx";
 import { TypedPrice } from "./TypedPrice.tsx";
 import { PriceSheet } from "./ValueSheets.tsx";
+import { signOf } from "../../../shared/lib/currencies.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function AssetPage() {
   const id = new URLSearchParams(useSearch()).get("id") ?? "";
   const q = useAsset(id);
-  if (q.isPending) return <Loading title="Inversión" />;
-  if (q.isError) return <Failure title="Inversión" error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title={tr("Inversión")} />;
+  if (q.isError) return <Failure title={tr("Inversión")} error={q.error} onRetry={() => void q.refetch()} />;
   return <Page key={id} detail={q.data} />;
 }
 
@@ -43,12 +45,12 @@ function Page({ detail }: { detail: AssetDetail }) {
   return (
     <>
       <Link className="back" href={investmentPath(a.account_id)}>
-        {accounts.find((x) => x.id === a.account_id)?.name ?? "Inversiones"}
+        {accounts.find((x) => x.id === a.account_id)?.name ?? tr("Inversiones")}
       </Link>
       <header className="head">
         <h1>{a.name}</h1>
         <button type="button" className="button quiet" onClick={() => setSheet("edit")}>
-          Editar
+          {tr("Editar")}
         </button>
       </header>
       <BigFigure className="grand-total" value={a.value} currency={a.currency} />
@@ -68,7 +70,7 @@ function Page({ detail }: { detail: AssetDetail }) {
           </button>
         )}
         <button type="button" className="button quiet" onClick={() => setSheet("price")}>
-          Escribir precio
+          {tr("Escribir precio")}
         </button>
       </div>
       <div className="reconciliation card-detail">
@@ -77,10 +79,10 @@ function Page({ detail }: { detail: AssetDetail }) {
           <Operations asset={a} list={operations} onEdit={(o) => operate(o.kind, o)} />
           {typed.length > 0 && (
             <section aria-labelledby="t-prices">
-              <h2 id="t-prices">Precios escritos a mano</h2>
+              <h2 id="t-prices">{tr("Precios escritos a mano")}</h2>
               <ul className="breakdown">
                 {typed.map((p) => (
-                  <TypedPrice key={p.date} asset={a.id} price={p} symbol={SYMBOL[a.currency]} />
+                  <TypedPrice key={p.date} asset={a.id} price={p} symbol={signOf(a.currency)} />
                 ))}
               </ul>
             </section>

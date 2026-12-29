@@ -32,6 +32,7 @@ import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.card
 import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.language.tr
 import io.creies.keel.importing.domain.AmountColumns
 import io.creies.keel.importing.domain.CsvOptions
 import io.creies.keel.importing.domain.DateFormat
@@ -41,7 +42,7 @@ import io.creies.keel.importing.domain.readingFor
 import io.creies.keel.session.LocalSession
 
 private enum class Layout(val label: String) {
-    Single("Con signo: menos es gasto"), Inverted("Con signo: más es gasto"), Split("En dos columnas")
+    Single(tr("Con signo: menos es gasto")), Inverted(tr("Con signo: más es gasto")), Split(tr("En dos columnas"))
 }
 
 private fun layoutOf(a: AmountColumns) = when (a) {
@@ -67,18 +68,18 @@ fun ReviewCsv(part: ImportPart.Csv, left: LazyListScope.() -> Unit, hasNext: Boo
     val open = rememberOpen()
     val preview = rememberPreview(options) { model.preview(part, options) }
     val d = preview.value
-    if (d == null) return preview.error?.let { Empty(it.message.orEmpty(), action = "Reintentar", onClick = preview.retry) } ?: Loading()
+    if (d == null) return preview.error?.let { Empty(it.message.orEmpty(), action = tr("Reintentar"), onClick = preview.retry) } ?: Loading()
     val own = accounts.orEmpty().filter { !it.archived && it.kind != AccountKind.Loan }
     val readings = remember(account, d) { account?.takeIf { d.rows.isNotEmpty() }?.let { listOf(readingFor(d, it)) }.orEmpty() }
     val o = d.options
-    val headers = d.headers.mapIndexed { i, t -> t.ifEmpty { "Columna ${i + 1}" } }
+    val headers = d.headers.mapIndexed { i, t -> t.ifEmpty { tr("Columna {value}", "value" to i + 1) } }
     val columns = headers.mapIndexed { i, t -> Option<Int?>(i, t) }
     ReviewReadings(
         part.name, readings, hasNext, onDone,
         blockedBy = when {
-            d.rows.isEmpty() -> "Ninguna fila se puede leer con estas columnas."
-            account == null -> "${pluralize(d.rows.size, "movimiento")} por importar. Elige la cuenta para seguir."
-            preview.isStale || preview.error != null -> preview.error?.message ?: "Leyendo…"
+            d.rows.isEmpty() -> tr("Ninguna fila se puede leer con estas columnas.")
+            account == null -> tr("{count} por importar. Elige la cuenta para seguir.", "count" to pluralize(d.rows.size, "movimiento"))
+            preview.isStale || preview.error != null -> preview.error?.message ?: tr("Leyendo…")
             else -> null
         },
         onImport = { model.saveTemplate(template, d.headers, o) },
@@ -87,37 +88,37 @@ fun ReviewCsv(part: ImportPart.Csv, left: LazyListScope.() -> Unit, hasNext: Boo
         item("columns") {
             Column(Modifier.padding(start = Edge, end = Edge), Arrangement.spacedBy(16.dp)) {
                 Title(part.name)
-                Pick("Cuenta", listOf(Option<String?>(null, "Elige la cuenta")) + own.map { Option<String?>(it.id, it.name) }, account, { account = it }, "csv-account")
+                Pick(tr("Cuenta"), listOf(Option<String?>(null, tr("Elige la cuenta"))) + own.map { Option<String?>(it.id, it.name) }, account, { account = it }, "csv-account")
                 Sample(headers, d.sample)
-                Muted(if (d.template != null) "Columnas de la plantilla ${d.template}." else "Keel dedujo las columnas. Revísalas.")
+                Muted(if (d.template != null) tr("Columnas de la plantilla {template}.", "template" to d.template) else tr("Keel dedujo las columnas. Revísalas."))
             }
         }
-        group("options", "Columnas y formatos", listOf(Unit), open) {
+        group("options", tr("Columnas y formatos"), listOf(Unit), open) {
             Column(Modifier.padding(horizontal = Edge, vertical = 6.dp), Arrangement.spacedBy(16.dp)) {
-                val optional = listOf(Option<Int?>(null, "Ninguna")) + columns
+                val optional = listOf(Option<Int?>(null, tr("Ninguna"))) + columns
                 fun send(next: CsvOptions) {
                     options = next
                 }
-                Pick("Fecha", columns, o.date, { it?.let { n -> send(o.copy(date = n)) } }, "csv-date")
-                Pick("Orden de la fecha", DateFormat.entries.map { Option(it, it.label) }, o.dateFormat, { send(o.copy(dateFormat = it)) }, "csv-date-format")
-                Pick("Descripción", optional, o.description, { send(o.copy(description = it)) }, "csv-description")
-                Pick("Los montos vienen", Layout.entries.map { Option(it, it.label) }, layoutOf(o.amount), { send(o.copy(amount = o.amount.with(it))) }, "csv-layout")
+                Pick(tr("Fecha"), columns, o.date, { it?.let { n -> send(o.copy(date = n)) } }, "csv-date")
+                Pick(tr("Orden de la fecha"), DateFormat.entries.map { Option(it, it.label) }, o.dateFormat, { send(o.copy(dateFormat = it)) }, "csv-date-format")
+                Pick(tr("Descripción"), optional, o.description, { send(o.copy(description = it)) }, "csv-description")
+                Pick(tr("Los montos vienen"), Layout.entries.map { Option(it, it.label) }, layoutOf(o.amount), { send(o.copy(amount = o.amount.with(it))) }, "csv-layout")
                 when (val a = o.amount) {
                     is AmountColumns.Split -> {
-                        Pick("Sale", columns, a.outflow, { it?.let { n -> send(o.copy(amount = a.copy(outflow = n))) } }, "csv-outflow")
-                        Pick("Entra", columns, a.inflow, { it?.let { n -> send(o.copy(amount = a.copy(inflow = n))) } }, "csv-inflow")
+                        Pick(tr("Sale"), columns, a.outflow, { it?.let { n -> send(o.copy(amount = a.copy(outflow = n))) } }, "csv-outflow")
+                        Pick(tr("Entra"), columns, a.inflow, { it?.let { n -> send(o.copy(amount = a.copy(inflow = n))) } }, "csv-inflow")
                     }
-                    is AmountColumns.Single -> Pick("Monto", columns, a.column, { it?.let { n -> send(o.copy(amount = a.copy(column = n))) } }, "csv-amount")
+                    is AmountColumns.Single -> Pick(tr("Monto"), columns, a.column, { it?.let { n -> send(o.copy(amount = a.copy(column = n))) } }, "csv-amount")
                 }
-                Pick("Saldo", optional, o.balance, { send(o.copy(balance = it)) }, "csv-balance")
-                Pick("Los números se escriben", DecimalMark.entries.map { Option(it, it.label) }, o.decimal, { send(o.copy(decimal = it)) }, "csv-decimal")
+                Pick(tr("Saldo"), optional, o.balance, { send(o.copy(balance = it)) }, "csv-balance")
+                Pick(tr("Los números se escriben"), DecimalMark.entries.map { Option(it, it.label) }, o.decimal, { send(o.copy(decimal = it)) }, "csv-decimal")
                 TextEntry(
-                    "Guardar estas columnas como", template, { template = it }, "csv-template", help = "La próxima vez, un archivo con los mismos títulos se lee solo.",
-                    placeholder = d.template ?: "Nombre del banco", limit = 60,
+                    tr("Guardar estas columnas como"), template, { template = it }, "csv-template", help = tr("La próxima vez, un archivo con los mismos títulos se lee solo."),
+                    placeholder = d.template ?: tr("Nombre del banco"), limit = 60,
                 )
             }
         }
-        group("ignored", if (d.ignored.size == 1) "Una fila que no se puede leer" else "Filas que no se pueden leer", d.ignored, open) { Muted("Fila ${it.line}: ${it.reason.label}", Modifier.padding(horizontal = Edge, vertical = 4.dp)) }
+        group("ignored", if (d.ignored.size == 1) tr("Una fila que no se puede leer") else tr("Filas que no se pueden leer"), d.ignored, open) { Muted(tr("Fila {line}: {value}", "line" to it.line, "value" to it.reason.label), Modifier.padding(horizontal = Edge, vertical = 4.dp)) }
     }
 }
 

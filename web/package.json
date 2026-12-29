@@ -1,6 +1,7 @@
 {
   "name": "keel-web",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -12,7 +13,11 @@
     "budget": "node scripts/budget.ts",
     "build:phone": "vite build --config phone.config.ts",
     "themes": "node scripts/themes.ts",
+    "companions": "node scripts/companions.ts",
+    "pdf-text": "node scripts/pdf-text.ts",
+    "notices": "node scripts/notices.ts",
     "lint": "node scripts/lint.ts",
+    "texts": "node scripts/texts.ts",
     "test": "vitest run",
     "compare": "node e2e/compare.ts",
     "e2e": "pnpm run \"/^e2e:/\"",

@@ -1,6 +1,6 @@
 //! Which transactions may explain the difference between the bank and Keel.
 
-use crate::money::gmf;
+use crate::money::rate::Rate;
 use jiff::{Unit, civil::Date};
 use serde::Serialize;
 use ts_rs::TS;
@@ -30,7 +30,7 @@ pub enum ExplanationReason {
     InvertedSign,
     /// Dated after the cutoff, but the bank already counts it.
     AfterCutoff,
-    /// The bank charged the 4x1000 tax and it is not recorded.
+    /// The bank charged the tax on transactions and it is not recorded.
     MissingGmf,
     /// An identical one appears in the previous month and is missing from this one.
     MissingRecurring,
@@ -50,7 +50,13 @@ pub struct Explanation {
 const MAX_RESULTS: usize = 8;
 
 /// `difference` is what the bank says minus what Keel says, as of the cutoff date.
-pub fn explain(difference: i64, cutoff: Date, records: &[Record]) -> Vec<Explanation> {
+/// `tax` is the one charged on what leaves the account, if there is one.
+pub fn explain(
+    difference: i64,
+    cutoff: Date,
+    records: &[Record],
+    tax: Option<Rate>,
+) -> Vec<Explanation> {
     if difference == 0 {
         return vec![];
     }
@@ -62,7 +68,7 @@ pub fn explain(difference: i64, cutoff: Date, records: &[Record]) -> Vec<Explana
         to.iter().map(|r| one(ExplanationReason::InvertedSign, r, r.amount.saturating_mul(-2))),
     );
     all.extend(after.iter().map(|r| one(ExplanationReason::AfterCutoff, r, r.amount)));
-    all.extend(without_gmf(&to));
+    all.extend(tax.map(|tax| without_tax(&to, tax)).unwrap_or_default());
     all.extend(recurring(difference, cutoff, &to));
     for e in &mut all {
         e.explains_all = e.amount == difference;
@@ -134,11 +140,11 @@ fn pending(difference: i64, records: &[&Record]) -> Vec<Explanation> {
     if p.len() > 2 { vec![several(&p)] } else { vec![] }
 }
 
-fn without_gmf(records: &[&Record]) -> Vec<Explanation> {
+fn without_tax(records: &[&Record], tax: Rate) -> Vec<Explanation> {
     records
         .iter()
         .filter(|r| r.amount < 0 && !r.has_gmf)
-        .map(|r| one(ExplanationReason::MissingGmf, r, -gmf::calculate(-r.amount)))
+        .map(|r| one(ExplanationReason::MissingGmf, r, -tax.share_of(-r.amount)))
         .collect()
 }
 
@@ -172,7 +178,7 @@ mod tests {
     }
 
     fn reasons(difference: i64, records: &[Record]) -> Vec<(ExplanationReason, Vec<String>)> {
-        explain(difference, date(2027, 3, 15), records)
+        explain(difference, date(2027, 3, 15), records, Rate::parse("0.4"))
             .into_iter()
             .filter(|e| e.explains_all)
             .map(|e| (e.reason, e.ids))
@@ -227,6 +233,7 @@ mod tests {
     fn detects_the_gmf_charged_by_the_bank() {
         let mut list = [confirmed(r("a", 3, -1_000_000_00, ""))];
         assert_eq!(reasons(-4_000_00, &list), [(ExplanationReason::MissingGmf, vec!["a".into()])]);
+        assert!(explain(-4_000_00, date(2027, 3, 15), &list, None).is_empty());
         list[0].has_gmf = true;
         assert!(reasons(-4_000_00, &list).is_empty());
     }

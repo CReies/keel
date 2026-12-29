@@ -42,6 +42,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.formatDecimal
 import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.shortDate
+import io.creies.keel.core.language.tr
 import io.creies.keel.goals.domain.Goal
 import io.creies.keel.goals.domain.Milestone
 import io.creies.keel.goals.domain.Share
@@ -63,17 +64,17 @@ import io.creies.keel.session.screenModel
 /** What is left, by when and what does not add up. */
 @Composable
 fun GoalStatus(g: Goal) {
-    g.covers?.let(::lastsText)?.let { Text("Te alcanza para $it de gastos.", fontWeight = Strong) }
+    g.covers?.let(::lastsText)?.let { Text(tr("Te alcanza para {lasts} de gastos.", "lasts" to it), fontWeight = Strong) }
     nextStage(g)?.let { next ->
-        Text("Próxima etapa, ${stageName(next, g.currency, LocalHidden.current)}: faltan ${said(next.amount - g.saved, g.currency)}.")
+        Text(tr("Próxima etapa, {stageName}: faltan {amount}.", "stageName" to stageName(next, g.currency, LocalHidden.current), "amount" to said(next.amount - g.saved, g.currency)))
     }
     Muted(
         listOfNotNull(
-            if (g.isDone) "Completo: la meta es ${said(g.target, g.currency)}." else "Faltan ${said(g.missing, g.currency)} de ${said(g.target, g.currency)}.",
-            if (!g.isDone && g.deadline != null && g.monthly != null) "Ahorra ${said(g.monthly, g.currency)} al mes para llegar en ${monthName(g.deadline)}." else null,
+            if (g.isDone) tr("Completo: la meta es {amount}.", "amount" to said(g.target, g.currency)) else tr("Faltan {amount} de {amount2}.", "amount" to said(g.missing, g.currency), "amount2" to said(g.target, g.currency)),
+            if (!g.isDone && g.deadline != null && g.monthly != null) tr("Ahorra {amount} al mes para llegar en {date}.", "amount" to said(g.monthly, g.currency), "date" to monthName(g.deadline)) else null,
         ).joinToString(" "),
     )
-    if (g.short > 0) Problem("Sus cuentas ya no tienen ${said(g.short, g.currency)} de lo que le asignaste.")
+    if (g.short > 0) Problem(tr("Sus cuentas ya no tienen {amount} de lo que le asignaste.", "amount" to said(g.short, g.currency)))
 }
 
 @Composable
@@ -92,17 +93,17 @@ private fun GoalGauge(g: Goal, color: Color) {
 
 @Composable
 private fun Stages(g: Goal) {
-    Title("Etapas", Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 10.dp))
+    Title(tr("Etapas"), Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 10.dp))
     val last = Milestone(months = g.months, amount = g.target, reached = g.isDone)
     (g.milestones + last).forEach { stage ->
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
         LineRow(end = { if (stage.months != null || stage === last) Amount(stage.amount, g.currency) }) {
             when {
                 stage.months != null -> Text(stageName(stage, g.currency))
-                stage === last -> Text("Meta")
+                stage === last -> Text(tr("Meta"))
                 else -> Amount(stage.amount, g.currency)
             }
-            if (stage.reached) Text("Lista", color = palette.income) else Muted("Faltan ${said(stage.amount - g.saved, g.currency)}")
+            if (stage.reached) Text(tr("Lista"), color = palette.income) else Muted(tr("Faltan {amount}", "amount" to said(stage.amount - g.saved, g.currency)))
         }
     }
 }
@@ -118,10 +119,10 @@ fun GoalScreen(id: String) {
     WhenEnded(model.tasks) { if (it == DELETE) navigator.leave(Place.GoalPage(id)) }
     val g = list?.find(id)
     Header(g?.name.orEmpty(), onBack = navigator::back) {
-        if (g != null && g.closing == null) Action("Editar", Modifier.testTag("edit-goal"), Look.Quiet) { navigator.open(Place.EditGoal(g.id, isNew = false, now())) }
+        if (g != null && g.closing == null) Action(tr("Editar"), Modifier.testTag("edit-goal"), Look.Quiet) { navigator.open(Place.EditGoal(g.id, isNew = false, now())) }
     }
     val all = list ?: return Unseen(asked)
-    if (g == null) return Empty("Ese objetivo no existe.")
+    if (g == null) return Empty(tr("Ese objetivo no existe."))
     val color = colorOf(g, all.goals)
     Page(Modifier.fillMaxSize().testTag("goal-page"), 32.dp) {
         item("head") {
@@ -129,7 +130,10 @@ fun GoalScreen(id: String) {
                 val closing = g.closing
                 BigFigure(closing?.amount ?: g.saved, g.currency)
                 if (closing != null) {
-                    Text("Es lo que tenías ahorrado al terminar, el ${shortDate(closing.date)}.${closing.spent?.let { " La compra costó ${said(it, g.currency)}." }.orEmpty()}")
+                    Text(listOfNotNull(
+                        tr("Es lo que tenías ahorrado al terminar, el {date}.", "date" to shortDate(closing.date)),
+                        closing.spent?.let { tr("La compra costó {amount}.", "amount" to said(it, g.currency)) },
+                    ).joinToString(" "))
                 } else {
                     GoalGauge(g, color)
                     GoalStatus(g)
@@ -138,8 +142,8 @@ fun GoalScreen(id: String) {
         }
         if (g.closing == null && g.milestones.isNotEmpty()) item("stages") { Stages(g) }
         if (g.closing == null) item("places") {
-            Title("Dónde está", Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 10.dp))
-            if (g.places.isEmpty()) Muted("Todavía no has dicho qué dinero es para este objetivo.", Modifier.padding(horizontal = Edge))
+            Title(tr("Dónde está"), Modifier.padding(start = Edge, end = Edge, top = 24.dp, bottom = 10.dp))
+            if (g.places.isEmpty()) Muted(tr("Todavía no has dicho qué dinero es para este objetivo."), Modifier.padding(horizontal = Edge))
             g.places.forEach { place ->
                 val account = accounts?.find { it.id == place.accountId }
                 Column(Modifier.padding(horizontal = Edge)) { Rule() }
@@ -149,8 +153,8 @@ fun GoalScreen(id: String) {
                     end = { Amount(place.covered, g.currency) },
                 ) {
                     Text(account?.name.orEmpty())
-                    (place.share as? Share.Part)?.let { Muted("El ${formatDecimal(it.percent)}\u00a0%") }
-                    if (place.covered < place.wanted) Problem("Le asignaste ${said(place.wanted, g.currency)}")
+                    (place.share as? Share.Part)?.let { Muted(tr("El {value}\u00a0%", "value" to formatDecimal(it.percent))) }
+                    if (place.covered < place.wanted) Problem(tr("Le asignaste {amount}", "amount" to said(place.wanted, g.currency)))
                 }
             }
         }
@@ -166,14 +170,14 @@ private fun GoalActions(g: Goal, canShare: Boolean, model: GoalViewModel) {
     Column(Modifier.padding(horizontal = Edge, vertical = 12.dp)) {
         Buttons {
             if (g.closing != null) {
-                Action("Volver a abrir", Modifier.testTag("reopen-goal"), enabled = enabled) { model.reopen(g) }
+                Action(tr("Volver a abrir"), Modifier.testTag("reopen-goal"), enabled = enabled) { model.reopen(g) }
             } else {
                 val isNew = g.places.isEmpty()
-                Action(if (isNew) "Asignar dinero" else "Cambiar el reparto", Modifier.testTag("share-goal"), if (isNew) Look.Strong else Look.Plain, canShare) { navigator.open(Place.ShareGoal(g.id, now())) }
-                Action("Terminar", Modifier.testTag("close-goal")) { navigator.open(Place.CloseGoal(g.id, now())) }
+                Action(if (isNew) tr("Asignar dinero") else tr("Cambiar el reparto"), Modifier.testTag("share-goal"), if (isNew) Look.Strong else Look.Plain, canShare) { navigator.open(Place.ShareGoal(g.id, now())) }
+                Action(tr("Terminar"), Modifier.testTag("close-goal")) { navigator.open(Place.CloseGoal(g.id, now())) }
             }
             DeleteAction(g.name, enabled) { model.delete(g) }
         }
-        if (!state.isOnline) Muted("Para cambiarlo necesitas conexión con Keel.")
+        if (!state.isOnline) Muted(tr("Para cambiarlo necesitas conexión con Keel."))
     }
 }

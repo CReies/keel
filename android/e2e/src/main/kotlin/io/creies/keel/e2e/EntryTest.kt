@@ -120,7 +120,7 @@ class EntryTest : Phone() {
         for (left in 9 downTo 1) {
             typePin("1111")
             // Each answer empties what was typed.
-            if (left <= 5) containing(if (left == 1) "queda" else "quedan $left") else tag("pin-problem")
+            if (left <= 5) containing("sesión: $left.") else tag("pin-problem")
             Thread.sleep(600)
         }
         typePin("1111")

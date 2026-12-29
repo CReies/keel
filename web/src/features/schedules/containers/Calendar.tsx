@@ -1,92 +1,60 @@
 import { useState } from "react";
-import type { CalendarItem } from "../../../api/types/CalendarItem";
-import type { Schedule } from "../../../api/types/Schedule";
-import { addDays, dayName, monthName, monthOffset, today } from "../../../shared/lib/dates.ts";
+import { monthName, monthOffset, today } from "../../../shared/lib/dates.ts";
 import { useWide } from "../../../shared/lib/media.ts";
-import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
-import { Amount } from "../../../shared/ui/elements/Amount.tsx";
-import { Day } from "../../../shared/ui/elements/Day.tsx";
+import { navigate, useSearch } from "../../../shared/lib/route.ts";
+import { Icon, NEXT, PREVIOUS } from "../../../shared/ui/elements/Icon.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
-import { useCalendar } from "../facades/calendar.ts";
-import { useSchedules } from "../facades/schedules.ts";
-import { scheduleOf } from "../model/schedules.ts";
-import { Grid } from "../ui/Grid.tsx";
-import { Marks } from "../ui/Marks.tsx";
-import { AgendaRow } from "./AgendaRow.tsx";
+import { readShown } from "../model/month.ts";
+import { Month } from "./Month.tsx";
+import { ScheduleSheet } from "./ScheduleSheet.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+
+/** The chosen month and day stay in the address: going back from what was opened finds them. */
+const show = (query: string) => navigate(`/calendario${query}`, { replace: true });
+
+function select(date: string) {
+  show(`?dia=${date}`);
+  // With the grid filling the screen, the list of the day would change out of sight.
+  requestAnimationFrame(() => document.getElementById("day")?.scrollIntoView({ block: "nearest" }));
+}
 
 export function CalendarPage() {
   const current = monthOffset(today(), 0);
-  const [month, setMonth] = useState(current);
+  const { month, day } = readShown(useSearch(), today());
+  const [adding, setAdding] = useState(false);
+  const go = (to: string) => show(to === current ? "" : `?mes=${to.slice(0, 7)}`);
+  // On the phone it goes with the other actions: the name of the month and the arrows keep their line.
+  const wide = useWide();
+  const back = (month !== current || (day && day !== today())) && (
+    <button type="button" className="button quiet" onClick={() => show("")}>
+      {tr("Hoy")}
+    </button>
+  );
   return (
     <>
-      <Link className="back" href="/programados">
-        Programados
-      </Link>
-      <header className="head">
+      <header className="head month-head">
         <h1 className="month-title" aria-live="polite">{monthName(month)}</h1>
         <div className="steps">
-          <button type="button" className="button quiet" aria-label="Mes anterior" onClick={() => setMonth(monthOffset(month, -1))}>
-            Anterior
+          <button type="button" className="button quiet step" aria-label={tr("Mes anterior")} onClick={() => go(monthOffset(month, -1))}>
+            <Icon d={PREVIOUS} size={20} />
           </button>
-          {month !== current && (
-            <button type="button" className="button quiet" onClick={() => setMonth(current)}>
-              Hoy
-            </button>
-          )}
-          <button type="button" className="button quiet" aria-label="Mes siguiente" onClick={() => setMonth(monthOffset(month, 1))}>
-            Siguiente
+          {wide && back}
+          <button type="button" className="button quiet step" aria-label={tr("Mes siguiente")} onClick={() => go(monthOffset(month, 1))}>
+            <Icon d={NEXT} size={20} />
           </button>
         </div>
       </header>
-      <Month month={month} />
+      <div className="actions">
+        <Link className="button" href="/programados">
+          {tr("Programados")}
+        </Link>
+        <button type="button" className="button strong" onClick={() => setAdding(true)}>
+          {tr("Programar")}
+        </button>
+        {!wide && back}
+      </div>
+      <Month month={month} day={day} onSelect={select} onMove={(n) => go(monthOffset(month, n))} />
+      <ScheduleSheet open={adding} onClose={() => setAdding(false)} />
     </>
   );
-}
-
-function Month({ month }: { month: string }) {
-  const q = useCalendar(month, addDays(monthOffset(month, 1), -1));
-  const { data } = useSchedules();
-  const wide = useWide();
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <Failure error={q.error} onRetry={() => void q.refetch()} />;
-  const { totals, overdue, items } = q.data;
-  // On the computer the grid already names each one: only what asks for an answer is repeated.
-  const listed = wide ? items.filter((i) => i.status === "due") : items;
-  return (
-    <>
-      {totals.map((t) => (
-        <p key={t.currency}>
-          Por pagar: <strong><Amount value={t.to_pay} currency={t.currency} /></strong>
-          {t.to_receive > 0 && <>. Por recibir: <strong><Amount value={t.to_receive} currency={t.currency} /></strong></>}.
-        </p>
-      ))}
-      {overdue.length > 0 && (
-        <section className="overdue" aria-labelledby="t-overdue">
-          <h2 id="t-overdue">De antes</h2>
-          <ul>
-            {overdue.map((i) => (
-              <AgendaRow key={i.id + i.date} item={i} schedule={scheduleOf(data?.schedules, i)} showDate />
-            ))}
-          </ul>
-        </section>
-      )}
-      {wide ? <Grid month={month} items={items} /> : <Marks month={month} items={items} />}
-      {items.length ? <Days items={listed} schedules={data?.schedules} /> : <p className="muted">Nada programado en {monthName(month)}.</p>}
-    </>
-  );
-}
-
-function Days({ items, schedules }: { items: CalendarItem[]; schedules: Schedule[] | undefined }) {
-  return [...Map.groupBy(items, (i) => i.date)].map(([date, list]) => (
-    <section key={date} className="agenda-day">
-      <h2>
-        <Day date={date}>{dayName(date)}</Day>
-      </h2>
-      <ul>
-        {list.map((i) => (
-          <AgendaRow key={i.id} item={i} schedule={scheduleOf(schedules, i)} />
-        ))}
-      </ul>
-    </section>
-  ));
 }

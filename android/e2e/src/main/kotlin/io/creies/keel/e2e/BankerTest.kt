@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.FixMethodOrder
 import org.junit.Test
@@ -146,8 +147,9 @@ class BankerTest : Phone() {
         device.pressHome()
         bankSays(4, "RappiCard | Compra exitosa", paid.replace("12.345,67", "7.310,00"))
         device.openNotification()
-        text("Gasto guardado: Game mods")
-        if (device.wait(Until.hasObject(By.text("Deshacer")), 3_000) != true) device.findObjects(By.res("android:id/expand_button")).forEach { runCatching { it.click() } }
+        // Only that one is opened: with the others, it may be pushed out of the screen.
+        val saved = text("Gasto guardado: Game mods").visibleCenter.y
+        if (device.wait(Until.hasObject(By.text("Deshacer")), 3_000) != true) device.findObjects(By.res("android:id/expand_button")).minByOrNull { abs(it.visibleCenter.y - saved) }?.click()
         text("Deshacer").click()
         // Android closes the notifications: that button asks for the lock of the phone, if it is locked.
         gone(By.text("Clear all"))
@@ -213,5 +215,49 @@ class BankerTest : Phone() {
         tab("Movimientos")
         text("Printed paper").click()
         downTo(By.textContains("Foto 20"))
+    }
+
+    @Test
+    fun g_anyAppIsReadWithItsOwnRules() {
+        val bank = "io.creies.keel.e2e"
+        shell("cmd notification allow_listener $APP/io.creies.keel.bank.Listener")
+        shell("pm grant $bank android.permission.POST_NOTIFICATIONS")
+        open()
+        text("Wallet")
+        settingsDownTo("Alerts", "choose-banks")
+        // Android already allows it, but whoever is in may not have asked for it.
+        device.findObject(By.res("allow-notices"))?.click()
+        text("Ver por revisar")
+        tag("choose-banks").click()
+        tag("search-app")
+        shot("28-bancos")
+        tag("search-app").text = "made up"
+        tag("reads-$bank").click()
+        text("Las que lee")
+        shot("28-bancos-elegido")
+        tag("app-$bank").click()
+        tag("add-rule").click()
+        tag("words-0").text = "crédito, cupo"
+        tag("account-0").click()
+        text("Wallet").click()
+        downTo(By.res("rest")).click()
+        text("Ignorar").click()
+        shot("28-bancos-reglas")
+        tag("save").click()
+        gone(By.res("save"))
+        text("Wallet")
+        device.pressHome()
+        Thread.sleep(2_000)
+        bankSays(11, "Made Up Bank", "Compraste $ 5.000 en OTHER PLACE")
+        bankSays(12, "Made Up Bank", "Compraste $ 4.321 en MADE UP CAFE con tu tarjeta de crédito.")
+        open()
+        tag("notices").click()
+        text("Made Up Cafe")
+        text("Wallet")
+        containing("Made Up Bank crédito")
+        assertEquals("The other one is ignored", 1, device.findObjects(By.res("review")).size)
+        shot("28-bancos-aviso")
+        tag("dismiss").click()
+        containing("No hay nada por revisar")
     }
 }

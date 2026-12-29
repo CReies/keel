@@ -1,7 +1,9 @@
 //! A transaction is made of entries. Each entry affects a single account.
 
-use crate::money::gmf;
+mod charge;
+
 use crate::money::{Currency, MAX_AMOUNT, sum};
+pub use charge::Charge;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
@@ -88,7 +90,7 @@ pub struct Order {
     pub target: Option<Account>,
     /// What reaches the target. Required only if the currencies differ.
     pub to_amount: Option<i64>,
-    pub charges_gmf: bool,
+    pub charge: Charge,
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -166,16 +168,14 @@ pub fn compose(order: &Order) -> Result<Vec<Entry>, TransactionError> {
     };
 
     let money_leaves = matches!(order.kind, Expense | Transfer);
-    if order.charges_gmf && money_leaves && order.source.currency == Currency::Cop {
-        let tax = gmf::calculate(order.amount);
-        if tax > 0 {
-            entries.push(Entry {
-                account_id: order.source.id.clone(),
-                amount: -tax,
-                role: EntryRole::Gmf,
-                category_id: None,
-            });
-        }
+    let tax = if money_leaves { order.charge.on(order.amount, order.source.currency) } else { 0 };
+    if tax > 0 {
+        entries.push(Entry {
+            account_id: order.source.id.clone(),
+            amount: -tax,
+            role: EntryRole::Gmf,
+            category_id: None,
+        });
     }
     Ok(entries)
 }
@@ -218,9 +218,14 @@ fn arriving_amount(order: &Order, target: &Account) -> Result<i64, TransactionEr
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::money::rate::Rate;
 
     fn account(id: &str, currency: Currency) -> Account {
         Account { id: id.into(), currency }
+    }
+
+    fn four_per_thousand() -> Charge {
+        Charge::Percent(Rate::parse("0.4").unwrap())
     }
 
     fn order(kind: TransactionKind, amount: i64) -> Order {
@@ -232,7 +237,7 @@ mod tests {
             source: account("bank", Currency::Cop),
             target: None,
             to_amount: None,
-            charges_gmf: false,
+            charge: Charge::None,
         }
     }
 
@@ -262,7 +267,7 @@ mod tests {
     fn gmf_gets_its_own_entry() {
         let mut o = order(TransactionKind::Transfer, 1_000_000_00);
         o.target = Some(account("wallet", Currency::Cop));
-        o.charges_gmf = true;
+        o.charge = four_per_thousand();
         assert_eq!(
             amounts(&o),
             vec![
@@ -274,15 +279,20 @@ mod tests {
     }
 
     #[test]
-    fn gmf_does_not_apply_to_income_or_other_currencies() {
+    fn gmf_does_not_apply_to_income() {
         let mut o = order(TransactionKind::Income, 1_000_00);
-        o.charges_gmf = true;
+        o.charge = four_per_thousand();
         assert_eq!(compose(&o).unwrap().len(), 1);
+    }
 
-        let mut o = order(TransactionKind::Expense, 1_000_00);
-        o.source.currency = Currency::Usd;
-        o.charges_gmf = true;
-        assert_eq!(compose(&o).unwrap().len(), 1);
+    #[test]
+    fn a_tax_already_charged_stays_and_one_without_cents_is_rounded() {
+        let mut o = order(TransactionKind::Expense, 1_234_00);
+        o.charge = Charge::Known(7_00);
+        assert_eq!(amounts(&o)[1], ("bank".into(), -7_00, EntryRole::Gmf));
+        o.source.currency = Currency::Clp;
+        o.charge = four_per_thousand();
+        assert_eq!(amounts(&o)[1].1, -5_00);
     }
 
     #[test]
@@ -329,7 +339,7 @@ mod tests {
         // A discount within the purchase subtracts from its own category.
         o.splits =
             vec![split("mercado", 700_000_00), split("aseo", 350_000_00), split("x", -50_000_00)];
-        o.charges_gmf = true;
+        o.charge = four_per_thousand();
         let p = compose(&o).unwrap();
         assert_eq!(p[0].category_id.as_deref(), Some("mercado"));
         assert_eq!(p[2].amount, 50_000_00);
@@ -354,7 +364,7 @@ mod tests {
     #[test]
     fn a_refund_adds_to_the_account_and_pays_no_gmf() {
         let mut o = order(TransactionKind::Expense, -80_000_00);
-        o.charges_gmf = true;
+        o.charge = four_per_thousand();
         assert_eq!(amounts(&o), vec![("bank".into(), 80_000_00, EntryRole::Main)]);
     }
 

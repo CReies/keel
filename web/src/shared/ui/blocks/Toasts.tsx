@@ -13,11 +13,21 @@ export function Toasts() {
   );
 }
 
+type DotsData = { done: number; of: number };
+const Dots = ({ done, of }: DotsData) => (
+  <span className="toast-dots" aria-hidden="true">
+    {Array.from({ length: of }, (_, i) => (
+      <i key={i} className={i < done ? "full" : undefined} />
+    ))}
+  </span>
+);
+
 function List() {
   return Toast.useToastManager().toasts.map((t) => (
     <Toast.Root key={t.id} toast={t} className="toast" swipeDirection="down">
       <Toast.Content className="toast-content">
-        <Toast.Title className="toast-title" />
+        <Toast.Title className={t.type === "dots" ? "sr-only" : "toast-title"} />
+        {t.type === "dots" && <Dots {...(t.data as DotsData)} />}
         <Toast.Action className="toast-action" />
       </Toast.Content>
     </Toast.Root>

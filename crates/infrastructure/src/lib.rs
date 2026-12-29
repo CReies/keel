@@ -2,6 +2,7 @@
 
 pub mod assistant;
 pub mod backups;
+pub mod chats;
 pub mod clock;
 pub mod config;
 pub mod discord;
@@ -12,12 +13,14 @@ pub mod hub;
 pub mod import;
 
 mod outgoing;
+pub mod plugins;
 pub mod prices;
 pub use http::schedules;
 pub mod secrets;
 pub mod session;
 pub mod sqlite;
 pub mod start_over;
+pub mod telegram;
 pub mod users;
 pub mod web;
 
@@ -42,6 +45,8 @@ pub struct AppState {
     /// Asks for the prices without waiting for the next round.
     pub price_wanted: Arc<tokio::sync::Notify>,
     pub funds: Arc<prices::FundList>,
+    pub shelf: plugins::Shelf,
+    pub services: assistant::Services,
 }
 
 impl AppState {

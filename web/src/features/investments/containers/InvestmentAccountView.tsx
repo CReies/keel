@@ -9,6 +9,7 @@ import { AddButtons, type Add } from "../ui/AddButtons.tsx";
 import { Gain } from "../ui/Gain.tsx";
 import { Holdings } from "../ui/Holdings.tsx";
 import { CashSheet } from "./CashSheet.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** What a single account holds. */
 export function InvestmentAccountView({ account: a, onAdd }: { account: InvestmentAccount; onAdd: Add }) {
@@ -18,26 +19,26 @@ export function InvestmentAccountView({ account: a, onAdd }: { account: Investme
   return (
     <>
       <Link className="back" href="/inversiones">
-        Inversiones
+        {tr("Inversiones")}
       </Link>
       <header className="head">
         <h1>{a.name}</h1>
         <div className="steps">
           <Link className="button quiet" href={transactionsPath({ account_id: a.id })}>
-            Ver movimientos
+            {tr("Ver movimientos")}
           </Link>
           <button type="button" className="button quiet" onClick={() => setSheet("edit")}>
-            Editar
+            {tr("Editar")}
           </button>
         </div>
       </header>
       <BigFigure className="grand-total" value={a.value} currency={a.currency} />
       <Gain gain={a.gain} value={a.value} currency={a.currency} />
-      <section className="holding" aria-label="Lo que tiene">
+      <section className="holding" aria-label={tr("Lo que tiene")}>
         <Holdings account={a} />
         <div className="actions">
           <button type="button" className="button quiet" onClick={() => setSheet("cash")}>
-            Corregir el efectivo
+            {tr("Corregir el efectivo")}
           </button>
         </div>
       </section>

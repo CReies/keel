@@ -1,3 +1,4 @@
+import { listed } from "../../../shared/language/listed.ts";
 import type { Breakdown } from "../../../api/types/Breakdown";
 import type { CardInput } from "../../../api/types/CardInput";
 import type { CardSummary } from "../../../api/types/CardSummary";
@@ -5,6 +6,7 @@ import type { CardTerms } from "../../../api/types/CardTerms";
 import type { Currency } from "../../../api/types/Currency";
 import type { DatedRate } from "../../../api/types/DatedRate";
 import type { MissingRate } from "../../../api/types/MissingRate";
+import { tr } from "../../../shared/language/tr.ts";
 
 export interface Totals {
   currency: Currency;
@@ -48,26 +50,26 @@ export function percentLeft(available: number, limit: number): number {
 export const LOW = 30;
 
 const ITEMS: [keyof Breakdown, string][] = [
-  ["single", "Compras a 1 cuota"],
-  ["installments", "Cuotas de este mes"],
-  ["advances", "Avances"],
-  ["interest", "Intereses corrientes"],
-  ["late_interest", "Intereses de mora"],
-  ["fees", "Cuota de manejo y cargos"],
-  ["previous", "Sin pagar de cortes anteriores"],
+  ["single", tr("Compras a 1 cuota")],
+  ["installments", tr("Cuotas de este mes")],
+  ["advances", tr("Avances")],
+  ["interest", tr("Intereses corrientes")],
+  ["late_interest", tr("Intereses de mora")],
+  ["fees", tr("Cuota de manejo y cargos")],
+  ["previous", tr("Sin pagar de cortes anteriores")],
 ];
 
 /** The items that charge something, in reading order. They add up to the minimum. */
 export function breakdownLines(b: Breakdown): { name: string; amount: number }[] {
   const lines = ITEMS.flatMap(([k, name]) => (b[k] ? [{ name, amount: b[k] }] : []));
-  return b.credit ? [...lines, { name: "Saldo a favor", amount: -b.credit }] : lines;
+  return b.credit ? [...lines, { name: tr("Saldo a favor"), amount: -b.credit }] : lines;
 }
 
-const MISSING: Record<MissingRate, string> = { purchase: "la tasa de compras", late: "la tasa de mora" };
+const MISSING: Record<MissingRate, string> = { purchase: tr("la tasa de compras"), late: tr("la tasa de mora") };
 
 export function missingText(missing: MissingRate[]): string | null {
   if (!missing.length) return null;
-  return `Falta ${missing.map((m) => MISSING[m]).join(" y ")}: esos intereses no están sumados.`;
+  return tr("Falta {names}: esos intereses no están sumados.", { names: listed(missing.map((m) => MISSING[m])) });
 }
 
 /** `25.5` to `25,5 %`. */
@@ -84,6 +86,6 @@ export const DEFAULT_TERMS: Omit<CardTerms, "cutoff_day" | "payment"> = {
 };
 
 export type RateKind = keyof CardInput["rates"];
-export const RATE_NAME: Record<RateKind, string> = { purchase: "Tasa de compras", advance: "Tasa de avances", late: "Tasa de mora" };
+export const RATE_NAME: Record<RateKind, string> = { purchase: tr("Tasa de compras"), advance: tr("Tasa de avances"), late: tr("Tasa de mora") };
 
 export const sortRates = (list: DatedRate[]) => [...list].sort((a, b) => a.from.localeCompare(b.from));

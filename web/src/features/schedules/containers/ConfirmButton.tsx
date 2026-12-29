@@ -3,8 +3,9 @@ import type { Schedule } from "../../../api/types/Schedule";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import type { OpenDate } from "../model/schedules.ts";
 import { ConfirmSheet } from "./ConfirmSheet.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
-export function ConfirmButton({ schedule, occurrence, label = "Confirmar" }: { schedule: Schedule; occurrence: OpenDate; label?: string }) {
+export function ConfirmButton({ schedule, occurrence, label = tr("Confirmar") }: { schedule: Schedule; occurrence: OpenDate; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>

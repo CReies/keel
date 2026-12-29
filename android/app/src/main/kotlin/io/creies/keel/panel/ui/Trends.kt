@@ -43,8 +43,10 @@ import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.groove
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.capital
 import io.creies.keel.core.format.monthName
 import io.creies.keel.core.format.shortMonth
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.panel.domain.CurrencyTrend
@@ -52,8 +54,6 @@ import io.creies.keel.panel.domain.MonthTrend
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.TransactionKind
 import kotlin.math.abs
-
-fun String.capital() = replaceFirstChar { it.uppercase() }
 
 private const val WORTH = 1
 
@@ -83,14 +83,14 @@ fun Trend(trend: CurrencyTrend) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (months.any { it.income != 0L || it.expenses != 0L }) {
             Block(0, gap = 14.dp) {
-                ChartTitle("Ingresos y gastos") {
-                    Key("Ingresos", p.income, bar = true, dot = Dot.Ring)
-                    Key("Gastos", p.spend, bar = true)
-                    if (inDots) Key("Mes elegido", p.accent, bar = true)
+                ChartTitle(tr("Ingresos y gastos")) {
+                    Key(tr("Ingresos"), p.income, bar = true, dot = Dot.Ring)
+                    Key(tr("Gastos"), p.spend, bar = true)
+                    if (inDots) Key(tr("Mes elegido"), p.accent, bar = true)
                 }
                 Column(Modifier.padding(horizontal = Edge)) {
                     Plot(
-                        flows, months.size, index, pick, "Mes de ingresos y gastos",
+                        flows, months.size, index, pick, tr("Mes de ingresos y gastos"),
                         "${monthName(m.from)}: ingresos ${said(m.income, currency)}, gastos ${said(m.expenses, currency)}", start, end, slots = true,
                     ) { a ->
                         drawRect(slot, Offset(a.x(index) - a.slot / 2, a.top), Size(a.slot, a.height), alpha = 0.7f)
@@ -103,9 +103,9 @@ fun Trend(trend: CurrencyTrend) {
             }
         }
         Block(worthAt, gap = 14.dp) {
-            ChartTitle("Patrimonio al final de cada mes")
+            ChartTitle(tr("Patrimonio al final de cada mes"))
             Column(Modifier.padding(horizontal = Edge)) {
-                Plot(worth, months.size, index, pick, "Mes del patrimonio", "${monthName(m.from)}: ${said(m.worth, currency)}", start, end) { a ->
+                Plot(worth, months.size, index, pick, tr("Mes del patrimonio"), "${monthName(m.from)}: ${said(m.worth, currency)}", start, end) { a ->
                     line(a, months.map { it.worth }, p.chart(), line())
                     cross(a, index, p.muted)
                     if (line() >= 1f) dot(a, index, m.worth, p.chart(), ground)
@@ -115,13 +115,13 @@ fun Trend(trend: CurrencyTrend) {
         Column {
             Text(monthName(m.from).capital(), Modifier.padding(horizontal = Edge, vertical = 6.dp), fontWeight = Strong)
             fun flow(kind: TransactionKind) = navigator.open(Place.Movements(Filter(kind = kind, from = m.from, to = m.to)))
-            ReadRow("Ingresos", m.income, currency) { flow(TransactionKind.Income) }
-            ReadRow("Gastos", m.expenses, currency) { flow(TransactionKind.Expense) }
+            ReadRow(tr("Ingresos"), m.income, currency) { flow(TransactionKind.Income) }
+            ReadRow(tr("Gastos"), m.expenses, currency) { flow(TransactionKind.Expense) }
             val rest = m.income - m.expenses
-            ReadRow(if (rest < 0) "Gastaste de más" else "Te quedó", abs(rest), currency)
-            ReadRow("Patrimonio", m.worth, currency)
+            ReadRow(if (rest < 0) tr("Gastaste de más") else tr("Te quedó"), abs(rest), currency)
+            ReadRow(tr("Patrimonio"), m.worth, currency)
         }
-        Action(if (table) "Ocultar los meses" else "Ver los meses", Modifier.padding(start = 10.dp), Look.Quiet) { table = !table }
+        Action(if (table) tr("Ocultar los meses") else tr("Ver los meses"), Modifier.padding(start = 10.dp), Look.Quiet) { table = !table }
         AnimatedVisibility(table) { Months(months, currency) { navigator.open(Place.Movements(Filter(from = it.from, to = it.to))) } }
     }
 }
@@ -129,13 +129,13 @@ fun Trend(trend: CurrencyTrend) {
 @Composable
 private fun Months(months: List<MonthTrend>, currency: Currency, onOpen: (MonthTrend) -> Unit) {
     Column {
-        Muted("A la derecha, el patrimonio.", Modifier.padding(horizontal = Edge, vertical = 4.dp))
+        Muted(tr("A la derecha, el patrimonio."), Modifier.padding(horizontal = Edge, vertical = 4.dp))
         months.asReversed().forEach { m ->
             Column(Modifier.padding(horizontal = Edge)) { Rule() }
             LineRow(onClick = { onOpen(m) }, end = { Amount(m.worth, currency) }) {
                 Text(monthName(m.from).capital())
-                Muted("Entró ${said(m.income, currency)}")
-                Muted("Salió ${said(m.expenses, currency)}")
+                Muted(tr("Entró {value}", "value" to said(m.income, currency)))
+                Muted(tr("Salió {value}", "value" to said(m.expenses, currency)))
             }
         }
     }

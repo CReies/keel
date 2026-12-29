@@ -1,0 +1,9 @@
+{
+  "Compras con tarjeta": "Card purchases",
+  "Configura el cupo y el corte para ver las cuotas de esta tarjeta.": "Set the limit and the closing date to see this card's installments.",
+  "Configura el cupo y el corte para ver las cuotas de esta tarjeta.{link}": "Set the limit and the closing date to see this card's installments.{link}",
+  "Configurar {name}": "Set up {name}",
+  "Falta descargar los préstamos o el detalle de las tarjetas. Se verá cuando haya conexión.": "The loans or the card details still need to be downloaded. They'll show up when there's a connection.",
+  "No debes compras a cuotas ni préstamos. Al registrar una compra con tarjeta puedes decir a cuántas cuotas fue.": "You don't owe any installment purchases or loans. When you record a card purchase, you can say how many installments it was.",
+  "Suman tus próximas cuotas, sin los intereses de las tarjetas. En total te falta pagar {amount}.": "Your upcoming installments add up, without card interest. In total you still have to pay {amount}."
+}

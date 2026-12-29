@@ -6,6 +6,7 @@ use crate::cards::StatementReads;
 use crate::cards::StatementWrites;
 use crate::cards::{CardReads, CardWrites};
 use crate::categories::{CategoryReads, CategoryWrites};
+use crate::companions::{CompanionReads, CompanionWrites};
 use crate::concepts::ConceptReads;
 use crate::concepts::ConceptWrites;
 use crate::error::AppResult;
@@ -18,6 +19,7 @@ use crate::investments::assets::AssetReads;
 use crate::investments::assets::AssetWrites;
 use crate::investments::cdts::CdtReads;
 use crate::investments::cdts::CdtWrites;
+use crate::language::{LanguageReads, LanguageWrites};
 use crate::loans::LoanReads;
 use crate::loans::LoanWrites;
 use crate::look::LookReads;
@@ -26,6 +28,7 @@ use crate::prices::PriceReads;
 use crate::prices::PriceWrites;
 use crate::reconciliation::ReconciliationReads;
 use crate::reconciliation::ReconciliationWrites;
+use crate::region::{RegionReads, RegionWrites};
 use crate::schedules::ScheduleReads;
 use crate::schedules::ScheduleWrites;
 use crate::schedules::occurrences::OccurrenceReads;
@@ -77,6 +80,9 @@ pub trait Reading:
     + TrendReads
     + ReconciliationReads
     + LookReads
+    + CompanionReads
+    + RegionReads
+    + LanguageReads
     + ConceptReads
     + AccountReads
     + AccountBalances
@@ -102,6 +108,9 @@ impl<
         + TrendReads
         + ReconciliationReads
         + LookReads
+        + CompanionReads
+        + RegionReads
+        + LanguageReads
         + ConceptReads
         + AccountReads
         + AccountBalances
@@ -128,6 +137,9 @@ pub trait Writing:
     + GoalWrites
     + ReconciliationWrites
     + LookWrites
+    + CompanionWrites
+    + RegionWrites
+    + LanguageWrites
     + ConceptWrites
     + AccountWrites
     + CardWrites
@@ -150,6 +162,9 @@ impl<
         + GoalWrites
         + ReconciliationWrites
         + LookWrites
+        + CompanionWrites
+        + RegionWrites
+        + LanguageWrites
         + ConceptWrites
         + AccountWrites
         + CardWrites

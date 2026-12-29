@@ -3,6 +3,7 @@ package io.creies.keel.schedules.ui
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.Place
 import io.creies.keel.schedules.domain.Schedule
 import io.creies.keel.schedules.domain.ScheduleData
@@ -24,7 +25,7 @@ import kotlinx.coroutines.flow.StateFlow
 class ScheduleViewModel(tools: Tools, private val remove: suspend (Schedule) -> Unit, private val change: suspend (Schedule, ScheduleStatus) -> Unit) : PageModel(tools) {
     fun delete(s: Schedule) = tasks.run(DELETE) {
         remove(s)
-        notices.say("${s.name} eliminado")
+        notices.say(tr("{name} eliminado", "name" to s.name))
     }
 
     fun setStatus(s: Schedule, status: ScheduleStatus) = tasks.run("status") { change(s, status) }
@@ -36,7 +37,7 @@ class PriceViewModel(tools: Tools, private val change: suspend (Schedule, Long, 
 
     fun save(schedule: Schedule, amount: Long?, from: String) = submit.save(amount != null) {
         change(schedule, amount!!, from)
-        notices.say("Monto cambiado")
+        notices.say(tr("Monto cambiado"))
     }
 }
 
@@ -65,7 +66,7 @@ class EditScheduleViewModel(
         submit.save(read.isReady && (place.isNew || now.schedule != null)) {
             val data = read.data()
             send(now.schedule, place.id, data, read.amount)
-            notices.say(if (place.isNew) "${data.name} programado" else "Programado guardado")
+            notices.say(if (place.isNew) tr("{name} programado", "name" to data.name) else tr("Programado guardado"))
         }
     }
 }

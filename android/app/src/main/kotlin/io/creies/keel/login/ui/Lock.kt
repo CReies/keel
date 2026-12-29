@@ -67,7 +67,7 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.theme.palette
-import io.creies.keel.core.format.pluralize
+import io.creies.keel.core.language.tr
 import io.creies.keel.session.LocalSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -113,7 +113,7 @@ fun PhoneLock(onOpen: () -> Unit) {
         if (!can(context, PHONE)) return onOpen()
         waiting = true
         BiometricPrompt.Builder(context)
-            .setTitle("Abrir Keel")
+            .setTitle(tr("Abrir Keel"))
             .setAllowedAuthenticators(PHONE)
             .setConfirmationRequired(false)
             .build()
@@ -122,7 +122,7 @@ fun PhoneLock(onOpen: () -> Unit) {
     LaunchedEffect(Unit) { ask() }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = Edge, vertical = 40.dp), Arrangement.spacedBy(18.dp)) {
         Text("Keel", style = MaterialTheme.typography.displayLarge)
-        if (!waiting) Action("Abrir con huella o código", Modifier.fillMaxWidth().testTag("unlock"), Look.Strong) { ask() }
+        if (!waiting) Action(tr("Abrir con huella o código"), Modifier.fillMaxWidth().testTag("unlock"), Look.Strong) { ask() }
     }
 }
 
@@ -135,18 +135,18 @@ fun PinLock(onOpen: () -> Unit) {
     val fingerprint = remember(wanted) { wanted && hasFingerprint(context) }
     var forgot by remember { mutableStateOf(false) }
     ReportDrawnWhen { true }
-    fun ask() = askFingerprint(context, "Abrir Keel", "Usar PIN", onOpen)
+    fun ask() = askFingerprint(context, tr("Abrir Keel"), tr("Usar PIN"), onOpen)
     LaunchedEffect(Unit) { if (fingerprint) ask() }
-    CurrentPin("Escribe tu PIN", if (fingerprint) ::ask else null, onOpen) {
-        Action("Olvidé mi PIN", look = Look.Quiet) { forgot = true }
+    CurrentPin(tr("Escribe tu PIN"), if (fingerprint) ::ask else null, onOpen) {
+        Action(tr("Olvidé mi PIN"), look = Look.Quiet) { forgot = true }
     }
     if (forgot) {
         AlertDialog(
             onDismissRequest = { forgot = false },
-            title = { Text("Entrar con tu contraseña") },
-            text = { Text("Se cierra la sesión en este celular. Entras con tu usuario y tu contraseña de Keel, y creas otro PIN. Lo que está por enviar te espera aquí.") },
-            confirmButton = { Action("Cerrar sesión", look = Look.Danger) { session.scope.launch { session.leave() } } },
-            dismissButton = { Action("Volver", look = Look.Quiet) { forgot = false } },
+            title = { Text(tr("Entrar con tu contraseña")) },
+            text = { Text(tr("Se cierra la sesión en este celular. Entras con tu usuario y tu contraseña de Keel, y creas otro PIN. Lo que está por enviar te espera aquí.")) },
+            confirmButton = { Action(tr("Cerrar sesión"), look = Look.Danger) { session.scope.launch { session.leave() } } },
+            dismissButton = { Action(tr("Volver"), look = Look.Quiet) { forgot = false } },
         )
     }
 }
@@ -162,7 +162,7 @@ private fun CurrentPin(title: String, onFingerprint: (() -> Unit)?, onOk: () -> 
         scope.launch {
             val left = withContext(Dispatchers.IO) { session.device.checkPin(pin) } ?: return@launch onOk()
             if (left == 0) session.scope.launch { session.leave() }
-            problem = if (left > WARNS) "Ese no es." else "Ese no es. ${if (left == 1) "Te queda" else "Te quedan"} ${pluralize(left, "intento")} antes de cerrar la sesión."
+            problem = if (left > WARNS) tr("Ese no es.") else tr("Ese no es. Intentos que te quedan antes de cerrar la sesión: {count}.", "count" to left)
             tries++
         }
     }
@@ -177,8 +177,8 @@ private fun ChosenPin(title: String, onDone: () -> Unit, footer: @Composable () 
     var tries by remember { mutableIntStateOf(0) }
     var problem by remember { mutableStateOf<String?>(null) }
     PinPad(
-        if (first == null) title else "Repite el PIN",
-        if (first == null) "Cuatro números, solo para abrir Keel en este celular." else null,
+        if (first == null) title else tr("Repite el PIN"),
+        if (first == null) tr("Cuatro números, solo para abrir Keel en este celular.") else null,
         problem, tries, null, footer,
     ) { pin ->
         when (first) {
@@ -192,7 +192,7 @@ private fun ChosenPin(title: String, onDone: () -> Unit, footer: @Composable () 
             }
             else -> {
                 first = null
-                problem = "No coinciden. Empieza de nuevo."
+                problem = tr("No coinciden. Empieza de nuevo.")
             }
         }
         tries++
@@ -203,7 +203,7 @@ private fun ChosenPin(title: String, onDone: () -> Unit, footer: @Composable () 
 @Composable
 fun NewPin(onSkip: () -> Unit) {
     ReportDrawnWhen { true }
-    ChosenPin("Crea un PIN", onDone = {}) { Action("Ahora no", look = Look.Quiet, onClick = onSkip) }
+    ChosenPin(tr("Crea un PIN"), onDone = {}) { Action(tr("Ahora no"), look = Look.Quiet, onClick = onSkip) }
 }
 
 /** From the settings, always with the current one first. */
@@ -212,9 +212,9 @@ fun ChangePin(remove: Boolean, onClose: () -> Unit, onDone: () -> Unit) {
     val session = LocalSession.current
     var proved by remember { mutableStateOf(false) }
     BackHandler(onBack = onClose)
-    val cancel = @Composable { Action("Cancelar", look = Look.Quiet, onClick = onClose) }
-    if (proved) return ChosenPin("Escribe el PIN nuevo", onDone, cancel)
-    CurrentPin("Escribe tu PIN actual", null, {
+    val cancel = @Composable { Action(tr("Cancelar"), look = Look.Quiet, onClick = onClose) }
+    if (proved) return ChosenPin(tr("Escribe el PIN nuevo"), onDone, cancel)
+    CurrentPin(tr("Escribe tu PIN actual"), null, {
         if (remove) {
             session.device.setAsksToOpen(false)
             session.device.clearPin()
@@ -257,7 +257,7 @@ private fun PinPad(title: String, help: String?, problem: String?, attempt: Int,
         }
         Row(
             Modifier.padding(bottom = 12.dp).graphicsLayer { translationX = shake.value.dp.toPx() }
-                .clearAndSetSemantics { contentDescription = "${typed.length} de $DIGITS números" },
+                .clearAndSetSemantics { contentDescription = tr("{count} de {DIGITS} números", "count" to typed.length, "DIGITS" to DIGITS) },
             Arrangement.spacedBy(20.dp),
         ) {
             repeat(DIGITS) { i ->
@@ -269,9 +269,9 @@ private fun PinPad(title: String, help: String?, problem: String?, attempt: Int,
         }
         listOf(1..3, 4..6, 7..9).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) { row.forEach { Digit(it, ::press) } } }
         Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
-            Side(Pictures.Fingerprint, "Usar huella o rostro", onFingerprint)
+            Side(Pictures.Fingerprint, tr("Usar huella o rostro"), onFingerprint)
             Digit(0, ::press)
-            Side(Pictures.Erase, "Borrar", if (typed.isEmpty()) null else ({ typed = typed.dropLast(1) }))
+            Side(Pictures.Erase, tr("Borrar"), if (typed.isEmpty()) null else ({ typed = typed.dropLast(1) }))
         }
         footer()
     }

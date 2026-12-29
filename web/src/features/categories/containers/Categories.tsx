@@ -8,6 +8,7 @@ import { useCategories, useChangeCategory, useCreateCategory } from "../facades/
 import { treeOf } from "../model/categories.ts";
 import { CategoryForm, type CategoryDraft } from "../ui/CategoryForm.tsx";
 import { CategoryTree } from "../ui/CategoryTree.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Editing = { key: string; category?: Category };
 
@@ -24,16 +25,16 @@ export function Categories() {
   return (
     <section aria-labelledby="t-categories">
       <header className="head">
-        <h2 id="t-categories">Categorías</h2>
+        <h2 id="t-categories">{tr("Categorías")}</h2>
         <button type="button" className="button" onClick={() => edit()}>
-          Agregar categoría
+          {tr("Agregar categoría")}
         </button>
       </header>
-      <h3 id="t-expenses">Gastos</h3>
+      <h3 id="t-expenses">{tr("Gastos")}</h3>
       <CategoryTree labelledBy="t-expenses" branches={treeOf(q.data, "expense")} onEdit={edit} />
-      <h3 id="t-income">Ingresos</h3>
+      <h3 id="t-income">{tr("Ingresos")}</h3>
       <CategoryTree labelledBy="t-income" branches={treeOf(q.data, "income")} onEdit={edit} />
-      <Sheet title={current.category ? "Editar categoría" : "Agregar categoría"} open={open} onClose={() => setOpen(false)}>
+      <Sheet title={current.category ? tr("Editar categoría") : tr("Agregar categoría")} open={open} onClose={() => setOpen(false)}>
         <Editor key={current.key} category={current.category} all={q.data} onDone={() => setOpen(false)} />
       </Sheet>
     </section>

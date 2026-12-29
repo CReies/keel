@@ -1,0 +1,15 @@
+{
+  "format": 3,
+  "id": "plum",
+  "kind": "companion",
+  "name": "Plum",
+  "version": "1.0.0",
+  "author": "Alice Example",
+  "description": "Dragon",
+  "companion": {
+    "frames": ["walk0", "walk1", "sit0", "sleep0"],
+    "says": ["Grrr", "Fire!"],
+    "pace": "runs",
+    "gives": "fire"
+  }
+}

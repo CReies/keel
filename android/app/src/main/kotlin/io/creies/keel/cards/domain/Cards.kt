@@ -1,9 +1,12 @@
 package io.creies.keel.cards.domain
 
 import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.listed
+import io.creies.keel.core.format.localDecimals
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.toInput
+import io.creies.keel.core.language.tr
 import io.creies.keel.transactions.domain.parseRate
 import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
@@ -49,24 +52,24 @@ const val LOW = 30
 
 /** The items that charge something, in reading order. They add up to the minimum. */
 fun breakdownLines(b: Breakdown): List<Pair<String, Long>> = listOf(
-    "Compras a 1 cuota" to b.single,
-    "Cuotas de este mes" to b.installments,
-    "Avances" to b.advances,
-    "Intereses corrientes" to b.interest,
-    "Intereses de mora" to b.lateInterest,
-    "Cuota de manejo y cargos" to b.fees,
-    "Sin pagar de cortes anteriores" to b.previous,
-    "Saldo a favor" to -b.credit,
+    tr("Compras a 1 cuota") to b.single,
+    tr("Cuotas de este mes") to b.installments,
+    tr("Avances") to b.advances,
+    tr("Intereses corrientes") to b.interest,
+    tr("Intereses de mora") to b.lateInterest,
+    tr("Cuota de manejo y cargos") to b.fees,
+    tr("Sin pagar de cortes anteriores") to b.previous,
+    tr("Saldo a favor") to -b.credit,
 ).filter { it.second != 0L }
 
 fun missingText(missing: List<MissingRate>): String? {
     if (missing.isEmpty()) return null
-    val names = missing.joinToString(" y ") { if (it == MissingRate.Purchase) "la tasa de compras" else "la tasa de mora" }
-    return "Falta $names: esos intereses no están sumados."
+    val names = missing.map { if (it == MissingRate.Purchase) tr("la tasa de compras") else tr("la tasa de mora") }.listed()
+    return tr("Falta {names}: esos intereses no están sumados.", "names" to names)
 }
 
 /** `25.5` to `25,5 %`. */
-fun rateText(annual: String) = "${annual.replace('.', ',')}\u00a0% EA"
+fun rateText(annual: String) = tr("{rate}\u00a0% EA", "rate" to localDecimals(annual))
 
 /** One bar of the chart: a cutoff that closed, the one in progress or one to come. */
 class Cut(val cutoff: String, val minimum: Long, val closed: CardCutoff? = null, val next: Bill? = null, val later: LaterCutoff? = null)
@@ -97,7 +100,7 @@ data class SettingsForm(
     val late: List<RateForm> = emptyList(),
 )
 
-private fun typed(list: List<DatedRate>) = list.sortedBy { it.from }.map { RateForm(it.from, it.annual.replace('.', ',')) }
+private fun typed(list: List<DatedRate>) = list.sortedBy { it.from }.map { RateForm(it.from, localDecimals(it.annual)) }
 
 fun formOf(s: CardSettings?): SettingsForm = if (s == null) SettingsForm() else SettingsForm(
     limit = toInput(s.limit),
@@ -119,11 +122,11 @@ class SettingsReading(private val form: SettingsForm, private val before: CardSe
     private val cutoff = whole(form.cutoff, 31)
     private val payment = whole(form.payment, if (form.rule == DueRule.DayOfMonth) 31 else 60)
 
-    val limitError = "Escribe el cupo.".takeIf { limit == null }
-    val last4Error = "Solo los últimos 4 dígitos.".takeIf { form.last4.isNotEmpty() && form.last4.length != 4 }
-    val cutoffError = "Un día entre 1 y 31.".takeIf { cutoff == null }
-    val paymentError = (if (form.rule == DueRule.DayOfMonth) "Un día entre 1 y 31." else "Entre 1 y 60 días.").takeIf { payment == null }
-    fun rateError(r: RateForm) = "Escribe un porcentaje, como 25,5.".takeIf { parseRate(r.annual) == null }
+    val limitError = tr("Escribe el cupo.").takeIf { limit == null }
+    val last4Error = tr("Solo los últimos 4 dígitos.").takeIf { form.last4.isNotEmpty() && form.last4.length != 4 }
+    val cutoffError = tr("Un día entre 1 y 31.").takeIf { cutoff == null }
+    val paymentError = (if (form.rule == DueRule.DayOfMonth) tr("Un día entre 1 y 31.") else tr("Entre 1 y 60 días.")).takeIf { payment == null }
+    fun rateError(r: RateForm) = tr("Escribe un porcentaje, como {number}.", "number" to localDecimals("25.5")).takeIf { parseRate(r.annual) == null }
     val isReady = listOfNotNull(limitError, last4Error, cutoffError, paymentError).isEmpty() && (form.purchase + form.late).all { rateError(it) == null }
 
     private fun whole(text: String, max: Int) = text.trim().toIntOrNull()?.takeIf { it in 1..max }

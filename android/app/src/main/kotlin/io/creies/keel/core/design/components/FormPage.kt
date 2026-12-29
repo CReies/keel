@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.creies.keel.core.language.tr
 
 /** Something to fill in, with its button always in sight. What cannot wait for a connection says so. */
 @Composable
@@ -25,9 +26,9 @@ fun FormPage(title: String, save: String, onBack: () -> Unit, onSave: () -> Unit
         Column(Modifier.padding(horizontal = Edge, vertical = 10.dp), Arrangement.spacedBy(4.dp)) {
             if (error != null) Problem(error, Modifier.testTag("error"))
             // What is missing may be out of sight.
-            else if (isIncomplete) Problem("Falta algo por completar. Está en rojo, en su campo.", Modifier.testTag("incomplete"))
-            if (isOffline) Muted("Para guardar esto necesitas conexión con Keel.")
-            Action(if (saving) "Guardando…" else save, Modifier.fillMaxWidth().testTag("save"), Look.Strong, !saving && !isOffline, onSave)
+            else if (isIncomplete) Problem(tr("Falta algo por completar. Está en rojo, en su campo."), Modifier.testTag("incomplete"))
+            if (isOffline) Muted(tr("Para guardar esto necesitas conexión con Keel."))
+            Action(if (saving) tr("Guardando…") else save, Modifier.fillMaxWidth().testTag("save"), Look.Strong, !saving && !isOffline, onSave)
         }
     }
 }

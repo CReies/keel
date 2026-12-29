@@ -13,12 +13,14 @@ import { missingText } from "../model/cards.ts";
 import { LimitBar, LimitFoot } from "../ui/Limit.tsx";
 import { Progress } from "./Progress.tsx";
 import { SettingsSheet } from "./SettingsSheet.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 export function CardPage() {
   const id = new URLSearchParams(useSearch()).get("id") ?? "";
   const q = useCard(id);
-  if (q.isPending) return <Loading title="Tarjeta" />;
-  if (q.isError) return <Failure title="Tarjeta" error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title={tr("Tarjeta")} />;
+  if (q.isError) return <Failure title={tr("Tarjeta")} error={q.error} onRetry={() => void q.refetch()} />;
   return <Page key={id} view={q.data} />;
 }
 
@@ -28,7 +30,7 @@ function Page({ view: { summary, settings, detail } }: { view: CardView }) {
   return (
     <>
       <Link className="back" href="/tarjetas">
-        Tarjetas
+        {tr("Tarjetas")}
       </Link>
       <header className="head">
         <h1>
@@ -37,14 +39,14 @@ function Page({ view: { summary, settings, detail } }: { view: CardView }) {
         </h1>
         <div className="steps">
           <Link className="button quiet" href={transactionsPath({ account_id: id })}>
-            Movimientos
+            {tr("Movimientos")}
           </Link>
           <Link className="button quiet" href={`/cuenta?id=${id}`}>
-            Cuadrar
+            {tr("Cuadrar")}
           </Link>
           {settings && (
             <button type="button" className="button quiet" onClick={() => setConfiguring(true)}>
-              Configurar
+              {tr("Configurar")}
             </button>
           )}
         </div>
@@ -64,7 +66,7 @@ function Page({ view: { summary, settings, detail } }: { view: CardView }) {
 
 const Limit = ({ summary, status, onAddRate }: { summary: CardSummary; status: CardStatus; onAddRate: () => void }) => (
   <>
-    <p className="muted">Cupo disponible</p>
+    <p className="muted">{tr("Cupo disponible")}</p>
     <BigFigure className="grand-total" value={status.available} currency={summary.currency} />
     <LimitBar cards={[summary]} />
     <LimitFoot limit={status.credit_limit} available={status.available} currency={summary.currency} />
@@ -72,7 +74,7 @@ const Limit = ({ summary, status, onAddRate }: { summary: CardSummary; status: C
       <div className="hint" role="note">
         <p>{missingText(status.missing_rates)}</p>
         <button type="button" className="button" onClick={onAddRate}>
-          Agregar la tasa
+          {tr("Agregar la tasa")}
         </button>
       </div>
     )}
@@ -82,14 +84,14 @@ const Limit = ({ summary, status, onAddRate }: { summary: CardSummary; status: C
 const NotConfigured = ({ summary, onConfigure }: { summary: CardSummary; onConfigure: () => void }) => (
   <div className="empty">
     <p>
-      Debes <Amount value={summary.debt} currency={summary.currency} />. Escribe el cupo, el corte y el pago para calcular cada mínimo, o importa un extracto de la tarjeta.
+      {rich("Debes {amount}. Escribe el cupo, el corte y el pago para calcular cada mínimo, o importa un extracto de la tarjeta.", { amount: <Amount value={summary.debt} currency={summary.currency} /> })}
     </p>
     <div className="actions">
       <button type="button" className="button strong" onClick={onConfigure}>
-        Configurar tarjeta
+        {tr("Configurar tarjeta")}
       </button>
       <Link className="button" href="/importar">
-        Importar
+        {tr("Importar")}
       </Link>
     </div>
   </div>

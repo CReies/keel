@@ -2,6 +2,8 @@ import type { Account } from "../../../api/types/Account";
 import type { Currency } from "../../../api/types/Currency";
 import type { Place } from "../../../api/types/Place";
 import { newId } from "../../../shared/lib/id.ts";
+import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** The option to write one that does not exist. */
 export const NEW = "new";
@@ -13,7 +15,7 @@ export interface PlaceDraft {
   currency: Currency;
 }
 
-export const placeDraft = (account?: string): PlaceDraft => ({ id: account ?? "", newId: newId(), name: "", currency: "COP" });
+export const placeDraft = (account?: string): PlaceDraft => ({ id: account ?? "", newId: newId(), name: "", currency: mainCurrency() });
 
 /** The investment account chosen, the first one or a new one. */
 export function placeOf(accounts: Account[], draft: PlaceDraft) {
@@ -25,6 +27,6 @@ export function placeOf(accounts: Account[], draft: PlaceDraft) {
 }
 
 function nameError(accounts: Account[], name: string) {
-  if (!name) return "Escribe el banco o la plataforma.";
-  return accounts.some((a) => a.name.toLowerCase() === name.toLowerCase()) ? "Ya hay una cuenta con ese nombre." : undefined;
+  if (!name) return tr("Escribe el banco o la plataforma.");
+  return accounts.some((a) => a.name.toLowerCase() === name.toLowerCase()) ? tr("Ya hay una cuenta con ese nombre.") : undefined;
 }

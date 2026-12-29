@@ -4,13 +4,14 @@ import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useResolve } from "../facades/actions.ts";
 import type { OpenDate } from "../model/schedules.ts";
 import { ConfirmForm } from "../ui/ConfirmForm.tsx";
+import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { schedule: Schedule; occurrence: OpenDate; onClose: () => void };
 
 /** Records one date, with the amount and the day it really had. */
 export function ConfirmSheet({ open, ...p }: Props & { open: boolean }) {
   return (
-    <Sheet title={`Registrar ${p.schedule.name}`} open={open} onClose={p.onClose}>
+    <Sheet title={tr("Registrar {name}", { name: p.schedule.name })} open={open} onClose={p.onClose}>
       <Editor {...p} />
     </Sheet>
   );

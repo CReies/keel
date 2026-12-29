@@ -54,15 +54,18 @@ import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Icons
 import io.creies.keel.core.design.components.LocalHidden
 import io.creies.keel.core.design.components.Pictures
+import io.creies.keel.core.design.effects.Solid
 import io.creies.keel.core.design.effects.chartLight
 import io.creies.keel.core.design.effects.glowing
 import io.creies.keel.core.design.effects.rememberDrawing
+import io.creies.keel.core.design.effects.solid
 import io.creies.keel.core.design.theme.ChartKind
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.format
+import io.creies.keel.core.language.tr
 import io.creies.keel.panel.domain.Breakdown
 import io.creies.keel.panel.domain.Part
 import io.creies.keel.panel.domain.Piece
@@ -109,7 +112,7 @@ internal fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, k
                 if (s.hue != null) Name(only, Modifier.weight(1f))
                 else Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(s.name)
-                    Icon(Icons.Down, if (open) "Ocultar" else "Ver cuáles", Modifier.padding(start = 4.dp).size(20.dp), p.muted)
+                    Icon(Icons.Down, if (open) tr("Ocultar") else tr("Ver cuáles"), Modifier.padding(start = 4.dp).size(20.dp), p.muted)
                 }
                 Figures(s.total, s.percent, currency)
             }
@@ -132,7 +135,7 @@ internal fun Pie(b: Breakdown, currency: Currency, categories: List<Category>, k
         val picked = slices.firstOrNull { it.key == chosen }
         if (picked != null && picked.previous > 0) {
             val was = if (LocalHidden.current) "•••••" else format(picked.previous, currency)
-            Text("${picked.name}: antes, $was.", Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 10.dp), fontWeight = Strong)
+            Text(tr("{name}: antes, {amount}.", "name" to picked.name, "amount" to was), Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 10.dp), fontWeight = Strong)
         }
     }
 }
@@ -149,7 +152,7 @@ private fun PieDrawing(slices: List<Slice>, chosen: String?, drawn: () -> Float,
     // The list below has everything the drawing says.
     val alphas = slices.map { s -> animateFloatAsState(if (chosen == null || chosen == s.key) 1f else 0.35f, tween(finish.time(150)), label = s.key) }
     Canvas(
-        Modifier.padding(horizontal = Edge, vertical = 16.dp).widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f).testTag("pie")
+        Modifier.padding(horizontal = Edge, vertical = 16.dp).widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f).solid(Solid.Drawing).testTag("pie")
             .pointerInput(slices) {
                 detectTapGestures { at ->
                     val x = at.x - size.width / 2f

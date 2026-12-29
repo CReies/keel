@@ -2,6 +2,7 @@
 
 package io.creies.keel.banker.domain
 
+import io.creies.keel.core.language.tr
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -11,7 +12,7 @@ import kotlinx.serialization.Serializable
 enum class Provider(val label: String) {
     @SerialName("openai") OpenAi("OpenAI"),
     @SerialName("anthropic") Anthropic("Anthropic"),
-    @SerialName("compatible") Compatible("Otro compatible con OpenAI"),
+    @SerialName("compatible") Compatible(tr("Otro compatible con OpenAI")),
 }
 
 @Serializable
@@ -58,7 +59,18 @@ data class AssistantStatus(
     val models: List<KnownModel> = emptyList(),
     /** The services that can be asked. */
     val allowed: List<String> = emptyList(),
-)
+    /** Those that are in the network of Keel: they need no key and nothing goes out. */
+    val local: List<String> = emptyList(),
+) {
+    fun isLocal(url: String) = local.any { originOf(it) == originOf(url) }
+
+    /** What is written and said to it does not leave the network. */
+    val staysHome get() = settings != null && isLocal(settings.url) && (settings.voice == null || isLocal(settings.voice.url))
+}
+
+/** The models of the network that the administrator lets everyone use. */
+@Serializable
+data class LocalServices(val urls: List<String>)
 
 /** Without a key, the one already saved stays. */
 @Serializable
@@ -77,19 +89,4 @@ data class AssistantInput(
     @SerialName("keep_days") val keepDays: Int?,
     /** What is written, photographed or said goes out to the provider. */
     val accepted: Boolean,
-)
-
-@Serializable
-data class DiscordStatus(
-    val token: KeyState,
-    val connected: Boolean,
-    /** Discord did not accept the token: it has to be written again. */
-    val rejected: Boolean,
-    @SerialName("bot_name") val botName: String? = null,
-    /** Where the bot is added to a server. */
-    val invite: String? = null,
-    /** The account of Discord it answers about these finances. */
-    val linked: String? = null,
-    /** What that person has to write to it, while it lasts. */
-    val code: String? = null,
 )

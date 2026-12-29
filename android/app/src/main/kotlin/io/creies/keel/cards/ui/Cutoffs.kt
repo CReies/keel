@@ -59,6 +59,7 @@ import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.format.shortMonth
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
@@ -82,17 +83,17 @@ internal fun Cutoffs(id: String, detail: CardProgress, currency: Currency, modif
     val slot = if (finish.cards == Cards.Soft || finish.cards == Cards.Glass) groove else p.track
     Block(0, modifier, 12.dp) {
         Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(4.dp)) {
-            Title("Cortes")
+            Title(tr("Cortes"))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Key("Cerrados", p.border, bar = true)
-                Key("En curso", p.chart(), bar = true)
-                if (detail.later.isNotEmpty()) Key("Por venir", p.chart().copy(alpha = 0.4f), bar = true)
+                Key(tr("Cerrados"), p.border, bar = true)
+                Key(tr("En curso"), p.chart(), bar = true)
+                if (detail.later.isNotEmpty()) Key(tr("Por venir"), p.chart().copy(alpha = 0.4f), bar = true)
             }
         }
         if (cuts.size > 1 && cuts.any { it.minimum != 0L }) {
             Column(Modifier.padding(horizontal = Edge)) {
                 Plot(
-                    scale, cuts.size, index, { chosen = cuts[it].cutoff }, "Mínimo de cada corte", "${shortDate(cut.cutoff)}: ${said(cut.minimum, currency)}",
+                    scale, cuts.size, index, { chosen = cuts[it].cutoff }, tr("Mínimo de cada corte"), "${shortDate(cut.cutoff)}: ${said(cut.minimum, currency)}",
                     shortMonth(cuts.first().cutoff), shortMonth(cuts.last().cutoff), slots = true,
                 ) { a ->
                     drawRect(slot, Offset(a.x(index) - a.slot / 2, a.top), Size(a.slot, a.height), alpha = 0.7f)
@@ -103,12 +104,12 @@ internal fun Cutoffs(id: String, detail: CardProgress, currency: Currency, modif
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconAction(Pictures.Previous, "Corte anterior", enabled = index > 0) { go(index - 1) }
+            IconAction(Pictures.Previous, tr("Corte anterior"), enabled = index > 0) { go(index - 1) }
             Column(Modifier.weight(1f).testTag("cutoff"), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (cut.next != null) "Próximo corte" else if (cut.later != null) "Corte por venir" else if (index == last) "Último corte" else "Corte anterior", fontWeight = Strong)
+                Text(if (cut.next != null) tr("Próximo corte") else if (cut.later != null) tr("Corte por venir") else if (index == last) tr("Último corte") else tr("Corte anterior"), fontWeight = Strong)
                 Muted(shortDate(cut.cutoff))
             }
-            IconAction(Pictures.Next, "Corte siguiente", enabled = index < cuts.lastIndex) { go(index + 1) }
+            IconAction(Pictures.Next, tr("Corte siguiente"), enabled = index < cuts.lastIndex) { go(index + 1) }
         }
         AnimatedContent(cut, Modifier.animateContentSize(), contentKey = { it.cutoff }, label = "cutoff") { c ->
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
@@ -118,18 +119,18 @@ internal fun Cutoffs(id: String, detail: CardProgress, currency: Currency, modif
                 when {
                     closed != null -> Closed(id, closed, currency)
                     next != null -> {
-                        Muted("Con lo comprado hasta hoy y si pagas el mínimo a tiempo.", Modifier.padding(horizontal = Edge))
+                        Muted(tr("Con lo comprado hasta hoy y si pagas el mínimo a tiempo."), Modifier.padding(horizontal = Edge))
                         Figures(next.minimum, next.total, next.due, currency)
                         Items(next.breakdown, currency)
                     }
                     later != null -> {
-                        Fact("Pago mínimo", currency, later.minimum)
-                        if (later.interest > 0) Fact("De ellos, intereses", currency, later.interest)
+                        Fact(tr("Pago mínimo"), currency, later.minimum)
+                        if (later.interest > 0) Fact(tr("De ellos, intereses"), currency, later.interest)
                     }
                 }
             }
         }
-        detail.later.lastOrNull()?.let { Muted("Con lo comprado hasta hoy, el último cobro es el ${shortDate(it.cutoff)}.", Modifier.padding(horizontal = Edge)) }
+        detail.later.lastOrNull()?.let { Muted(tr("Con lo comprado hasta hoy, el último cobro es el {date}.", "date" to shortDate(it.cutoff)), Modifier.padding(horizontal = Edge)) }
     }
 }
 
@@ -152,15 +153,15 @@ private fun Figures(minimum: Long, total: Long, due: String, currency: Currency)
     val style = MaterialTheme.typography.titleMedium
     Row(Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 4.dp), Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
-            Muted("Mínimo")
+            Muted(tr("Mínimo"))
             Amount(minimum, currency, style = style)
         }
         Column(Modifier.weight(1f)) {
-            Muted("Total")
+            Muted(tr("Total"))
             Amount(total, currency, style = style)
         }
         Column(Modifier.weight(1f)) {
-            Muted("Vence")
+            Muted(tr("Vence"))
             Text(shortDate(due), style = style, maxLines = 1)
         }
     }
@@ -176,29 +177,29 @@ private fun Closed(id: String, c: CardCutoff, currency: Currency) {
     var comparing by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val (bill, real) = c
-    Muted(if (real != null) "Valores del extracto." else "Calculado por Keel.", Modifier.padding(horizontal = Edge))
+    Muted(if (real != null) tr("Valores del extracto.") else tr("Calculado por Keel."), Modifier.padding(horizontal = Edge))
     Figures(real?.minimum ?: bill.minimum, real?.total ?: bill.total, real?.due ?: bill.due, currency)
-    real?.alternative?.let { Muted("Con ${said(it, currency)} evitas la mora, según el banco.", Modifier.padding(horizontal = Edge)) }
+    real?.alternative?.let { Muted(tr("Con {amount} evitas la mora, según el banco.", "amount" to said(it, currency)), Modifier.padding(horizontal = Edge)) }
     if (real == null) {
         Items(bill.breakdown, currency)
         missingText(bill.missingRates)?.let { Muted(it, Modifier.padding(horizontal = Edge)) }
     } else {
-        Action(if (comparing) "Ocultar lo calculado" else "Comparar con lo calculado", Modifier.padding(start = 10.dp), Look.Quiet) { comparing = !comparing }
+        Action(if (comparing) tr("Ocultar lo calculado") else tr("Comparar con lo calculado"), Modifier.padding(start = 10.dp), Look.Quiet) { comparing = !comparing }
         if (comparing) Difference(bill, real, currency)
     }
     if (c.unrecorded > 0) {
-        Action("Registrar ${said(c.unrecorded, currency)} de intereses y cargos", Modifier.padding(horizontal = Edge).testTag("record-costs"), enabled = !busy && connection.online) {
+        Action(tr("Registrar {amount} de intereses y cargos", "amount" to said(c.unrecorded, currency)), Modifier.padding(horizontal = Edge).testTag("record-costs"), enabled = !busy && connection.online) {
             busy = true
             session.writer.act(done = { why ->
                 busy = false
                 if (why == null) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             }) {
                 session.agenda.recordCosts(id, bill.cutoff)
-                session.notices.say("Intereses y cargos registrados")
+                session.notices.say(tr("Intereses y cargos registrados"))
             }
         }
     }
-    if (real?.imported != true) Action("${if (real != null) "Corregir" else "Escribir"} los valores del extracto", Modifier.padding(start = 10.dp).testTag("type-statement"), Look.Quiet) {
+    if (real?.imported != true) Action(if (real != null) tr("Corregir los valores del extracto") else tr("Escribir los valores del extracto"), Modifier.padding(start = 10.dp).testTag("type-statement"), Look.Quiet) {
         navigator.open(Place.Statement(id, bill.cutoff, now()))
     }
 }
@@ -206,28 +207,28 @@ private fun Closed(id: String, c: CardCutoff, currency: Currency) {
 @Composable
 private fun Difference(bill: Bill, real: RealStatement, currency: Currency) {
     val rows = listOf(
-        Triple("Mínimo", real.minimum, bill.minimum),
-        Triple("Total", real.total, bill.total),
-        Triple("Intereses", real.interest + real.lateInterest, bill.breakdown.interest + bill.breakdown.lateInterest),
+        Triple(tr("Mínimo"), real.minimum, bill.minimum),
+        Triple(tr("Total"), real.total, bill.total),
+        Triple(tr("Intereses"), real.interest + real.lateInterest, bill.breakdown.interest + bill.breakdown.lateInterest),
     )
     val margin = Modifier.padding(horizontal = Edge)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (rows.all { it.second == it.third }) Text("Lo calculado coincide con el extracto.", margin, color = palette.inflow)
+        if (rows.all { it.second == it.third }) Text(tr("Lo calculado coincide con el extracto."), margin, color = palette.inflow)
         else {
             Column {
                 rows.forEach { (name, bank, keel) ->
                     Column(margin) { Rule() }
-                    LineRow(end = { if (bank == keel) Muted("Igual") else Amount(bank - keel, currency, signed = true) }) {
+                    LineRow(end = { if (bank == keel) Muted(tr("Igual")) else Amount(bank - keel, currency, signed = true) }) {
                         Text(name)
-                        Muted("Banco ${said(bank, currency)}, Keel ${said(keel, currency)}")
+                        Muted(tr("Banco {amount}, Keel {amount2}", "amount" to said(bank, currency), "amount2" to said(keel, currency)))
                     }
                 }
             }
-            if (real.followsGap) Muted("Falta el extracto anterior: Keel no conoce todas las compras que siguen en cuotas.", margin)
+            if (real.followsGap) Muted(tr("Falta el extracto anterior: Keel no conoce todas las compras que siguen en cuotas."), margin)
             missingText(bill.missingRates)?.let { Muted(it, margin) }
-            Muted("Desde este corte se sigue con los valores del banco.", margin)
+            Muted(tr("Desde este corte se sigue con los valores del banco."), margin)
         }
-        Text("Desglose calculado", margin, fontWeight = Strong)
+        Text(tr("Desglose calculado"), margin, fontWeight = Strong)
         Items(bill.breakdown, currency)
     }
 }
@@ -237,7 +238,7 @@ internal fun Purchase(m: PendingPurchase, currency: Currency, modifier: Modifier
     Column(modifier) {
         Column(Modifier.padding(horizontal = Edge)) { Rule() }
         LineRow(end = { Amount(m.pending, currency) }) {
-            Text(m.description.ifEmpty { "Compra" }, maxLines = 2)
+            Text(m.description.ifEmpty { tr("Compra") }, maxLines = 2)
             Muted(listOfNotNull(shortDate(m.date), m.annualRate?.let(::rateText)).joinToString(", "))
         }
     }

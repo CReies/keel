@@ -1,5 +1,6 @@
 package io.creies.keel.transactions.data
 
+import io.creies.keel.core.language.tr
 import io.creies.keel.session.Session
 import io.creies.keel.transactions.domain.Form
 import io.creies.keel.transactions.domain.Transaction
@@ -7,14 +8,14 @@ import io.creies.keel.transactions.domain.TransactionInput
 import io.creies.keel.transactions.domain.TransactionKind
 
 private val SAVED = mapOf(
-    TransactionKind.Expense to "Gasto guardado",
-    TransactionKind.Income to "Ingreso guardado",
-    TransactionKind.Transfer to "Transferencia guardada",
-    TransactionKind.Adjustment to "Ajuste guardado",
-    TransactionKind.Opening to "Saldo inicial guardado",
+    TransactionKind.Expense to tr("Gasto guardado"),
+    TransactionKind.Income to tr("Ingreso guardado"),
+    TransactionKind.Transfer to tr("Transferencia guardada"),
+    TransactionKind.Adjustment to tr("Ajuste guardado"),
+    TransactionKind.Opening to tr("Saldo inicial guardado"),
 )
 
-const val HERE = "Guardado en este celular. Se envía cuando haya conexión"
+val HERE = tr("Guardado en este celular. Se envía cuando haya conexión")
 
 /** Saves what the form says, where it belongs. */
 suspend fun send(session: Session, form: Form, input: TransactionInput, added: List<NewFile>, removed: List<String>) {
@@ -48,19 +49,19 @@ suspend fun record(session: Session, input: TransactionInput, notice: String? = 
     session.notices.say(listOfNotNull(if (saved != null) SAVED.getValue(input.kind) else HERE, next).joinToString(". ")) {
         if (saved != null) session.client.transactions.delete(saved.id, saved.version) else session.outbox.takeBack(input)
         if (notice != null) session.inbox.reopen(notice)
-        session.notices.say("${input.kind.label} sin guardar")
+        session.notices.say(tr("{name} sin guardar", "name" to input.kind.label))
     }
 }
 
 suspend fun remove(session: Session, m: Transaction, waiting: Boolean) {
     if (waiting) {
         session.outbox.discard(m.id)
-        session.notices.say("Movimiento descartado")
+        session.notices.say(tr("Movimiento descartado"))
         return
     }
     session.client.transactions.delete(m.id, m.version)
-    session.notices.say("Movimiento eliminado") {
+    session.notices.say(tr("Movimiento eliminado")) {
         session.client.transactions.restore(m.id)
-        session.notices.say("Movimiento recuperado")
+        session.notices.say(tr("Movimiento recuperado"))
     }
 }

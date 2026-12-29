@@ -80,30 +80,69 @@
 .marks {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
   margin-top: 1rem;
   text-align: center;
 }
-.marks span {
-  position: relative;
-  padding: 0.35rem 0 0.7rem;
+.marks > span {
+  padding: 0.35rem 0;
 }
-.marks .now {
+.marks button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.2rem;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+}
+.marks button[aria-current] {
   font-weight: 750;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.marks :is(.open, .recorded)::after {
-  content: "";
-  position: absolute;
-  bottom: 0.2rem;
-  left: calc(50% - 4px);
+.marks button[aria-pressed="true"],
+.day-cell[aria-pressed="true"] {
+  background: var(--track);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.kind-marks {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+}
+.kind-mark {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
   width: 8px;
   height: 8px;
   border: 2px solid var(--bar);
   border-radius: 50%;
 }
-.marks .open::after {
+.kind-mark.recorded {
   background: var(--bar);
+}
+.kind-mark.due {
+  border-color: var(--alert);
+  border-radius: 0;
+}
+.agenda-row .kind-mark,
+.legend .kind-mark {
+  margin-right: 0.5rem;
+}
+.agenda-row > div > .link {
+  min-height: 32px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 .calendar {
   width: 100%;
@@ -118,38 +157,83 @@
   text-align: left;
 }
 .calendar td {
-  height: 6rem;
-  padding: 0.35rem 0.5rem;
+  height: 6.5rem;
+  padding: 0;
   border-bottom: var(--line-width) solid var(--rule);
   vertical-align: top;
 }
 .calendar td + td {
   border-left: var(--line-width) solid var(--rule);
 }
-.calendar td[aria-current] {
-  background: var(--track);
+.day-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-height: 6.5rem;
+  padding: 0.3rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  container-type: inline-size;
 }
-.calendar td[aria-current] time {
+.day-cell time {
+  align-self: flex-start;
+  min-width: 1.6rem;
+  padding: 0 0.3rem;
+  border-radius: 1rem;
+  text-align: center;
+}
+.day-cell[aria-current] time {
+  background: var(--fill);
+  color: var(--on-fill);
   font-weight: 750;
 }
+/* Solid for what is recorded, outlined for what is scheduled. */
 .event {
-  display: grid;
-  padding: 0.2rem 0;
-  font-size: 0.875rem;
-  line-height: 1.25;
-  text-decoration: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0 0.3rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+  font-size: 0.8125rem;
+  line-height: 1.35;
 }
-.event > * {
+.event.recorded {
+  background: var(--track);
+}
+.day-cell[aria-pressed="true"] .event.recorded {
+  background: var(--sheet);
+}
+.event.upcoming {
+  border-color: var(--border);
+  border-style: dashed;
+}
+.event.due {
+  border-color: var(--alert);
+  color: var(--alert);
+  font-weight: 600;
+}
+.event-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.event > :first-child {
-  font-weight: 600;
+.event .amount {
+  flex: none;
+  white-space: nowrap;
 }
-.event.due > :first-child {
-  color: var(--alert);
+@container (max-width: 8.5rem) {
+  .event .amount {
+    display: none;
+  }
 }
-.event.recorded {
+.event-more {
+  padding: 0 0.3rem;
   color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }

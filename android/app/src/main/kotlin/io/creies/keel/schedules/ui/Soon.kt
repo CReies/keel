@@ -31,14 +31,17 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.components.said
+import io.creies.keel.core.design.effects.Solid
 import io.creies.keel.core.design.effects.rememberDrawing
 import io.creies.keel.core.design.effects.rolling
+import io.creies.keel.core.design.effects.solid
 import io.creies.keel.core.design.theme.ChartKind
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.groove
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.addDays
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.schedules.OfferReminders
@@ -67,24 +70,23 @@ fun SoonBlock(modifier: Modifier = Modifier) {
     val totals = c.totals.filter { it.toPay > 0 }
     Block(2, modifier.testTag("soon"), 8.dp) {
         Column(Modifier.padding(horizontal = Edge), Arrangement.spacedBy(6.dp)) {
-            Title("Debo pagar pronto")
+            Title(tr("Debo pagar pronto"))
             totals.forEach { Amount(rolling(it.toPay), it.currency, style = MaterialTheme.typography.headlineSmall) }
-            Muted(if (totals.isEmpty()) "Nada por pagar en los próximos $SOON_DAYS días." else "En los próximos $SOON_DAYS días.")
+            Muted(if (totals.isEmpty()) tr("Nada por pagar en los próximos {SOON_DAYS} días.", "SOON_DAYS" to SOON_DAYS) else tr("En los próximos {SOON_DAYS} días.", "SOON_DAYS" to SOON_DAYS))
             if (totals.isNotEmpty()) DaysAhead(items.filter { it.flow == CalendarFlow.Pay && !it.onCard }, Modifier.padding(vertical = 4.dp))
             totals.forEach { t ->
                 val own = accounts.orEmpty().filter { !it.archived && it.currency == t.currency && sectionOf(it) == Section.Accounts }
                 if (own.isEmpty()) return@forEach
                 val left = own.sumOf { it.value } - t.toPay
-                if (left < 0) Problem("Te faltarían ${said(abs(left), t.currency)} en tus cuentas para pagarlo.") else Muted("Después de pagar te quedan ${said(left, t.currency)} en tus cuentas.")
+                if (left < 0) Problem(tr("Te faltarían {amount} en tus cuentas para pagarlo.", "amount" to said(abs(left), t.currency))) else Muted(tr("Después de pagar te quedan {amount} en tus cuentas.", "amount" to said(left, t.currency)))
             }
         }
         PriceNotices(schedules)
         Column { items.take(SHOWN).forEach { i -> AgendaRow(i, schedules.find { it.id == i.id }, showsDate = true) } }
         Column(Modifier.padding(horizontal = Edge)) {
-            if (items.size > SHOWN) Muted("Y ${items.size - SHOWN} más en el calendario.")
+            if (items.size > SHOWN) Muted(tr("Y {value} más en el calendario.", "value" to items.size - SHOWN))
             Buttons {
-                Action("Programados", Modifier.testTag("schedules")) { navigator.open(Place.Schedules) }
-                Action("Calendario", Modifier.testTag("calendar")) { navigator.open(Place.Calendar) }
+                Action(tr("Calendario"), Modifier.testTag("calendar")) { navigator.open(Place.Calendar) }
                 if (items.isNotEmpty()) OfferReminders()
             }
         }
@@ -111,7 +113,7 @@ private fun DaysAhead(items: List<CalendarItem>, modifier: Modifier) {
     val chart = finish.chart
     val track = groove
     Column(modifier) {
-        Canvas(Modifier.fillMaxWidth().height(44.dp)) {
+        Canvas(Modifier.solid(Solid.Drawing).fillMaxWidth().height(44.dp)) {
             val slot = size.width / days.size
             val width = slot * 0.6f
             val dot = 4.dp.toPx()
@@ -127,8 +129,8 @@ private fun DaysAhead(items: List<CalendarItem>, modifier: Modifier) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween) {
-            Muted("Hoy")
-            Muted("En $SOON_DAYS días")
+            Muted(tr("Hoy"))
+            Muted(tr("En {SOON_DAYS} días", "SOON_DAYS" to SOON_DAYS))
         }
     }
 }

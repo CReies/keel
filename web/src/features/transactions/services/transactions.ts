@@ -15,6 +15,18 @@ export function listTransactions(filter: TransactionFilter, before: string | nul
   return read<TransactionPage>(`/transactions?${q}`);
 }
 
+/** All of them: the list comes in pages. */
+export async function listBetween(from: string, to: string) {
+  const all: Transaction[] = [];
+  let before: string | null = null;
+  do {
+    const page: TransactionPage = await listTransactions({ from, to, limit: 200 }, before);
+    all.push(...page.transactions);
+    before = page.next;
+  } while (before);
+  return all;
+}
+
 export const createTransaction = (t: TransactionInput) => request<Transaction>("POST", "/transactions", t);
 
 export const applyBatch = (transactions: Transaction[], change: BatchChange) =>

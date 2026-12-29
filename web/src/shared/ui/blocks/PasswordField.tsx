@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Field } from "./Field.tsx";
+import { tr } from "../../language/tr.ts";
 
 export const MIN_PASSWORD = 10;
 
@@ -20,8 +21,8 @@ export function PasswordField(p: { label: string; value: string; onChange: (v: s
             value={p.value}
             onChange={(e) => p.onChange(e.target.value)}
           />
-          <button type="button" className="button quiet" aria-pressed={visible} aria-label={`Mostrar: ${p.label}`} onClick={() => setVisible(!visible)}>
-            {visible ? "Ocultar" : "Mostrar"}
+          <button type="button" className="button quiet" aria-pressed={visible} aria-label={tr("Mostrar: {label}", { label: p.label })} onClick={() => setVisible(!visible)}>
+            {visible ? tr("Ocultar") : tr("Mostrar")}
           </button>
         </span>
       )}

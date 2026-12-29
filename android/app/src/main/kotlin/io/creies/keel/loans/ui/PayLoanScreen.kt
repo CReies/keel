@@ -15,6 +15,7 @@ import io.creies.keel.core.design.components.said
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import io.creies.keel.loans.domain.Loan
 import io.creies.keel.loans.domain.LoanDirection
 import io.creies.keel.navigation.LocalNavigator
@@ -26,7 +27,7 @@ import io.creies.keel.transactions.domain.TransactionKind
 @Composable
 fun PayLoanScreen(place: Place.PayLoan) {
     val navigator = LocalNavigator.current
-    val l = loanOf(place.id, "Registrar abono") ?: return
+    val l = loanOf(place.id, tr("Registrar abono")) ?: return
     val model = screenModel { draft -> PayLoanViewModel(l, loans.all, accounts, tools, draft, loans::pay) }
     val state by model.state.collectAsState()
     WhenSaved(model.submit) { navigator.leave(place) }
@@ -35,44 +36,46 @@ fun PayLoanScreen(place: Place.PayLoan) {
     val left = read.left
     val borrowed = l.direction == LoanDirection.Borrowed
     FormPage(
-        "Registrar abono", "Registrar abono", navigator::back, model::save,
+        tr("Registrar abono"), tr("Registrar abono"), navigator::back, model::save,
         state.attempt.busy, state.attempt.error, isIncomplete = state.attempt.submitted && !read.isReady, isOffline = !state.isOnline,
     ) {
         if (!read.money.isExisting) AmountEntry(
-            if (borrowed) "Pagaste en total" else "Te pagaron en total", form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, error = state.said(read.amountError),
+            if (borrowed) tr("Pagaste en total") else tr("Te pagaron en total"), form.amount, { v -> model.edit { copy(amount = v) } }, "amount", large = true, error = state.said(read.amountError),
+            currency = l.currency,
         )
         MoneyFields(
-            read.money, { v -> model.edit { copy(money = v) } }, if (borrowed) "Pagaste desde" else "Te pagaron en", l.currency,
+            read.money, { v -> model.edit { copy(money = v) } }, if (borrowed) tr("Pagaste desde") else tr("Te pagaron en"), l.currency,
             if (borrowed) TransactionKind.Expense else TransactionKind.Income, state.said(read.moneyError), form.isRepeated,
         )
-        if (!read.money.isExisting) DateEntry("Fecha", form.date, { v -> model.edit { copy(date = v) } }, "date", last = today())
+        if (!read.money.isExisting) DateEntry(tr("Fecha"), form.date, { v -> model.edit { copy(date = v) } }, "date", last = today())
         InterestEntry(l, form.interest, { v -> model.edit { copy(interest = v) } }, l.suggestedInterest)
-        if (left != null && left >= 0) Muted("Después faltarán ${said(left, l.currency)}.", Modifier.testTag("left"))
+        if (left != null && left >= 0) Muted(tr("Después faltarán {amount}.", "amount" to said(left, l.currency)), Modifier.testTag("left"))
     }
 }
 
 @Composable
 private fun InterestEntry(l: Loan, value: String, onChange: (String) -> Unit, suggested: Long?) {
     AmountEntry(
-        "De eso, intereses", value, onChange, "interest-amount", error = "Ese monto no se puede leer.".takeIf { value.isNotEmpty() && parseAmount(value) == null },
-        help = if (l.direction == LoanDirection.Borrowed) "Solo esta parte cuenta como gasto. El resto baja la deuda." else "Solo esta parte cuenta como ingreso. El resto baja lo que te deben.",
+        tr("De eso, intereses"), value, onChange, "interest-amount", error = tr("Ese monto no se puede leer.").takeIf { value.isNotEmpty() && parseAmount(value) == null },
+        help = if (l.direction == LoanDirection.Borrowed) tr("Solo esta parte cuenta como gasto. El resto baja la deuda.") else tr("Solo esta parte cuenta como ingreso. El resto baja lo que te deben."),
+        currency = l.currency,
     )
-    if (suggested != null && suggested > 0 && value.isEmpty()) Action("Usar ${said(suggested, l.currency)}, según la tasa") { onChange(toInput(suggested)) }
+    if (suggested != null && suggested > 0 && value.isEmpty()) Action(tr("Usar {amount}, según la tasa", "amount" to said(suggested, l.currency))) { onChange(toInput(suggested)) }
 }
 
 @Composable
 fun LoanInterestScreen(place: Place.LoanInterest) {
     val navigator = LocalNavigator.current
-    val l = loanOf(place.loan, "Intereses del abono") ?: return
+    val l = loanOf(place.loan, tr("Intereses del abono")) ?: return
     val m = remember { l.movements.find { it.transactionId == place.payment } }
     val model = screenModel { draft -> LoanInterestViewModel(place, m, tools, draft, loans::setInterest) }
     val state by model.state.collectAsState()
     WhenSaved(model.submit) { navigator.leave(place) }
     FormPage(
-        "Intereses del abono", "Guardar intereses", navigator::back, model::save,
+        tr("Intereses del abono"), tr("Guardar intereses"), navigator::back, model::save,
         state.attempt.busy, state.attempt.error, isOffline = !state.isOnline,
     ) {
-        if (m != null) Muted("El abono fue de ${said(m.amount, l.currency)}.")
+        if (m != null) Muted(tr("El abono fue de {amount}.", "amount" to said(m.amount, l.currency)))
         InterestEntry(l, state.form.text, { v -> model.edit { copy(text = v) } }, suggested = null)
     }
 }

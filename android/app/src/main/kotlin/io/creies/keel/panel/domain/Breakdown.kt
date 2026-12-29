@@ -1,6 +1,7 @@
 package io.creies.keel.panel.domain
 
 import io.creies.keel.categories.domain.Category
+import io.creies.keel.core.language.tr
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.max
@@ -59,7 +60,7 @@ fun breakdown(expenses: List<CategoryExpense>, categories: List<Category>, insid
         val id = if (inside == null) group else e.categoryId
         val direct = inside != null && id == inside
         val category = known[id]
-        val name = if (id == null) "Sin categoría" else category?.name ?: "Otra categoría"
+        val name = if (id == null) tr("Sin categoría") else category?.name ?: tr("Otra categoría")
         val own = groups[id] ?: Part(id, if (direct) "$name (general)" else name, 0, 0, 0, opens = false, direct, placeOf(category, categories))
         groups[id] = own.copy(
             total = own.total + e.total,
@@ -110,7 +111,7 @@ fun slicesOf(b: Breakdown): List<Slice> {
         return Slice(key, name, total, list.sumOf { it.previous }, list.sumOf { it.percent }, hue, list, from.toFloat(), end.toFloat())
     }
     val slices = shown.map { slice(it.id ?: "none", it.name, hues.getValue(it), listOf(it)) }
-    return if (rest.isEmpty()) slices else slices + slice("rest", "Otras (${rest.size})", null, rest)
+    return if (rest.isEmpty()) slices else slices + slice("rest", tr("Otras ({length})", "length" to rest.size), null, rest)
 }
 
 /** How thick the ring is, how far from the center and how far apart its pieces are, in a circle of radius 1. */

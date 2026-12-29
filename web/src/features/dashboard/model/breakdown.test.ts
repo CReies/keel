@@ -98,5 +98,5 @@ test("the open category survives in the address", () => {
   expect(readInside(path.slice(1))).toEqual(inside);
   expect(withInside(path, null)).toBe("/?desde=2027-01-01&hasta=2027-01-31");
   expect(withInside("/", null)).toBe("/");
-  for (const s of ["", "?dentro=", "?dentro=XYZ.a", "?dentro=COP."]) expect(readInside(s)).toBeNull();
+  for (const s of ["", "?dentro=", "?dentro=pesos.a", "?dentro=COP."]) expect(readInside(s)).toBeNull();
 });

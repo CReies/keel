@@ -5,11 +5,14 @@ import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.categories.domain.inOrder
-import io.creies.keel.core.format.Currency
+import io.creies.keel.core.format.isTaxed
+import io.creies.keel.core.format.localDecimals
+import io.creies.keel.core.format.mainCurrency
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.parseAmount
 import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
+import io.creies.keel.core.language.tr
 import kotlin.math.abs
 import kotlinx.serialization.Serializable
 
@@ -114,7 +117,7 @@ fun formOf(m: Transaction, proposal: Boolean = false): Form {
         tags = m.tags.joinToString(", "),
         gmf = m.entries.any { it.role == EntryRole.Gmf },
         card = m.card?.let {
-            CardForm(it.nature, it.installments.toString(), if (it.installments > 1) it.withInterest else true, it.annualRate?.replace('.', ',').orEmpty(), it.targetId)
+            CardForm(it.nature, it.installments.toString(), if (it.installments > 1) it.withInterest else true, it.annualRate?.let(::localDecimals).orEmpty(), it.targetId)
         } ?: CardForm(),
         original = m,
         proposal = proposal,
@@ -134,11 +137,13 @@ class Reading(val form: Form, all: List<Account>, categories: List<Category>, pr
             ?: accounts.firstOrNull()
     val targets = accounts.filter { it.id != account?.id }
     val target: Account? = if (isTransfer) targets.find { it.id == form.target } ?: targets.firstOrNull() else null
-    val currency = account?.currency ?: Currency.COP
+    val currency = account?.currency ?: mainCurrency()
     val changesCurrency = target != null && target.currency != currency
 
+    /** What already paid it keeps it, even if there is no tax anymore. */
     val paysGmf = (form.kind == TransactionKind.Expense || isTransfer) && !form.refund &&
-        account?.currency == Currency.COP && (account.kind != AccountKind.Card || account.chargesGmf)
+        (isTaxed(account?.currency) || form.original?.entries.orEmpty().any { it.role == EntryRole.Gmf }) &&
+        (account?.kind != AccountKind.Card || account.chargesGmf)
     val gmf = paysGmf && (form.gmf ?: account?.chargesGmf ?: false)
 
     /** Income on a card is money it gives back; adjustments keep what they already were. */
@@ -161,17 +166,17 @@ class Reading(val form: Form, all: List<Account>, categories: List<Category>, pr
     /** What is left to share out among the parts. */
     val remaining = (value ?: 0) - splitAmounts.sumOf { it ?: 0 }
 
-    val amountError = "Escribe el monto.".takeIf { value == null || (value == 0L && form.kind != TransactionKind.Opening) }
-    val targetError = "Necesitas otra cuenta para transferir.".takeIf { isTransfer && target == null }
-    val toAmountError = "Escribe cuánto llegó.".takeIf { changesCurrency && (toValue ?: 0) == 0L }
+    val amountError = tr("Escribe el monto.").takeIf { value == null || (value == 0L && form.kind != TransactionKind.Opening) }
+    val targetError = tr("Necesitas otra cuenta para transferir.").takeIf { isTransfer && target == null }
+    val toAmountError = tr("Escribe cuánto llegó.").takeIf { changesCurrency && (toValue ?: 0) == 0L }
     val splitsError = when {
         !isSplit -> null
-        splitAmounts.any { it == null || it == 0L } -> "Escribe el monto de cada parte."
-        remaining != 0L -> "Las partes deben sumar el monto total."
+        splitAmounts.any { it == null || it == 0L } -> tr("Escribe el monto de cada parte.")
+        remaining != 0L -> tr("Las partes deben sumar el monto total.")
         else -> null
     }
-    val installmentsError = "Entre 1 y 120 cuotas.".takeIf { defers && installmentsOf(form.card.installments) == null }
-    val rateError = "Escribe un porcentaje, como 25,5.".takeIf { defers && form.card.rate.isNotBlank() && parseRate(form.card.rate) == null }
+    val installmentsError = tr("Entre 1 y 120 cuotas.").takeIf { defers && installmentsOf(form.card.installments) == null }
+    val rateError = tr("Escribe un porcentaje, como {number}.", "number" to localDecimals("25.5")).takeIf { defers && form.card.rate.isNotBlank() && parseRate(form.card.rate) == null }
     val isReady = account != null &&
         listOfNotNull(amountError, targetError, toAmountError, splitsError, installmentsError, rateError).isEmpty()
 

@@ -4,6 +4,7 @@ import io.creies.keel.banker.domain.AssistantInput
 import io.creies.keel.banker.domain.AssistantStatus
 import io.creies.keel.banker.domain.Conversation
 import io.creies.keel.banker.domain.ConversationSummary
+import io.creies.keel.banker.domain.LocalServices
 import io.creies.keel.core.network.Http
 import io.creies.keel.core.network.json
 import io.creies.keel.transactions.domain.Transaction
@@ -25,6 +26,11 @@ class AssistantApi(private val http: Http) {
     suspend fun setUpAssistant(d: AssistantInput) = http.write(AssistantStatus.serializer(), "PUT", "/assistant", AssistantInput.serializer(), d)
 
     suspend fun unlockAssistant() = http.write(AssistantStatus.serializer(), "POST", "/assistant/unlock")
+
+    /** Only for the administrator. */
+    suspend fun localServices() = http.get(LocalServices.serializer(), "/assistant/services")
+
+    suspend fun saveLocalServices(d: LocalServices) = http.write(LocalServices.serializer(), "PUT", "/assistant/services", LocalServices.serializer(), d)
 
     suspend fun conversations() = http.get(ListSerializer(ConversationSummary.serializer()), "/conversations")
 

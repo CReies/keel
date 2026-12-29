@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.bank.ui.NoticeText
+import io.creies.keel.companion.ui.bankerName
 import io.creies.keel.core.design.components.Action
 import io.creies.keel.core.design.components.Edge
 import io.creies.keel.core.design.components.Empty
@@ -43,7 +44,9 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.components.Problem
 import io.creies.keel.core.design.components.Rule
 import io.creies.keel.core.files.clearOldFiles
+import io.creies.keel.core.format.inside
 import io.creies.keel.core.format.newId
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
@@ -62,12 +65,12 @@ import kotlinx.serialization.builtins.ListSerializer
 
 /** Records a new transaction, edits one or, if it comes from the assistant, confirms it. */
 @Composable
-fun RecordScreen(first: Form, openedAt: Long) {
+fun RecordScreen(first: Form) {
     val session = LocalSession.current
     val navigator = LocalNavigator.current
     val suggestions by session.suggestions.collectAsState()
     val model = screenModel { draft ->
-        val writer = RecordWriter({ form, input, added, removed -> send(this, form, input, added, removed) }, { m, isWaiting -> remove(this, m, isWaiting) }) { device.setRecordedIn(SystemClock.elapsedRealtime() - openedAt) }
+        val writer = RecordWriter({ form, input, added, removed -> send(this, form, input, added, removed) }, { m, isWaiting -> remove(this, m, isWaiting) })
         RecordViewModel(first, accounts, categories.all, this.suggestions, tools, draft, writer, client.rates::rates)
     }
     val state by model.state.collectAsState()
@@ -85,14 +88,15 @@ fun RecordScreen(first: Form, openedAt: Long) {
     val amount = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
 
+    val banker = bankerName()
     Header(
-        if (form.proposal) "Revisar propuesta" else if (form.notice != null) "Revisar aviso" else if (form.isNew) "Registrar" else "Editar ${form.kind.label.lowercase()}",
+        if (form.proposal) tr("Revisar propuesta") else if (form.notice != null) tr("Revisar aviso") else if (form.isNew) tr("Registrar") else tr("Editar {name}", "name" to form.kind.label.inside()),
         onBack = navigator::back, close = true,
     ) {
-        if (form.isNew && form.notice == null) Action("Al Banker", look = Look.Quiet) { navigator.tab(Place.Banker()) }
+        if (form.isNew && form.notice == null) Action(banker.to.replaceFirstChar(Char::uppercase), look = Look.Quiet) { navigator.tab(Place.Banker()) }
     }
     val read = state.read ?: return Loading()
-    if (read.account == null) return Empty("Para registrar un movimiento necesitas una cuenta.", action = "Agregar cuenta", look = Look.Strong) {
+    if (read.account == null) return Empty(tr("Para registrar un movimiento necesitas una cuenta."), action = tr("Agregar cuenta"), look = Look.Strong) {
         navigator.replace(Place.EditAccount(newId(), isNew = true, AccountKind.Bank, SystemClock.elapsedRealtime()))
     }
 
@@ -113,7 +117,7 @@ fun RecordScreen(first: Form, openedAt: Long) {
 
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 6.dp), Arrangement.spacedBy(16.dp)) {
-            if (form.original?.assistant == true) Muted("Lo propuso el Banker y tú lo confirmaste.")
+            if (form.original?.assistant == true) Muted(tr("Lo propuso el Banker y tú lo confirmaste."))
             first.notice?.let { NoticeText(it, isAccountKnown = first.account != null) }
             Fields(form, { v -> model.edit { v } }, read, suggestions, rates, state.attempt.submitted, amount) {
                 val toSend = queued.filter { it.transaction == form.id }.map { it.view }
@@ -131,11 +135,11 @@ fun RecordScreen(first: Form, openedAt: Long) {
             state.attempt.error?.let { Problem(it, Modifier.testTag("error")) }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 Action(
-                    if (busy) "Guardando…" else "${if (form.proposal) "Confirmar" else "Guardar"} ${form.kind.label.lowercase()}",
+                    if (busy) tr("Guardando…") else form.kind.label.inside().let { if (form.proposal) tr("Confirmar {name}", "name" to it) else tr("Guardar {name}", "name" to it) },
                     Modifier.weight(1f).testTag("save"), Look.Strong, !busy && !reading, ::save,
                 )
                 if (!form.isNew && !form.proposal && form.kind != TransactionKind.Opening) {
-                    Action(if (form.isWaiting) "Descartar" else "Eliminar", look = Look.Danger, enabled = !busy, onClick = model::remove)
+                    Action(if (form.isWaiting) tr("Descartar") else tr("Eliminar"), look = Look.Danger, enabled = !busy, onClick = model::remove)
                 }
             }
         }

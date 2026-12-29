@@ -1,0 +1,70 @@
+{
+  "adjunto": {
+    "one": "Anhang",
+    "other": "Anhänge"
+  },
+  "aviso": {
+    "one": "Mitteilung",
+    "other": "Mitteilungen"
+  },
+  "categoría": {
+    "one": "Kategorie",
+    "other": "Kategorien"
+  },
+  "corte": {
+    "one": "Abrechnung",
+    "other": "Abrechnungen"
+  },
+  "cuota": {
+    "one": "Rate",
+    "other": "Raten"
+  },
+  "día": {
+    "one": "Tag",
+    "other": "Tage"
+  },
+  "extracto": {
+    "one": "Kontoauszug",
+    "other": "Kontoauszüge"
+  },
+  "foto": {
+    "one": "Foto",
+    "other": "Fotos"
+  },
+  "mes": {
+    "one": "Monat",
+    "other": "Monate"
+  },
+  "movimiento": {
+    "one": "Buchung",
+    "other": "Buchungen"
+  },
+  "operación": {
+    "one": "Transaktion",
+    "other": "Transaktionen"
+  },
+  "persona": {
+    "one": "Person",
+    "other": "Personen"
+  },
+  "programado": {
+    "one": "geplant",
+    "other": "geplant"
+  },
+  "registrado": {
+    "one": "erfasst",
+    "other": "erfasst"
+  },
+  "seleccionado": {
+    "one": "ausgewählt",
+    "other": "ausgewählt"
+  },
+  "suscripción": {
+    "one": "Abo",
+    "other": "Abos"
+  },
+  "unidad": {
+    "one": "Anteil",
+    "other": "Anteile"
+  }
+}

@@ -92,6 +92,16 @@ class Inbox(private val read: () -> Desk?, private val write: (Desk) -> Unit) {
         return concept
     }
 
+    /** The user says which account a product is. */
+    fun match(source: String, account: String) {
+        if (load().memory.account(source) != account) learn(MemoryChange(products = listOf(Product(source, account))))
+    }
+
+    /** What waits is read with the new rules. What they would leave out was already here: the user decides. */
+    fun reread(app: BankApp) = change { d ->
+        d.copy(notices = d.notices.map { n -> if (n.done || n.app.id != app.id) n else n.copy(app = app).takeIf { it.read() != Told.Nothing } ?: n })
+    }
+
     fun setAutomatic(c: Concept, automatic: Boolean) = learn(MemoryChange(listOf(c.copy(automatic = automatic))))
 
     fun forget(c: Concept) = learn(MemoryChange(forgotten = listOf(c.key)))

@@ -44,9 +44,11 @@ import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.design.effects.Move
 import io.creies.keel.core.design.effects.transitionOf
 import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.Address
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.readAddress
+import io.creies.keel.language.ui.PhoneLanguage
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.screenModel
 import kotlinx.coroutines.launch
@@ -88,9 +90,9 @@ fun LoginScreen(onIn: () -> Unit) {
             is Address.Valid -> read.url
             is Address.Wrong -> return fail(read.why)
         }
-        if (withCode && code.isBlank()) return fail("Escribe tu código.")
-        if (!withCode && name.isBlank()) return fail("Escribe tu usuario.")
-        if (password.isEmpty()) return fail("Escribe tu contraseña.")
+        if (withCode && code.isBlank()) return fail(tr("Escribe tu código."))
+        if (!withCode && name.isBlank()) return fail(tr("Escribe tu usuario."))
+        if (password.isEmpty()) return fail(tr("Escribe tu contraseña."))
         // The field already says it.
         if (withCode && password.length < MIN_PASSWORD) return fail(null)
         error = null
@@ -112,34 +114,35 @@ fun LoginScreen(onIn: () -> Unit) {
         Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 40.dp),
         Arrangement.spacedBy(18.dp),
     ) {
-        Text(if (withCode) "Crea tu contraseña" else "Keel", style = MaterialTheme.typography.displayLarge)
+        Text(if (withCode) tr("Crea tu contraseña") else "Keel", style = MaterialTheme.typography.displayLarge)
         if (waiting > 0) Muted(
-            if (waiting == 1) "Hay 1 movimiento por enviar en este celular. Se envía cuando entre quien lo registró."
-            else "Hay $waiting movimientos por enviar en este celular. Se envían cuando entre quien los registró.",
+            if (waiting == 1) tr("Hay 1 movimiento por enviar en este celular. Se envía cuando entre quien lo registró.")
+            else tr("Hay {waiting} movimientos por enviar en este celular. Se envían cuando entre quien los registró.", "waiting" to waiting),
             Modifier.testTag("waiting"),
         )
         TextEntry(
-            "Dirección de tu Keel", address, { address = it }, "address",
-            help = "La misma con la que lo abres en el navegador.", placeholder = "keel.example.com",
+            tr("Dirección de tu Keel"), address, { address = it }, "address",
+            help = tr("La misma con la que lo abres en el navegador."), placeholder = "keel.example.com",
             keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next, autoCorrectEnabled = false),
         )
         val style = finish
         AnimatedContent(withCode, transitionSpec = { transitionOf(if (targetState) Move.Deeper else Move.Back, style) }, label = "form") { invited ->
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 if (invited) {
-                    TextEntry("Código", code, { code = it }, "code", help = "Te lo da quien administra este Keel. Sirve una sola vez.", limit = 40, keyboard = PLAIN)
-                    PasswordEntry("Contraseña", password, { password = it }, "password", visible, isNew = true, tried = tried, onGo = ::enter)
+                    TextEntry(tr("Código"), code, { code = it }, "code", help = tr("Te lo da quien administra este Keel. Sirve una sola vez."), limit = 40, keyboard = PLAIN)
+                    PasswordEntry(tr("Contraseña"), password, { password = it }, "password", visible, isNew = true, tried = tried, onGo = ::enter)
                 } else {
-                    TextEntry("Usuario", name, { name = it }, "user", limit = 40, keyboard = PLAIN.copy(keyboardType = KeyboardType.Text), fill = ContentType.Username)
-                    PasswordEntry("Contraseña", password, { password = it }, "password", visible, onGo = ::enter)
+                    TextEntry(tr("Usuario"), name, { name = it }, "user", limit = 40, keyboard = PLAIN.copy(keyboardType = KeyboardType.Text), fill = ContentType.Username)
+                    PasswordEntry(tr("Contraseña"), password, { password = it }, "password", visible, onGo = ::enter)
                 }
             }
         }
-        Check("Mostrar la contraseña", visible) { visible = it }
-        if (withCode) Muted("En Keel nadie más ve tus finanzas, pero quien administra el servidor puede leer sus archivos.")
+        Check(tr("Mostrar la contraseña"), visible) { visible = it }
+        if (withCode) Muted(tr("En Keel nadie más ve tus finanzas, pero quien administra el servidor puede leer sus archivos."))
         error?.let { Problem(it, Modifier.testTag("error")) }
-        if (isUnknown) Muted("Tu usuario te lo dio quien administra este Keel. Si eres tú y no lo has cambiado, es «admin».")
-        Action(if (entering) "Entrando…" else if (withCode) "Crear contraseña" else "Entrar", Modifier.fillMaxWidth().testTag("enter"), Look.Strong, !entering, ::enter)
-        Action(if (withCode) "Ya tengo contraseña" else "Tengo un código", Modifier.fillMaxWidth().testTag("other-way"), Look.Quiet, !entering) { withCode = !withCode }
+        if (isUnknown) Muted(tr("Tu usuario te lo dio quien administra este Keel. Si eres tú y no lo has cambiado, es «admin»."))
+        Action(if (entering) tr("Entrando…") else if (withCode) tr("Crear contraseña") else tr("Entrar"), Modifier.fillMaxWidth().testTag("enter"), Look.Strong, !entering, ::enter)
+        Action(if (withCode) tr("Ya tengo contraseña") else tr("Tengo un código"), Modifier.fillMaxWidth().testTag("other-way"), Look.Quiet, !entering) { withCode = !withCode }
+        PhoneLanguage()
     }
 }

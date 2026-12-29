@@ -4,16 +4,19 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startModel } from "./model.ts";
+import { startPlugins } from "./plugins.ts";
 import { startPrices } from "./prices.ts";
 
 /** Starts Keel with an empty database in a temporary folder and reads the first-use code. */
 export default async function (config: FullConfig) {
   const data = mkdtempSync(join(tmpdir(), "keel-e2e-"));
   const prices = await startPrices();
+  const plugins = await startPlugins();
+  process.env.KEEL_PLUGIN_LIST = plugins.url;
   const model = await startModel();
   process.env.KEEL_MODEL = model.url;
   const server = spawn(join("..", "target", "release", "keel"), {
-    env: { ...process.env, KEEL_DATA: data, KEEL_WEB: "dist", KEEL_PRICES: prices.url, KEEL_PROVIDERS: model.url, KEEL_DISCORD: model.url, KEEL_PORT: String(config.metadata.port), NO_COLOR: "1" },
+    env: { ...process.env, KEEL_DATA: data, KEEL_WEB: "dist", KEEL_PRICES: prices.url, KEEL_RATES: "off", KEEL_PLUGINS: plugins.url, KEEL_PLUGIN_SITES: plugins.url, KEEL_PROVIDERS: model.url, KEEL_DISCORD: model.url, KEEL_TELEGRAM: model.url, KEEL_PORT: String(config.metadata.port), NO_COLOR: "1" },
   });
   process.env.KEEL_CODE = await new Promise<string>((resolve, reject) => {
     let output = "";
@@ -35,6 +38,7 @@ export default async function (config: FullConfig) {
     server.kill();
     await closed;
     prices.close();
+    plugins.close();
     model.close();
     rmSync(data, { recursive: true, force: true });
   };

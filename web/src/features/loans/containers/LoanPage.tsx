@@ -19,14 +19,16 @@ import { NextStep } from "../ui/NextStep.tsx";
 import { EditLoanSheet } from "./EditLoanSheet.tsx";
 import { MovementRow } from "./MovementRow.tsx";
 import { PaymentSheet } from "./PaymentSheet.tsx";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 export function LoanPage() {
   const id = new URLSearchParams(useSearch()).get("id");
   const q = useLoans();
-  if (q.isPending) return <Loading title="Préstamo" />;
-  if (q.isError) return <Failure title="Préstamo" error={q.error} onRetry={() => void q.refetch()} />;
+  if (q.isPending) return <Loading title={tr("Préstamo")} />;
+  if (q.isError) return <Failure title={tr("Préstamo")} error={q.error} onRetry={() => void q.refetch()} />;
   const loan = q.data.find((l) => l.id === id);
-  if (!loan) return <Missing title="Préstamo" text="Ese préstamo no existe." href="/prestamos" back="Ver préstamos" />;
+  if (!loan) return <Missing title={tr("Préstamo")} text={tr("Ese préstamo no existe.")} href="/prestamos" back={tr("Ver préstamos")} />;
   return <Page key={loan.id} loan={loan} />;
 }
 
@@ -38,22 +40,22 @@ function Page({ loan: l }: { loan: Loan }) {
   const archive = (archived: boolean) =>
     edit.mutate(
       { version: l.version, name: l.name, annual: l.annual, due: l.due, installment: null, archived },
-      { onError: notifyError, onSuccess: () => notify(archived ? "Préstamo archivado" : "Préstamo reactivado") },
+      { onError: notifyError, onSuccess: () => notify(archived ? tr("Préstamo archivado") : tr("Préstamo reactivado")) },
     );
   return (
     <>
       <Link className="back" href="/prestamos">
-        Préstamos
+        {tr("Préstamos")}
       </Link>
       <header className="head">
         <h1>{l.name}</h1>
         <div className="steps">
           <Link className="button quiet" href={`/cuenta?id=${l.id}`}>
-            Cuadrar
+            {tr("Cuadrar")}
           </Link>
           {!l.archived && (
             <button type="button" className="button quiet" onClick={() => setSheet("edit")}>
-              Editar
+              {tr("Editar")}
             </button>
           )}
         </div>
@@ -64,19 +66,20 @@ function Page({ loan: l }: { loan: Loan }) {
         {situationOf(l)}
         {l.owed > 0 && l.due && (
           <>
-            {l.due < today() ? " Debía terminar" : " Termina"} el <Day date={l.due} />, {relativeDay(l.due, today())}.
+            {" "}
+            {rich(l.due < today() ? "Debía terminar el {date}, {when}." : "Termina el {date}, {when}.", { date: <Day date={l.due} />, when: relativeDay(l.due, today()) })}
           </>
         )}
       </p>
       <LoanTerm loan={l} />
       <dl className="figures">
-        <Pair name="Pagado">
+        <Pair name={tr("Pagado")}>
           <Amount value={l.repaid} currency={l.currency} />
         </Pair>
-        <Pair name="Intereses">
+        <Pair name={tr("Intereses")}>
           <Amount value={l.interest} currency={l.currency} />
         </Pair>
-        {l.annual && <Pair name="Tasa E.A.">{formatDecimal(l.annual)} %</Pair>}
+        {l.annual && <Pair name={tr("Tasa E.A.")}>{formatDecimal(l.annual)} %</Pair>}
       </dl>
       <div className="actions">
         <NextStep loan={l} pending={edit.isPending} onPay={() => setSheet("pay")} onArchive={archive} />
@@ -95,7 +98,7 @@ function Page({ loan: l }: { loan: Loan }) {
         )}
       </div>
       <section className="holding" aria-labelledby="t-history">
-        <h2 id="t-history">Movimientos</h2>
+        <h2 id="t-history">{tr("Movimientos")}</h2>
         <ul>
           {l.movements.map((m) => (
             <MovementRow key={m.transaction_id} loan={l} movement={m} />

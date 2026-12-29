@@ -43,6 +43,7 @@ import io.creies.keel.core.design.theme.Controls
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
+import io.creies.keel.core.language.tr
 
 enum class Look { Strong, Plain, Quiet, Danger }
 
@@ -98,15 +99,15 @@ fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, 
 @Composable
 fun DeleteAction(name: String, enabled: Boolean, onConfirm: () -> Unit) {
     var asking by remember { mutableStateOf(false) }
-    if (!asking) return Action("Eliminar", Modifier.testTag("delete"), Look.Danger, enabled) { asking = true }
-    Action("Sí, eliminar $name", Modifier.testTag("delete-yes"), Look.Danger, enabled, onConfirm)
-    Action("No", look = Look.Quiet) { asking = false }
+    if (!asking) return Action(tr("Eliminar"), Modifier.testTag("delete"), Look.Danger, enabled) { asking = true }
+    Action(tr("Sí, eliminar {name}", "name" to name), Modifier.testTag("delete-yes"), Look.Danger, enabled, onConfirm)
+    Action(tr("No"), look = Look.Quiet) { asking = false }
 }
 
 /** What was left behind, folded under how many there are. */
 @Composable
-fun Fold(name: String, count: Int, open: Boolean, onChange: (Boolean) -> Unit) =
-    Action("${if (open) "Ocultar" else "Ver"} $name ($count)", Modifier.padding(start = 10.dp, top = 20.dp), Look.Quiet) { onChange(!open) }
+fun Fold(show: String, hide: String, open: Boolean, onChange: (Boolean) -> Unit) =
+    Action(if (open) hide else show, Modifier.padding(start = 10.dp, top = 20.dp), Look.Quiet) { onChange(!open) }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

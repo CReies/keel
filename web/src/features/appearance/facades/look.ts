@@ -5,6 +5,7 @@ import { today } from "../../../shared/lib/dates.ts";
 import { adornmentVariables, ADORNMENTS, change, isAdorned, marksOf, NO_LOOK, pending, receive, sceneOf, themeOf, toSend, variablesOf, WITH_ADORNMENTS, worn, type LookState } from "../model/look.ts";
 import { paintPaper } from "./preferences.ts";
 import { SCENE_HAS, THEMES, type Colors, type SceneId } from "../model/themes.ts";
+import { keepPainted } from "../../../shared/lib/painted.ts";
 import { ownerId } from "../../../infrastructure/storage/owner.ts";
 
 /**
@@ -50,6 +51,7 @@ function paint(seen: Seen) {
   for (const name of [...root.style]) if (name.startsWith("--")) root.style.removeProperty(name);
   for (const [name, value] of Object.entries({ ...variablesOf(t, colors), ...(now && adornmentVariables(t, colors)) })) root.style.setProperty(name, value);
   paintPaper(t, colors);
+  keepPainted({ marks, style: root.style.cssText });
   localStorage.setItem(LAST, JSON.stringify(seen));
 }
 

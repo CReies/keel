@@ -1,10 +1,11 @@
 import type { CardInput } from "../../../api/types/CardInput";
 import type { CardSettings } from "../../../api/types/CardSettings";
 import type { CardTerms } from "../../../api/types/CardTerms";
-import { parseRate } from "../../../shared/lib/decimal.ts";
+import { parseRate, formatDecimal } from "../../../shared/lib/decimal.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { parseAmount, toInput } from "../../../shared/lib/money.ts";
 import { DEFAULT_TERMS, sortRates, type RateKind } from "./cards.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** A rate while it is being written. */
 export interface EditableRate {
@@ -31,7 +32,7 @@ export type BankRules = Omit<CardTerms, "cutoff_day" | "payment">;
 export const KINDS: RateKind[] = ["purchase", "late", "advance"];
 
 export function draftOfSettings(s: CardSettings | null): SettingsDraft {
-  const of = (k: RateKind) => sortRates(s?.rates[k] ?? []).map((r) => ({ key: newId(), from: r.from, annual: r.annual.replace(".", ",") }));
+  const of = (k: RateKind) => sortRates(s?.rates[k] ?? []).map((r) => ({ key: newId(), from: r.from, annual: formatDecimal(r.annual) }));
   const rates = { purchase: of("purchase"), advance: of("advance"), late: of("late") };
   if (!s) return { limit: "", last4: "", cutoff: "", rule: "day_of_month", payment: "", fee: "", alternative: "", bank: DEFAULT_TERMS, rates };
   const { terms: t } = s;
@@ -63,14 +64,14 @@ const valuesOf = (d: SettingsDraft) => ({
 
 export function settingsErrors(d: SettingsDraft) {
   const v = valuesOf(d);
-  const payment = d.rule === "day_of_month" ? "Un día entre 1 y 31." : "Entre 1 y 60 días.";
+  const payment = d.rule === "day_of_month" ? tr("Un día entre 1 y 31.") : tr("Entre 1 y 60 días.");
   return {
-    limit: v.limit === null ? "Escribe el cupo." : undefined,
-    last4: /^(\d{4})?$/.test(d.last4) ? undefined : "Solo los últimos 4 dígitos.",
-    cutoff: v.cutoff === null ? "Un día entre 1 y 31." : undefined,
+    limit: v.limit === null ? tr("Escribe el cupo.") : undefined,
+    last4: /^(\d{4})?$/.test(d.last4) ? undefined : tr("Solo los últimos 4 dígitos."),
+    cutoff: v.cutoff === null ? tr("Un día entre 1 y 31.") : undefined,
     payment: v.payment === null ? payment : undefined,
-    fee: v.fee === null ? "Ese monto no se puede leer." : undefined,
-    alternative: d.alternative && v.alternative === null ? "Entre 1 y 100." : undefined,
+    fee: v.fee === null ? tr("Ese monto no se puede leer.") : undefined,
+    alternative: d.alternative && v.alternative === null ? tr("Entre 1 y 100.") : undefined,
     rates: KINDS.some((k) => d.rates[k].some((r) => parseRate(r.annual) === null)) || undefined,
   };
 }

@@ -1,6 +1,7 @@
 package io.creies.keel.loans.ui
 
 import io.creies.keel.accounts.domain.Account
+import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.loans.domain.InterestForm
 import io.creies.keel.loans.domain.Loan
@@ -33,18 +34,18 @@ class LoanViewModel(
 ) : PageModel(tools) {
     fun archive(l: Loan, archived: Boolean) = tasks.run(ARCHIVE) {
         change(l.id, LoanEdit(l.version, l.name, l.annual, l.due, archived))
-        notices.say(if (archived) "Préstamo archivado" else "Préstamo reactivado")
+        notices.say(if (archived) tr("Préstamo archivado") else tr("Préstamo reactivado"))
     }
 
     fun delete(l: Loan) = tasks.run(DELETE) {
         sendDelete(l)
-        notices.say("${l.name} eliminado")
+        notices.say(tr("{name} eliminado", "name" to l.name))
     }
 
     /** Each payment on its own. */
     fun forget(l: Loan, payment: String) = tasks.run(payment) {
         sendForget(l.id, payment)
-        notices.say("Abono quitado")
+        notices.say(tr("Abono quitado"))
     }
 }
 
@@ -70,7 +71,7 @@ class EditLoanViewModel(
                 if (e.code == ALREADY) note { copy(isRepeated = true) }
                 throw e
             }
-            notices.say("Préstamo guardado")
+            notices.say(tr("Préstamo guardado"))
         }
     }
 }
@@ -96,7 +97,7 @@ class PayLoanViewModel(
                 if (e.code == ALREADY) note { copy(isRepeated = true) }
                 throw e
             }
-            notices.say("Abono registrado")
+            notices.say(tr("Abono registrado"))
         }
     }
 }
@@ -115,7 +116,7 @@ class LoanInterestViewModel(
         val (form, value) = state.value
         submit.save(value != null) {
             send(place.loan, place.payment, value!!, form.id)
-            notices.say("Intereses guardados")
+            notices.say(tr("Intereses guardados"))
         }
     }
 }

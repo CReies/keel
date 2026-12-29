@@ -3,7 +3,9 @@ package io.creies.keel
 import io.creies.keel.accounts.domain.Account
 import io.creies.keel.accounts.domain.AccountKind
 import io.creies.keel.bank.data.Inbox
+import io.creies.keel.bank.data.InstalledApp
 import io.creies.keel.bank.domain.BankApp
+import io.creies.keel.bank.domain.BankForm
 import io.creies.keel.bank.domain.Concept
 import io.creies.keel.bank.domain.Desk
 import io.creies.keel.bank.domain.Memory
@@ -12,15 +14,22 @@ import io.creies.keel.bank.domain.Movement
 import io.creies.keel.bank.domain.Notice
 import io.creies.keel.bank.domain.Outcome
 import io.creies.keel.bank.domain.Product
+import io.creies.keel.bank.domain.Rule
+import io.creies.keel.bank.domain.RuleForm
 import io.creies.keel.bank.domain.Told
 import io.creies.keel.bank.domain.about
 import io.creies.keel.bank.domain.accountOf
 import io.creies.keel.bank.domain.automaticOf
 import io.creies.keel.bank.domain.centsOf
 import io.creies.keel.bank.domain.formOf
+import io.creies.keel.bank.domain.names
+import io.creies.keel.bank.domain.newBank
+import io.creies.keel.bank.domain.of
+import io.creies.keel.bank.domain.on
 import io.creies.keel.bank.domain.outcomeOf
 import io.creies.keel.bank.domain.readNotice
 import io.creies.keel.bank.domain.tidyPlace
+import io.creies.keel.bank.ui.called
 import io.creies.keel.banker.domain.Proposal
 import io.creies.keel.banker.domain.ProposalStatus
 import io.creies.keel.categories.domain.Category
@@ -28,6 +37,7 @@ import io.creies.keel.categories.domain.CategoryKind
 import io.creies.keel.core.format.Currency
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail
+import io.creies.keel.core.network.json
 import io.creies.keel.navigation.now
 import io.creies.keel.transactions.account
 import io.creies.keel.transactions.domain.Split
@@ -125,6 +135,75 @@ class BankTest {
         assertNull("There are two", accountOf("Nu", accounts, Memory()))
         assertNull(accountOf("RappiPay", accounts, Memory()))
         assertEquals("a", accountOf("RappiPay", accounts, Memory(products = listOf(Product("RappiPay", "a"))))?.id)
+    }
+
+    private val co = BankApp("made.up.bank", "Co-op", listOf(Rule(listOf("crédito"), "Co-op crédito")))
+
+    @Test
+    fun `reads any other app with its rules`() {
+        fun told(text: String, app: BankApp = co) = readNotice(app, "Aviso", text)
+        assertEquals("Co-op crédito", moved(told("Compraste $ 9.000 en CAFE LUNA con tu tarjeta de CREDITO.")).source)
+        assertEquals("What fits in no rule is of the app", "Co-op", moved(told("Compraste $ 9.000 en CAFE LUNA.")).source)
+        assertEquals("The name of a shop is not a rule", "Co-op", moved(told("Compraste $ 9.000 en CREDITO FACIL.")).source)
+        val strict = co.copy(ignoresRest = true)
+        assertEquals(Told.Nothing, told("Compraste $ 9.000 en CAFE LUNA.", strict))
+        assertEquals("Co-op crédito", moved(told("Compraste $ 9.000 en CAFE LUNA a crédito.", strict)).source)
+        assertFalse("Only from the beginning of a word", Rule(listOf("nu"), "x").isIn("Menu del día"))
+        assertFalse(Rule(listOf(" "), "x").isIn("Menu del día"))
+    }
+
+    @Test
+    fun `only the chosen apps are read`() {
+        val banks = BankApp.Known.map { if (it == BankApp.Nu) it.copy(reads = false) else it } + co
+        assertEquals(listOf(null, BankApp.Rappi, co, null), listOf(BankApp.Nu.id, BankApp.Rappi.id, co.id, "made.up.other").map(banks::of))
+        assertEquals("Rappi y Co-op", banks.names())
+        assertEquals("Nu e Itaú", listOf(BankApp.Nu, BankApp("i", "Itaú")).names())
+        assertEquals("tus bancos", emptyList<BankApp>().names())
+    }
+
+    @Test
+    fun `the rules of an app keep the name of what they already had`() {
+        val memory = Memory(products = listOf(Product("Co-op crédito", "c")))
+        val form = formOf(co, accounts, memory)
+        assertEquals(BankForm(listOf(RuleForm("crédito", "c", "Co-op crédito")), ignoresRest = false, rest = null), form)
+        val more = form.copy(rules = listOf(form.rules.single().copy(words = "tarjeta, cupo")) + RuleForm("crédito, ,crédito") + RuleForm("ahorros"))
+        assertEquals(
+            listOf(Rule(listOf("tarjeta", "cupo"), "Co-op crédito"), Rule(listOf("crédito"), "Co-op crédito 2"), Rule(listOf("ahorros"), "Co-op ahorros")),
+            more.on(co, BankApp.Known + co).rules,
+        )
+        assertFalse(form.copy(rules = listOf(RuleForm(" , "))).isReady)
+        assertFalse("It would read nothing", BankForm(emptyList(), ignoresRest = true, rest = null).isReady)
+        assertEquals(listOf("Nu 2", "Other"), listOf("nu", "Other").map { newBank("x", it, BankApp.Known).label }.map { it.replaceFirstChar(Char::uppercase) })
+    }
+
+    @Test
+    fun `finds the apps by their name`() {
+        val apps = listOf(InstalledApp("a", "Itaú"), InstalledApp("b", "Music"))
+        assertEquals(listOf("a"), apps.called(" itau").map { it.id })
+        assertEquals(apps, apps.called(" "))
+    }
+
+    @Test
+    fun `what waits is read with the new rules`() {
+        val inbox = inbox()
+        val text = "Compraste $ 9.000 en CAFE LUNA a crédito."
+        val n = inbox.add("key", co.copy(rules = emptyList()), "Aviso", text, 1_000)!!
+        val other = inbox.add("other", co.copy(rules = emptyList()), "Aviso", "Compraste $ 7.000 en CAFE LUNA.", 1_000)!!
+        inbox.match("Co-op crédito", "c")
+        inbox.reread(co.copy(ignoresRest = true))
+        assertEquals("c", accountOf(inbox.find(n.id)!!.movement!!.source, accounts, inbox.load().memory)?.id)
+        assertEquals("What would now be ignored still waits", "Co-op", inbox.find(other.id)!!.movement!!.source)
+        assertEquals("Keel is told", listOf(Product("Co-op crédito", "c")), inbox.load().unsent.products)
+    }
+
+    @Test
+    fun `the notifications kept before the apps could be chosen are still there`() {
+        val old = """{"notices":[{"id":"key 1","transaction":"t","app":"Rappi","title":"RappiCard","text":"$paid","at":1,"done":false,"saved":null,"conversation":null}],"memory":{"concepts":[],"products":[{"name":"RappiCard","account_id":"a"}]}}"""
+        val desk = json.decodeFromString(Desk.serializer(), old)
+        assertEquals(BankApp.Rappi, desk.notices.single().app)
+        assertEquals("RappiCard", desk.notices.single().movement?.source)
+        assertEquals("a", desk.memory.account("RappiCard"))
+        assertEquals("And from now on with their rules", desk, json.decodeFromString(Desk.serializer(), json.encodeToString(Desk.serializer(), desk)))
     }
 
     private val games = Category("games", "Games", CategoryKind.Expense, null, false, false)

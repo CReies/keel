@@ -3,6 +3,7 @@
 use crate::budgets::{self, BudgetReads};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::input::check_name;
+use crate::region::RegionReads;
 use jiff::civil::Date;
 use keel_domain::transactions::TransactionKind;
 use serde::{Deserialize, Serialize};
@@ -12,7 +13,8 @@ use uuid::Uuid;
 #[cfg(test)]
 mod tests;
 
-/// Category that receives the 4x1000 tax. The initial migration creates it.
+/// Category that receives the tax on transactions, the 4x1000 in Colombia. The initial migration
+/// creates it.
 pub const GMF: &str = "gmf";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -64,6 +66,7 @@ pub trait CategoryReads {
     fn categories(&self) -> AppResult<Vec<Category>>;
     fn category(&self, id: &str) -> AppResult<Option<Category>>;
     fn has_subcategories(&self, id: &str) -> AppResult<bool>;
+    fn is_used(&self, id: &str) -> AppResult<bool>;
 }
 
 /// Each one fails with [`ErrorCode::CategoryNameTaken`] if there is another with that name there.
@@ -71,6 +74,15 @@ pub trait CategoryWrites {
     fn add_category(&self, category: &Category) -> AppResult<()>;
     fn edit_category(&self, id: &str, name: &str, archived: bool) -> AppResult<()>;
     fn move_category(&self, id: &str, parent: Option<&str>) -> AppResult<()>;
+}
+
+/// The one of the tax is not shown where there is no tax, unless something was charged before.
+pub fn list(s: &(impl CategoryReads + RegionReads + ?Sized)) -> AppResult<Vec<Category>> {
+    let mut all = s.categories()?;
+    if s.region()?.tax.is_none() && !s.is_used(GMF)? {
+        all.retain(|c| c.id != GMF);
+    }
+    Ok(all)
 }
 
 pub fn create(

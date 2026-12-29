@@ -1,8 +1,9 @@
 //! Requests to Discord.
 
+use crate::chats::Identity;
 use crate::error::{ApiError, ApiResult, ErrorCode};
 use crate::outgoing;
-use keel_application::discord::MAX_FILE;
+use keel_application::chats::MAX_FILE;
 use serde_json::Value;
 use std::sync::LazyLock;
 use std::time::Duration;
@@ -15,11 +16,6 @@ static AGENT: LazyLock<ureq::Agent> =
 pub struct Api {
     base: String,
     token: String,
-}
-
-pub struct Application {
-    pub id: String,
-    pub name: String,
 }
 
 fn unavailable() -> ApiError {
@@ -78,11 +74,11 @@ impl Api {
         }
     }
 
-    pub async fn application(&self) -> ApiResult<Application> {
+    pub async fn application(&self) -> ApiResult<Identity> {
         let v = self.call("/applications/@me".into(), None).await?;
         let id = v["id"].as_str().filter(|id| id.bytes().all(|b| b.is_ascii_digit()));
         let name = v["bot"]["username"].as_str().or(v["name"].as_str()).unwrap_or("Bot");
-        Ok(Application { id: id.ok_or_else(unavailable)?.to_owned(), name: name.to_owned() })
+        Ok(Identity { id: id.ok_or_else(unavailable)?.to_owned(), name: name.to_owned() })
     }
 
     /// Where to listen. The token is sent there, so it has to be Discord's.

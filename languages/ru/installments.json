@@ -1,0 +1,9 @@
+{
+  "Compras con tarjeta": "Покупки картой",
+  "Configura el cupo y el corte para ver las cuotas de esta tarjeta.": "Укажите лимит и дату расчёта, чтобы увидеть платежи по рассрочке этой карты.",
+  "Configura el cupo y el corte para ver las cuotas de esta tarjeta.{link}": "Укажите лимит и дату расчёта, чтобы увидеть платежи по рассрочке этой карты.{link}",
+  "Configurar {name}": "Настроить {name}",
+  "Falta descargar los préstamos o el detalle de las tarjetas. Se verá cuando haya conexión.": "Нужно загрузить займы или детали карт. Они появятся, когда будет связь.",
+  "No debes compras a cuotas ni préstamos. Al registrar una compra con tarjeta puedes decir a cuántas cuotas fue.": "Нет долгов по покупкам в рассрочку и займов. При записи покупки картой можно указать, на сколько платежей она разбита.",
+  "Suman tus próximas cuotas, sin los intereses de las tarjetas. En total te falta pagar {amount}.": "Ваши ближайшие платежи по рассрочке без процентов по картам. Всего осталось оплатить {amount}."
+}

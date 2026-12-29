@@ -19,23 +19,25 @@ import { useMoney } from "../facades/money.ts";
 import { DIRECTION_NAME, loanPath, termErrors } from "../model/loans.ts";
 import { TermFields } from "../ui/TermFields.tsx";
 import { MoneyFields } from "./MoneyFields.tsx";
+import { mainCurrency } from "../../../shared/lib/region.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function NewLoanSheet(p: { open: boolean; onClose: () => void }) {
   return (
-    <Sheet title="Agregar préstamo" {...p}>
+    <Sheet title={tr("Agregar préstamo")} {...p}>
       <NewLoanForm onClose={p.onClose} />
     </Sheet>
   );
 }
 
-const NAMELESS: Record<LoanDirection, string> = { borrowed: "Escribe a quién le debes.", lent: "Escribe quién te debe." };
+const NAMELESS: Record<LoanDirection, string> = { borrowed: tr("Escribe a quién le debes."), lent: tr("Escribe quién te debe.") };
 
 function NewLoanForm({ onClose }: { onClose: () => void }) {
   const { data: accounts = [] } = useAccounts();
   const [id] = useState(newId);
   const [direction, setDirection] = useState<LoanDirection>("borrowed");
   const [name, setName] = useState("");
-  const [currency, setCurrency] = useState<Currency>("COP");
+  const [currency, setCurrency] = useState<Currency>(mainCurrency);
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
   const [terms, setTerms] = useState({ annual: "", due: "", installment: "" });
@@ -47,9 +49,9 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
   const known = money.draft.place === "none";
   const errors = {
     name: name.trim() ? undefined : NAMELESS[direction],
-    amount: money.existing || value ? undefined : "Escribe cuánto.",
+    amount: money.existing || value ? undefined : tr("Escribe cuánto."),
     ...termErrors(terms),
-    movement: money.incomplete ? "Elige el movimiento." : undefined,
+    movement: money.incomplete ? tr("Elige el movimiento.") : undefined,
   };
   const shown = (e: string | undefined) => (submitted ? e : undefined);
 
@@ -62,7 +64,7 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
       {
         onSuccess() {
           onClose();
-          notify("Préstamo guardado");
+          notify(tr("Préstamo guardado"));
           navigate(loanPath(id));
         },
       },
@@ -72,7 +74,7 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
   return (
     <form className="form" onSubmit={submit} noValidate>
       <fieldset className="segment">
-        <legend className="sr-only">Quién debe</legend>
+        <legend className="sr-only">{tr("Quién debe")}</legend>
         {(["borrowed", "lent"] as const).map((d) => (
           <label key={d}>
             <input
@@ -88,29 +90,29 @@ function NewLoanForm({ onClose }: { onClose: () => void }) {
           </label>
         ))}
       </fieldset>
-      <Field label={borrowed ? "A quién" : "Quién"} error={shown(errors.name)}>
+      <Field label={borrowed ? tr("A quién") : tr("Quién")} error={shown(errors.name)}>
         {(a) => <input {...a} value={name} maxLength={60} autoComplete="off" onChange={(e) => setName(e.target.value)} />}
       </Field>
-      <CurrencyField value={currency} currencies={currenciesIn(accounts, "COP")} onChange={setCurrency} />
+      <CurrencyField value={currency} currencies={currenciesIn(accounts, currency)} onChange={setCurrency} />
       <MoneyFields
         money={money}
-        label={borrowed ? "El dinero llegó a" : "El dinero salió de"}
+        label={borrowed ? tr("El dinero llegó a") : tr("El dinero salió de")}
         currency={currency}
         kind={borrowed ? "income" : "expense"}
-        none="Es de antes: anotar solo lo que falta"
+        none={tr("Es de antes: anotar solo lo que falta")}
         error={shown(errors.movement)}
         duplicated={isDuplicate(save.error)}
       />
       {!money.existing && (
         <div className="pair">
-          <Field label={known ? "Falta por pagar" : "Monto"} error={shown(errors.amount)}>
-            {(a) => <AmountInput {...a} value={amount} onChange={setAmount} placeholder="0" />}
+          <Field label={known ? tr("Falta por pagar") : tr("Monto")} error={shown(errors.amount)}>
+            {(a) => <AmountInput {...a} currency={currency} value={amount} onChange={setAmount} placeholder="0" />}
           </Field>
-          <PastDate label={known ? "A la fecha" : "Fecha"} value={date} onChange={setDate} />
+          <PastDate label={known ? tr("A la fecha") : tr("Fecha")} value={date} onChange={setDate} />
         </div>
       )}
-      <TermFields terms={terms} onChange={setTerms} errors={submitted ? errors : {}} />
-      <SheetFoot error={save.error} pending={save.isPending} label="Guardar préstamo" />
+      <TermFields currency={currency} terms={terms} onChange={setTerms} errors={submitted ? errors : {}} />
+      <SheetFoot error={save.error} pending={save.isPending} label={tr("Guardar préstamo")} />
     </form>
   );
 }

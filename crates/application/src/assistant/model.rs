@@ -18,7 +18,10 @@ pub struct Endpoint {
     pub wire: Wire,
     pub url: String,
     pub model: String,
+    /// Empty: it asks for none.
     pub key: String,
+    /// It runs in this network, maybe in a small machine.
+    pub local: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -9,6 +9,8 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { transactionsPath } from "../../transactions/model/transactions.ts";
 import { Cross, Dot, Key, Line, Plot } from "./Plot.tsx";
 import { accumulate, scaleOf } from "../model/series.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { rich } from "../../../shared/language/Rich.tsx";
 
 /** How fast the money goes, against the other period. */
 export function Pace({ m, period, previous, pair }: { m: CurrencySummary; period: DateRange; previous: DateRange; pair: string }) {
@@ -24,18 +26,18 @@ export function Pace({ m, period, previous, pair }: { m: CurrencySummary; period
   const earlier = before[index];
   const day = addDays(period.from, index);
   const ofDay = m.days.find((d) => d.date === day);
-  const said = (v: number) => (hidden ? "monto oculto" : format(v, m.currency));
-  const text = [value !== undefined && `${shortDate(day)}: ${said(value)}`, earlier !== undefined && `antes, ${said(earlier)}`].filter(Boolean).join("; ");
+  const said = (v: number) => (hidden ? tr("monto oculto") : format(v, m.currency));
+  const text = [value !== undefined && `${shortDate(day)}: ${said(value)}`, earlier !== undefined && tr("antes, {amount}", { amount: said(earlier) })].filter(Boolean).join("; ");
   return (
     <figure className="chart">
       <figcaption>
-        <h3>Gasto acumulado</h3>
+        <h3>{tr("Gasto acumulado")}</h3>
         <p className="keys">
-          <Key className="spend">Este periodo</Key>
+          <Key className="spend">{tr("Este periodo")}</Key>
           {before.length > 0 && <Key className="before">{pair}</Key>}
         </p>
       </figcaption>
-      <Plot scale={scale} count={count} index={index} onIndex={setChosen} label="Día del gasto acumulado" text={text} start={shortDate(period.from)} end={shortDate(addDays(period.from, count - 1))}>
+      <Plot scale={scale} count={count} index={index} onIndex={setChosen} label={tr("Día del gasto acumulado")} text={text} start={shortDate(period.from)} end={shortDate(addDays(period.from, count - 1))}>
         <Line values={before} count={count} scale={scale} className="before" />
         <Line values={now} count={count} scale={scale} className="spend" />
         <Cross index={index} count={count} />
@@ -45,27 +47,21 @@ export function Pace({ m, period, previous, pair }: { m: CurrencySummary; period
       <div className="readout">
         {value !== undefined && (
           <p>
-            Al {shortDate(day)} ibas en <strong><Amount value={value} currency={m.currency} /></strong>
-            {earlier !== undefined && (
-              <span className="muted">
-                {" "}
-                y antes en <Amount value={earlier} currency={m.currency} />
-              </span>
-            )}
-            .
+            {rich("Al {date} ibas en {amount}.", { date: shortDate(day), amount: <strong><Amount value={value} currency={m.currency} /></strong> })}
+            {earlier !== undefined && <span className="muted">{" "}{rich("Antes, en {amount}.", { amount: <Amount value={earlier} currency={m.currency} /> })}</span>}
           </p>
         )}
         {value === undefined && earlier !== undefined && (
           <p className="muted">
-            Al {shortDate(addDays(previous.from, index))} ibas en <Amount value={earlier} currency={m.currency} />.
+            {rich("Al {date} ibas en {amount}.", { date: shortDate(addDays(previous.from, index)), amount: <Amount value={earlier} currency={m.currency} /> })}
           </p>
         )}
         {ofDay ? (
           <Link href={transactionsPath({ from: day, to: day })}>
-            Ver ese día: <Amount value={ofDay.total} currency={m.currency} />
+            {rich("Ver ese día: {amount}", { amount: <Amount value={ofDay.total} currency={m.currency} /> })}
           </Link>
         ) : (
-          <span className="muted">Sin gastos ese día.</span>
+          <span className="muted">{tr("Sin gastos ese día.")}</span>
         )}
       </div>
       {m.days.length > 0 && <DayTable m={m} />}
@@ -78,14 +74,14 @@ function DayTable({ m }: { m: CurrencySummary }) {
   let total = 0;
   return (
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Ver los días</summary>
+      <summary>{tr("Ver los días")}</summary>
       {open && (
         <table className="data">
           <thead>
             <tr>
-              <th scope="col">Día</th>
-              <th scope="col">Gasto</th>
-              <th scope="col">Acumulado</th>
+              <th scope="col">{tr("Día")}</th>
+              <th scope="col">{tr("Gasto")}</th>
+              <th scope="col">{tr("Acumulado")}</th>
             </tr>
           </thead>
           <tbody>

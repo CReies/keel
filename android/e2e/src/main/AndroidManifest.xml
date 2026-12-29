@@ -2,4 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- To play the bank. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- An app like any other of the phone, to choose it as a bank. -->
+    <application>
+        <activity android:name="android.app.Activity" android:exported="true" android:label="Made Up Bank">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
 </manifest>

@@ -3,6 +3,7 @@ package io.creies.keel.bank.ui
 import androidx.compose.runtime.Composable
 import io.creies.keel.bank.data.Inbox
 import io.creies.keel.bank.domain.Concept
+import io.creies.keel.core.language.tr
 import io.creies.keel.session.PageModel
 import io.creies.keel.session.Tools
 import io.creies.keel.session.screenModel
@@ -19,14 +20,14 @@ class NoticesViewModel(
 
     fun dismiss(id: String) = writer.act {
         inbox.dismiss(id)
-        notices.say("Aviso descartado") { inbox.reopen(id) }
+        notices.say(tr("Aviso descartado")) { inbox.reopen(id) }
     }
 
     fun setAutomatic(c: Concept, on: Boolean) = writer.act { inbox.setAutomatic(c, on) }
 
     fun forget(c: Concept) = writer.act {
         inbox.forget(c)
-        notices.say("Olvidado. La próxima vez te pregunta")
+        notices.say(tr("Olvidado. La próxima vez te pregunta"))
     }
 }
 

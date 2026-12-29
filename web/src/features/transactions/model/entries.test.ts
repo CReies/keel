@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { Account } from "../../../api/types/Account";
 import type { TransactionInput } from "../../../api/types/TransactionInput";
 import type { Queued } from "../../../shared/lib/pending.ts";
-import { asTransaction, gmfOf, withQueued } from "./entries.ts";
+import { asTransaction, taxOf, withQueued } from "./entries.ts";
 import { filterRecent } from "./filter.ts";
 
 const input = (extra: Partial<TransactionInput> = {}): TransactionInput => ({
@@ -13,9 +13,9 @@ const queued = (d: TransactionInput, extra: Partial<Queued> = {}): Queued => ({ 
 const account = (id: string, balance: number) => ({ id, balance, value: balance }) as Account;
 const balances = (list: Queued[], today = "2027-03-15") => withQueued([account("a", 1_000_00), account("b", 0)], list, today).map((a) => a.balance);
 
-test("the 4x1000 rounds like the server", () => {
-  // The same cases as crates/domain/src/money/gmf.rs.
-  expect([1_000_00, 1_250_000_00, 1_24, 1_25, 89_900_50, 0, -500_00].map(gmfOf)).toEqual([4_00, 5_000_00, 0, 1, 359_60, 0, 0]);
+test("the tax rounds like the server", () => {
+  // The same cases as crates/domain/src/money/rate.rs.
+  expect([1_000_00, 1_250_000_00, 1_24, 1_25, 89_900_50, 0, -500_00].map(taxOf)).toEqual([4_00, 5_000_00, 0, 1, 359_60, 0, 0]);
 });
 
 test("balances include what is waiting", () => {

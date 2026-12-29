@@ -38,6 +38,7 @@ import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.format.format
 import io.creies.keel.core.format.untilHour
+import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.Place
 import io.creies.keel.schedules.domain.CalendarItem
 import io.creies.keel.schedules.domain.CalendarSource
@@ -88,13 +89,13 @@ class RemindWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
 private fun tagOf(i: CalendarItem) = "due ${i.source} ${i.id} ${i.date}"
 
 fun reminderTitle(r: Reminder): String {
-    val what = if (r.item.source == CalendarSource.Card) "el pago de ${r.item.name}" else r.item.name
-    return "${r.day} ${if (r.day == "Ayer") "venció" else "vence"} $what"
+    val what = if (r.item.source == CalendarSource.Card) tr("el pago de {name}", "name" to r.item.name) else r.item.name
+    return if (r.day == tr("Ayer")) tr("Ayer venció {name}", "name" to what) else tr("{day} vence {name}", "day" to r.day, "name" to what)
 }
 
 fun tellDues(context: Context, list: List<Reminder>, hidden: Boolean, owner: String?) {
     if (!canRemind(context)) return
-    manager(context).createNotificationChannel(NotificationChannel(CHANNEL, "Pagos que vencen", NotificationManager.IMPORTANCE_DEFAULT))
+    manager(context).createNotificationChannel(NotificationChannel(CHANNEL, tr("Pagos que vencen"), NotificationManager.IMPORTANCE_DEFAULT))
     fun builder(tag: String, open: Intent) = Notification.Builder(context, CHANNEL)
         .setSmallIcon(R.drawable.notice)
         .setVisibility(Notification.VISIBILITY_PRIVATE)
@@ -103,15 +104,15 @@ fun tellDues(context: Context, list: List<Reminder>, hidden: Boolean, owner: Str
         .setAutoCancel(true)
     if (list.size > 1) {
         // Without one of ours, Android gathers them under one that only opens the first screen.
-        val all = builder(TOGETHER, Intent(DUE, null, context, MainActivity::class.java).putExtra(OWNER, owner)).setContentTitle("${list.size} pagos por vencer").setGroupSummary(true)
+        val all = builder(TOGETHER, Intent(DUE, null, context, MainActivity::class.java).putExtra(OWNER, owner)).setContentTitle(tr("{count} pagos por vencer", "count" to list.size)).setGroupSummary(true)
         manager(context).notify(TOGETHER, KIND, all.build())
     }
     for (r in list) {
         val i = r.item
         val tag = tagOf(i)
         val open = Intent(DUE, null, context, MainActivity::class.java).putExtra(SOURCE, i.source.name).putExtra(ID, i.id).putExtra(OWNER, owner)
-        val amount = "${if (i.source == CalendarSource.Card) "Mínimo: " else ""}${format(i.amount, i.currency)}"
-        val what = builder(tag, open).setContentTitle(reminderTitle(r)).setContentText(if (hidden) "Tócalo para verlo" else amount)
+        val amount = format(i.amount, i.currency).let { if (i.source == CalendarSource.Card) tr("Mínimo: {amount}", "amount" to it) else it }
+        val what = builder(tag, open).setContentTitle(reminderTitle(r)).setContentText(if (hidden) tr("Tócalo para verlo") else amount)
         manager(context).notify(tag, KIND, what.build())
     }
 }
@@ -149,7 +150,7 @@ private fun rememberPermission(onAnswer: (Boolean) -> Unit = {}): Pair<Boolean, 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { told = tells() }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
         told = yes
-        if (yes) session.scope.launch { session.reminders.later() } else session.notices.say("Android no lo permitió. Actívalo en los ajustes de la app.")
+        if (yes) session.scope.launch { session.reminders.later() } else session.notices.say(tr("Android no lo permitió. Actívalo en los ajustes de la app."))
         onAnswer(yes)
     }
     return told to {
@@ -165,7 +166,7 @@ fun OfferReminders(modifier: Modifier = Modifier) {
     val reminds by session.device.reminds.collectAsState()
     val (told, ask) = rememberPermission { yes -> if (!yes) session.device.setReminds(false) }
     if (!reminds || told) return
-    Action("Avisarme el día antes", modifier.testTag("offer-reminders"), onClick = ask)
+    Action(tr("Avisarme el día antes"), modifier.testTag("offer-reminders"), onClick = ask)
 }
 
 @Composable
@@ -173,14 +174,14 @@ fun ReminderSettings() {
     val session = LocalSession.current
     val reminds by session.device.reminds.collectAsState()
     val (told, ask) = rememberPermission()
-    Check("Avisarme antes de que venza un pago", reminds, Modifier.testTag("reminds")) { on ->
+    Check(tr("Avisarme antes de que venza un pago"), reminds, Modifier.testTag("reminds")) { on ->
         session.device.setReminds(on)
         session.scope.launch { session.reminders.later() }
         if (on && !told) ask()
     }
-    Muted("En la mañana, el día antes y el mismo día. De las tarjetas, también si se pasó la fecha. No te avisa de lo que se registra solo ni de lo que se carga a una tarjeta.")
+    Muted(tr("En la mañana, el día antes y el mismo día. De las tarjetas, también si se pasó la fecha. No te avisa de lo que se registra solo ni de lo que se carga a una tarjeta."))
     if (reminds && !told) {
-        Text("Falta el permiso de Android para avisarte.")
-        Action("Permitir que me avise", look = Look.Strong, onClick = ask)
+        Text(tr("Falta el permiso de Android para avisarte."))
+        Action(tr("Permitir que me avise"), look = Look.Strong, onClick = ask)
     }
 }

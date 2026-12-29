@@ -1,13 +1,15 @@
+import { listed } from "../../../shared/language/listed.ts";
 import type { Category } from "../../../api/types/Category";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import type { Account } from "../../../api/types/Account";
 import type { Transaction } from "../../../api/types/Transaction";
 import type { TransactionKind } from "../../../api/types/TransactionKind";
 import type { CardUse } from "./card.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 export function splitProblem(amounts: (number | null)[], remaining: number) {
-  if (amounts.some((m) => !m)) return "Escribe el monto de cada parte.";
-  if (remaining) return "Las partes deben sumar el monto total.";
+  if (amounts.some((m) => !m)) return tr("Escribe el monto de cada parte.");
+  if (remaining) return tr("Las partes deben sumar el monto total.");
 }
 
 // Income on a card is money it gives back; adjustments keep what they already were.
@@ -46,6 +48,6 @@ export function categoryChoices(categories: Category[], kind: TransactionKind, c
 export function noticeFor(date: string, account?: Account, target?: Account) {
   const closedAccounts = [account, target].filter((c) => c?.closed_until && date <= c.closed_until);
   return closedAccounts.length
-    ? `${closedAccounts.map((c) => c!.name).join(" y ")}: cuadrada hasta el ${shortDate(closedAccounts[0]!.closed_until!)}. Guardar aquí puede cambiar ese saldo.`
+    ? tr("{names}: cuadrada hasta el {date}. Guardar aquí puede cambiar ese saldo.", { names: listed(closedAccounts.map((c) => c!.name)), date: shortDate(closedAccounts[0]!.closed_until!) })
     : undefined;
 }

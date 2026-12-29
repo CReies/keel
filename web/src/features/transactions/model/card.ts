@@ -1,6 +1,7 @@
 import type { CardDetail } from "../../../api/types/CardDetail";
 import type { CardNature } from "../../../api/types/CardNature";
-import { parseRate } from "../../../shared/lib/decimal.ts";
+import { parseRate, formatDecimal } from "../../../shared/lib/decimal.ts";
+import { tr } from "../../../shared/language/tr.ts";
 
 /** What is typed about a transaction that touches a card. */
 export interface CardDraft {
@@ -16,7 +17,7 @@ export const draftOf = (c: CardDetail | null | undefined): CardDraft => ({
   installments: String(c?.installments ?? 1),
   // Deferring usually costs: it is the default as soon as there is more than one.
   withInterest: c && c.installments > 1 ? c.with_interest : true,
-  rate: c?.annual_rate?.replace(".", ",") ?? "",
+  rate: c?.annual_rate ? formatDecimal(c.annual_rate) : "",
   target: c?.target_id ?? "",
 });
 
@@ -25,11 +26,11 @@ export type CardUse = "expense" | "refund" | "payment" | "withdrawal" | null;
 
 export const CHARGES = ["purchase", "advance", "fee", "interest", "late_interest"] as const;
 export const CHARGE_NAME: Record<(typeof CHARGES)[number], string> = {
-  purchase: "Una compra",
-  advance: "Un avance",
-  fee: "Cuota de manejo o cargo",
-  interest: "Intereses corrientes",
-  late_interest: "Intereses de mora",
+  purchase: tr("Una compra"),
+  advance: tr("Un avance"),
+  fee: tr("Cuota de manejo o cargo"),
+  interest: tr("Intereses corrientes"),
+  late_interest: tr("Intereses de mora"),
 };
 const isCharge = (n: CardNature): n is (typeof CHARGES)[number] => (CHARGES as readonly CardNature[]).includes(n);
 
@@ -43,8 +44,8 @@ export const count = (text: string) => (/^\d{1,3}$/.test(text.trim()) && Number(
 export function cardErrors(use: CardUse, d: CardDraft): { installments?: string | undefined; rate?: string | undefined } {
   if (!use || !isDeferrable(use, d)) return {};
   return {
-    installments: count(d.installments) === null ? "Entre 1 y 120 cuotas." : undefined,
-    rate: d.rate.trim() && parseRate(d.rate) === null ? "Escribe un porcentaje, como 25,5." : undefined,
+    installments: count(d.installments) === null ? tr("Entre 1 y 120 cuotas.") : undefined,
+    rate: d.rate.trim() && parseRate(d.rate) === null ? tr("Escribe un porcentaje, como {number}.", { number: formatDecimal("25.5") }) : undefined,
   };
 }
 
