@@ -1,11 +1,11 @@
-import type { Calendar } from "../../../api/types/Calendar";
-import type { NewSchedule } from "../../../api/types/NewSchedule";
-import type { Resolution } from "../../../api/types/Resolution";
-import type { Schedule } from "../../../api/types/Schedule";
-import type { ScheduleData } from "../../../api/types/ScheduleData";
-import type { ScheduleDetail } from "../../../api/types/ScheduleDetail";
-import type { ScheduleList } from "../../../api/types/ScheduleList";
-import type { ScheduleStatus } from "../../../api/types/ScheduleStatus";
+import type { Calendar } from "../../../api/types/schedules/Calendar";
+import type { NewSchedule } from "../../../api/types/schedules/NewSchedule";
+import type { Resolution } from "../../../api/types/schedules/Resolution";
+import type { Schedule } from "../../../api/types/schedules/Schedule";
+import type { ScheduleData } from "../../../api/types/schedules/ScheduleData";
+import type { ScheduleDetail } from "../../../api/types/schedules/ScheduleDetail";
+import type { ScheduleList } from "../../../api/types/schedules/ScheduleList";
+import type { ScheduleStatus } from "../../../api/types/schedules/ScheduleStatus";
 import { read, request } from "../../../infrastructure/http/client.ts";
 
 export const listSchedules = () => read<ScheduleList>("/schedules");

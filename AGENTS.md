@@ -45,6 +45,7 @@ Lo que usan dos funcionalidades va en `web/src/shared`. El arranque y las rutas,
 - Dinero en centavos enteros; tasas y unidades como decimal exacto. Nunca coma flotante.
 - La moneda, la zona horaria y la forma de escribir los números salen de la región de cada persona. No se dejan fijas.
 - Los tipos de `web/src/api/types` se generan al correr las pruebas de Rust. No se editan a mano.
+- Cada tipo va en la carpeta de su funcionalidad, con los nombres de `web/src/features` (lo que es de todas, en `shared`): `#[ts(export, export_to = "accounts/")]`.
 - Datos inventados en código, pruebas y ejemplos. El repositorio es público.
 
 ## Idiomas y países

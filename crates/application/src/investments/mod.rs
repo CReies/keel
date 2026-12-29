@@ -22,7 +22,7 @@ use std::collections::HashMap;
 use ts_rs::TS;
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct Portfolio {
     pub accounts: Vec<InvestmentAccount>,
     pub totals: Vec<InvestmentTotal>,
@@ -31,7 +31,7 @@ pub struct Portfolio {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct InvestmentAccount {
     pub id: String,
     pub name: String,
@@ -46,7 +46,7 @@ pub struct InvestmentAccount {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct InvestmentTotal {
     pub currency: Currency,
     pub value: i64,
@@ -55,7 +55,7 @@ pub struct InvestmentTotal {
 
 /// Where something is held: an investment account, or the name of a new one.
 #[derive(Debug, Clone, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct Place {
     pub account_id: String,
     /// Creates the account if it does not exist.

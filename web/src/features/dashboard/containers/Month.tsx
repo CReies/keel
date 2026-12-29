@@ -1,6 +1,6 @@
 import { useSummary } from "../facades/summary.ts";
-import type { CurrencySummary } from "../../../api/types/CurrencySummary";
-import type { Summary } from "../../../api/types/Summary";
+import type { CurrencySummary } from "../../../api/types/dashboard/CurrencySummary";
+import type { Summary } from "../../../api/types/dashboard/Summary";
 import { isWaiting } from "../../transactions/model/entries.ts";
 import { useOutbox } from "../../transactions/facades/pending.ts";
 import { today, monthOffset } from "../../../shared/lib/dates.ts";

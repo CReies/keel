@@ -1,5 +1,5 @@
-import type { Currency } from "../../../api/types/Currency";
-import type { Account } from "../../../api/types/Account";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { Account } from "../../../api/types/accounts/Account";
 import { CurrencyField } from "../../../shared/ui/blocks/CurrencyField.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { NEW, placeOf, type PlaceDraft } from "../model/place.ts";

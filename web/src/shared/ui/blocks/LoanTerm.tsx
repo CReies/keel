@@ -1,5 +1,5 @@
-import type { Loan } from "../../../api/types/Loan";
-import { pluralize } from "../../lib/money.ts";
+import type { Loan } from "../../../api/types/loans/Loan";
+import { pluralize } from "../../lib/money/money.ts";
 import { Amount } from "../elements/Amount.tsx";
 import { tr } from "../../language/tr.ts";
 import { rich } from "../../language/Rich.tsx";

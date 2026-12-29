@@ -1,6 +1,6 @@
 import { watchFiles } from "../offline/files.ts";
 import type { QueryClient } from "@tanstack/react-query";
-import type { SessionStatus } from "../../api/types/SessionStatus";
+import type { SessionStatus } from "../../api/types/session/SessionStatus";
 import { adoptOld, openOwn } from "./db.ts";
 import { watchOutbox } from "../offline/outbox.ts";
 import { handOver, own, ownerId, remembered, startOver } from "./owner.ts";

@@ -1,8 +1,8 @@
-import type { KeyState } from "../../../api/types/KeyState";
-import type { OfferedPlugin } from "../../../api/types/OfferedPlugin";
-import type { Plugin } from "../../../api/types/Plugin";
-import type { PluginPreview } from "../../../api/types/PluginPreview";
-import type { Plugins } from "../../../api/types/Plugins";
+import type { KeyState } from "../../../api/types/banker/KeyState";
+import type { OfferedPlugin } from "../../../api/types/plugins/OfferedPlugin";
+import type { Plugin } from "../../../api/types/plugins/Plugin";
+import type { PluginPreview } from "../../../api/types/plugins/PluginPreview";
+import type { Plugins } from "../../../api/types/plugins/Plugins";
 import { request } from "../../../infrastructure/http/client.ts";
 
 export const listPlugins = () => request<Plugins>("GET", "/plugins");

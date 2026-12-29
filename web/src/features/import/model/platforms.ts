@@ -1,12 +1,12 @@
 import { listed } from "../../../shared/language/listed.ts";
-import type { AssetView } from "../../../api/types/AssetView";
-import type { ImportRecord } from "../../../api/types/ImportRecord";
-import type { OperationStatus } from "../../../api/types/OperationStatus";
-import type { PlatformReading } from "../../../api/types/PlatformReading";
-import type { PlatformResult } from "../../../api/types/PlatformResult";
-import type { PlatformStatements } from "../../../api/types/PlatformStatements";
-import type { StatedOperation } from "../../../api/types/StatedOperation";
-import { pluralize } from "../../../shared/lib/money.ts";
+import type { AssetView } from "../../../api/types/investments/AssetView";
+import type { ImportRecord } from "../../../api/types/import/ImportRecord";
+import type { OperationStatus } from "../../../api/types/investments/OperationStatus";
+import type { PlatformReading } from "../../../api/types/investments/PlatformReading";
+import type { PlatformResult } from "../../../api/types/investments/PlatformResult";
+import type { PlatformStatements } from "../../../api/types/import/PlatformStatements";
+import type { StatedOperation } from "../../../api/types/investments/StatedOperation";
+import { pluralize } from "../../../shared/lib/money/money.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 /** The option to create one that does not exist. */

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import type { Transaction } from "../../../api/types/Transaction";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
 import { newId } from "../../../shared/lib/id.ts";
-import { useRoomy, useWide } from "../../../shared/lib/media.ts";
+import { useRoomy, useWide } from "../../../shared/lib/device/media.ts";
 import { holdLeaving, usePath } from "../../../shared/lib/route.ts";
 import type { Draft } from "./useRecordForm.ts";
 

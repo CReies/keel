@@ -3,7 +3,7 @@ import { asView, useQueuedFiles } from "../../../infrastructure/offline/files.ts
 import { keepMine, keepTheirs } from "../../../infrastructure/offline/outbox.ts";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import type { NewFile, Queued } from "../../../shared/lib/pending.ts";
-import type { Transaction } from "../../../api/types/Transaction";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
 
 export { changeFiles } from "../../../infrastructure/offline/files.ts";
 export { discard, isSendable, takeBack, useOutbox } from "../../../infrastructure/offline/outbox.ts";

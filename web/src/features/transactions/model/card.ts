@@ -1,6 +1,6 @@
-import type { CardDetail } from "../../../api/types/CardDetail";
-import type { CardNature } from "../../../api/types/CardNature";
-import { parseRate, formatDecimal } from "../../../shared/lib/decimal.ts";
+import type { CardDetail } from "../../../api/types/cards/CardDetail";
+import type { CardNature } from "../../../api/types/cards/CardNature";
+import { parseRate, formatDecimal } from "../../../shared/lib/money/decimal.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 /** What is typed about a transaction that touches a card. */

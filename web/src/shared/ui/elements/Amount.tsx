@@ -1,7 +1,7 @@
 import { mainCurrency } from "../../lib/region.ts";
-import type { Currency } from "../../../api/types/Currency";
-import { useAmountVisibility } from "../../lib/amounts.ts";
-import { format } from "../../lib/money.ts";
+import type { Currency } from "../../../api/types/shared/Currency";
+import { useAmountVisibility } from "../../lib/money/amounts.ts";
+import { format } from "../../lib/money/money.ts";
 import { tr } from "../../language/tr.ts";
 
 export function Amount({ value, currency = mainCurrency(), signed = false }: { value: number; currency?: Currency; signed?: boolean }) {

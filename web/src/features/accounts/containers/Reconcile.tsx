@@ -3,10 +3,10 @@ import { useAdjustment, useDeleteTransaction } from "../../transactions/facades/
 import { useState } from "react";
 import { useReconciliation } from "../facades/reconciliation.ts";
 import { useClosing } from "../facades/accounts.ts";
-import type { Closing } from "../../../api/types/Closing";
-import type { Account } from "../../../api/types/Account";
+import type { Closing } from "../../../api/types/accounts/Closing";
+import type { Account } from "../../../api/types/accounts/Account";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
-import { parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { parseAmount, toInput } from "../../../shared/lib/money/money.ts";
 import { today } from "../../../shared/lib/dates.ts";
 import { useDebounced } from "../../../shared/lib/debounce.ts";
 import { newId } from "../../../shared/lib/id.ts";

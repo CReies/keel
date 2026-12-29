@@ -1,7 +1,7 @@
 import { inInstallments } from "../../installments/model/installments.ts";
 import { PurchaseRow } from "../../../shared/ui/blocks/PurchaseRow.tsx";
-import type { CardProgress } from "../../../api/types/CardProgress";
-import type { CardSummary } from "../../../api/types/CardSummary";
+import type { CardProgress } from "../../../api/types/cards/CardProgress";
+import type { CardSummary } from "../../../api/types/cards/CardSummary";
 import { today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";

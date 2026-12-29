@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
-import type { Currency } from "../../../api/types/Currency";
-import type { LoanDirection } from "../../../api/types/LoanDirection";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { LoanDirection } from "../../../api/types/loans/LoanDirection";
 import { today } from "../../../shared/lib/dates.ts";
 import { newId } from "../../../shared/lib/id.ts";
-import { parseAmount } from "../../../shared/lib/money.ts";
+import { parseAmount } from "../../../shared/lib/money/money.ts";
 import { navigate } from "../../../shared/lib/route.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";

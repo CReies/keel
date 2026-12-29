@@ -1,7 +1,7 @@
-import type { AssistantStatus } from "../../../api/types/AssistantStatus";
-import type { ProposalStatus } from "../../../api/types/ProposalStatus";
+import type { AssistantStatus } from "../../../api/types/banker/AssistantStatus";
+import type { ProposalStatus } from "../../../api/types/banker/ProposalStatus";
 import { separators } from "../../../shared/lib/region.ts";
-import { localNumber } from "../../../shared/lib/money.ts";
+import { localNumber } from "../../../shared/lib/money/money.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 export const chatPath = (id?: string) => (id ? `/banker?c=${id}` : "/banker");

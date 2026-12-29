@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 /// Who is asked and by which code.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct AssetQuote {
     pub plugin: String,
     pub code: String,

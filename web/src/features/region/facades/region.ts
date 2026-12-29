@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Currency } from "../../../api/types/Currency";
-import type { RegionView } from "../../../api/types/RegionView";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { RegionView } from "../../../api/types/region/RegionView";
 import { saved } from "../../../infrastructure/query/saved.ts";
 import { useWrite } from "../../../infrastructure/query/write.ts";
-import { sortCurrencies } from "../../../shared/lib/currencies.ts";
+import { sortCurrencies } from "../../../shared/lib/money/currencies.ts";
 import { setRegion } from "../../../shared/lib/region.ts";
 import { readOptions, readRegion, saveRegion } from "../services/region.ts";
 

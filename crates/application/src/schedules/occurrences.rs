@@ -11,7 +11,7 @@ use uuid::Uuid;
 /// What stops an automatic one from being recorded without asking.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub enum Issue {
     AccountArchived,
     /// The account was already reconciled up to a later date.
@@ -21,7 +21,7 @@ pub enum Issue {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct Candidate {
     pub transaction_id: String,
     #[ts(type = "string")]
@@ -32,7 +32,7 @@ pub struct Candidate {
 
 /// The bank charged something other than what Keel recorded.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct Mismatch {
     #[ts(type = "string")]
     pub date: Date,
@@ -42,7 +42,7 @@ pub struct Mismatch {
 
 #[derive(Debug, Deserialize, TS)]
 #[serde(tag = "action", rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub enum Resolution {
     Record {
         #[ts(type = "string")]

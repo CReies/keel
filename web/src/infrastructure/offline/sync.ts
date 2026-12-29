@@ -1,8 +1,8 @@
 import { areFilesWaiting, sendFiles } from "./files.ts";
 import { request, PATIENCE } from "../http/client.ts";
 import { queryClient } from "../query/client.ts";
-import type { SessionStatus } from "../../api/types/SessionStatus";
-import { pluralize } from "../../shared/lib/money.ts";
+import type { SessionStatus } from "../../api/types/session/SessionStatus";
+import { pluralize } from "../../shared/lib/money/money.ts";
 import { notify } from "../../shared/lib/toasts.ts";
 import { isOnline, onConnection } from "./connection.ts";
 import { flush, isSendable, onDrain, queued } from "./outbox.ts";

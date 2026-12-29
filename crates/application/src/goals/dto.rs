@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub enum GoalKind {
     Saving,
     /// Some months of expenses.
@@ -15,7 +15,7 @@ pub enum GoalKind {
 }
 
 #[derive(Debug, Clone, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct GoalData {
     pub name: String,
     pub kind: GoalKind,
@@ -31,7 +31,7 @@ pub struct GoalData {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct NewGoal {
     /// Created by the device. Repeating the request does not duplicate it.
     pub id: String,
@@ -42,7 +42,7 @@ pub struct NewGoal {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct GoalEdit {
     pub version: i64,
     #[serde(flatten)]
@@ -51,7 +51,7 @@ pub struct GoalEdit {
 }
 
 #[derive(Debug, Clone, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct GoalShare {
     pub account_id: String,
     pub share: Share,
@@ -59,14 +59,14 @@ pub struct GoalShare {
 
 /// Where the money of a goal is. It replaces what there was.
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct GoalSharesInput {
     pub version: i64,
     pub shares: Vec<GoalShare>,
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct GoalClosingInput {
     /// If nothing was bought. A purchase has its own.
     #[ts(type = "string")]
@@ -76,7 +76,7 @@ pub struct GoalClosingInput {
 
 #[derive(Debug, Deserialize, TS)]
 #[serde(tag = "source", rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub enum Purchase {
     New {
         transaction: Box<TransactionInput>,
@@ -88,7 +88,7 @@ pub enum Purchase {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct GoalPlace {
     pub account_id: String,
     pub share: Share,
@@ -98,7 +98,7 @@ pub struct GoalPlace {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct GoalClosing {
     #[ts(type = "string")]
     pub date: Date,
@@ -111,7 +111,7 @@ pub struct GoalClosing {
 
 /// A stop before the target.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct Milestone {
     /// Of expenses. Only in an emergency fund.
     pub months: Option<i64>,
@@ -120,7 +120,7 @@ pub struct Milestone {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct Goal {
     pub id: String,
     pub version: i64,
@@ -148,7 +148,7 @@ pub struct Goal {
 
 /// An account that can hold the money of goals.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct GoalAccount {
     pub account_id: String,
     pub name: String,
@@ -161,7 +161,7 @@ pub struct GoalAccount {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct GoalTotal {
     pub currency: Currency,
     pub assigned: i64,
@@ -171,7 +171,7 @@ pub struct GoalTotal {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub struct GoalList {
     /// In the order in which they take from their accounts.
     pub goals: Vec<Goal>,

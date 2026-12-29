@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AccountSheet } from "../../accounts/containers/AccountSheet.tsx";
-import type { InvestmentAccount } from "../../../api/types/InvestmentAccount";
+import type { InvestmentAccount } from "../../../api/types/investments/InvestmentAccount";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { transactionsPath } from "../../transactions/model/transactions.ts";

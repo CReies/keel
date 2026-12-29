@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { Companion } from "../../../api/types/Companion";
+import type { Companion } from "../../../api/types/companion/Companion";
 import { FRAMES, WIDTH } from "./companions.ts";
 import { aboutOf, cellOf, friendOf, FRIENDS } from "./friends.ts";
 import { addRim } from "./rim.ts";

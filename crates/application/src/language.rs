@@ -15,7 +15,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "language/")]
 pub enum Language {
     #[default]
     Es,
@@ -67,7 +67,7 @@ impl Language {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "language/")]
 pub struct LanguageChoice {
     /// Empty until the person says it: each device then uses its own.
     pub language: Option<Language>,

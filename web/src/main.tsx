@@ -1,5 +1,5 @@
 import { loadLanguage } from "./shared/language/load.ts";
-import { showPainted } from "./shared/lib/painted.ts";
+import { showPainted } from "./shared/lib/device/painted.ts";
 import "./app/styles/index.css";
 
 showPainted();

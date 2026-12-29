@@ -9,7 +9,7 @@ use std::collections::HashSet;
 use ts_rs::TS;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub enum CalendarSource {
     Schedule,
     Card,
@@ -22,7 +22,7 @@ pub enum CalendarSource {
 /// What it does to the money of the user.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub enum CalendarFlow {
     Pay,
     Receive,
@@ -32,7 +32,7 @@ pub enum CalendarFlow {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub enum CalendarStatus {
     Recorded,
     /// Its date arrived and it is not recorded.
@@ -41,7 +41,7 @@ pub enum CalendarStatus {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct CalendarItem {
     #[ts(type = "string")]
     pub date: Date,
@@ -61,7 +61,7 @@ pub struct CalendarItem {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct CalendarTotal {
     pub currency: Currency,
     /// What is left to pay from the accounts, with what is overdue.
@@ -70,7 +70,7 @@ pub struct CalendarTotal {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct Calendar {
     /// Unresolved from before the first day. Only if the range includes today.
     pub overdue: Vec<CalendarItem>,

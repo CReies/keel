@@ -1,6 +1,6 @@
-import type { ScheduleGroup } from "../../../api/types/ScheduleGroup";
-import type { ScheduleTotal } from "../../../api/types/ScheduleTotal";
-import { pluralize } from "../../../shared/lib/money.ts";
+import type { ScheduleGroup } from "../../../api/types/schedules/ScheduleGroup";
+import type { ScheduleTotal } from "../../../api/types/schedules/ScheduleTotal";
+import { pluralize } from "../../../shared/lib/money/money.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Pair } from "../../../shared/ui/elements/Pair.tsx";

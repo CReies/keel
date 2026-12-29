@@ -23,7 +23,7 @@ pub const SILENCE: i64 = 6 * 60 * 60;
 pub const MAX_FILE: u64 = 20 * 1024 * 1024;
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct BotInput {
     pub token: String,
 }
@@ -94,7 +94,7 @@ pub fn proposal_action(value: &str) -> AppResult<(Action, String)> {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct BotStatus {
     /// Of the bot, which only the administrator can change.
     pub token: KeyState,

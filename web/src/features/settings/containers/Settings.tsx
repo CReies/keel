@@ -6,7 +6,7 @@ import { worn } from "../../appearance/model/look.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { usePath } from "../../../shared/lib/route.ts";
 import { useMode } from "../../appearance/facades/preferences.ts";
-import { useWide } from "../../../shared/lib/media.ts";
+import { useWide } from "../../../shared/lib/device/media.ts";
 import { Account } from "../../session/containers/Account.tsx";
 import { LanguageSettings } from "../../language/containers/LanguageSettings.tsx";
 import { Appearance, MODE_NAME } from "../../appearance/containers/Appearance.tsx";

@@ -1,9 +1,9 @@
 import { useStatementAccount } from "../facades/review.ts";
 import { useMemo, useState } from "react";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
-import type { ProductStatements } from "../../../api/types/ProductStatements";
+import type { ProductStatements } from "../../../api/types/import/ProductStatements";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
-import { pluralize } from "../../../shared/lib/money.ts";
+import { pluralize } from "../../../shared/lib/money/money.ts";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { readingFor } from "../model/statements.ts";

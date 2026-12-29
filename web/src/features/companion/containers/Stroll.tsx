@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useStill } from "../../../shared/lib/media.ts";
+import { useStill } from "../../../shared/lib/device/media.ts";
 import { useEffects, useShownMode } from "../../appearance/facades/preferences.ts";
 import { useOwnPicture } from "../facades/friends.ts";
 import { HEIGHT, WIDTH } from "../model/companions.ts";

@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from "react";
-import type { Account } from "../../../api/types/Account";
-import type { AverageExpense } from "../../../api/types/AverageExpense";
-import type { BudgetInput } from "../../../api/types/BudgetInput";
-import type { Category } from "../../../api/types/Category";
-import type { Currency } from "../../../api/types/Currency";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { AverageExpense } from "../../../api/types/dashboard/AverageExpense";
+import type { BudgetInput } from "../../../api/types/budgets/BudgetInput";
+import type { Category } from "../../../api/types/categories/Category";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { monthName } from "../../../shared/lib/dates.ts";
-import { format, parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { format, parseAmount, toInput } from "../../../shared/lib/money/money.ts";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { CategoryOptions } from "../../../shared/ui/blocks/CategoryOptions.tsx";
 import { CurrencyField } from "../../../shared/ui/blocks/CurrencyField.tsx";

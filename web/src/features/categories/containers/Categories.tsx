@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Category } from "../../../api/types/Category";
+import type { Category } from "../../../api/types/categories/Category";
 import { newId } from "../../../shared/lib/id.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";

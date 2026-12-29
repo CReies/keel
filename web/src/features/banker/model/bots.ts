@@ -1,4 +1,4 @@
-import type { BotStatus } from "../../../api/types/BotStatus";
+import type { BotStatus } from "../../../api/types/banker/BotStatus";
 import { tr } from "../../../shared/language/tr.ts";
 
 /** The services where the Banker also answers. The server has the same for each one. */

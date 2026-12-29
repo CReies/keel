@@ -1,7 +1,7 @@
-import type { Currency } from "../../../api/types/Currency";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { separators } from "../../lib/region.ts";
 import { useLayoutEffect, useRef, type ComponentProps } from "react";
-import { formatInput, parsePasted, placesOf } from "../../lib/money.ts";
+import { formatInput, parsePasted, placesOf } from "../../lib/money/money.ts";
 
 function keyboardFor(signed: boolean, places: number) {
   if (signed) return "text";

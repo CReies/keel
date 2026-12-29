@@ -1,7 +1,7 @@
-import type { AccountEdit } from "../../../api/types/AccountEdit";
-import type { NewAccount } from "../../../api/types/NewAccount";
-import type { Account } from "../../../api/types/Account";
-import type { Reconciliation } from "../../../api/types/Reconciliation";
+import type { AccountEdit } from "../../../api/types/accounts/AccountEdit";
+import type { NewAccount } from "../../../api/types/accounts/NewAccount";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { Reconciliation } from "../../../api/types/accounts/Reconciliation";
 import { read, request } from "../../../infrastructure/http/client.ts";
 
 export const listAccounts = () => read<Account[]>("/accounts");

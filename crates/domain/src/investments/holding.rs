@@ -9,7 +9,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub enum OperationKind {
     /// Also a contribution to a fund. With an amount of zero, units received for free.
     Buy,
@@ -85,7 +85,7 @@ impl Operation {
 
 /// A gain in pesos, split between what the asset did and what the currency did.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct LocalGain {
     pub asset: i64,
     pub currency: i64,

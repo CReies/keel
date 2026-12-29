@@ -12,7 +12,7 @@ import { schedulesQuery } from "../features/schedules/facades/schedules.ts";
 import { suggestionsQuery } from "../features/transactions/facades/transactions.ts";
 import { addDays, monthOffset, today } from "../shared/lib/dates.ts";
 import { queryClient } from "../infrastructure/query/client.ts";
-import type { SessionStatus } from "../api/types/SessionStatus";
+import type { SessionStatus } from "../api/types/session/SessionStatus";
 import { isOnline } from "../infrastructure/offline/connection.ts";
 import { loadRecent } from "../infrastructure/storage/saved.ts";
 

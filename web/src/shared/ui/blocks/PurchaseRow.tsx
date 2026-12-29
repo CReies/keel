@@ -1,8 +1,8 @@
-import { formatDecimal } from "../../lib/decimal.ts";
-import type { Currency } from "../../../api/types/Currency";
-import type { PendingPurchase } from "../../../api/types/PendingPurchase";
+import { formatDecimal } from "../../lib/money/decimal.ts";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { PendingPurchase } from "../../../api/types/cards/PendingPurchase";
 import { Day } from "../elements/Day.tsx";
-import { pluralize } from "../../lib/money.ts";
+import { pluralize } from "../../lib/money/money.ts";
 import { Progress } from "../elements/Progress.tsx";
 import { Link } from "../elements/Link.tsx";
 import { Amount } from "../elements/Amount.tsx";

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Loan } from "../../../api/types/Loan";
-import type { LoanMovement } from "../../../api/types/LoanMovement";
+import type { Loan } from "../../../api/types/loans/Loan";
+import type { LoanMovement } from "../../../api/types/loans/LoanMovement";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";

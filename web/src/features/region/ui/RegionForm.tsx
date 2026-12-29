@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
-import type { Currency } from "../../../api/types/Currency";
-import type { NumberStyle } from "../../../api/types/NumberStyle";
-import type { Region } from "../../../api/types/Region";
-import type { RegionOptions } from "../../../api/types/RegionOptions";
-import { fullName, optionName } from "../../../shared/lib/currencies.ts";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { NumberStyle } from "../../../api/types/region/NumberStyle";
+import type { Region } from "../../../api/types/region/Region";
+import type { RegionOptions } from "../../../api/types/region/RegionOptions";
+import { fullName, optionName } from "../../../shared/lib/money/currencies.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { countryName, draftOf, errorsOf, NUMBERS, regionOf, withCountry, zoneName, type RegionDraft } from "../model/region.ts";

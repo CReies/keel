@@ -1,4 +1,4 @@
-import type { Portfolio } from "../../../api/types/Portfolio";
+import type { Portfolio } from "../../../api/types/investments/Portfolio";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
@@ -6,7 +6,7 @@ import { inCurrency, investmentPath } from "../model/investments.ts";
 import { AddButtons, type Add } from "../ui/AddButtons.tsx";
 import { Gain } from "../ui/Gain.tsx";
 import { Holdings } from "../ui/Holdings.tsx";
-import { Prices } from "./Prices.tsx";
+import { Prices } from "./prices/Prices.tsx";
 import { tr } from "../../../shared/language/tr.ts";
 
 /** Everything invested, account by account. */

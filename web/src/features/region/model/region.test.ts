@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { CountryOption } from "../../../api/types/CountryOption";
+import type { CountryOption } from "../../../api/types/region/CountryOption";
 import { COLOMBIA } from "../../../shared/lib/region.ts";
 import { countryName, draftOf, errorsOf, proposalText, regionOf, summaryOf, withCountry, zoneName } from "./region.ts";
 

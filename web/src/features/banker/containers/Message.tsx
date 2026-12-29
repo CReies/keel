@@ -1,6 +1,6 @@
 import { FileList } from "../../../shared/ui/blocks/FileList.tsx";
 import { errorText } from "../../../shared/lib/errors.ts";
-import type { ChatMessage } from "../../../api/types/ChatMessage";
+import type { ChatMessage } from "../../../api/types/banker/ChatMessage";
 import { useBankerName } from "../../companion/facades/company.ts";
 import { sentFiles } from "../model/banker.ts";
 import { Proposal } from "./Proposal.tsx";

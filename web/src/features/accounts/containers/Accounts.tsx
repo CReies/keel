@@ -1,7 +1,7 @@
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useState } from "react";
 import { useAccounts } from "../facades/accounts.ts";
-import type { Account } from "../../../api/types/Account";
+import type { Account } from "../../../api/types/accounts/Account";
 import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";

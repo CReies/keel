@@ -1,4 +1,4 @@
-import type { Currency } from "../../../api/types/Currency";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { percentText } from "../model/investments.ts";
 import { rich } from "../../../shared/language/Rich.tsx";

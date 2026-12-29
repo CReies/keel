@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Account } from "../../../api/types/Account";
-import type { TransactionInput } from "../../../api/types/TransactionInput";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { TransactionInput } from "../../../api/types/transactions/TransactionInput";
 import type { Queued } from "../../../shared/lib/pending.ts";
 import { asTransaction, taxOf, withQueued } from "./entries.ts";
 import { filterRecent } from "./filter.ts";

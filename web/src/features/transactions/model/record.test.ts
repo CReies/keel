@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Account } from "../../../api/types/Account";
-import type { Category } from "../../../api/types/Category";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { Category } from "../../../api/types/categories/Category";
 import { accountChoices, cardPurpose, categoryChoices, noticeFor, splitProblem } from "./record.ts";
 
 const bank: Account = {

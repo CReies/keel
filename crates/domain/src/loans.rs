@@ -9,7 +9,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "loans/")]
 pub enum LoanDirection {
     /// Someone owes it to the user.
     Lent,

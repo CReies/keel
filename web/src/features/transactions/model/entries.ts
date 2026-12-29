@@ -1,11 +1,11 @@
-import type { Account } from "../../../api/types/Account";
-import type { EntryView } from "../../../api/types/EntryView";
-import type { FileView } from "../../../api/types/FileView";
-import type { Transaction } from "../../../api/types/Transaction";
-import type { TransactionInput } from "../../../api/types/TransactionInput";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { EntryView } from "../../../api/types/transactions/EntryView";
+import type { FileView } from "../../../api/types/transactions/FileView";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
+import type { TransactionInput } from "../../../api/types/transactions/TransactionInput";
 import type { Queued } from "../../../shared/lib/pending.ts";
 import { region } from "../../../shared/lib/region.ts";
-import { divide, ONE, scaled } from "../../../shared/lib/decimal.ts";
+import { divide, ONE, scaled } from "../../../shared/lib/money/decimal.ts";
 
 /** What the banks charge on an amount, rounded to the cent. The server calculates it again when it arrives. */
 export function taxOf(amount: number): number {

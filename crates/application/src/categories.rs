@@ -19,14 +19,14 @@ pub const GMF: &str = "gmf";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "categories/")]
 pub enum CategoryKind {
     Income,
     Expense,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "categories/")]
 pub struct Category {
     pub id: String,
     pub name: String,
@@ -38,7 +38,7 @@ pub struct Category {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "categories/")]
 pub struct NewCategory {
     name: String,
     kind: CategoryKind,
@@ -46,7 +46,7 @@ pub struct NewCategory {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "categories/")]
 pub struct CategoryEdit {
     name: String,
     archived: bool,
@@ -56,7 +56,7 @@ pub struct CategoryEdit {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "categories/")]
 pub struct CategoryPlace {
     /// Empty: it is a main one.
     parent_id: Option<String>,

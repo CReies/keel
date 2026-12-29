@@ -1,4 +1,4 @@
-import type { Currency } from "../../../api/types/Currency";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useStyle } from "../../appearance/facades/look.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";

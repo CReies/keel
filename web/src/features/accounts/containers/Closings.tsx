@@ -1,7 +1,7 @@
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useClosing, useReopen } from "../facades/accounts.ts";
-import type { Closing } from "../../../api/types/Closing";
-import type { Account } from "../../../api/types/Account";
+import type { Closing } from "../../../api/types/accounts/Closing";
+import type { Account } from "../../../api/types/accounts/Account";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";

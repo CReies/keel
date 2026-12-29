@@ -1,10 +1,10 @@
-import type { Currency } from "../../../api/types/Currency";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { useState, type FormEvent } from "react";
-import type { Bill } from "../../../api/types/Bill";
-import type { RealStatement } from "../../../api/types/RealStatement";
-import type { StatementInput } from "../../../api/types/StatementInput";
+import type { Bill } from "../../../api/types/cards/Bill";
+import type { RealStatement } from "../../../api/types/cards/RealStatement";
+import type { StatementInput } from "../../../api/types/cards/StatementInput";
 import { today } from "../../../shared/lib/dates.ts";
-import { parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { parseAmount, toInput } from "../../../shared/lib/money/money.ts";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";

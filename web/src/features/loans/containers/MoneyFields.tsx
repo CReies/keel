@@ -1,4 +1,4 @@
-import type { Currency } from "../../../api/types/Currency";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { MovementPicker } from "../../transactions/containers/MovementPicker.tsx";
 import { EXISTING, NONE, useMoney, type MoneyDraft } from "../facades/money.ts";

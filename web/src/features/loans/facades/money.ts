@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { Account } from "../../../api/types/Account";
-import type { Currency } from "../../../api/types/Currency";
-import type { LoanMoney } from "../../../api/types/LoanMoney";
-import type { Transaction } from "../../../api/types/Transaction";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { LoanMoney } from "../../../api/types/loans/LoanMoney";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
 import { newId } from "../../../shared/lib/id.ts";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { cashAccounts } from "../../accounts/model/accounts.ts";

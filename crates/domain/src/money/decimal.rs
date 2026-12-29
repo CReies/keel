@@ -9,7 +9,7 @@ const ONE: i64 = 100_000_000;
 
 /// Zero or more, below ten thousand million, with up to eight decimals. Travels as text: "2345.678912".
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, TS)]
-#[ts(export, rename = "ExactDecimal", type = "string")]
+#[ts(export, export_to = "shared/", rename = "ExactDecimal", type = "string")]
 pub struct Decimal(i64);
 
 impl Decimal {

@@ -1,9 +1,9 @@
-import type { Goal } from "../../../api/types/Goal";
-import type { GoalClosingInput } from "../../../api/types/GoalClosingInput";
-import type { GoalData } from "../../../api/types/GoalData";
-import type { GoalList } from "../../../api/types/GoalList";
-import type { GoalShare } from "../../../api/types/GoalShare";
-import type { NewGoal } from "../../../api/types/NewGoal";
+import type { Goal } from "../../../api/types/goals/Goal";
+import type { GoalClosingInput } from "../../../api/types/goals/GoalClosingInput";
+import type { GoalData } from "../../../api/types/goals/GoalData";
+import type { GoalList } from "../../../api/types/goals/GoalList";
+import type { GoalShare } from "../../../api/types/goals/GoalShare";
+import type { NewGoal } from "../../../api/types/goals/NewGoal";
 import { read, request } from "../../../infrastructure/http/client.ts";
 
 export const listGoals = () => read<GoalList>("/goals");

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { Currency } from "../../api/types/Currency";
-import type { RegionView } from "../../api/types/RegionView";
+import type { Currency } from "../../api/types/shared/Currency";
+import type { RegionView } from "../../api/types/region/RegionView";
 import { tr } from "../language/tr.ts";
 
 /** Where everyone was before there was a choice. */

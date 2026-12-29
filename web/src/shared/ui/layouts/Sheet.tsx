@@ -1,6 +1,6 @@
 import { Drawer } from "@base-ui/react/drawer";
 import type { ReactNode, RefObject } from "react";
-import { useWide } from "../../lib/media.ts";
+import { useWide } from "../../lib/device/media.ts";
 import { tr } from "../../language/tr.ts";
 
 /** On the phone it rises from the bottom and closes by swiping. On the computer it enters from the right. */

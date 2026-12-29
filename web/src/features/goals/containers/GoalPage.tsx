@@ -1,7 +1,7 @@
 import { Stages } from "../ui/Stages.tsx";
 import { useState } from "react";
-import type { Goal } from "../../../api/types/Goal";
-import type { GoalAccount } from "../../../api/types/GoalAccount";
+import type { Goal } from "../../../api/types/goals/Goal";
+import type { GoalAccount } from "../../../api/types/goals/GoalAccount";
 import { navigate, useSearch } from "../../../shared/lib/route.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { DeleteButton } from "../../../shared/ui/blocks/DeleteButton.tsx";

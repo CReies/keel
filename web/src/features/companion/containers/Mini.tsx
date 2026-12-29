@@ -1,4 +1,4 @@
-import type { Frame } from "../../../api/types/Frame";
+import type { Frame } from "../../../api/types/companion/Frame";
 import { useShownMode } from "../../appearance/facades/preferences.ts";
 import dark from "../assets/companions_dark.png";
 import light from "../assets/companions_light.png";

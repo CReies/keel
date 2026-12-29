@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { Category } from "../../../api/types/Category";
+import type { Category } from "../../../api/types/categories/Category";
 import { parentsFor, softOf, treeOf } from "./categories.ts";
 
 const category = (id: string, extra: Partial<Category> = {}): Category => ({ id, name: id, kind: "expense", parent_id: null, archived: false, system: false, ...extra });

@@ -1,7 +1,7 @@
 import * as api from "../services/banker.ts";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Conversation } from "../../../api/types/Conversation";
+import type { Conversation } from "../../../api/types/banker/Conversation";
 import { sentFiles, type Attached } from "../model/banker.ts";
 
 export const useAssistant = () => useQuery({ queryKey: ["assistant"], queryFn: api.getAssistant });

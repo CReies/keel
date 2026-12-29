@@ -7,7 +7,7 @@ import { useLoans } from "../facades/loans.ts";
 import { DIRECTION_NAME, loanPath } from "../model/loans.ts";
 import { LoanRow } from "../ui/LoanRow.tsx";
 import { NewLoanSheet } from "./NewLoanSheet.tsx";
-import { currencyName } from "../../../shared/lib/currencies.ts";
+import { currencyName } from "../../../shared/lib/money/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

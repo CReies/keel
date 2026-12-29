@@ -1,8 +1,8 @@
-import type { CardInput } from "../../../api/types/CardInput";
-import type { CardSummary } from "../../../api/types/CardSummary";
-import type { CardView } from "../../../api/types/CardView";
-import type { Simulation } from "../../../api/types/Simulation";
-import type { StatementInput } from "../../../api/types/StatementInput";
+import type { CardInput } from "../../../api/types/cards/CardInput";
+import type { CardSummary } from "../../../api/types/cards/CardSummary";
+import type { CardView } from "../../../api/types/cards/CardView";
+import type { Simulation } from "../../../api/types/cards/Simulation";
+import type { StatementInput } from "../../../api/types/cards/StatementInput";
 import { read, request } from "../../../infrastructure/http/client.ts";
 
 export type Purchase = { amount: number; date: string; target: string };

@@ -1,10 +1,10 @@
-import type { Currency } from "../../../api/types/Currency";
-import type { Goal } from "../../../api/types/Goal";
-import type { GoalShare } from "../../../api/types/GoalShare";
-import type { Milestone } from "../../../api/types/Milestone";
-import type { Share } from "../../../api/types/Share";
-import { formatDecimal } from "../../../shared/lib/decimal.ts";
-import { format, parseAmount, pluralize, toInput, localNumber } from "../../../shared/lib/money.ts";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { Goal } from "../../../api/types/goals/Goal";
+import type { GoalShare } from "../../../api/types/goals/GoalShare";
+import type { Milestone } from "../../../api/types/goals/Milestone";
+import type { Share } from "../../../api/types/goals/Share";
+import { formatDecimal } from "../../../shared/lib/money/decimal.ts";
+import { format, parseAmount, pluralize, toInput, localNumber } from "../../../shared/lib/money/money.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 export const goalPath = (id: string) => `/objetivo?id=${id}`;

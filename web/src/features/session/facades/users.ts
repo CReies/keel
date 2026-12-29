@@ -1,4 +1,4 @@
-import type { UserStatus } from "../../../api/types/UserStatus";
+import type { UserStatus } from "../../../api/types/session/UserStatus";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import { useQuery } from "@tanstack/react-query";
 import { listUsers, inviteUser, renewCode, changeUser } from "../services/session.ts";

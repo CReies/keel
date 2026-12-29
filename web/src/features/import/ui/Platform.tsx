@@ -1,7 +1,7 @@
-import type { AssetKind } from "../../../api/types/AssetKind";
-import type { Currency } from "../../../api/types/Currency";
-import type { StatedOperation } from "../../../api/types/StatedOperation";
-import type { UnitsComparison } from "../../../api/types/UnitsComparison";
+import type { AssetKind } from "../../../api/types/investments/AssetKind";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { StatedOperation } from "../../../api/types/investments/StatedOperation";
+import type { UnitsComparison } from "../../../api/types/investments/UnitsComparison";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { OPERATION_NAME } from "../../investments/model/investments.ts";

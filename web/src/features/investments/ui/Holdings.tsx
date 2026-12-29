@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
-import type { AssetView } from "../../../api/types/AssetView";
-import type { CdtView } from "../../../api/types/CdtView";
-import type { Currency } from "../../../api/types/Currency";
-import type { InvestmentAccount } from "../../../api/types/InvestmentAccount";
+import type { AssetView } from "../../../api/types/investments/AssetView";
+import type { CdtView } from "../../../api/types/investments/CdtView";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { InvestmentAccount } from "../../../api/types/investments/InvestmentAccount";
 import { relativeDay, today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { assetPath, cdtPath } from "../model/investments.ts";
-import { formatDecimal } from "../../../shared/lib/decimal.ts";
+import { formatDecimal } from "../../../shared/lib/money/decimal.ts";
 import { tr } from "../../../shared/language/tr.ts";
 import { rich } from "../../../shared/language/Rich.tsx";
 

@@ -1,6 +1,6 @@
-import type { Region } from "../../../api/types/Region";
-import type { RegionOptions } from "../../../api/types/RegionOptions";
-import type { RegionView } from "../../../api/types/RegionView";
+import type { Region } from "../../../api/types/region/Region";
+import type { RegionOptions } from "../../../api/types/region/RegionOptions";
+import type { RegionView } from "../../../api/types/region/RegionView";
 import { read, request } from "../../../infrastructure/http/client.ts";
 
 export const readRegion = () => read<RegionView>("/region");

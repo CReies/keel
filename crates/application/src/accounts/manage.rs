@@ -15,7 +15,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "accounts/")]
 pub enum AccountKind {
     Bank,
     Wallet,
@@ -29,7 +29,7 @@ pub enum AccountKind {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "accounts/")]
 pub struct Account {
     pub id: String,
     pub name: String,
@@ -50,7 +50,7 @@ pub struct Account {
 }
 
 #[derive(Clone, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "accounts/")]
 pub struct NewAccount {
     pub id: String,
     pub name: String,
@@ -63,7 +63,7 @@ pub struct NewAccount {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "accounts/")]
 pub struct AccountEdit {
     pub version: i64,
     pub name: String,

@@ -1,6 +1,6 @@
-import type { ErrorCode } from "../../api/types/ErrorCode";
-import type { Transaction } from "../../api/types/Transaction";
-import type { TransactionInput } from "../../api/types/TransactionInput";
+import type { ErrorCode } from "../../api/types/shared/ErrorCode";
+import type { Transaction } from "../../api/types/transactions/Transaction";
+import type { TransactionInput } from "../../api/types/transactions/TransactionInput";
 
 /** A transaction recorded here that Keel has not confirmed. */
 export interface Queued {

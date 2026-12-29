@@ -9,7 +9,7 @@ pub type AppResult<T> = Result<T, AppError>;
 /// What the API answers when something fails. The web turns each code into its text.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "code", rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "shared/")]
 pub enum ErrorCode {
     // Session and users.
     AdminOnly,

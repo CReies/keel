@@ -1,5 +1,5 @@
 import { LoanTerm } from "../../../shared/ui/blocks/LoanTerm.tsx";
-import type { Loan } from "../../../api/types/Loan";
+import type { Loan } from "../../../api/types/loans/Loan";
 import { today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";

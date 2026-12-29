@@ -1,5 +1,5 @@
 import { useId, useState, type CSSProperties } from "react";
-import { tick } from "../../../shared/lib/haptics.ts";
+import { tick } from "../../../shared/lib/device/haptics.ts";
 import { Icon, PENCIL } from "../../../shared/ui/elements/Icon.tsx";
 import { useShownMode } from "../facades/preferences.ts";
 import { SUGGESTIONS, type Colors } from "../model/themes.ts";

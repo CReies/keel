@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useEffects } from "../features/appearance/facades/preferences.ts";
-import { useStill } from "../shared/lib/media.ts";
-import { countTaps } from "../shared/lib/taps.ts";
+import { useStill } from "../shared/lib/device/media.ts";
+import { countTaps } from "../shared/lib/device/taps.ts";
 import { notify } from "../shared/lib/toasts.ts";
 import { Link } from "../shared/ui/elements/Link.tsx";
 import { tr } from "../shared/language/tr.ts";

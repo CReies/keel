@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { CardInput } from "../../../api/types/CardInput";
-import type { StatementInput } from "../../../api/types/StatementInput";
+import type { CardInput } from "../../../api/types/cards/CardInput";
+import type { StatementInput } from "../../../api/types/cards/StatementInput";
 import { saved } from "../../../infrastructure/query/saved.ts";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import { deleteStatement, listCards, readCard, recordCosts, saveCard, saveStatement, simulate, type Purchase } from "../services/cards.ts";

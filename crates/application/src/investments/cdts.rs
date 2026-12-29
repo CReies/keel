@@ -11,7 +11,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub enum CdtStatus {
     Active,
     /// It ended and waits for an answer: received or renewed.
@@ -20,7 +20,7 @@ pub enum CdtStatus {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct ReceivedInterest {
     #[ts(type = "string")]
     pub date: Date,
@@ -33,7 +33,7 @@ pub struct ReceivedInterest {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct CdtClosing {
     #[ts(type = "string")]
     pub date: Date,
@@ -44,7 +44,7 @@ pub struct CdtClosing {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct CdtView {
     pub id: String,
     pub account_id: String,
@@ -80,7 +80,7 @@ pub struct CdtView {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct NewCdt {
     /// Created by the device. Repeating the request does not duplicate it.
     pub id: String,
@@ -92,7 +92,7 @@ pub struct NewCdt {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct Funding {
     pub transaction_id: String,
     pub account_id: String,
@@ -100,7 +100,7 @@ pub struct Funding {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct CdtEdit {
     pub version: i64,
     pub name: String,
@@ -109,7 +109,7 @@ pub struct CdtEdit {
 
 /// Money a CDT pays.
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct CdtReceipt {
     #[ts(type = "string")]
     pub date: Date,
@@ -120,7 +120,7 @@ pub struct CdtReceipt {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct CdtRenewal {
     pub id: String,
     /// When the previous one ended and what it gave, capital and net interest.

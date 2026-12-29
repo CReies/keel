@@ -1,9 +1,9 @@
-import { pluralize } from "../../../shared/lib/money.ts";
+import { pluralize } from "../../../shared/lib/money/money.ts";
 import { useBatch, useRestore } from "../facades/changes.ts";
 import { useDeferredValue, useState } from "react";
 import { useCategories } from "../../categories/facades/categories.ts";
-import type { BatchChange } from "../../../api/types/BatchChange";
-import type { Transaction } from "../../../api/types/Transaction";
+import type { BatchChange } from "../../../api/types/transactions/BatchChange";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { today } from "../../../shared/lib/dates.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";

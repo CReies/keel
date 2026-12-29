@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
-import type { Goal } from "../../../api/types/Goal";
-import type { GoalAccount } from "../../../api/types/GoalAccount";
-import type { GoalShare } from "../../../api/types/GoalShare";
-import { format } from "../../../shared/lib/money.ts";
+import type { Goal } from "../../../api/types/goals/Goal";
+import type { GoalAccount } from "../../../api/types/goals/GoalAccount";
+import type { GoalShare } from "../../../api/types/goals/GoalShare";
+import { format } from "../../../shared/lib/money/money.ts";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";

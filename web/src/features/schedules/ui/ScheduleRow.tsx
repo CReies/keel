@@ -1,4 +1,4 @@
-import type { Schedule } from "../../../api/types/Schedule";
+import type { Schedule } from "../../../api/types/schedules/Schedule";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { frequencyText, nextText, schedulePath } from "../model/schedules.ts";

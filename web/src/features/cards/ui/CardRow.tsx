@@ -1,4 +1,4 @@
-import type { CardSummary } from "../../../api/types/CardSummary";
+import type { CardSummary } from "../../../api/types/cards/CardSummary";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";

@@ -1,5 +1,5 @@
-import type { Currency } from "../../../api/types/Currency";
-import type { GoalClosing } from "../../../api/types/GoalClosing";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { GoalClosing } from "../../../api/types/goals/GoalClosing";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { rich } from "../../../shared/language/Rich.tsx";

@@ -12,7 +12,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub enum CardNature {
     Purchase,
     Advance,
@@ -62,7 +62,7 @@ impl CardNature {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "rule", content = "value", rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub enum PaymentRule {
     /// The first such day of the month after the cutoff.
     DayOfMonth(i8),
@@ -71,7 +71,7 @@ pub enum PaymentRule {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub enum InterestMethod {
     /// A whole month on the pending capital, rounded to the peso.
     Monthly,
@@ -81,7 +81,7 @@ pub enum InterestMethod {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub enum ExcessPolicy {
     /// Shortens the term: the last installments are paid first.
     LastInstallments,
@@ -91,7 +91,7 @@ pub enum ExcessPolicy {
 
 /// What changes from one bank to another.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct CardTerms {
     pub cutoff_day: i8,
     /// Whether a purchase made on the cutoff day enters that cutoff.
@@ -207,7 +207,7 @@ fn days_between(from: Date, to: Date) -> i128 {
 
 /// The rates of the card over time. A purchase keeps the one of its day.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct CardRates {
     pub purchase: Vec<DatedRate>,
     /// Without one, that of purchases.
@@ -217,7 +217,7 @@ pub struct CardRates {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub enum MissingRate {
     Purchase,
     Late,
@@ -329,7 +329,7 @@ pub struct State {
 
 /// What a cutoff charges, item by item. The items, less the credit, add up to the minimum.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct Breakdown {
     /// Purchases in a single installment.
     pub single: i64,
@@ -346,7 +346,7 @@ pub struct Breakdown {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct BilledPlan {
     pub id: String,
     pub installment: u32,
@@ -359,7 +359,7 @@ pub struct BilledPlan {
 
 /// The statement of a cutoff, calculated.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct Bill {
     #[ts(type = "string | null")]
     pub from: Option<Date>,
@@ -850,7 +850,7 @@ pub fn project(mut state: State, terms: &CardTerms, rates: &CardRates, most: usi
 
 /// What a payment would achieve.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct Simulation {
     /// What was missing to cover the minimum before paying.
     pub minimum_pending: i64,

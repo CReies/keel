@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import type { Plugin } from "../../../api/types/Plugin";
-import type { PluginKey as Key } from "../../../api/types/PluginKey";
+import type { Plugin } from "../../../api/types/plugins/Plugin";
+import type { PluginKey as Key } from "../../../api/types/plugins/PluginKey";
 import { messageOf } from "../../../shared/lib/errors.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";

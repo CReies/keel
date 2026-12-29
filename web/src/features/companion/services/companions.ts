@@ -1,5 +1,5 @@
-import type { Companion } from "../../../api/types/Companion";
-import type { CompanionPreview } from "../../../api/types/CompanionPreview";
+import type { Companion } from "../../../api/types/companion/Companion";
+import type { CompanionPreview } from "../../../api/types/companion/CompanionPreview";
 import { request } from "../../../infrastructure/http/client.ts";
 
 export const listCompanions = () => request<Companion[]>("GET", "/companions");

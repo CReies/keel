@@ -16,7 +16,7 @@ const MAX_TAX: &str = "100";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "region/")]
 pub enum NumberStyle {
     /// `1.234,56`
     Comma,
@@ -42,7 +42,7 @@ impl NumberStyle {
 
 /// What the banks charge on what leaves an account, such as the 4x1000 of Colombia.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "region/")]
 pub struct TransactionTax {
     pub name: String,
     /// In percent.
@@ -50,7 +50,7 @@ pub struct TransactionTax {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "region/")]
 pub struct Region {
     /// Two letters, of one of the countries Keel knows. Empty for any other.
     pub country: Option<String>,
@@ -123,7 +123,7 @@ impl Region {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "region/")]
 pub struct RegionView {
     /// Whether the person said it. Until then it is only a guess.
     pub chosen: bool,
@@ -133,14 +133,14 @@ pub struct RegionView {
 
 /// What a country brings, to fill everything in at once.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "region/")]
 pub struct CountryOption {
     pub region: Region,
     pub zones: Vec<&'static str>,
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "region/")]
 pub struct RegionOptions {
     /// What fits the device that asks.
     pub proposal: Region,

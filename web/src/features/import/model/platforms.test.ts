@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { AssetView } from "../../../api/types/AssetView";
-import type { PlatformStatements } from "../../../api/types/PlatformStatements";
+import type { AssetView } from "../../../api/types/investments/AssetView";
+import type { PlatformStatements } from "../../../api/types/import/PlatformStatements";
 import { assetFor, cashOf, createdBy, draftOf, NEW, newIdsOf, readingOf } from "./platforms.ts";
 
 const asset = (code: string, asset_id: string | null = null) => ({ code, name: `${code} Corp`, kind: "stock" as const, asset_id });

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useStill } from "../../../shared/lib/media.ts";
+import { useStill } from "../../../shared/lib/device/media.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { useEffects, useShownMode } from "../../appearance/facades/preferences.ts";
 import { setOut, useCompany, useMood } from "../facades/company.ts";

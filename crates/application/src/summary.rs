@@ -21,7 +21,7 @@ pub struct PeriodQuery {
 
 #[derive(Debug, Default, Clone, Copy, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "dashboard/")]
 pub enum CompareWith {
     /// The one right before, just as long.
     #[default]
@@ -31,7 +31,7 @@ pub enum CompareWith {
 }
 
 #[derive(Debug, PartialEq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "dashboard/")]
 pub struct DateRange {
     #[ts(type = "string")]
     pub from: Date,
@@ -40,7 +40,7 @@ pub struct DateRange {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "dashboard/")]
 pub struct Summary {
     #[ts(type = "string")]
     pub today: Date,
@@ -50,7 +50,7 @@ pub struct Summary {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "dashboard/")]
 pub struct CurrencySummary {
     pub currency: Currency,
     pub income: i64,
@@ -65,7 +65,7 @@ pub struct CurrencySummary {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "dashboard/")]
 pub struct CategoryExpense {
     pub category_id: Option<String>,
     pub total: i64,
@@ -73,7 +73,7 @@ pub struct CategoryExpense {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "dashboard/")]
 pub struct DayExpense {
     pub date: String,
     pub total: i64,
@@ -118,7 +118,7 @@ pub fn compare(
 
 /// What is spent in a month in a category, on average.
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "dashboard/")]
 pub struct AverageExpense {
     pub currency: Currency,
     pub category_id: Option<String>,

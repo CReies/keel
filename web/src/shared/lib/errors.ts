@@ -1,4 +1,4 @@
-import type { ErrorCode } from "../../api/types/ErrorCode";
+import type { ErrorCode } from "../../api/types/shared/ErrorCode";
 import { shortDate } from "./dates.ts";
 import { listed } from "../language/listed.ts";
 import { tr } from "../language/tr.ts";

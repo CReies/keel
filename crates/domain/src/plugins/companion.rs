@@ -16,7 +16,7 @@ const MAX_ID: usize = 36;
 /// Everything a companion may be doing, in the order in which the web and the app know it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "companion/")]
 pub enum Frame {
     Walk0,
     Walk1,
@@ -73,7 +73,7 @@ impl Frame {
 /// How it would rather go around.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "companion/")]
 pub enum Pace {
     #[default]
     Walks,
@@ -83,7 +83,7 @@ pub enum Pace {
 /// What leaves it when it is touched.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "companion/")]
 pub enum Gift {
     #[default]
     Hearts,

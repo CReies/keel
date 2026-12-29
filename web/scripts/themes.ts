@@ -247,7 +247,7 @@ const DAYS = [
 
 const RES = "android/app/src/main/res";
 export const files = (): Record<string, string> => ({
-  "web/src/app/styles/themes.css": `/* ${NOTE} */\n${THEMES.map(css).join("")}${cssSeasons()}`,
+  "web/src/app/styles/theme/themes.css": `/* ${NOTE} */\n${THEMES.map(css).join("")}${cssSeasons()}`,
   "web/src/features/appearance/model/themes.ts": `// ${NOTE}
 export type Mode = "light" | "dark";
 export type Both<T> = { light: T; dark: T };

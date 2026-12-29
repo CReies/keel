@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGoals } from "../../goals/facades/goals.ts";
 import { useLoans } from "../../loans/facades/loans.ts";
 import { isDone } from "../../goals/model/goals.ts";
-import { useStill } from "../../../shared/lib/media.ts";
+import { useStill } from "../../../shared/lib/device/media.ts";
 
 const colors = ["var(--accent)", "var(--income)", "var(--spend)", "var(--hue-4)"];
 

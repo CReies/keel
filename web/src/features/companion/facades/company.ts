@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { createPreference } from "../../../shared/lib/preference.ts";
+import { createPreference } from "../../../shared/lib/device/preference.ts";
 import { notifyDots } from "../../../shared/lib/toasts.ts";
 import { changeLook, useLook } from "../../appearance/facades/look.ts";
 import { chosen, companyOf, eggsOf, ENOUGH, isUnlocked, oneMore, type Company } from "../model/company.ts";

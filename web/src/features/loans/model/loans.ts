@@ -1,8 +1,8 @@
-import { parseAmount } from "../../../shared/lib/money.ts";
-import type { Loan } from "../../../api/types/Loan";
-import type { LoanDirection } from "../../../api/types/LoanDirection";
-import type { LoanMovement } from "../../../api/types/LoanMovement";
-import { isPercent, formatDecimal } from "../../../shared/lib/decimal.ts";
+import { parseAmount } from "../../../shared/lib/money/money.ts";
+import type { Loan } from "../../../api/types/loans/Loan";
+import type { LoanDirection } from "../../../api/types/loans/LoanDirection";
+import type { LoanMovement } from "../../../api/types/loans/LoanMovement";
+import { isPercent, formatDecimal } from "../../../shared/lib/money/decimal.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 export const loanPath = (id: string) => `/prestamo?id=${id}`;

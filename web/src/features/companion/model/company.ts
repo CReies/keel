@@ -1,4 +1,4 @@
-import type { LookPiece } from "../../../api/types/LookPiece";
+import type { LookPiece } from "../../../api/types/appearance/LookPiece";
 import type { LookState } from "../../appearance/model/look.ts";
 import { COMPANIONS } from "./companions.ts";
 import { isOwn } from "./friends.ts";

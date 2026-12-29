@@ -1,6 +1,6 @@
-import type { Goal } from "../../../api/types/Goal";
-import type { GoalList } from "../../../api/types/GoalList";
-import { currencyName } from "../../../shared/lib/currencies.ts";
+import type { Goal } from "../../../api/types/goals/Goal";
+import type { GoalList } from "../../../api/types/goals/GoalList";
+import { currencyName } from "../../../shared/lib/money/currencies.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";

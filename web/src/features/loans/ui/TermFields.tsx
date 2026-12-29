@@ -1,4 +1,4 @@
-import type { Currency } from "../../../api/types/Currency";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import type { Terms, TermErrors } from "../model/loans.ts";

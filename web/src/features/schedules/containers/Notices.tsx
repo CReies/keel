@@ -1,6 +1,6 @@
-import type { Mismatch } from "../../../api/types/Mismatch";
-import type { PriceIncrease } from "../../../api/types/PriceIncrease";
-import type { Schedule } from "../../../api/types/Schedule";
+import type { Mismatch } from "../../../api/types/schedules/Mismatch";
+import type { PriceIncrease } from "../../../api/types/schedules/PriceIncrease";
+import type { Schedule } from "../../../api/types/schedules/Schedule";
 import { today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";

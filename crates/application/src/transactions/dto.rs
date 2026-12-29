@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct TransactionInput {
     /// Created by the device. Repeating the request does not duplicate the transaction.
     pub id: String,
@@ -67,7 +67,7 @@ impl TransactionInput {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct TransactionEdit {
     pub version: i64,
     #[serde(flatten)]
@@ -76,7 +76,7 @@ pub struct TransactionEdit {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct Transaction {
     pub id: String,
     pub date: String,
@@ -94,7 +94,7 @@ pub struct Transaction {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct FileView {
     pub id: String,
     pub name: String,
@@ -104,7 +104,7 @@ pub struct FileView {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct EntryView {
     pub account_id: String,
     pub amount: i64,
@@ -117,7 +117,7 @@ pub struct EntryView {
 }
 
 #[derive(Debug, Default, Deserialize, TS)]
-#[ts(export, optional_fields)]
+#[ts(export, export_to = "transactions/", optional_fields)]
 pub struct TransactionFilter {
     pub text: Option<String>,
     pub account_id: Option<String>,
@@ -138,7 +138,7 @@ pub struct TransactionFilter {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct TransactionPage {
     pub transactions: Vec<Transaction>,
     /// Sent as `before` to request the next page.
@@ -146,7 +146,7 @@ pub struct TransactionPage {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct TransactionRef {
     pub id: String,
     pub version: i64,
@@ -154,7 +154,7 @@ pub struct TransactionRef {
 
 #[derive(Debug, Deserialize, TS)]
 #[serde(tag = "action", rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub enum BatchChange {
     Categorize {
         category_id: Option<String>,
@@ -174,14 +174,14 @@ pub enum BatchChange {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct Batch {
     pub transactions: Vec<TransactionRef>,
     pub change: BatchChange,
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct BatchResult {
     pub applied: usize,
     /// Transfers, adjustments or kinds the change does not apply to.
@@ -189,13 +189,13 @@ pub struct BatchResult {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct RestoreInput {
     pub ids: Vec<String>,
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct Suggestions {
     pub account_id: Option<String>,
     /// The most used in the last 90 days, in descending order.
@@ -205,7 +205,7 @@ pub struct Suggestions {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct UsedDescription {
     pub description: String,
     pub kind: TransactionKind,

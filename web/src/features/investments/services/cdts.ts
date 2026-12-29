@@ -1,8 +1,8 @@
-import type { CdtEdit } from "../../../api/types/CdtEdit";
-import type { CdtReceipt } from "../../../api/types/CdtReceipt";
-import type { CdtRenewal } from "../../../api/types/CdtRenewal";
-import type { CdtView } from "../../../api/types/CdtView";
-import type { NewCdt } from "../../../api/types/NewCdt";
+import type { CdtEdit } from "../../../api/types/investments/CdtEdit";
+import type { CdtReceipt } from "../../../api/types/investments/CdtReceipt";
+import type { CdtRenewal } from "../../../api/types/investments/CdtRenewal";
+import type { CdtView } from "../../../api/types/investments/CdtView";
+import type { NewCdt } from "../../../api/types/investments/NewCdt";
 import { request } from "../../../infrastructure/http/client.ts";
 
 export const createCdt = (d: NewCdt) => request<CdtView>("POST", "/cdts", d);

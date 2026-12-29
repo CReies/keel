@@ -16,7 +16,7 @@ pub struct ReconciliationQuery {
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "accounts/")]
 pub struct Reconciliation {
     pub keel_balance: i64,
     /// Bank minus Keel.
@@ -29,7 +29,7 @@ pub struct Reconciliation {
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "accounts/")]
 pub struct Closing {
     pub date: String,
     pub balance: i64,
@@ -40,7 +40,7 @@ pub struct Closing {
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "accounts/")]
 pub struct Changed {
     pub id: String,
     pub date: String,
@@ -49,7 +49,7 @@ pub struct Changed {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "accounts/")]
 pub struct NewClosing {
     #[ts(type = "string")]
     pub date: Date,

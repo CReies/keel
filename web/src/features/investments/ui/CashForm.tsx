@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import type { Currency } from "../../../api/types/Currency";
-import { format, parseAmount, toInput } from "../../../shared/lib/money.ts";
+import type { Currency } from "../../../api/types/shared/Currency";
+import { format, parseAmount, toInput } from "../../../shared/lib/money/money.ts";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";

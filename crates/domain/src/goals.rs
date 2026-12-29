@@ -9,7 +9,7 @@ use ts_rs::TS;
 /// What a goal takes from an account.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "by", rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "goals/")]
 pub enum Share {
     Amount {
         amount: i64,

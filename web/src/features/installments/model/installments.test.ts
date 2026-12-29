@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import type { CardView } from "../../../api/types/CardView";
-import type { Loan } from "../../../api/types/Loan";
-import type { PendingPurchase } from "../../../api/types/PendingPurchase";
+import type { CardView } from "../../../api/types/cards/CardView";
+import type { Loan } from "../../../api/types/loans/Loan";
+import type { PendingPurchase } from "../../../api/types/cards/PendingPurchase";
 import { installmentsOf } from "../model/installments.ts";
 
 const purchase = (p: Partial<PendingPurchase>) => ({ installments: 12, installments_left: 4, installment: 100, billed: 0, pending: 400, ...p }) as PendingPurchase;

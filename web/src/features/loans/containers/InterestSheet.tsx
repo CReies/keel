@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
-import type { Loan } from "../../../api/types/Loan";
-import type { LoanMovement } from "../../../api/types/LoanMovement";
+import type { Loan } from "../../../api/types/loans/Loan";
+import type { LoanMovement } from "../../../api/types/loans/LoanMovement";
 import { newId } from "../../../shared/lib/id.ts";
-import { format, parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { format, parseAmount, toInput } from "../../../shared/lib/money/money.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";

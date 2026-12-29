@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub struct PluginPrices {
     /// The only ones that Keel asks for it.
     pub sites: Vec<String>,
@@ -19,7 +19,7 @@ pub struct PluginPrices {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub struct PluginKey {
     /// How the site calls it.
     pub label: String,
@@ -36,7 +36,7 @@ impl PluginPrices {
 
 /// An empty one deletes it.
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub struct PluginKeyInput {
     pub key: String,
 }

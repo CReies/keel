@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use ts_rs::TS;
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct RealStatement {
     #[ts(type = "string")]
     pub due: Date,
@@ -27,7 +27,7 @@ pub struct RealStatement {
 
 /// What a transaction means for its card.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct CardDetail {
     pub nature: CardNature,
     pub installments: u32,

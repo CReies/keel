@@ -1,11 +1,11 @@
 import { listed } from "../../../shared/language/listed.ts";
-import type { Breakdown } from "../../../api/types/Breakdown";
-import type { CardInput } from "../../../api/types/CardInput";
-import type { CardSummary } from "../../../api/types/CardSummary";
-import type { CardTerms } from "../../../api/types/CardTerms";
-import type { Currency } from "../../../api/types/Currency";
-import type { DatedRate } from "../../../api/types/DatedRate";
-import type { MissingRate } from "../../../api/types/MissingRate";
+import type { Breakdown } from "../../../api/types/cards/Breakdown";
+import type { CardInput } from "../../../api/types/cards/CardInput";
+import type { CardSummary } from "../../../api/types/cards/CardSummary";
+import type { CardTerms } from "../../../api/types/cards/CardTerms";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { DatedRate } from "../../../api/types/shared/DatedRate";
+import type { MissingRate } from "../../../api/types/cards/MissingRate";
 import { tr } from "../../../shared/language/tr.ts";
 
 export interface Totals {

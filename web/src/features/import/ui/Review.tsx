@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
-import type { Comparison } from "../../../api/types/Comparison";
-import type { Row } from "../../../api/types/Row";
-import type { AccountKind } from "../../../api/types/AccountKind";
-import type { Currency } from "../../../api/types/Currency";
-import { pluralize } from "../../../shared/lib/money.ts";
+import type { Comparison } from "../../../api/types/import/Comparison";
+import type { Row } from "../../../api/types/import/Row";
+import type { AccountKind } from "../../../api/types/accounts/AccountKind";
+import type { Currency } from "../../../api/types/shared/Currency";
+import { pluralize } from "../../../shared/lib/money/money.ts";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";

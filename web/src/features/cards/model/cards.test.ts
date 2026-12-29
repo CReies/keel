@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import type { Breakdown } from "../../../api/types/Breakdown";
-import type { CardSummary } from "../../../api/types/CardSummary";
-import { parseRate } from "../../../shared/lib/decimal.ts";
+import type { Breakdown } from "../../../api/types/cards/Breakdown";
+import type { CardSummary } from "../../../api/types/cards/CardSummary";
+import { parseRate } from "../../../shared/lib/money/decimal.ts";
 import { cardErrors, detailFor, draftOf } from "../../transactions/model/card.ts";
 import { breakdownLines, missingText, percentLeft, totalsOf } from "./cards.ts";
 

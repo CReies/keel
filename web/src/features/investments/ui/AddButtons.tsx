@@ -1,4 +1,4 @@
-import type { AssetKind } from "../../../api/types/AssetKind";
+import type { AssetKind } from "../../../api/types/investments/AssetKind";
 import { tr } from "../../../shared/language/tr.ts";
 
 export type Addable = "cdt" | AssetKind;

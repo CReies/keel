@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import type { CalendarItem } from "../../../api/types/CalendarItem";
-import type { Schedule } from "../../../api/types/Schedule";
+import type { CalendarItem } from "../../../api/types/schedules/CalendarItem";
+import type { Schedule } from "../../../api/types/schedules/Schedule";
 import { today } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { isOverdueCard, itemPath, notesOf } from "../model/schedules.ts";
-import { ConfirmButton } from "./ConfirmButton.tsx";
+import { ConfirmButton } from "./occurrence/ConfirmButton.tsx";
 import { tr } from "../../../shared/language/tr.ts";
 
 /** Something to pay or receive on a date. */

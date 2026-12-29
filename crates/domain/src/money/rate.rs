@@ -12,7 +12,7 @@ const PERCENT: u32 = 10_000;
 
 /// An effective annual rate, in percent with four decimals. Travels as text: "24.68".
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, TS)]
-#[ts(export, type = "string")]
+#[ts(export, export_to = "shared/", type = "string")]
 pub struct Rate(u32);
 
 impl Rate {
@@ -168,7 +168,7 @@ impl<'de> Deserialize<'de> for Rate {
 
 /// A rate and the day it started to apply.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "shared/")]
 pub struct DatedRate {
     #[ts(type = "string")]
     pub from: Date,

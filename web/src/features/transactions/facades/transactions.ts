@@ -1,7 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { Category } from "../../../api/types/Category";
-import type { TransactionFilter } from "../../../api/types/TransactionFilter";
-import type { TransactionPage } from "../../../api/types/TransactionPage";
+import type { Category } from "../../../api/types/categories/Category";
+import type { TransactionFilter } from "../../../api/types/transactions/TransactionFilter";
+import type { TransactionPage } from "../../../api/types/transactions/TransactionPage";
 import { isOnline } from "../../../infrastructure/offline/connection.ts";
 import { queryClient } from "../../../infrastructure/query/client.ts";
 import { saved } from "../../../infrastructure/query/saved.ts";

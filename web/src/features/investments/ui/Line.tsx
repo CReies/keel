@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Currency } from "../../../api/types/Currency";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Pair } from "../../../shared/ui/elements/Pair.tsx";
 

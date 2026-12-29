@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Companion } from "../../../api/types/Companion";
+import type { Companion } from "../../../api/types/companion/Companion";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { useRemoveFriend } from "../facades/friends.ts";
 import { aboutOf } from "../model/friends.ts";

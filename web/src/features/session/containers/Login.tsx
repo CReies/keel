@@ -1,7 +1,7 @@
 import { useSignIn, useSetUp } from "../facades/session.ts";
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
-import { done } from "../../../shared/lib/haptics.ts";
+import { done } from "../../../shared/lib/device/haptics.ts";
 import { MIN_PASSWORD, PasswordField } from "../../../shared/ui/blocks/PasswordField.tsx";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { LanguageSelect } from "../../language/containers/LanguageSettings.tsx";

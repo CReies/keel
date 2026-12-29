@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ImportRecord } from "../../../api/types/ImportRecord";
+import type { ImportRecord } from "../../../api/types/import/ImportRecord";
 import { dayOf } from "../../../shared/lib/dates.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";

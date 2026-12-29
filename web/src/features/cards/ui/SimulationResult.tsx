@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import type { Currency } from "../../../api/types/Currency";
-import type { Simulation } from "../../../api/types/Simulation";
-import { pluralize } from "../../../shared/lib/money.ts";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { Simulation } from "../../../api/types/cards/Simulation";
+import { pluralize } from "../../../shared/lib/money/money.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Pair } from "../../../shared/ui/elements/Pair.tsx";

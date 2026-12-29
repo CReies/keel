@@ -1,7 +1,7 @@
 import { fill } from "../../../shared/language/fill.ts";
-import type { Resolution } from "../../../api/types/Resolution";
-import type { Schedule } from "../../../api/types/Schedule";
-import type { ScheduleStatus } from "../../../api/types/ScheduleStatus";
+import type { Resolution } from "../../../api/types/schedules/Resolution";
+import type { Schedule } from "../../../api/types/schedules/Schedule";
+import type { ScheduleStatus } from "../../../api/types/schedules/ScheduleStatus";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { answer, reopen, setStatus } from "../services/schedules.ts";

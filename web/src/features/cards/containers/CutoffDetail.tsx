@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { CardCutoff } from "../../../api/types/CardCutoff";
-import type { Currency } from "../../../api/types/Currency";
+import type { CardCutoff } from "../../../api/types/cards/CardCutoff";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";

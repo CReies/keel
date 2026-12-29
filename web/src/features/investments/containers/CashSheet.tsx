@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Currency } from "../../../api/types/Currency";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { newId } from "../../../shared/lib/id.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";

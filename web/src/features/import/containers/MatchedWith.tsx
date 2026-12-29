@@ -1,5 +1,5 @@
-import type { RowStatus } from "../../../api/types/RowStatus";
-import type { Transaction } from "../../../api/types/Transaction";
+import type { RowStatus } from "../../../api/types/import/RowStatus";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";

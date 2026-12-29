@@ -10,7 +10,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub enum TransactionKind {
     Opening,
     Income,
@@ -39,7 +39,7 @@ impl TransactionKind {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub enum EntryRole {
     Main,
     Gmf,
@@ -71,7 +71,7 @@ pub struct Entry {
 
 /// Portion of a split expense or income. Carries the same sign as the order amount.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "transactions/")]
 pub struct Split {
     pub category_id: Option<String>,
     pub amount: i64,

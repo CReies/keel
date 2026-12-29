@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { BotInput } from "../../../api/types/BotInput";
+import type { BotInput } from "../../../api/types/banker/BotInput";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import * as api from "../services/banker.ts";
 import type { Service } from "../model/bots.ts";

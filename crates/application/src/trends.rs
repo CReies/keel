@@ -19,7 +19,7 @@ pub struct TrendQuery {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "dashboard/")]
 pub struct CurrencyTrend {
     pub currency: Currency,
     /// Up to twelve, in order, from the first one with transactions.
@@ -27,7 +27,7 @@ pub struct CurrencyTrend {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "dashboard/")]
 pub struct MonthTrend {
     #[ts(type = "string")]
     pub from: Date,

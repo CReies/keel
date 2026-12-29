@@ -1,5 +1,5 @@
 import { useInstallments } from "../facades/installments.ts";
-import type { Loan } from "../../../api/types/Loan";
+import type { Loan } from "../../../api/types/loans/Loan";
 import { LoanTerm } from "../../../shared/ui/blocks/LoanTerm.tsx";
 import { loanPath, loanTotal } from "../../loans/model/loans.ts";
 import { Progress } from "../../../shared/ui/elements/Progress.tsx";
@@ -9,7 +9,7 @@ import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { installmentsOf, type Installments } from "../model/installments.ts";
 import { PurchaseRow } from "../../../shared/ui/blocks/PurchaseRow.tsx";
-import { currencyName } from "../../../shared/lib/currencies.ts";
+import { currencyName } from "../../../shared/lib/money/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
 import { tr } from "../../../shared/language/tr.ts";
 import { rich } from "../../../shared/language/Rich.tsx";

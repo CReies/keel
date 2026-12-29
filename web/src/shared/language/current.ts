@@ -1,4 +1,4 @@
-import type { Language } from "../../api/types/Language";
+import type { Language } from "../../api/types/language/Language";
 import { languageFor } from "./languages.ts";
 
 const KEY = "keel-language";

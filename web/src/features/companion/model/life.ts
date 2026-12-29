@@ -1,4 +1,4 @@
-import type { Frame } from "../../../api/types/Frame";
+import type { Frame } from "../../../api/types/companion/Frame";
 import { LEAVES, type Character } from "./friends.ts";
 import { frameOf, SAID, type Mood, type State } from "./pictures.ts";
 import { arc, between, fly, HALF, highest, within, type Flight } from "./steps.ts";

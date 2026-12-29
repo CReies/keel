@@ -21,7 +21,7 @@ pub struct Incoming {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct ConversationSummary {
     pub id: String,
     pub title: String,
@@ -29,7 +29,7 @@ pub struct ConversationSummary {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct Conversation {
     pub id: String,
     pub title: String,
@@ -38,7 +38,7 @@ pub struct Conversation {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub enum ChatRole {
     User,
     Assistant,
@@ -46,7 +46,7 @@ pub enum ChatRole {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub enum Attachment {
     Photo,
     Voice,
@@ -63,7 +63,7 @@ impl Attachment {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub enum MessageStatus {
     /// The assistant is on it.
     Pending,
@@ -72,7 +72,7 @@ pub enum MessageStatus {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct ChatMessage {
     pub id: String,
     pub role: ChatRole,

@@ -1,4 +1,4 @@
-import type { Loan } from "../../../api/types/Loan";
+import type { Loan } from "../../../api/types/loans/Loan";
 import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { loan: Loan; pending: boolean; onPay: () => void; onArchive: (archived: boolean) => void };

@@ -1,10 +1,10 @@
-import { pluralize } from "../../../shared/lib/money.ts";
-import { asDataUrl, shrink } from "../../../shared/lib/photos.ts";
+import { pluralize } from "../../../shared/lib/money/money.ts";
+import { asDataUrl, shrink } from "../../../shared/lib/device/photos.ts";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
 import { Icon } from "../../../shared/ui/elements/Icon.tsx";
 import { newId } from "../../../shared/lib/id.ts";
-import { useWide } from "../../../shared/lib/media.ts";
+import { useWide } from "../../../shared/lib/device/media.ts";
 import { clock, type Attached } from "../model/banker.ts";
 import { useRecorder } from "../facades/recorder.ts";
 import { tr } from "../../../shared/language/tr.ts";

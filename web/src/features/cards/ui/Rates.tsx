@@ -1,5 +1,5 @@
 import { today } from "../../../shared/lib/dates.ts";
-import { parseRate, formatDecimal } from "../../../shared/lib/decimal.ts";
+import { parseRate, formatDecimal } from "../../../shared/lib/money/decimal.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { RATE_NAME, type RateKind } from "../model/cards.ts";
 import type { EditableRate } from "../model/settings.ts";

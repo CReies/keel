@@ -1,4 +1,4 @@
-import type { Goal } from "../../../api/types/Goal";
+import type { Goal } from "../../../api/types/goals/Goal";
 import { monthName } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";

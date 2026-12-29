@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { CardStatus } from "../../../api/types/CardStatus";
-import type { CardSummary } from "../../../api/types/CardSummary";
-import type { CardView } from "../../../api/types/CardView";
+import type { CardStatus } from "../../../api/types/cards/CardStatus";
+import type { CardSummary } from "../../../api/types/cards/CardSummary";
+import type { CardView } from "../../../api/types/cards/CardView";
 import { useSearch } from "../../../shared/lib/route.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";

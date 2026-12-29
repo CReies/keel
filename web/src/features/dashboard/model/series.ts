@@ -1,4 +1,4 @@
-import type { DayExpense } from "../../../api/types/DayExpense";
+import type { DayExpense } from "../../../api/types/dashboard/DayExpense";
 import { addDays, daysBetween } from "../../../shared/lib/dates.ts";
 
 /** What had been spent at the end of each day of the period. */

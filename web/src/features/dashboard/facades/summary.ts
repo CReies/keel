@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { CompareWith } from "../../../api/types/CompareWith";
+import type { CompareWith } from "../../../api/types/dashboard/CompareWith";
 import { saved } from "../../../infrastructure/query/saved.ts";
 import { readSummary, readTrends } from "../services/summary.ts";
 

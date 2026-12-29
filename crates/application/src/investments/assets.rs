@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct AssetView {
     pub id: String,
     pub account_id: String,
@@ -49,7 +49,7 @@ pub struct AssetView {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct OperationView {
     pub id: String,
     pub version: i64,
@@ -63,7 +63,7 @@ pub struct OperationView {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct AssetDetail {
     pub asset: AssetView,
     pub operations: Vec<OperationView>,
@@ -72,7 +72,7 @@ pub struct AssetDetail {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct NewAsset {
     /// Created by the device. Repeating the request does not duplicate it.
     pub id: String,
@@ -86,7 +86,7 @@ pub struct NewAsset {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct AssetEdit {
     pub version: i64,
     pub name: String,
@@ -99,7 +99,7 @@ pub struct AssetEdit {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct OperationInput {
     /// Created by the device. Repeating the request does not duplicate it.
     pub id: String,
@@ -118,7 +118,7 @@ pub struct OperationInput {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct AssetPriceInput {
     #[ts(type = "string")]
     pub date: Date,

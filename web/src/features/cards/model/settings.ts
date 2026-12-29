@@ -1,9 +1,9 @@
-import type { CardInput } from "../../../api/types/CardInput";
-import type { CardSettings } from "../../../api/types/CardSettings";
-import type { CardTerms } from "../../../api/types/CardTerms";
-import { parseRate, formatDecimal } from "../../../shared/lib/decimal.ts";
+import type { CardInput } from "../../../api/types/cards/CardInput";
+import type { CardSettings } from "../../../api/types/cards/CardSettings";
+import type { CardTerms } from "../../../api/types/cards/CardTerms";
+import { parseRate, formatDecimal } from "../../../shared/lib/money/decimal.ts";
 import { newId } from "../../../shared/lib/id.ts";
-import { parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { parseAmount, toInput } from "../../../shared/lib/money/money.ts";
 import { DEFAULT_TERMS, sortRates, type RateKind } from "./cards.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

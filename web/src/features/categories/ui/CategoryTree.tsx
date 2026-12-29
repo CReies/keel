@@ -1,4 +1,4 @@
-import type { Category } from "../../../api/types/Category";
+import type { Category } from "../../../api/types/categories/Category";
 import type { Branch } from "../model/categories.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

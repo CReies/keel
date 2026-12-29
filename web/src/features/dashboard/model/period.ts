@@ -1,4 +1,4 @@
-import type { CompareWith } from "../../../api/types/CompareWith";
+import type { CompareWith } from "../../../api/types/dashboard/CompareWith";
 import { addDays, daysBetween, monthName, monthOffset, monthOnly, shortDate } from "../../../shared/lib/dates.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

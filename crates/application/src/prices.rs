@@ -20,7 +20,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub enum PriceSource {
     Manual,
     Official,
@@ -35,7 +35,7 @@ impl PriceSource {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct ExchangeRate {
     pub currency: Currency,
     #[ts(type = "string")]
@@ -48,7 +48,7 @@ pub struct ExchangeRate {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct ExchangeRateInput {
     pub currency: Currency,
     #[ts(type = "string")]
@@ -58,7 +58,7 @@ pub struct ExchangeRateInput {
 
 /// A participation of a fund, with the value of its unit.
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct Fund {
     pub code: String,
     pub name: String,
@@ -70,7 +70,7 @@ pub struct Fund {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct AssetPrice {
     #[ts(type = "string")]
     pub date: Date,

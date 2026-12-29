@@ -10,7 +10,7 @@ use ts_rs::TS;
 /// The kind of account it is kept in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub enum ProductKind {
     Bank,
     Wallet,
@@ -81,7 +81,7 @@ impl CardStyle {
 
 /// How to tell apart the notifications that the app of a bank shows in the phone.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub struct NoticeRules {
     /// Of its Android package.
     pub app: String,
@@ -94,7 +94,7 @@ pub struct NoticeRules {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub struct NoticeRule {
     /// Any of them is enough, also as the beginning of a word.
     pub says: Vec<String>,

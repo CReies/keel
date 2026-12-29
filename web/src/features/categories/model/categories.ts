@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import type { Category } from "../../../api/types/Category";
-import type { CategoryKind } from "../../../api/types/CategoryKind";
+import type { Category } from "../../../api/types/categories/Category";
+import type { CategoryKind } from "../../../api/types/categories/CategoryKind";
 
 export type Branch = { category: Category; children: Category[] };
 

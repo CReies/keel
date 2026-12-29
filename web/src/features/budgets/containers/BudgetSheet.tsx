@@ -1,5 +1,5 @@
-import type { AverageExpense } from "../../../api/types/AverageExpense";
-import type { BudgetInput } from "../../../api/types/BudgetInput";
+import type { AverageExpense } from "../../../api/types/dashboard/AverageExpense";
+import type { BudgetInput } from "../../../api/types/budgets/BudgetInput";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";

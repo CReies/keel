@@ -1,5 +1,5 @@
-import type { LookPiece } from "../../../api/types/LookPiece";
-import type { LookPieceChange } from "../../../api/types/LookPieceChange";
+import type { LookPiece } from "../../../api/types/appearance/LookPiece";
+import type { LookPieceChange } from "../../../api/types/appearance/LookPieceChange";
 import { seasonOf } from "./calendar.ts";
 import { today } from "../../../shared/lib/dates.ts";
 import { SCENE_COLORS, SEASONS, SUGGESTIONS, THEMES, type Colors, type Mode, type Palette, type SceneId, type Theme } from "./themes.ts";

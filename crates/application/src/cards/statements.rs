@@ -22,7 +22,7 @@ use uuid::Uuid;
 
 /// What a statement says, typed by hand.
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct StatementInput {
     #[ts(type = "string")]
     pub due: Date,

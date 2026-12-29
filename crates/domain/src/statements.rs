@@ -14,7 +14,7 @@ use ts_rs::TS;
 /// The code of a product of a bank, such as `nequi`. It links an account with its statements, so it
 /// never changes.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, TS)]
-#[ts(export, type = "string")]
+#[ts(export, export_to = "import/", type = "string")]
 pub struct Product(String);
 
 impl Product {
@@ -39,7 +39,7 @@ impl<'de> Deserialize<'de> for Product {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct Row {
     #[ts(type = "string")]
     pub date: Date,
@@ -54,7 +54,7 @@ pub struct Row {
 
 /// What a card statement says besides its rows. It rules over anything calculated.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct CardStatement {
     #[ts(type = "string")]
     pub from: Date,
@@ -76,7 +76,7 @@ pub struct CardStatement {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct CardLine {
     #[serde(flatten)]
     #[ts(flatten)]
@@ -93,7 +93,7 @@ pub struct CardLine {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct Statement {
     pub product: Product,
     #[ts(type = "string")]

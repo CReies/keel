@@ -1,10 +1,10 @@
-import type { AssetPrice } from "../../../api/types/AssetPrice";
-import type { ExchangeRate } from "../../../api/types/ExchangeRate";
-import type { OperationKind } from "../../../api/types/OperationKind";
-import type { Payout } from "../../../api/types/Payout";
-import { divide, formatDecimal, ONE, scaled, unscaled } from "../../../shared/lib/decimal.ts";
-import { localNumber } from "../../../shared/lib/money.ts";
-import { capitalize, currencyName, oneName, signOf } from "../../../shared/lib/currencies.ts";
+import type { AssetPrice } from "../../../api/types/investments/AssetPrice";
+import type { ExchangeRate } from "../../../api/types/investments/ExchangeRate";
+import type { OperationKind } from "../../../api/types/investments/OperationKind";
+import type { Payout } from "../../../api/types/investments/Payout";
+import { divide, formatDecimal, ONE, scaled, unscaled } from "../../../shared/lib/money/decimal.ts";
+import { localNumber } from "../../../shared/lib/money/money.ts";
+import { capitalize, currencyName, oneName, signOf } from "../../../shared/lib/money/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

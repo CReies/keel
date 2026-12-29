@@ -5,7 +5,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub enum Provider {
     /// The Responses API.
     Openai,
@@ -38,7 +38,7 @@ impl Provider {
 
 /// Prices in millionths of a dollar: per million tokens, and per minute of voice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct ModelPrice {
     pub input: i64,
     pub cached: i64,
@@ -46,7 +46,7 @@ pub struct ModelPrice {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct KnownModel {
     pub provider: Provider,
     pub url: &'static str,
@@ -94,7 +94,7 @@ pub const ALLOWED: [&str; 9] = [
 ];
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct AssistantStatus {
     /// Empty until it is set up.
     pub settings: Option<AssistantSettings>,
@@ -113,13 +113,13 @@ pub struct AssistantStatus {
 
 /// The models of this network that the administrator lets everyone use.
 #[derive(Debug, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct LocalServices {
     pub urls: Vec<String>,
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct AssistantSettings {
     pub provider: Provider,
     pub url: String,
@@ -135,7 +135,7 @@ pub struct AssistantSettings {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct VoiceSettings {
     pub url: String,
     pub model: String,
@@ -146,7 +146,7 @@ pub struct VoiceSettings {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub enum KeyState {
     Missing,
     Saved,
@@ -155,7 +155,7 @@ pub enum KeyState {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct AssistantInput {
     pub provider: Provider,
     pub url: String,
@@ -173,7 +173,7 @@ pub struct AssistantInput {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct VoiceInput {
     pub url: String,
     pub model: String,

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import type { CardInput } from "../../../api/types/CardInput";
-import type { CardSettings } from "../../../api/types/CardSettings";
-import type { Currency } from "../../../api/types/Currency";
+import type { CardInput } from "../../../api/types/cards/CardInput";
+import type { CardSettings } from "../../../api/types/cards/CardSettings";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
@@ -9,7 +9,7 @@ import type { RateKind } from "../model/cards.ts";
 import { draftOfSettings, KINDS, settingsErrors, settingsOf, type EditableRate, type SettingsDraft } from "../model/settings.ts";
 import { BankRulesFields } from "./BankRulesFields.tsx";
 import { Rates } from "./Rates.tsx";
-import { currencyName } from "../../../shared/lib/currencies.ts";
+import { currencyName } from "../../../shared/lib/money/currencies.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 type Props = { currency: Currency; settings: CardSettings | null; pending: boolean; error: unknown; onSubmit: (d: Omit<CardInput, "version">) => void };

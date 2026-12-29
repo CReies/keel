@@ -11,7 +11,7 @@ use ts_rs::TS;
 
 /// Which asset of Keel is one of the platform.
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct AssetTarget {
     /// How the platform calls it.
     pub code: String,
@@ -23,7 +23,7 @@ pub struct AssetTarget {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct PlatformReading {
     pub file: String,
     /// A new account begins with the cash of the first statement.
@@ -44,7 +44,7 @@ pub struct PlatformReading {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub enum OperationStatus {
     New,
     /// Came in with an earlier import.
@@ -57,14 +57,14 @@ pub enum OperationStatus {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct ReadOperation {
     pub operation: StatedOperation,
     pub status: OperationStatus,
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct ReadCash {
     pub row: CashRow,
     pub status: RowStatus,
@@ -74,7 +74,7 @@ pub struct ReadCash {
 
 /// What the platform says there was of an asset against what Keel gives.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct UnitsComparison {
     pub code: String,
     pub name: String,
@@ -85,7 +85,7 @@ pub struct UnitsComparison {
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct PlatformResult {
     pub account_id: String,
     /// In the same order as they were sent.

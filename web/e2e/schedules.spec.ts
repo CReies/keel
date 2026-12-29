@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { Calendar } from "../src/api/types/Calendar";
+import type { Calendar } from "../src/api/types/schedules/Calendar";
 import { addDays, dayAndMonth, monthOffset, shortDate, today } from "../src/shared/lib/dates.ts";
 import { balance, createAccount, createCard, createExpense, createSchedule, post, unique } from "./data.ts";
 

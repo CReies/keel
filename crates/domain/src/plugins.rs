@@ -27,7 +27,7 @@ const MAX_LIST: usize = 30;
 
 /// Three numbers. The largest one is the newest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TS)]
-#[ts(export, type = "string")]
+#[ts(export, export_to = "plugins/", type = "string")]
 pub struct Version(u32, u32, u32);
 
 impl FromStr for Version {
@@ -66,7 +66,7 @@ impl<'de> Deserialize<'de> for Version {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub enum PluginKind {
     /// Reads the statements of a bank.
     Bank,

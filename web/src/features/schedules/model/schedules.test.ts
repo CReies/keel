@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { Recurrence } from "../../../api/types/Recurrence";
-import type { Schedule } from "../../../api/types/Schedule";
+import type { Recurrence } from "../../../api/types/schedules/Recurrence";
+import type { Schedule } from "../../../api/types/schedules/Schedule";
 import { relativeDay } from "../../../shared/lib/dates.ts";
 import { draftOfDates, everyLabel, frequencyText, monthEndQuestion, percentUp, recurrenceOf, rounded, weeksOf } from "./schedules.ts";
 

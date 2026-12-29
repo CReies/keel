@@ -26,7 +26,7 @@ use ts_rs::TS;
 use uuid::Uuid;
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct PlatformStatements {
     pub platform: Product,
     pub name: String,
@@ -44,7 +44,7 @@ pub struct PlatformStatements {
 
 /// One that the statements name.
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct PlatformAsset {
     pub code: String,
     pub name: String,

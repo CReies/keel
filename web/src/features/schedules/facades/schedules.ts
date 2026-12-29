@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Schedule } from "../../../api/types/Schedule";
-import type { ScheduleData } from "../../../api/types/ScheduleData";
+import type { Schedule } from "../../../api/types/schedules/Schedule";
+import type { ScheduleData } from "../../../api/types/schedules/ScheduleData";
 import { saved } from "../../../infrastructure/query/saved.ts";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import { changeSchedule, createSchedule, deleteSchedule, listSchedules, readSchedule, setPrice } from "../services/schedules.ts";

@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
-import type { AssistantStatus } from "../../../api/types/AssistantStatus";
-import type { KeyState } from "../../../api/types/KeyState";
-import type { ModelPrice } from "../../../api/types/ModelPrice";
-import type { Provider } from "../../../api/types/Provider";
-import { formatDecimal } from "../../../shared/lib/decimal.ts";
+import type { AssistantStatus } from "../../../api/types/banker/AssistantStatus";
+import type { KeyState } from "../../../api/types/banker/KeyState";
+import type { ModelPrice } from "../../../api/types/banker/ModelPrice";
+import type { Provider } from "../../../api/types/banker/Provider";
+import { formatDecimal } from "../../../shared/lib/money/decimal.ts";
 import { navigate } from "../../../shared/lib/route.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { chatPath, parseUsd, usdInput } from "../model/banker.ts";

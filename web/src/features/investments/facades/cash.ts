@@ -1,4 +1,4 @@
-import type { Transaction } from "../../../api/types/Transaction";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import { today } from "../../../shared/lib/dates.ts";
 import { applyBatch, createTransaction } from "../../transactions/services/transactions.ts";

@@ -1,8 +1,8 @@
 import { Suspense, useState, type FormEvent } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
-import type { ParsedStatements } from "../../../api/types/ParsedStatements";
-import type { PlatformStatements } from "../../../api/types/PlatformStatements";
-import { pluralize } from "../../../shared/lib/money.ts";
+import type { ParsedStatements } from "../../../api/types/import/ParsedStatements";
+import type { PlatformStatements } from "../../../api/types/import/PlatformStatements";
+import { pluralize } from "../../../shared/lib/money/money.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { useSession } from "../../session/facades/session.ts";
 import { later } from "../../../shared/ui/blocks/later.tsx";

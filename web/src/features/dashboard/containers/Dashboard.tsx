@@ -1,8 +1,8 @@
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useRates } from "../../investments/facades/rates.ts";
-import type { Account } from "../../../api/types/Account";
-import type { Currency } from "../../../api/types/Currency";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
@@ -11,10 +11,10 @@ import { accountPath, groupAccounts, type AccountGroup } from "../../accounts/mo
 import { GoalsLine } from "../../goals/containers/GoalsLine.tsx";
 import { Soon } from "../../schedules/containers/Soon.tsx";
 import { rateText } from "../../investments/model/investments.ts";
-import { toMain } from "../../../shared/lib/decimal.ts";
+import { toMain } from "../../../shared/lib/money/decimal.ts";
 import { RegionProposal } from "../../region/containers/RegionProposal.tsx";
 import { Month } from "./Month.tsx";
-import { currencyName } from "../../../shared/lib/currencies.ts";
+import { currencyName } from "../../../shared/lib/money/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
 import { tr } from "../../../shared/language/tr.ts";
 import { rich } from "../../../shared/language/Rich.tsx";

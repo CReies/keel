@@ -1,5 +1,5 @@
-import type { Currency } from "../../../api/types/Currency";
-import { currencyTitle } from "../../lib/currencies.ts";
+import type { Currency } from "../../../api/types/shared/Currency";
+import { currencyTitle } from "../../lib/money/currencies.ts";
 import { Field } from "./Field.tsx";
 import { tr } from "../../language/tr.ts";
 

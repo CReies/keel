@@ -1,9 +1,9 @@
-import type { CdtTerms } from "../../../api/types/CdtTerms";
-import type { CdtView } from "../../../api/types/CdtView";
-import type { Payout } from "../../../api/types/Payout";
+import type { CdtTerms } from "../../../api/types/investments/CdtTerms";
+import type { CdtView } from "../../../api/types/investments/CdtView";
+import type { Payout } from "../../../api/types/investments/Payout";
 import { addDays, daysBetween } from "../../../shared/lib/dates.ts";
-import { isPercent, formatDecimal } from "../../../shared/lib/decimal.ts";
-import { parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { isPercent, formatDecimal } from "../../../shared/lib/money/decimal.ts";
+import { parseAmount, toInput } from "../../../shared/lib/money/money.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 export type TermsMode = "add" | "edit" | "renew";

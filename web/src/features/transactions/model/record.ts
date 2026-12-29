@@ -1,9 +1,9 @@
 import { listed } from "../../../shared/language/listed.ts";
-import type { Category } from "../../../api/types/Category";
+import type { Category } from "../../../api/types/categories/Category";
 import { shortDate } from "../../../shared/lib/dates.ts";
-import type { Account } from "../../../api/types/Account";
-import type { Transaction } from "../../../api/types/Transaction";
-import type { TransactionKind } from "../../../api/types/TransactionKind";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
+import type { TransactionKind } from "../../../api/types/transactions/TransactionKind";
 import type { CardUse } from "./card.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Goal } from "../../../api/types/Goal";
-import type { GoalClosingInput } from "../../../api/types/GoalClosingInput";
+import type { Goal } from "../../../api/types/goals/Goal";
+import type { GoalClosingInput } from "../../../api/types/goals/GoalClosingInput";
 import { newId } from "../../../shared/lib/id.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";

@@ -18,14 +18,14 @@ use std::collections::BTreeMap;
 use ts_rs::TS;
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct StatementText {
     pub file: String,
     pub lines: Vec<String>,
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct ParsedStatements {
     pub products: Vec<ProductStatements>,
     pub platforms: Vec<PlatformStatements>,
@@ -34,7 +34,7 @@ pub struct ParsedStatements {
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct ProductStatements {
     pub product: Product,
     pub name: String,

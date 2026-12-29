@@ -1,5 +1,5 @@
-import type { CardCutoff } from "../../../api/types/CardCutoff";
-import type { Currency } from "../../../api/types/Currency";
+import type { CardCutoff } from "../../../api/types/cards/CardCutoff";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Pair } from "../../../shared/ui/elements/Pair.tsx";
 import { missingText } from "../model/cards.ts";

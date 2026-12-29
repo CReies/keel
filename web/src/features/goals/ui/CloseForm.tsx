@@ -1,10 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import type { Account } from "../../../api/types/Account";
-import type { Category } from "../../../api/types/Category";
-import type { Goal } from "../../../api/types/Goal";
-import type { GoalClosingInput } from "../../../api/types/GoalClosingInput";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { Category } from "../../../api/types/categories/Category";
+import type { Goal } from "../../../api/types/goals/Goal";
+import type { GoalClosingInput } from "../../../api/types/goals/GoalClosingInput";
 import { today } from "../../../shared/lib/dates.ts";
-import { parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { parseAmount, toInput } from "../../../shared/lib/money/money.ts";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { CategoryOptions } from "../../../shared/ui/blocks/CategoryOptions.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";

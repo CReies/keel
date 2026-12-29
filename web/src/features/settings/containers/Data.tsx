@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useBackups, useStartOver, useCreateBackup } from "../facades/backups.ts";
-import type { BackupFile } from "../../../api/types/BackupFile";
+import type { BackupFile } from "../../../api/types/settings/BackupFile";
 import { dayOf, shortDate, timeOf } from "../../../shared/lib/dates.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { exportPath } from "../../transactions/model/transactions.ts";
-import { localNumber } from "../../../shared/lib/money.ts";
+import { localNumber } from "../../../shared/lib/money/money.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 export function Data() {

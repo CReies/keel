@@ -1,5 +1,5 @@
-import type { Loan } from "../../../api/types/Loan";
-import { format, toInput } from "../../../shared/lib/money.ts";
+import type { Loan } from "../../../api/types/loans/Loan";
+import { format, toInput } from "../../../shared/lib/money/money.ts";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { tr } from "../../../shared/language/tr.ts";

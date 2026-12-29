@@ -9,7 +9,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub enum ScheduleStatus {
     Active,
     Paused,
@@ -31,7 +31,7 @@ impl ScheduleStatus {
 }
 
 #[derive(Debug, Clone, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct ScheduleData {
     pub name: String,
     pub kind: TransactionKind,
@@ -46,7 +46,7 @@ pub struct ScheduleData {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct NewSchedule {
     /// Created by the device. Repeating the request does not duplicate it.
     pub id: String,
@@ -57,7 +57,7 @@ pub struct NewSchedule {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct ScheduleEdit {
     pub version: i64,
     #[serde(flatten)]
@@ -66,7 +66,7 @@ pub struct ScheduleEdit {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct PriceInput {
     pub version: i64,
     #[ts(type = "string")]
@@ -75,14 +75,14 @@ pub struct PriceInput {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct StatusInput {
     pub version: i64,
     pub status: ScheduleStatus,
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct Schedule {
     pub id: String,
     pub version: i64,
@@ -114,7 +114,7 @@ pub struct Schedule {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct NextOccurrence {
     #[ts(type = "string")]
     pub date: Date,
@@ -122,7 +122,7 @@ pub struct NextOccurrence {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct PendingOccurrence {
     #[ts(type = "string")]
     pub date: Date,
@@ -134,7 +134,7 @@ pub struct PendingOccurrence {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct ScheduleList {
     pub schedules: Vec<Schedule>,
     pub totals: Vec<ScheduleTotal>,
@@ -142,7 +142,7 @@ pub struct ScheduleList {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub enum ScheduleGroup {
     Subscriptions,
     Payments,
@@ -151,7 +151,7 @@ pub enum ScheduleGroup {
 
 /// What the active ones add up to, spread over the year. Transfers are not counted.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct ScheduleTotal {
     pub group: ScheduleGroup,
     pub currency: Currency,
@@ -161,7 +161,7 @@ pub struct ScheduleTotal {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct ScheduleDetail {
     pub schedule: Schedule,
     /// From the most recent to the oldest.
@@ -171,7 +171,7 @@ pub struct ScheduleDetail {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub enum OccurrenceStatus {
     Recorded,
     /// The transaction already existed.
@@ -184,7 +184,7 @@ pub enum OccurrenceStatus {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct PastOccurrence {
     #[ts(type = "string")]
     pub date: Date,

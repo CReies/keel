@@ -20,7 +20,7 @@ pub struct Record {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "accounts/")]
 pub enum ExplanationReason {
     /// Two identical records a few days apart.
     Duplicate,
@@ -37,7 +37,7 @@ pub enum ExplanationReason {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "accounts/")]
 pub struct Explanation {
     pub reason: ExplanationReason,
     /// The transactions pointed at. In a duplicate, the last one is the extra.

@@ -61,7 +61,7 @@ impl LoginGuard {
 
 /// Who is using Keel.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "session/")]
 pub struct Person {
     pub id: String,
     pub name: String,
@@ -70,7 +70,7 @@ pub struct Person {
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "session/")]
 pub struct SessionStatus {
     /// Whether the first user already has a password.
     pub configured: bool,
@@ -87,7 +87,7 @@ impl SessionStatus {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "session/")]
 pub struct LoginInput {
     /// Empty: the first user. It is how the versions with a single one ask for it.
     #[serde(default)]
@@ -102,7 +102,7 @@ pub struct LoginInput {
 
 /// A phone or a browser that is logged in.
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "session/")]
 pub struct Device {
     pub id: String,
     pub name: String,
@@ -116,7 +116,7 @@ pub struct Device {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "session/")]
 pub struct SetupInput {
     pub code: String,
     pub password: String,
@@ -127,7 +127,7 @@ pub struct SetupInput {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "session/")]
 pub struct PasswordInput {
     pub current: String,
     pub password: String,

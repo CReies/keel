@@ -1,7 +1,7 @@
-import type { Companion } from "../../../api/types/Companion";
-import type { Frame } from "../../../api/types/Frame";
-import type { Gift } from "../../../api/types/Gift";
-import type { Pace } from "../../../api/types/Pace";
+import type { Companion } from "../../../api/types/companion/Companion";
+import type { Frame } from "../../../api/types/companion/Frame";
+import type { Gift } from "../../../api/types/companion/Gift";
+import type { Pace } from "../../../api/types/companion/Pace";
 import { COMPANIONS, FRAMES, type Extra, type Kind } from "./companions.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

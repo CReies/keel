@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { today } from "../../../shared/lib/dates.ts";
-import { useWide } from "../../../shared/lib/media.ts";
+import { useWide } from "../../../shared/lib/device/media.ts";
 import { useCompany, useFindEgg } from "../facades/company.ts";
 import { hash, screensOn, spotIn, type Box } from "../model/hiding.ts";
 import "./companion.css";

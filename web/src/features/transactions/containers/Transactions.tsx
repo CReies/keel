@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useTransactions } from "../facades/transactions.ts";
 import { useCategories } from "../../categories/facades/categories.ts";
-import { useWide } from "../../../shared/lib/media.ts";
+import { useWide } from "../../../shared/lib/device/media.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { Loading, Failure } from "../../../shared/ui/blocks/states.tsx";
 import { navigate, useSearch } from "../../../shared/lib/route.ts";

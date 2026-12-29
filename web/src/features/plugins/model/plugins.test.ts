@@ -1,7 +1,7 @@
 import { listed } from "../../../shared/language/listed.ts";
 import { expect, test } from "vitest";
-import type { OfferedPlugin } from "../../../api/types/OfferedPlugin";
-import type { Plugin } from "../../../api/types/Plugin";
+import type { OfferedPlugin } from "../../../api/types/plugins/OfferedPlugin";
+import type { Plugin } from "../../../api/types/plugins/Plugin";
 import { available, doneBy, installAll, summaryOf, withUpdates } from "./plugins.ts";
 
 const offer = (id: string, installed: string | null, update = false): OfferedPlugin => ({

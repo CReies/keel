@@ -19,7 +19,7 @@ use ts_rs::TS;
 /// Where a plugin came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub enum PluginSource {
     /// Of the official list, where someone reviewed it.
     Official,
@@ -57,7 +57,7 @@ pub trait PluginWrites: PluginReads {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub struct PluginProduct {
     pub code: Product,
     pub name: String,
@@ -72,7 +72,7 @@ impl From<&BankProduct> for PluginProduct {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub struct Plugin {
     pub id: String,
     pub kind: PluginKind,
@@ -109,7 +109,7 @@ impl Plugin {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub struct Plugins {
     pub installed: Vec<Plugin>,
     /// This person imported statements that no installed plugin can read any more.
@@ -118,7 +118,7 @@ pub struct Plugins {
 
 /// What would be installed from a file.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub struct PluginPreview {
     pub plugin: Plugin,
     /// The version that would be replaced.

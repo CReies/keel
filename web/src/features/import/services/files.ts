@@ -1,4 +1,4 @@
-import type { StatementText } from "../../../api/types/StatementText";
+import type { StatementText } from "../../../api/types/import/StatementText";
 
 export interface Pdf {
   name: string;

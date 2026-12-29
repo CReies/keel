@@ -1,8 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
-import type { AssetEdit } from "../../../api/types/AssetEdit";
-import type { AssetPriceInput } from "../../../api/types/AssetPriceInput";
-import type { AssetView } from "../../../api/types/AssetView";
-import type { OperationInput } from "../../../api/types/OperationInput";
+import type { AssetEdit } from "../../../api/types/investments/AssetEdit";
+import type { AssetPriceInput } from "../../../api/types/investments/AssetPriceInput";
+import type { AssetView } from "../../../api/types/investments/AssetView";
+import type { OperationInput } from "../../../api/types/investments/OperationInput";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import { changeAsset, createAsset, deleteAsset, deleteOperation, deletePrice, saveOperation, savePrice, tryQuote } from "../services/assets.ts";
 

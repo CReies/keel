@@ -1,16 +1,16 @@
-import type { CalendarItem } from "../../../api/types/CalendarItem";
-import type { CalendarSource } from "../../../api/types/CalendarSource";
-import type { Candidate } from "../../../api/types/Candidate";
-import type { Currency } from "../../../api/types/Currency";
-import type { FrequencyUnit } from "../../../api/types/FrequencyUnit";
-import type { Issue } from "../../../api/types/Issue";
-import type { OccurrenceStatus } from "../../../api/types/OccurrenceStatus";
-import type { PastOccurrence } from "../../../api/types/PastOccurrence";
-import type { Recurrence } from "../../../api/types/Recurrence";
-import type { Schedule } from "../../../api/types/Schedule";
-import type { ScheduleStatus } from "../../../api/types/ScheduleStatus";
+import type { CalendarItem } from "../../../api/types/schedules/CalendarItem";
+import type { CalendarSource } from "../../../api/types/schedules/CalendarSource";
+import type { Candidate } from "../../../api/types/schedules/Candidate";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { FrequencyUnit } from "../../../api/types/schedules/FrequencyUnit";
+import type { Issue } from "../../../api/types/schedules/Issue";
+import type { OccurrenceStatus } from "../../../api/types/schedules/OccurrenceStatus";
+import type { PastOccurrence } from "../../../api/types/schedules/PastOccurrence";
+import type { Recurrence } from "../../../api/types/schedules/Recurrence";
+import type { Schedule } from "../../../api/types/schedules/Schedule";
+import type { ScheduleStatus } from "../../../api/types/schedules/ScheduleStatus";
 import { addDays, dayAndMonth, daysBetween, monthOffset, relativeDay, shortDate } from "../../../shared/lib/dates.ts";
-import { hasCents } from "../../../shared/lib/currencies.ts";
+import { hasCents } from "../../../shared/lib/money/currencies.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 export const schedulePath = (id: string) => `/programado?id=${id}`;

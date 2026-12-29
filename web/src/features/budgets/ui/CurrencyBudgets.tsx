@@ -1,11 +1,11 @@
-import type { Category } from "../../../api/types/Category";
-import type { Currency } from "../../../api/types/Currency";
-import type { CurrencyBudget } from "../../../api/types/CurrencyBudget";
+import type { Category } from "../../../api/types/categories/Category";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { CurrencyBudget } from "../../../api/types/budgets/CurrencyBudget";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Progress } from "../../../shared/ui/elements/Progress.tsx";
 import { perDay, sortLines, type BudgetRow } from "../model/budgets.ts";
-import { currencyName } from "../../../shared/lib/currencies.ts";
+import { currencyName } from "../../../shared/lib/money/currencies.ts";
 import { tr } from "../../../shared/language/tr.ts";
 import { rich } from "../../../shared/language/Rich.tsx";
 

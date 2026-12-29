@@ -1,8 +1,8 @@
-import type { AssetDetail } from "../../../api/types/AssetDetail";
-import type { ExchangeRate } from "../../../api/types/ExchangeRate";
-import type { ExchangeRateInput } from "../../../api/types/ExchangeRateInput";
-import type { Fund } from "../../../api/types/Fund";
-import type { Portfolio } from "../../../api/types/Portfolio";
+import type { AssetDetail } from "../../../api/types/investments/AssetDetail";
+import type { ExchangeRate } from "../../../api/types/investments/ExchangeRate";
+import type { ExchangeRateInput } from "../../../api/types/investments/ExchangeRateInput";
+import type { Fund } from "../../../api/types/investments/Fund";
+import type { Portfolio } from "../../../api/types/investments/Portfolio";
 import { read, request } from "../../../infrastructure/http/client.ts";
 
 export const readPortfolio = () => read<Portfolio>("/investments");

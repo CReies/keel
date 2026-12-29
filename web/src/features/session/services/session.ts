@@ -1,13 +1,13 @@
-import type { LoginInput } from "../../../api/types/LoginInput";
-import type { SetupInput } from "../../../api/types/SetupInput";
-import type { UserInput } from "../../../api/types/UserInput";
-import type { PasswordInput } from "../../../api/types/PasswordInput";
-import type { Person } from "../../../api/types/Person";
-import type { Invitation } from "../../../api/types/Invitation";
-import type { UserStatus } from "../../../api/types/UserStatus";
-import type { Device } from "../../../api/types/Device";
-import type { SessionStatus } from "../../../api/types/SessionStatus";
-import type { User } from "../../../api/types/User";
+import type { LoginInput } from "../../../api/types/session/LoginInput";
+import type { SetupInput } from "../../../api/types/session/SetupInput";
+import type { UserInput } from "../../../api/types/session/UserInput";
+import type { PasswordInput } from "../../../api/types/session/PasswordInput";
+import type { Person } from "../../../api/types/session/Person";
+import type { Invitation } from "../../../api/types/session/Invitation";
+import type { UserStatus } from "../../../api/types/session/UserStatus";
+import type { Device } from "../../../api/types/session/Device";
+import type { SessionStatus } from "../../../api/types/session/SessionStatus";
+import type { User } from "../../../api/types/session/User";
 import { read, request } from "../../../infrastructure/http/client.ts";
 
 export const readSession = () => read<SessionStatus>("/session");

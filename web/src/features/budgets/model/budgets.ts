@@ -1,7 +1,7 @@
-import type { AverageExpense } from "../../../api/types/AverageExpense";
-import type { BudgetLine } from "../../../api/types/BudgetLine";
-import type { Category } from "../../../api/types/Category";
-import type { Currency } from "../../../api/types/Currency";
+import type { AverageExpense } from "../../../api/types/dashboard/AverageExpense";
+import type { BudgetLine } from "../../../api/types/budgets/BudgetLine";
+import type { Category } from "../../../api/types/categories/Category";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { locale } from "../../../shared/language/current.ts";
 
 /** What a category costs a month, with its subcategories. */

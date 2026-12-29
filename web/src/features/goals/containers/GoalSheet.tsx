@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { Currency } from "../../../api/types/Currency";
-import type { Goal } from "../../../api/types/Goal";
-import type { GoalData } from "../../../api/types/GoalData";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { Goal } from "../../../api/types/goals/Goal";
+import type { GoalData } from "../../../api/types/goals/GoalData";
 import { newId } from "../../../shared/lib/id.ts";
 import { navigate } from "../../../shared/lib/route.ts";
 import { notify } from "../../../shared/lib/toasts.ts";

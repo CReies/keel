@@ -1,10 +1,10 @@
-import type { Account } from "../../../api/types/Account";
-import type { CalendarItem } from "../../../api/types/CalendarItem";
-import type { Category } from "../../../api/types/Category";
-import type { Currency } from "../../../api/types/Currency";
-import type { Transaction } from "../../../api/types/Transaction";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { CalendarItem } from "../../../api/types/schedules/CalendarItem";
+import type { Category } from "../../../api/types/categories/Category";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
 import { dayAndMonth } from "../../../shared/lib/dates.ts";
-import { pluralize } from "../../../shared/lib/money.ts";
+import { pluralize } from "../../../shared/lib/money/money.ts";
 import { describe } from "../../transactions/model/transactions.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

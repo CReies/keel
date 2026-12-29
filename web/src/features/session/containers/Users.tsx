@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
 import { useUsers, useInviteUser, useRenewCode, useChangeUser } from "../facades/users.ts";
-import type { Invitation } from "../../../api/types/Invitation";
-import type { User } from "../../../api/types/User";
+import type { Invitation } from "../../../api/types/session/Invitation";
+import type { User } from "../../../api/types/session/User";
 import { dayOf, shortDate } from "../../../shared/lib/dates.ts";
-import { done, tick } from "../../../shared/lib/haptics.ts";
+import { done, tick } from "../../../shared/lib/device/haptics.ts";
 import { ADD_USER, COPY, Icon, NEXT, SHARE, USER } from "../../../shared/ui/elements/Icon.tsx";
 import { newId } from "../../../shared/lib/id.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";

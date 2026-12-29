@@ -1,5 +1,5 @@
-import type { Category } from "../../../api/types/Category";
-import type { CategoryKind } from "../../../api/types/CategoryKind";
+import type { Category } from "../../../api/types/categories/Category";
+import type { CategoryKind } from "../../../api/types/categories/CategoryKind";
 import { tr } from "../../language/tr.ts";
 
 export function CategoryOptions({ categories, kind }: { categories: Category[]; kind?: CategoryKind }) {

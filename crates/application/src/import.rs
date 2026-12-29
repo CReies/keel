@@ -56,7 +56,7 @@ impl Effect {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub enum RowStatus {
     New,
     /// Came in with an earlier import.
@@ -152,7 +152,7 @@ pub fn transfer_sides<T>(amount: i64, new: T, prior: T) -> (T, T) {
 
 /// What the bank says on a date against what Keel gives.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct Comparison {
     #[ts(type = "string")]
     pub to: Date,
@@ -161,7 +161,7 @@ pub struct Comparison {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct Cutoff {
     #[ts(type = "string")]
     to: Date,
@@ -169,7 +169,7 @@ pub struct Cutoff {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct Reading {
     pub account_id: String,
     pub product: Option<Product>,
@@ -189,14 +189,14 @@ pub struct Reading {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct Readings {
     pub file: String,
     readings: Vec<Reading>,
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct ReadRow {
     pub row: Row,
     pub status: RowStatus,
@@ -205,7 +205,7 @@ pub struct ReadRow {
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct ReadingResult {
     pub account_id: String,
     pub rows: Vec<ReadRow>,

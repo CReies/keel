@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useUndoProposal, useConfirmProposal, useCancelProposal } from "../facades/banker.ts";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useCategories } from "../../categories/facades/categories.ts";
-import type { ProposalView } from "../../../api/types/ProposalView";
+import type { ProposalView } from "../../../api/types/banker/ProposalView";
 import { asTransaction } from "../../transactions/model/entries.ts";
 import { dayName, shortDate, today } from "../../../shared/lib/dates.ts";
 import { notifyError } from "../../../shared/lib/toasts.ts";

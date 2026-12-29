@@ -1,7 +1,7 @@
-import type { Statement } from "../../../api/types/Statement";
-import type { ProductStatements } from "../../../api/types/ProductStatements";
-import type { Reading } from "../../../api/types/Reading";
-import type { RowStatus } from "../../../api/types/RowStatus";
+import type { Statement } from "../../../api/types/import/Statement";
+import type { ProductStatements } from "../../../api/types/import/ProductStatements";
+import type { Reading } from "../../../api/types/import/Reading";
+import type { RowStatus } from "../../../api/types/import/RowStatus";
 import { addDays } from "../../../shared/lib/dates.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

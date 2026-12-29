@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { Account } from "../src/api/types/Account";
+import type { Account } from "../src/api/types/accounts/Account";
 import { today } from "../src/shared/lib/dates.ts";
 import { balance, createAccount, createLoan, payLoan, post, unique } from "./data.ts";
 

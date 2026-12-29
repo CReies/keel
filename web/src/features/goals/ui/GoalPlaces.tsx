@@ -1,8 +1,8 @@
-import type { Account } from "../../../api/types/Account";
-import type { Currency } from "../../../api/types/Currency";
-import type { Goal } from "../../../api/types/Goal";
-import type { GoalPlace } from "../../../api/types/GoalPlace";
-import { formatDecimal } from "../../../shared/lib/decimal.ts";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { Goal } from "../../../api/types/goals/Goal";
+import type { GoalPlace } from "../../../api/types/goals/GoalPlace";
+import { formatDecimal } from "../../../shared/lib/money/decimal.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { accountPath } from "../../accounts/model/accounts.ts";

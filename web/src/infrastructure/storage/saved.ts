@@ -1,7 +1,7 @@
 import { hashKey, type QueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../shared/lib/errors.ts";
 import { PATIENCE, request } from "../http/client.ts";
-import type { Transaction } from "../../api/types/Transaction";
+import type { Transaction } from "../../api/types/transactions/Transaction";
 import { isOnline, reportSeen } from "../offline/connection.ts";
 import { db, inOthers } from "./db.ts";
 import { isStillHere } from "./owner.ts";

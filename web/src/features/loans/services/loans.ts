@@ -1,9 +1,9 @@
 
-import type { Loan } from "../../../api/types/Loan";
-import type { LoanEdit } from "../../../api/types/LoanEdit";
-import type { LoanInterestInput } from "../../../api/types/LoanInterestInput";
-import type { LoanPaymentInput } from "../../../api/types/LoanPaymentInput";
-import type { NewLoan } from "../../../api/types/NewLoan";
+import type { Loan } from "../../../api/types/loans/Loan";
+import type { LoanEdit } from "../../../api/types/loans/LoanEdit";
+import type { LoanInterestInput } from "../../../api/types/loans/LoanInterestInput";
+import type { LoanPaymentInput } from "../../../api/types/loans/LoanPaymentInput";
+import type { NewLoan } from "../../../api/types/loans/NewLoan";
 import { read, request } from "../../../infrastructure/http/client.ts";
 
 export const listLoans = () => read<Loan[]>("/loans");

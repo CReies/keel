@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { changeLook, useLook } from "../facades/look.ts";
-import { done, tick } from "../../../shared/lib/haptics.ts";
+import { done, tick } from "../../../shared/lib/device/haptics.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { ACTIVE, isAdorned, isSame, MAX_MINE, outfits, paletteOf, sceneOf, worn, type Outfit } from "../model/look.ts";
 import { useShownMode } from "../facades/preferences.ts";

@@ -2,7 +2,7 @@ import { useSession } from "../../session/facades/session.ts";
 import { useUsers } from "../../session/facades/users.ts";
 import { OfflineStatus } from "../../transactions/containers/Pending.tsx";
 import { Icon, NEXT, USERS } from "../../../shared/ui/elements/Icon.tsx";
-import { pluralize } from "../../../shared/lib/money.ts";
+import { pluralize } from "../../../shared/lib/money/money.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { tr } from "../../../shared/language/tr.ts";
 

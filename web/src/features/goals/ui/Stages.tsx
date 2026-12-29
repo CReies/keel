@@ -1,4 +1,4 @@
-import type { Goal } from "../../../api/types/Goal";
+import type { Goal } from "../../../api/types/goals/Goal";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { stageName } from "../model/goals.ts";
 import { tr } from "../../../shared/language/tr.ts";

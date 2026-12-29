@@ -1,6 +1,6 @@
-import type { Bill } from "../../../api/types/Bill";
-import type { Currency } from "../../../api/types/Currency";
-import type { LaterCutoff } from "../../../api/types/LaterCutoff";
+import type { Bill } from "../../../api/types/cards/Bill";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { LaterCutoff } from "../../../api/types/cards/LaterCutoff";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { Pair } from "../../../shared/ui/elements/Pair.tsx";

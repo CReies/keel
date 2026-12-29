@@ -8,7 +8,7 @@ macro_rules! currencies {
     ($($name:ident $code:literal)*) => {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, TS)]
         #[serde(rename_all = "UPPERCASE")]
-        #[ts(export)]
+        #[ts(export, export_to = "shared/")]
         pub enum Currency { $($name),* }
 
         impl Currency {

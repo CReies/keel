@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Currency } from "../../../api/types/Currency";
-import type { PendingPurchase } from "../../../api/types/PendingPurchase";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { PendingPurchase } from "../../../api/types/cards/PendingPurchase";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Day } from "../../../shared/ui/elements/Day.tsx";
 import { tr } from "../../../shared/language/tr.ts";

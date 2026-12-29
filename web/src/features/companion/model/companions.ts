@@ -1,4 +1,4 @@
-import type { Frame } from "../../../api/types/Frame";
+import type { Frame } from "../../../api/types/companion/Frame";
 import { tr } from "../../../shared/language/tr.ts";
 
 /** Who Keel has to keep the Banker company. The app has the same ones, in `Pets.kt`. */

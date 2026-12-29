@@ -1,8 +1,8 @@
-import type { CountryOption } from "../../../api/types/CountryOption";
-import type { NumberStyle } from "../../../api/types/NumberStyle";
-import type { Region } from "../../../api/types/Region";
-import { capitalize, currencyName, fullName } from "../../../shared/lib/currencies.ts";
-import { formatDecimal, parseRate } from "../../../shared/lib/decimal.ts";
+import type { CountryOption } from "../../../api/types/region/CountryOption";
+import type { NumberStyle } from "../../../api/types/region/NumberStyle";
+import type { Region } from "../../../api/types/region/Region";
+import { capitalize, currencyName, fullName } from "../../../shared/lib/money/currencies.ts";
+import { formatDecimal, parseRate } from "../../../shared/lib/money/decimal.ts";
 import { tr } from "../../../shared/language/tr.ts";
 import { language, locale } from "../../../shared/language/current.ts";
 

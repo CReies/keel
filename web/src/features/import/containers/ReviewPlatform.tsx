@@ -1,10 +1,10 @@
 import { useState } from "react";
-import type { AssetView } from "../../../api/types/AssetView";
-import type { PlatformStatements } from "../../../api/types/PlatformStatements";
+import type { AssetView } from "../../../api/types/investments/AssetView";
+import type { PlatformStatements } from "../../../api/types/import/PlatformStatements";
 import { shortDate } from "../../../shared/lib/dates.ts";
 import { useDebounced } from "../../../shared/lib/debounce.ts";
 import { newId } from "../../../shared/lib/id.ts";
-import { pluralize } from "../../../shared/lib/money.ts";
+import { pluralize } from "../../../shared/lib/money/money.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { useAccounts } from "../../accounts/facades/accounts.ts";
 import { useInvestments } from "../../investments/facades/investments.ts";

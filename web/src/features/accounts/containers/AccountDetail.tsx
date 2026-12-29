@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAccounts } from "../facades/accounts.ts";
-import type { Account } from "../../../api/types/Account";
+import type { Account } from "../../../api/types/accounts/Account";
 import { Loading, Failure, Missing } from "../../../shared/ui/blocks/states.tsx";
 import { BigFigure } from "../../../shared/ui/elements/BigFigure.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";

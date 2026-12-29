@@ -2,7 +2,7 @@ import { useBot, useCreateCode, useRemoveBot, useUnlinkBot, useSaveBot } from ".
 import { problemOf, SERVICE_NAME, TOKEN_HELP, type Service } from "../model/bots.ts";
 import { useState, type FormEvent } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
-import type { BotStatus } from "../../../api/types/BotStatus";
+import type { BotStatus } from "../../../api/types/banker/BotStatus";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";

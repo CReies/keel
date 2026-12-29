@@ -1,7 +1,7 @@
-import type { CardView } from "../../../api/types/CardView";
-import type { Currency } from "../../../api/types/Currency";
-import type { Loan } from "../../../api/types/Loan";
-import type { PendingPurchase } from "../../../api/types/PendingPurchase";
+import type { CardView } from "../../../api/types/cards/CardView";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { Loan } from "../../../api/types/loans/Loan";
+import type { PendingPurchase } from "../../../api/types/cards/PendingPurchase";
 
 export interface CardPurchase {
   card: { id: string; name: string };

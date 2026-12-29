@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import type { CalendarItem } from "../../../api/types/CalendarItem";
-import type { Transaction } from "../../../api/types/Transaction";
+import type { CalendarItem } from "../../../api/types/schedules/CalendarItem";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
 import { dayLabel, entriesOf, readShown } from "./month.ts";
 
 const item = (name: string, date: string, status: CalendarItem["status"]): CalendarItem => ({

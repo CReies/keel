@@ -1,9 +1,9 @@
-import type { Category } from "../../../api/types/Category";
-import type { Account } from "../../../api/types/Account";
-import type { TransactionFilter } from "../../../api/types/TransactionFilter";
-import type { Currency } from "../../../api/types/Currency";
-import type { Transaction } from "../../../api/types/Transaction";
-import type { TransactionKind } from "../../../api/types/TransactionKind";
+import type { Category } from "../../../api/types/categories/Category";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { TransactionFilter } from "../../../api/types/transactions/TransactionFilter";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
+import type { TransactionKind } from "../../../api/types/transactions/TransactionKind";
 import { mainCurrency, taxName } from "../../../shared/lib/region.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

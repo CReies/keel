@@ -1,4 +1,4 @@
-import type { Frame } from "../../../api/types/Frame";
+import type { Frame } from "../../../api/types/companion/Frame";
 import { frameOf, type State } from "./pictures.ts";
 import { HALF } from "./steps.ts";
 

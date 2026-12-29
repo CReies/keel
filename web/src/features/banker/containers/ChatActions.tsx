@@ -1,6 +1,6 @@
 import { useUnlockAssistant, useDeleteConversation } from "../facades/banker.ts";
 import { messageOf } from "../../../shared/lib/errors.ts";
-import type { AssistantStatus } from "../../../api/types/AssistantStatus";
+import type { AssistantStatus } from "../../../api/types/banker/AssistantStatus";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { navigate } from "../../../shared/lib/route.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";

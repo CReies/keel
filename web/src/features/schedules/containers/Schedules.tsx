@@ -1,14 +1,14 @@
 import { useState } from "react";
-import type { Schedule } from "../../../api/types/Schedule";
-import type { ScheduleList } from "../../../api/types/ScheduleList";
+import type { Schedule } from "../../../api/types/schedules/Schedule";
+import type { ScheduleList } from "../../../api/types/schedules/ScheduleList";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useSchedules } from "../facades/schedules.ts";
 import { ScheduleRow } from "../ui/ScheduleRow.tsx";
 import { Totals } from "../ui/Totals.tsx";
 import { Notices } from "./Notices.tsx";
-import { PendingRow } from "./PendingRow.tsx";
-import { ScheduleSheet } from "./ScheduleSheet.tsx";
+import { PendingRow } from "./occurrence/PendingRow.tsx";
+import { ScheduleSheet } from "./schedule/ScheduleSheet.tsx";
 import { tr } from "../../../shared/language/tr.ts";
 
 const GROUPS: [string, (s: Schedule) => boolean][] = [

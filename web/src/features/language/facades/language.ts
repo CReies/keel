@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { LanguageChoice } from "../../../api/types/LanguageChoice";
+import type { LanguageChoice } from "../../../api/types/language/LanguageChoice";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import { language, speak } from "../../../shared/language/current.ts";
 import { readLanguage, saveLanguage } from "../services/language.ts";

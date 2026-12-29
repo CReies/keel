@@ -3,7 +3,7 @@ use serde::Serialize;
 use ts_rs::TS;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub enum ProposalStatus {
     Open,
     Confirmed,
@@ -16,7 +16,7 @@ pub enum ProposalStatus {
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct ProposalView {
     /// Also of the transaction, once confirmed, unless it corrects one that was already saved.
     pub id: String,
@@ -32,7 +32,7 @@ pub struct ProposalView {
 
 /// Something that may be the same thing.
 #[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "banker/")]
 pub struct Similar {
     pub date: String,
     pub description: String,

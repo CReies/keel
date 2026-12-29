@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 #[derive(Debug, Clone, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct CardInput {
     /// Zero the first time.
     pub version: i64,
@@ -18,7 +18,7 @@ pub struct CardInput {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct CardSettings {
     pub version: i64,
     pub credit_limit: i64,
@@ -29,7 +29,7 @@ pub struct CardSettings {
 
 /// A card in the list. The figures are empty until its terms are known.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct CardSummary {
     pub account_id: String,
     pub name: String,
@@ -40,7 +40,7 @@ pub struct CardSummary {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct CardStatus {
     pub last4: String,
     pub credit_limit: i64,
@@ -57,7 +57,7 @@ pub struct CardStatus {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct CardView {
     pub summary: CardSummary,
     pub settings: Option<CardSettings>,
@@ -65,7 +65,7 @@ pub struct CardView {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct CardProgress {
     /// From the most recent to the oldest.
     pub closed: Vec<CardCutoff>,
@@ -78,7 +78,7 @@ pub struct CardProgress {
 
 /// A cutoff: what Keel calculates and, if known, what the bank charged.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct CardCutoff {
     pub bill: Bill,
     pub real: Option<RealStatement>,
@@ -87,7 +87,7 @@ pub struct CardCutoff {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct LaterCutoff {
     #[ts(type = "string")]
     pub cutoff: Date,
@@ -96,7 +96,7 @@ pub struct LaterCutoff {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "cards/")]
 pub struct PendingPurchase {
     /// Or the line of the statement, if no transaction records it.
     pub transaction_id: String,

@@ -1,4 +1,4 @@
-import type { GoalTotal } from "../../../api/types/GoalTotal";
+import type { GoalTotal } from "../../../api/types/goals/GoalTotal";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { useGoals } from "../facades/goals.ts";

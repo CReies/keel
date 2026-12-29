@@ -1,15 +1,15 @@
 import { useState } from "react";
-import type { InvestmentAccount } from "../../../api/types/InvestmentAccount";
-import type { Portfolio } from "../../../api/types/Portfolio";
+import type { InvestmentAccount } from "../../../api/types/investments/InvestmentAccount";
+import type { Portfolio } from "../../../api/types/investments/Portfolio";
 import { useSearch } from "../../../shared/lib/route.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { useInvestments } from "../facades/investments.ts";
 import { AddButtons, type Add, type Addable } from "../ui/AddButtons.tsx";
-import { AssetSheet } from "./AssetSheet.tsx";
-import { CdtSheet } from "./CdtSheet.tsx";
+import { AssetSheet } from "./asset/AssetSheet.tsx";
+import { CdtSheet } from "./cdt/CdtSheet.tsx";
 import { InvestmentAccountView } from "./InvestmentAccountView.tsx";
 import { PortfolioView } from "./PortfolioView.tsx";
-import { Prices } from "./Prices.tsx";
+import { Prices } from "./prices/Prices.tsx";
 import { tr } from "../../../shared/language/tr.ts";
 
 /** Everything invested, or a single account. */

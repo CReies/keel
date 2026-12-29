@@ -28,7 +28,7 @@ pub const MAX_SIZE: usize = 64 * 1024 * 1024;
 const MAX_ROWS: usize = 200_000;
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct ImportRecord {
     pub id: String,
     pub source: String,
@@ -43,7 +43,7 @@ pub struct ImportRecord {
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct Undone {
     pub deleted: usize,
     /// Accounts and categories that are kept because something else already uses them.

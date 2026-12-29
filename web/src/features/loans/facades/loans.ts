@@ -1,9 +1,9 @@
 
 import { useQuery } from "@tanstack/react-query";
-import type { Loan } from "../../../api/types/Loan";
-import type { LoanEdit } from "../../../api/types/LoanEdit";
-import type { LoanInterestInput } from "../../../api/types/LoanInterestInput";
-import type { LoanPaymentInput } from "../../../api/types/LoanPaymentInput";
+import type { Loan } from "../../../api/types/loans/Loan";
+import type { LoanEdit } from "../../../api/types/loans/LoanEdit";
+import type { LoanInterestInput } from "../../../api/types/loans/LoanInterestInput";
+import type { LoanPaymentInput } from "../../../api/types/loans/LoanPaymentInput";
 import { saved } from "../../../infrastructure/query/saved.ts";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import { ApiError } from "../../../shared/lib/errors.ts";

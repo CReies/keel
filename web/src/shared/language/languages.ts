@@ -1,4 +1,4 @@
-import type { Language } from "../../api/types/Language";
+import type { Language } from "../../api/types/language/Language";
 
 /** Each one as it calls itself. A new one also needs its folder in `languages`, at the root of the project. */
 export const LANGUAGES: Record<Language, string> = { es: "Español", en: "English", fr: "Français", de: "Deutsch", ru: "Русский" };

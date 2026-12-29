@@ -1,8 +1,8 @@
 import { LoanTerm } from "../../../shared/ui/blocks/LoanTerm.tsx";
 import { useState } from "react";
-import type { Loan } from "../../../api/types/Loan";
+import type { Loan } from "../../../api/types/loans/Loan";
 import { relativeDay, today } from "../../../shared/lib/dates.ts";
-import { formatDecimal } from "../../../shared/lib/decimal.ts";
+import { formatDecimal } from "../../../shared/lib/money/decimal.ts";
 import { navigate, useSearch } from "../../../shared/lib/route.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { DeleteButton } from "../../../shared/ui/blocks/DeleteButton.tsx";

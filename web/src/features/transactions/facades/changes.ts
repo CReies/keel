@@ -1,6 +1,6 @@
-import type { BatchChange } from "../../../api/types/BatchChange";
-import type { Transaction } from "../../../api/types/Transaction";
-import type { TransactionInput } from "../../../api/types/TransactionInput";
+import type { BatchChange } from "../../../api/types/transactions/BatchChange";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
+import type { TransactionInput } from "../../../api/types/transactions/TransactionInput";
 import { holdFiles } from "../../../infrastructure/offline/files.ts";
 import { record, rewrite } from "../../../infrastructure/offline/outbox.ts";
 import { useWrite } from "../../../infrastructure/query/write.ts";

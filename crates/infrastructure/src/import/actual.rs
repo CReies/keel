@@ -41,7 +41,7 @@ use ts_rs::TS;
 use uuid::Uuid;
 
 #[derive(Default, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct ActualOptions {
     pub statements: Vec<Statement>,
     /// Empty so that Keel makes a proposal.
@@ -49,7 +49,7 @@ pub struct ActualOptions {
 }
 
 #[derive(Clone, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct AccountTarget {
     /// Identifier in Actual.
     pub key: String,
@@ -62,7 +62,7 @@ pub struct AccountTarget {
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "action", rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub enum Target {
     Use { account_id: String },
     Create { name: String, kind: AccountKind },
@@ -70,7 +70,7 @@ pub enum Target {
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct ActualImport {
     pub accounts: Vec<ActualAccount>,
     pub new_categories: Vec<String>,
@@ -81,7 +81,7 @@ pub struct ActualImport {
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct ActualAccount {
     /// Its name in Actual.
     pub name: String,

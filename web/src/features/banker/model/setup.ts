@@ -1,6 +1,6 @@
-import type { AssistantStatus } from "../../../api/types/AssistantStatus";
-import type { ModelPrice } from "../../../api/types/ModelPrice";
-import type { Provider } from "../../../api/types/Provider";
+import type { AssistantStatus } from "../../../api/types/banker/AssistantStatus";
+import type { ModelPrice } from "../../../api/types/banker/ModelPrice";
+import type { Provider } from "../../../api/types/banker/Provider";
 import { usdInput } from "./banker.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

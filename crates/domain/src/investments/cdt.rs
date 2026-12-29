@@ -9,7 +9,7 @@ use ts_rs::TS;
 
 /// How the bank counts the days of the year.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub enum DayCount {
     /// Months of thirty days.
     #[serde(rename = "360")]
@@ -21,7 +21,7 @@ pub enum DayCount {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub enum Payout {
     Maturity,
     Monthly,
@@ -43,7 +43,7 @@ impl Payout {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct CdtTerms {
     pub principal: i64,
     pub annual: Rate,
@@ -58,7 +58,7 @@ pub struct CdtTerms {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct Interest {
     pub gross: i64,
     pub withheld: i64,
@@ -77,7 +77,7 @@ impl Interest {
 
 /// Interest paid on a day. The last one falls on the maturity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct InterestPayment {
     #[ts(type = "string")]
     pub date: Date,

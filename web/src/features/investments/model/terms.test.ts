@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { CdtView } from "../../../api/types/CdtView";
+import type { CdtView } from "../../../api/types/investments/CdtView";
 import { draftOfTerms, termsErrors, termsOf } from "./terms.ts";
 
 const cdt = {

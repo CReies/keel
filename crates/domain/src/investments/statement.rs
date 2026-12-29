@@ -19,7 +19,7 @@ const MAX_NAME: usize = 100;
 /// What a row of the cash is, besides what each operation moves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub enum CashKind {
     /// Money that comes from an account of the person or goes to one.
     Transfer,
@@ -28,7 +28,7 @@ pub enum CashKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct CashRow {
     #[ts(type = "string")]
     pub date: Date,
@@ -39,7 +39,7 @@ pub struct CashRow {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct StatedAsset {
     /// How the platform calls it. It tells it apart within the statement and in the next ones.
     pub code: String,
@@ -51,7 +51,7 @@ pub struct StatedAsset {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct StatedOperation {
     /// The code of its asset.
     pub asset: String,
@@ -94,7 +94,7 @@ pub struct ReadInvestments {
 
 /// The statement of a platform, once it is known to make sense.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "investments/")]
 pub struct InvestmentStatement {
     pub platform: Product,
     #[ts(type = "string")]

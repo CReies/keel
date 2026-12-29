@@ -15,13 +15,13 @@ use std::collections::BTreeMap;
 use ts_rs::TS;
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct CategoryFile {
     text: String,
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct FoundCategory {
     pub name: String,
     pub kind: CategoryKind,
@@ -33,14 +33,14 @@ pub struct FoundCategory {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct FoundChild {
     pub name: String,
     pub exists: bool,
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct ChosenCategory {
     name: String,
     kind: CategoryKind,
@@ -48,7 +48,7 @@ pub struct ChosenCategory {
 }
 
 #[derive(Debug, Default, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct SavedCategories {
     pub created: usize,
     /// The ones that became main ones.

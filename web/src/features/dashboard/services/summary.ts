@@ -1,6 +1,6 @@
-import type { CompareWith } from "../../../api/types/CompareWith";
-import type { CurrencyTrend } from "../../../api/types/CurrencyTrend";
-import type { Summary } from "../../../api/types/Summary";
+import type { CompareWith } from "../../../api/types/dashboard/CompareWith";
+import type { CurrencyTrend } from "../../../api/types/dashboard/CurrencyTrend";
+import type { Summary } from "../../../api/types/dashboard/Summary";
 import { read } from "../../../infrastructure/http/client.ts";
 
 export const readSummary = (from: string, to: string, compare: CompareWith) =>

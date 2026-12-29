@@ -1,7 +1,7 @@
 import "./plugins.css";
 import { useRef, useState } from "react";
-import type { OfferedPlugin } from "../../../api/types/OfferedPlugin";
-import type { Plugin } from "../../../api/types/Plugin";
+import type { OfferedPlugin } from "../../../api/types/plugins/OfferedPlugin";
+import type { Plugin } from "../../../api/types/plugins/Plugin";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";

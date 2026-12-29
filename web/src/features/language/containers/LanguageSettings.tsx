@@ -1,4 +1,4 @@
-import type { Language } from "../../../api/types/Language";
+import type { Language } from "../../../api/types/language/Language";
 import { language } from "../../../shared/language/current.ts";
 import { LANGUAGES } from "../../../shared/language/languages.ts";
 import { tr } from "../../../shared/language/tr.ts";

@@ -1,18 +1,18 @@
 import { useState, type CSSProperties } from "react";
 import { useTrends } from "../facades/summary.ts";
-import type { CurrencyTrend } from "../../../api/types/CurrencyTrend";
-import type { MonthTrend } from "../../../api/types/MonthTrend";
+import type { CurrencyTrend } from "../../../api/types/dashboard/CurrencyTrend";
+import type { MonthTrend } from "../../../api/types/dashboard/MonthTrend";
 import { monthName } from "../../../shared/lib/dates.ts";
-import { format } from "../../../shared/lib/money.ts";
+import { format } from "../../../shared/lib/money/money.ts";
 import { useStyle } from "../../appearance/facades/look.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
-import { useAmountVisibility } from "../../../shared/lib/amounts.ts";
+import { useAmountVisibility } from "../../../shared/lib/money/amounts.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { transactionsPath } from "../../transactions/model/transactions.ts";
 import { Cross, Dot, Key, Line, Plot } from "./Plot.tsx";
 import { heightOf, scaleOf } from "../model/series.ts";
-import { currencyName } from "../../../shared/lib/currencies.ts";
+import { currencyName } from "../../../shared/lib/money/currencies.ts";
 import { locale } from "../../../shared/language/current.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

@@ -1,9 +1,9 @@
 import { useCategoryPreview, useSaveCategories } from "../facades/review.ts";
 import { useState } from "react";
 import { messageOf } from "../../../shared/lib/errors.ts";
-import type { ChosenCategory } from "../../../api/types/ChosenCategory";
-import type { FoundCategory } from "../../../api/types/FoundCategory";
-import { pluralize } from "../../../shared/lib/money.ts";
+import type { ChosenCategory } from "../../../api/types/import/ChosenCategory";
+import type { FoundCategory } from "../../../api/types/import/FoundCategory";
+import { pluralize } from "../../../shared/lib/money/money.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { tr } from "../../../shared/language/tr.ts";

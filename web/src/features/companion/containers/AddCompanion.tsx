@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import type { CompanionPreview } from "../../../api/types/CompanionPreview";
+import type { CompanionPreview } from "../../../api/types/companion/CompanionPreview";
 import { messageOf } from "../../../shared/lib/errors.ts";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Icon } from "../../../shared/ui/elements/Icon.tsx";

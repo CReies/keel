@@ -7,7 +7,7 @@ use ts_rs::TS;
 /// Which movement of the bank it is.
 #[derive(Debug, Deserialize, TS)]
 #[serde(tag = "source", rename_all = "lowercase")]
-#[ts(export)]
+#[ts(export, export_to = "loans/")]
 pub enum LoanMoney {
     New {
         /// Created by the device. Repeating the request does not move the money twice.
@@ -23,7 +23,7 @@ pub enum LoanMoney {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "loans/")]
 pub struct NewLoan {
     /// Created by the device. Repeating the request does not duplicate it.
     pub id: String,
@@ -45,7 +45,7 @@ pub struct NewLoan {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "loans/")]
 pub struct LoanEdit {
     pub version: i64,
     pub name: String,
@@ -60,7 +60,7 @@ pub struct LoanEdit {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "loans/")]
 pub enum LoanMovementKind {
     /// The money that was lent.
     Disbursement,
@@ -71,7 +71,7 @@ pub enum LoanMovementKind {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "loans/")]
 pub struct LoanMovement {
     pub transaction_id: String,
     #[ts(type = "string")]
@@ -86,7 +86,7 @@ pub struct LoanMovement {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "loans/")]
 pub struct Loan {
     pub id: String,
     pub version: i64,
@@ -117,7 +117,7 @@ pub struct Loan {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "loans/")]
 pub struct LoanPaymentInput {
     pub money: LoanMoney,
     /// Everything that was paid. With an existing movement, they are those of the movement.
@@ -130,7 +130,7 @@ pub struct LoanPaymentInput {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "loans/")]
 pub struct LoanInterestInput {
     /// Zero takes it away.
     pub interest: i64,

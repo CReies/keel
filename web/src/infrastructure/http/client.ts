@@ -1,7 +1,7 @@
 import { reportOnline } from "../offline/connection.ts";
 import { ownerId } from "../storage/owner.ts";
 import { ApiError, errorText } from "../../shared/lib/errors.ts";
-import type { ErrorCode } from "../../api/types/ErrorCode";
+import type { ErrorCode } from "../../api/types/shared/ErrorCode";
 import { tr } from "../../shared/language/tr.ts";
 
 /** Beyond this, in milliseconds, it is taken as out of reach. */

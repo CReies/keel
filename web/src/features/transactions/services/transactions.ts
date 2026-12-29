@@ -1,10 +1,10 @@
-import type { BatchChange } from "../../../api/types/BatchChange";
-import type { BatchResult } from "../../../api/types/BatchResult";
-import type { Suggestions } from "../../../api/types/Suggestions";
-import type { Transaction } from "../../../api/types/Transaction";
-import type { TransactionFilter } from "../../../api/types/TransactionFilter";
-import type { TransactionInput } from "../../../api/types/TransactionInput";
-import type { TransactionPage } from "../../../api/types/TransactionPage";
+import type { BatchChange } from "../../../api/types/transactions/BatchChange";
+import type { BatchResult } from "../../../api/types/transactions/BatchResult";
+import type { Suggestions } from "../../../api/types/transactions/Suggestions";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
+import type { TransactionFilter } from "../../../api/types/transactions/TransactionFilter";
+import type { TransactionInput } from "../../../api/types/transactions/TransactionInput";
+import type { TransactionPage } from "../../../api/types/transactions/TransactionPage";
 import { read, request } from "../../../infrastructure/http/client.ts";
 
 export const readSuggestions = () => read<Suggestions>("/suggestions");

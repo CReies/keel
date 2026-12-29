@@ -1,14 +1,14 @@
 import { request } from "../../../infrastructure/http/client.ts";
 import { formOf, type Attached } from "../model/banker.ts";
 import type { Service } from "../model/bots.ts";
-import type { AssistantInput } from "../../../api/types/AssistantInput";
-import type { AssistantStatus } from "../../../api/types/AssistantStatus";
-import type { BotInput } from "../../../api/types/BotInput";
-import type { BotStatus } from "../../../api/types/BotStatus";
-import type { LocalServices } from "../../../api/types/LocalServices";
-import type { Transaction } from "../../../api/types/Transaction";
-import type { Conversation } from "../../../api/types/Conversation";
-import type { ConversationSummary } from "../../../api/types/ConversationSummary";
+import type { AssistantInput } from "../../../api/types/banker/AssistantInput";
+import type { AssistantStatus } from "../../../api/types/banker/AssistantStatus";
+import type { BotInput } from "../../../api/types/banker/BotInput";
+import type { BotStatus } from "../../../api/types/banker/BotStatus";
+import type { LocalServices } from "../../../api/types/banker/LocalServices";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
+import type { Conversation } from "../../../api/types/banker/Conversation";
+import type { ConversationSummary } from "../../../api/types/banker/ConversationSummary";
 
 export const getAssistant = () => request<AssistantStatus>("GET", "/assistant");
 export const getLocalServices = () => request<LocalServices>("GET", "/assistant/services");

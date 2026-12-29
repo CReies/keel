@@ -2,7 +2,7 @@ import { FileList, type Shown } from "../../../shared/ui/blocks/FileList.tsx";
 import { useRef, useState } from "react";
 import type { NewFile } from "../../../shared/lib/pending.ts";
 import { newId } from "../../../shared/lib/id.ts";
-import { shrink } from "../../../shared/lib/photos.ts";
+import { shrink } from "../../../shared/lib/device/photos.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 const MAX_FILES = 10;

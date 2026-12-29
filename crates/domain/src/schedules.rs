@@ -11,7 +11,7 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub enum FrequencyUnit {
     Once,
     Day,
@@ -23,7 +23,7 @@ pub enum FrequencyUnit {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct Recurrence {
     #[ts(type = "string")]
     pub start: Date,
@@ -119,7 +119,7 @@ impl Recurrence {
 
 /// How much it costs from a date on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct Price {
     #[ts(type = "string")]
     pub from: Date,
@@ -132,7 +132,7 @@ pub fn price_on(prices: &[Price], date: Date) -> Option<i64> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "schedules/")]
 pub struct PriceIncrease {
     #[ts(type = "string")]
     pub from: Date,

@@ -1,7 +1,7 @@
 import { Fragment } from "react";
-import type { PlatformReading } from "../../../api/types/PlatformReading";
-import type { PlatformResult } from "../../../api/types/PlatformResult";
-import type { PlatformStatements } from "../../../api/types/PlatformStatements";
+import type { PlatformReading } from "../../../api/types/investments/PlatformReading";
+import type { PlatformResult } from "../../../api/types/investments/PlatformResult";
+import type { PlatformStatements } from "../../../api/types/import/PlatformStatements";
 import { messageOf } from "../../../shared/lib/errors.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { usePlatform } from "../facades/review.ts";

@@ -1,6 +1,6 @@
-import type { Goal } from "../../../api/types/Goal";
-import type { GoalAccount } from "../../../api/types/GoalAccount";
-import type { GoalShare } from "../../../api/types/GoalShare";
+import type { Goal } from "../../../api/types/goals/Goal";
+import type { GoalAccount } from "../../../api/types/goals/GoalAccount";
+import type { GoalShare } from "../../../api/types/goals/GoalShare";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useShareOut } from "../facades/goals.ts";

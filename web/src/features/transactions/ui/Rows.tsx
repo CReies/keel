@@ -1,7 +1,7 @@
 import { Day } from "../../../shared/ui/elements/Day.tsx";
-import { pluralize } from "../../../shared/lib/money.ts";
+import { pluralize } from "../../../shared/lib/money/money.ts";
 import { useId, type KeyboardEvent, type MouseEvent } from "react";
-import type { Transaction } from "../../../api/types/Transaction";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
 import { dayName } from "../../../shared/lib/dates.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { type View } from "../model/transactions.ts";

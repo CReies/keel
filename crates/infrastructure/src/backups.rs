@@ -15,7 +15,7 @@ const PREFIX: &str = "keel-";
 const PRIOR_PREFIX: &str = "before-";
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "settings/")]
 pub struct BackupFile {
     pub name: String,
     pub bytes: u64,

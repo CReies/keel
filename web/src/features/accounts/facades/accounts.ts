@@ -1,9 +1,9 @@
-import type { Closing } from "../../../api/types/Closing";
-import type { NewAccount } from "../../../api/types/NewAccount";
+import type { Closing } from "../../../api/types/accounts/Closing";
+import type { NewAccount } from "../../../api/types/accounts/NewAccount";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
-import type { Account } from "../../../api/types/Account";
+import type { Account } from "../../../api/types/accounts/Account";
 import { useOutbox } from "../../../infrastructure/offline/outbox.ts";
 import { saved } from "../../../infrastructure/query/saved.ts";
 import { withQueued } from "../../transactions/model/entries.ts";

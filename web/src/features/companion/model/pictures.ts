@@ -1,5 +1,5 @@
 import { tr } from "../../../shared/language/tr.ts";
-import type { Frame } from "../../../api/types/Frame";
+import type { Frame } from "../../../api/types/companion/Frame";
 
 export type State = "walk" | "run" | "fall" | "sit" | "lie" | "squat" | "poke" | "held";
 export type Mood = "calm" | "thinking" | "asking" | "happy";

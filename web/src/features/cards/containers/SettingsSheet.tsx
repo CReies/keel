@@ -1,6 +1,6 @@
-import type { CardInput } from "../../../api/types/CardInput";
-import type { CardSettings } from "../../../api/types/CardSettings";
-import type { Currency } from "../../../api/types/Currency";
+import type { CardInput } from "../../../api/types/cards/CardInput";
+import type { CardSettings } from "../../../api/types/cards/CardSettings";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useSaveCard } from "../facades/cards.ts";

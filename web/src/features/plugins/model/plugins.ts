@@ -1,5 +1,5 @@
-import type { OfferedPlugin } from "../../../api/types/OfferedPlugin";
-import type { Plugin } from "../../../api/types/Plugin";
+import type { OfferedPlugin } from "../../../api/types/plugins/OfferedPlugin";
+import type { Plugin } from "../../../api/types/plugins/Plugin";
 import { listed } from "../../../shared/language/listed.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

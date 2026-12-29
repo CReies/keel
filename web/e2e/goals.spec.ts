@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { GoalList } from "../src/api/types/GoalList";
+import type { GoalList } from "../src/api/types/goals/GoalList";
 import { balance, createAccount, createExpense, createGoal, put, unique } from "./data.ts";
 
 const money = (text: string) => new RegExp(`\\$\\s${text.replaceAll(".", "\\.")}(?![.,]?\\d)`);

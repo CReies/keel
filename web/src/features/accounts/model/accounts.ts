@@ -1,8 +1,8 @@
-import type { Transaction } from "../../../api/types/Transaction";
-import type { Account } from "../../../api/types/Account";
-import type { AccountKind } from "../../../api/types/AccountKind";
-import type { Currency } from "../../../api/types/Currency";
-import { currencyName, currencyTitle, sortCurrencies } from "../../../shared/lib/currencies.ts";
+import type { Transaction } from "../../../api/types/transactions/Transaction";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { AccountKind } from "../../../api/types/accounts/AccountKind";
+import type { Currency } from "../../../api/types/shared/Currency";
+import { currencyName, currencyTitle, sortCurrencies } from "../../../shared/lib/money/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
 import { tr } from "../../../shared/language/tr.ts";
 

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import type { Category } from "../../../api/types/Category";
-import type { CategoryKind } from "../../../api/types/CategoryKind";
+import type { Category } from "../../../api/types/categories/Category";
+import type { CategoryKind } from "../../../api/types/categories/CategoryKind";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";
 import { childrenOf, parentsFor } from "../model/categories.ts";

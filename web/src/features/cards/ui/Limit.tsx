@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
-import type { CardSummary } from "../../../api/types/CardSummary";
-import type { Currency } from "../../../api/types/Currency";
-import { useAmountVisibility } from "../../../shared/lib/amounts.ts";
+import type { CardSummary } from "../../../api/types/cards/CardSummary";
+import type { Currency } from "../../../api/types/shared/Currency";
+import { useAmountVisibility } from "../../../shared/lib/money/amounts.ts";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { LOW, percentLeft } from "../model/cards.ts";
 import { tr } from "../../../shared/language/tr.ts";

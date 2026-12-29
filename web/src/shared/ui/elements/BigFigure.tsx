@@ -1,6 +1,6 @@
 import { createContext, use, type CSSProperties, type ReactNode } from "react";
-import type { Currency } from "../../../api/types/Currency";
-import { format } from "../../lib/money.ts";
+import type { Currency } from "../../../api/types/shared/Currency";
+import { format } from "../../lib/money/money.ts";
 import { Amount } from "./Amount.tsx";
 
 /** What goes next to the leading figure of a page, if anything. */

@@ -1,7 +1,7 @@
-import { format, parseAmount, toInput } from "../../../shared/lib/money.ts";
+import { format, parseAmount, toInput } from "../../../shared/lib/money/money.ts";
 import { useState, type FormEvent } from "react";
-import type { Loan } from "../../../api/types/Loan";
-import { formatDecimal } from "../../../shared/lib/decimal.ts";
+import type { Loan } from "../../../api/types/loans/Loan";
+import { formatDecimal } from "../../../shared/lib/money/decimal.ts";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { SheetFoot } from "../../../shared/ui/blocks/SheetFoot.tsx";

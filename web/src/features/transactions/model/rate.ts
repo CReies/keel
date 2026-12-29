@@ -1,5 +1,5 @@
-import type { Currency } from "../../../api/types/Currency";
-import { format } from "../../../shared/lib/money.ts";
+import type { Currency } from "../../../api/types/shared/Currency";
+import { format } from "../../../shared/lib/money/money.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 /** Informative rate: it is not saved nor used in any calculation. How much of the one that is worth less makes one of the other. */

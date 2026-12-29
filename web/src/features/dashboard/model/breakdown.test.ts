@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { Category } from "../../../api/types/Category";
+import type { Category } from "../../../api/types/categories/Category";
 import { breakdown, DOTS, dotOf, dotsOf, percents, percentText, readInside, ringOf, slicePath, slicesOf, spread, withInside } from "./breakdown.ts";
 import { THEMES } from "../../appearance/model/themes.ts";
 

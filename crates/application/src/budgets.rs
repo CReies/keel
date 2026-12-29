@@ -14,7 +14,7 @@ use std::collections::{BTreeSet, HashMap};
 use ts_rs::TS;
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "budgets/")]
 pub struct BudgetInput {
     pub category_id: String,
     pub currency: Currency,
@@ -26,7 +26,7 @@ pub struct BudgetInput {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "budgets/")]
 pub struct BudgetLine {
     pub category_id: String,
     pub limit: i64,
@@ -37,7 +37,7 @@ pub struct BudgetLine {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "budgets/")]
 pub struct CurrencyBudget {
     pub currency: Currency,
     pub lines: Vec<BudgetLine>,
@@ -48,7 +48,7 @@ pub struct CurrencyBudget {
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "budgets/")]
 pub struct BudgetMonth {
     pub period: DateRange,
     /// Days left in the month, with today. Zero if it already ended.

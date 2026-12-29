@@ -1,6 +1,6 @@
-import type { Category } from "../../../api/types/Category";
-import type { CategoryExpense } from "../../../api/types/CategoryExpense";
-import type { Currency } from "../../../api/types/Currency";
+import type { Category } from "../../../api/types/categories/Category";
+import type { CategoryExpense } from "../../../api/types/dashboard/CategoryExpense";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { tr } from "../../../shared/language/tr.ts";
 
 /** Expenses of a main category with its subcategories, or of a single one. */

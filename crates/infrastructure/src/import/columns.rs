@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct CsvOptions {
     /// A single character.
     pub separator: String,
@@ -31,7 +31,7 @@ pub struct CsvOptions {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "layout", rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub enum AmountColumns {
     /// One signed column. `invert` if the bank shows expenses as positive.
     Single {
@@ -45,7 +45,7 @@ pub enum AmountColumns {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct CsvInput {
     text: String,
     /// Without them the saved template is used, or they are inferred.
@@ -53,7 +53,7 @@ pub struct CsvInput {
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct ParsedCsv {
     /// Empty where the file has none.
     pub headers: Vec<String>,
@@ -66,7 +66,7 @@ pub struct ParsedCsv {
 }
 
 #[derive(Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct IgnoredRow {
     pub line: usize,
     pub reason: IgnoreReason,
@@ -75,7 +75,7 @@ pub struct IgnoredRow {
 /// What kept the row from being read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub enum IgnoreReason {
     Date,
     Amount,
@@ -120,7 +120,7 @@ pub async fn read(e: AppState, JsonBody(d): JsonBody<CsvInput>) -> ApiResult<Jso
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "import/")]
 pub struct CsvTemplate {
     headers: Vec<String>,
     options: CsvOptions,

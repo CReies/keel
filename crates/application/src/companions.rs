@@ -31,7 +31,7 @@ pub trait CompanionWrites: CompanionReads {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "companion/")]
 pub struct Companion {
     /// How the look of the person names it.
     pub id: String,
@@ -72,7 +72,7 @@ impl Companion {
 
 /// What would be added from a file.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "companion/")]
 pub struct CompanionPreview {
     pub companion: Companion,
     /// The version that would be replaced.

@@ -1,5 +1,5 @@
-import type { Breakdown } from "../../../api/types/Breakdown";
-import type { Currency } from "../../../api/types/Currency";
+import type { Breakdown } from "../../../api/types/cards/Breakdown";
+import type { Currency } from "../../../api/types/shared/Currency";
 import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Pair } from "../../../shared/ui/elements/Pair.tsx";
 import { breakdownLines } from "../model/cards.ts";

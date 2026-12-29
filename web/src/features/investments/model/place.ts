@@ -1,6 +1,6 @@
-import type { Account } from "../../../api/types/Account";
-import type { Currency } from "../../../api/types/Currency";
-import type { Place } from "../../../api/types/Place";
+import type { Account } from "../../../api/types/accounts/Account";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { Place } from "../../../api/types/investments/Place";
 import { newId } from "../../../shared/lib/id.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
 import { tr } from "../../../shared/language/tr.ts";

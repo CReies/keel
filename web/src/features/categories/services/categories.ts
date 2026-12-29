@@ -1,5 +1,5 @@
-import type { Category } from "../../../api/types/Category";
-import type { CategoryKind } from "../../../api/types/CategoryKind";
+import type { Category } from "../../../api/types/categories/Category";
+import type { CategoryKind } from "../../../api/types/categories/CategoryKind";
 import { read, request } from "../../../infrastructure/http/client.ts";
 
 export type NewCategory = { name: string; kind: CategoryKind; parent_id: string | null };

@@ -1,7 +1,7 @@
-import { localNumber } from "../../lib/money.ts";
+import { localNumber } from "../../lib/money/money.ts";
 import { useEffect, useState, type ReactNode } from "react";
-import type { FileView } from "../../../api/types/FileView";
-import { asDataUrl } from "../../lib/photos.ts";
+import type { FileView } from "../../../api/types/transactions/FileView";
+import { asDataUrl } from "../../lib/device/photos.ts";
 import { tr } from "../../language/tr.ts";
 
 /** One of Keel, or one that is only here, with its content. */

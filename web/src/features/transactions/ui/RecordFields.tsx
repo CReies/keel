@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
-import type { Currency } from "../../../api/types/Currency";
-import { format, toInput } from "../../../shared/lib/money.ts";
+import type { Currency } from "../../../api/types/shared/Currency";
+import { format, toInput } from "../../../shared/lib/money/money.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { AmountInput } from "../../../shared/ui/blocks/AmountInput.tsx";

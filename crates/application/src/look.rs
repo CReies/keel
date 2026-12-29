@@ -19,7 +19,7 @@ const REMEMBERED: i64 = 90 * DAY;
 /// The one in use (`active`, that only has `theme`), the colors chosen for a theme of Keel, or a theme
 /// the person made from one of them, with its name.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, optional_fields)]
+#[ts(export, export_to = "appearance/", optional_fields)]
 pub struct LookPiece {
     theme: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -34,7 +34,7 @@ pub struct LookPiece {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "appearance/")]
 pub struct LookPieceChange {
     key: String,
     /// `null` removes it.
@@ -45,13 +45,13 @@ pub struct LookPieceChange {
 }
 
 #[derive(Debug, Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "appearance/")]
 pub struct LookChange {
     changes: Vec<LookPieceChange>,
 }
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "appearance/")]
 pub struct Look {
     pieces: BTreeMap<String, LookPiece>,
 }

@@ -45,7 +45,7 @@ pub fn entries(list: OfficialList) -> Vec<Entry> {
 
 /// One of the official list, for whoever chooses.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "plugins/")]
 pub struct OfferedPlugin {
     pub id: String,
     pub kind: PluginKind,

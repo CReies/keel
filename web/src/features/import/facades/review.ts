@@ -1,8 +1,8 @@
-import type { AccountTarget } from "../../../api/types/AccountTarget";
-import type { CsvOptions } from "../../../api/types/CsvOptions";
-import type { PlatformReading } from "../../../api/types/PlatformReading";
-import type { ProductStatements } from "../../../api/types/ProductStatements";
-import type { Reading } from "../../../api/types/Reading";
+import type { AccountTarget } from "../../../api/types/import/AccountTarget";
+import type { CsvOptions } from "../../../api/types/import/CsvOptions";
+import type { PlatformReading } from "../../../api/types/investments/PlatformReading";
+import type { ProductStatements } from "../../../api/types/import/ProductStatements";
+import type { Reading } from "../../../api/types/import/Reading";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { createAccount } from "../../accounts/services/accounts.ts";

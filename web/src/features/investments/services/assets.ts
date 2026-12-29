@@ -1,12 +1,12 @@
-import type { AssetDetail } from "../../../api/types/AssetDetail";
-import type { AssetEdit } from "../../../api/types/AssetEdit";
-import type { AssetPrice } from "../../../api/types/AssetPrice";
-import type { AssetPriceInput } from "../../../api/types/AssetPriceInput";
-import type { AssetQuote } from "../../../api/types/AssetQuote";
-import type { AssetView } from "../../../api/types/AssetView";
-import type { Currency } from "../../../api/types/Currency";
-import type { NewAsset } from "../../../api/types/NewAsset";
-import type { OperationInput } from "../../../api/types/OperationInput";
+import type { AssetDetail } from "../../../api/types/investments/AssetDetail";
+import type { AssetEdit } from "../../../api/types/investments/AssetEdit";
+import type { AssetPrice } from "../../../api/types/investments/AssetPrice";
+import type { AssetPriceInput } from "../../../api/types/investments/AssetPriceInput";
+import type { AssetQuote } from "../../../api/types/investments/AssetQuote";
+import type { AssetView } from "../../../api/types/investments/AssetView";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { NewAsset } from "../../../api/types/investments/NewAsset";
+import type { OperationInput } from "../../../api/types/investments/OperationInput";
 import { request } from "../../../infrastructure/http/client.ts";
 
 export const createAsset = (d: NewAsset) => request<AssetDetail>("POST", "/assets", d);

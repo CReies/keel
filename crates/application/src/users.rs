@@ -9,7 +9,7 @@ pub const CODE_LASTS: i64 = 7 * 24 * 3600;
 const MAX_NAME: usize = 40;
 
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "session/")]
 pub struct User {
     pub id: String,
     pub name: String,
@@ -21,7 +21,7 @@ pub struct User {
 
 /// The code is only shown now: what is kept cannot be turned back into it.
 #[derive(Debug, Serialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "session/")]
 pub struct Invitation {
     pub user: User,
     pub code: String,
@@ -29,13 +29,13 @@ pub struct Invitation {
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "session/")]
 pub struct UserInput {
     pub name: String,
 }
 
 #[derive(Deserialize, TS)]
-#[ts(export)]
+#[ts(export, export_to = "session/")]
 pub struct UserStatus {
     pub active: bool,
 }

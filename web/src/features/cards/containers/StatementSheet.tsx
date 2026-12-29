@@ -1,7 +1,7 @@
-import type { Bill } from "../../../api/types/Bill";
-import type { Currency } from "../../../api/types/Currency";
-import type { RealStatement } from "../../../api/types/RealStatement";
-import type { StatementInput } from "../../../api/types/StatementInput";
+import type { Bill } from "../../../api/types/cards/Bill";
+import type { Currency } from "../../../api/types/shared/Currency";
+import type { RealStatement } from "../../../api/types/cards/RealStatement";
+import type { StatementInput } from "../../../api/types/cards/StatementInput";
 import { notify } from "../../../shared/lib/toasts.ts";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useSaveStatement } from "../facades/cards.ts";

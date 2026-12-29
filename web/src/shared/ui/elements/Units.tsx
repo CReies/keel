@@ -1,5 +1,5 @@
-import { useAmountVisibility } from "../../lib/amounts.ts";
-import { formatDecimal } from "../../lib/decimal.ts";
+import { useAmountVisibility } from "../../lib/money/amounts.ts";
+import { formatDecimal } from "../../lib/money/decimal.ts";
 import { plural, tr } from "../../language/tr.ts";
 
 /** With the price next to them they would tell the amount: they are hidden with it. */
