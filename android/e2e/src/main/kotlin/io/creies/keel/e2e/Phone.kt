@@ -217,6 +217,8 @@ abstract class Phone {
             // The title of the page behind the drawer may say the same, higher up.
             device.findObjects(By.text("Downloads")).maxBy { it.visibleBounds.top }.click()
         }
+        // Those copied before the others are at the bottom.
+        if (!device.hasObject(file)) device.findObject(By.scrollable(true).hasDescendant(By.textEndsWith(".keel")))?.scrollUntil(Direction.DOWN, Until.findObject(file))
         find(file).click()
     }
 
