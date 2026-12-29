@@ -201,15 +201,18 @@ abstract class Phone {
     /** In the screen of Android that chooses files. Among the recent ones, the captures of the tests push it down. */
     protected fun chooseFile(name: String) {
         val file = By.text(name)
+        find(By.desc("Show roots"))
         for (i in 1..3) {
+            // It may open where the last file was chosen. Its place in the list has to stop moving.
+            if (device.wait(Until.hasObject(file), 4_000)) Thread.sleep(1_500)
+            if (device.hasObject(file)) break
+            Log.i("KeelE2E", "Without $name, try $i: ${device.findObjects(By.textContains("")).mapNotNull { it.text }}")
             find(By.desc("Show roots")).click()
-            // The drawer and the list have to stop moving.
             Thread.sleep(1_500)
-            find(By.text("Downloads")).click()
-            // Sometimes the drawer closes without having gone there.
-            if (device.wait(Until.gone(By.text("Recent files")), 4_000) && device.wait(Until.hasObject(file), 6_000)) break
+            find(By.text("Downloads"))
+            // The title of the page behind the drawer may say the same, higher up.
+            device.findObjects(By.text("Downloads")).maxBy { it.visibleBounds.top }.click()
         }
-        Thread.sleep(1_500)
         find(file).click()
     }
 
