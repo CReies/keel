@@ -1,7 +1,11 @@
 /* The calendar: the month that is shown and the move to another one. */
+.month-head {
+  flex-wrap: nowrap;
+}
+/* On a narrow phone it gives way to the arrows: some languages are written with a wider letter, of the device. */
 .month-head .month-title {
-  font-size: 1.5rem;
-  white-space: nowrap;
+  min-width: 0;
+  font-size: clamp(1.2rem, 5.6vw, 1.5rem);
 }
 .month-head .steps .step {
   min-width: 44px;
