@@ -135,12 +135,11 @@ export const percentUp = (previous: number, amount: number) => Math.max(1, Math.
 /** An average does not need cents in Colombian pesos, nor where there are none. */
 export const rounded = (value: number, currency: Currency) => (currency === "COP" || !hasCents(currency) ? Math.round(value / 100) * 100 : value);
 
-/** The weeks of a month from Monday to Sunday. `null` outside the month. */
-export function weeksOf(month: string): (string | null)[][] {
+/** The weeks of a month from Monday to Sunday, the first and the last one filled with the days beside it. */
+export function weeksOf(month: string): string[][] {
   const length = daysBetween(month, monthOffset(month, 1));
   const lead = (new Date(`${month}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const cells = [...Array<null>(lead).fill(null), ...Array.from({ length }, (_, i) => addDays(month, i))];
-  return Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) => Array.from({ length: 7 }, (_, d) => cells[w * 7 + d] ?? null));
+  return Array.from({ length: Math.ceil((lead + length) / 7) }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(month, w * 7 + d - lead)));
 }
 
 /** The next time of a schedule, or why there is none. */

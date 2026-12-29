@@ -129,7 +129,8 @@ function Shell() {
   const nameOf = (v: { path: string; name: string }) => (v.path === BANKER.path ? banker : v.name);
   const title = nameOf(view);
   const wide = useWide();
-  const menu = wide ? VIEWS.toSpliced(3, 0, CARDS, INVESTMENTS, LOANS, INSTALLMENTS, GOALS, BUDGETS, CALENDAR).toSpliced(1, 0, BANKER) : VIEWS;
+  // The calendar goes right after the transactions.
+  const menu = wide ? VIEWS.toSpliced(3, 0, CARDS, INVESTMENTS, LOANS, INSTALLMENTS, GOALS, BUDGETS).toSpliced(2, 0, CALENDAR).toSpliced(1, 0, BANKER) : VIEWS;
   let inMenu = view.path;
   while (!menu.some((v) => v.path === inMenu)) inMenu = INNER_VIEWS.find((v) => v.path === inMenu)?.parent ?? "/";
   const record = useRecord();

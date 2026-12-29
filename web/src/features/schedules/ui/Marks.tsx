@@ -18,13 +18,13 @@ export function Marks({ month, byDay, selected, onSelect }: MonthProps) {
       ))}
       {weeksOf(month)
         .flat()
-        .map((date, n) => {
-          if (!date) return <span key={n} />;
+        .map((date) => {
           const list = byDay.get(date) ?? [];
           return (
             <button
-              key={n}
+              key={date}
               type="button"
+              className={date.startsWith(month.slice(0, 7)) ? undefined : "outside"}
               aria-label={dayLabel(date, list)}
               aria-pressed={date === selected}
               aria-current={date === now ? "date" : undefined}

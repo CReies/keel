@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { monthName, monthOffset, today } from "../../../shared/lib/dates.ts";
+import { useWide } from "../../../shared/lib/media.ts";
 import { navigate, useSearch } from "../../../shared/lib/route.ts";
+import { Icon, NEXT, PREVIOUS } from "../../../shared/ui/elements/Icon.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { readShown } from "../model/month.ts";
 import { Month } from "./Month.tsx";
@@ -21,21 +23,24 @@ export function CalendarPage() {
   const { month, day } = readShown(useSearch(), today());
   const [adding, setAdding] = useState(false);
   const go = (to: string) => show(to === current ? "" : `?mes=${to.slice(0, 7)}`);
+  // On the phone it goes with the other actions: the name of the month and the arrows keep their line.
+  const wide = useWide();
+  const back = (month !== current || (day && day !== today())) && (
+    <button type="button" className="button quiet" onClick={() => show("")}>
+      {tr("Hoy")}
+    </button>
+  );
   return (
     <>
-      <header className="head">
+      <header className="head month-head">
         <h1 className="month-title" aria-live="polite">{monthName(month)}</h1>
         <div className="steps">
-          <button type="button" className="button quiet" aria-label={tr("Mes anterior")} onClick={() => go(monthOffset(month, -1))}>
-            {tr("Anterior")}
+          <button type="button" className="button quiet step" aria-label={tr("Mes anterior")} onClick={() => go(monthOffset(month, -1))}>
+            <Icon d={PREVIOUS} size={20} />
           </button>
-          {(month !== current || (day && day !== today())) && (
-            <button type="button" className="button quiet" onClick={() => show("")}>
-              {tr("Hoy")}
-            </button>
-          )}
-          <button type="button" className="button quiet" aria-label={tr("Mes siguiente")} onClick={() => go(monthOffset(month, 1))}>
-            {tr("Siguiente")}
+          {wide && back}
+          <button type="button" className="button quiet step" aria-label={tr("Mes siguiente")} onClick={() => go(monthOffset(month, 1))}>
+            <Icon d={NEXT} size={20} />
           </button>
         </div>
       </header>
@@ -46,8 +51,9 @@ export function CalendarPage() {
         <button type="button" className="button strong" onClick={() => setAdding(true)}>
           {tr("Programar")}
         </button>
+        {!wide && back}
       </div>
-      <Month month={month} day={day} onSelect={select} />
+      <Month month={month} day={day} onSelect={select} onMove={(n) => go(monthOffset(month, n))} />
       <ScheduleSheet open={adding} onClose={() => setAdding(false)} />
     </>
   );

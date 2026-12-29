@@ -29,20 +29,18 @@ export function Grid({ month, byDay, selected, onSelect }: MonthProps) {
       <tbody>
         {weeksOf(month).map((week, n) => (
           <tr key={n}>
-            {week.map((date, d) => (
-              <td key={d}>
-                {date && (
-                  <button
-                    type="button"
-                    className="day-cell"
-                    aria-label={dayLabel(date, byDay.get(date) ?? [])}
-                    aria-pressed={date === selected}
-                    aria-current={date === now ? "date" : undefined}
-                    onClick={() => onSelect(date)}
-                  >
-                    <Cell date={date} list={byDay.get(date) ?? []} />
-                  </button>
-                )}
+            {week.map((date) => (
+              <td key={date}>
+                <button
+                  type="button"
+                  className={date.startsWith(month.slice(0, 7)) ? "day-cell" : "day-cell outside"}
+                  aria-label={dayLabel(date, byDay.get(date) ?? [])}
+                  aria-pressed={date === selected}
+                  aria-current={date === now ? "date" : undefined}
+                  onClick={() => onSelect(date)}
+                >
+                  <Cell date={date} list={byDay.get(date) ?? []} />
+                </button>
               </td>
             ))}
           </tr>

@@ -53,7 +53,8 @@ test("the weeks go from Monday to Sunday", () => {
   const w = weeksOf("2027-02-01");
   expect(w).toHaveLength(4);
   expect(w[0]![0]).toBe("2027-02-01");
-  const leap = weeksOf("2028-02-01").flat().filter(Boolean);
-  expect(leap.at(-1)).toBe("2028-02-29");
-  expect(weeksOf("2027-08-01")[0]).toEqual([null, null, null, null, null, null, "2027-08-01"]);
+  expect(weeksOf("2028-02-01").flat()).toContain("2028-02-29");
+  expect(weeksOf("2027-08-01")[0]).toEqual(["2027-07-26", "2027-07-27", "2027-07-28", "2027-07-29", "2027-07-30", "2027-07-31", "2027-08-01"]);
+  const december = weeksOf("2026-12-01").flat();
+  expect([december[0], ...december.slice(-3)]).toEqual(["2026-11-30", "2027-01-01", "2027-01-02", "2027-01-03"]);
 });
