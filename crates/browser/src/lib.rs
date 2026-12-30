@@ -2,6 +2,7 @@
 #![cfg(target_arch = "wasm32")]
 
 mod files;
+mod sharing;
 
 use axum::{
     Extension, Router,
@@ -61,6 +62,11 @@ async fn open(files: &Files) -> Result<Open, JsError> {
         Ok(())
     })
     .map_err(wrong)?;
+    with(db, files::keep).await
+}
+
+/// Everything that answers, over that database.
+async fn with(db: db::Db, keep: fn(&[u8]) -> Result<(), String>) -> Result<Open, JsError> {
     let clock = Clock::with(now).map_err(wrong)?;
     let region = Database::read(&db, |c| c.region()).await.map_err(wrong)?;
     clock.move_to(&region.zone);
@@ -69,7 +75,7 @@ async fn open(files: &Files) -> Result<Open, JsError> {
         db,
         clock,
         shelf: plugins::Shelf,
-        keep: files::keep,
+        keep,
         price_wanted: Arc::new(tokio::sync::Notify::new()),
     };
     let routes = Router::new()

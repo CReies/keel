@@ -29,6 +29,30 @@ impl Db {
         Ok(Self { readers: Arc::new(Readers(writer.clone())), writer })
     }
 
+    /// Only in memory, from a copy or as a new installation.
+    pub fn in_memory(copy: Option<&[u8]>) -> Result<Self, DbError> {
+        let mut c = Connection::open_in_memory()?;
+        if let Some(bytes) = copy {
+            c.deserialize_read_exact("main", bytes, bytes.len(), false)?;
+        }
+        prepare(&c)?;
+        migrate(&mut c, MIGRATIONS, |_, _| Ok(()))?;
+        let writer = Arc::new(Mutex::new(c));
+        Ok(Self { readers: Arc::new(Readers(writer.clone())), writer })
+    }
+
+    /// Something that is only of the program, out of the finances.
+    pub fn with<T>(
+        &self,
+        f: impl FnOnce(&Connection) -> rusqlite::Result<T>,
+    ) -> Result<T, DbError> {
+        let mut c = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
+        let tx = c.transaction()?;
+        let value = f(&tx)?;
+        tx.commit()?;
+        Ok(value)
+    }
+
     /// The whole database, as it would be in a file.
     pub fn bytes(&self) -> Result<Vec<u8>, DbError> {
         let mut c = self.writer.lock().unwrap_or_else(PoisonError::into_inner);

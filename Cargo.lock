@@ -845,6 +845,7 @@ dependencies = [
  "axum",
  "http-body-util",
  "jiff",
+ "js-sys",
  "keel-application",
  "keel-infrastructure",
  "rsqlite-vfs",

@@ -57,6 +57,14 @@ impl Files {
         self.finish()
     }
 
+    /// The same with one that only adds to it, as what the other devices did: the copy from before stays as it was.
+    pub fn renew(&self, bytes: &[u8]) -> Result<(), JsError> {
+        self.forget(INCOMING)?;
+        self.0.import_db(INCOMING, bytes)?;
+        self.forget(CURRENT)?;
+        self.finish()
+    }
+
     /// The tab may have been closed in the middle of a change.
     fn finish(&self) -> Result<(), JsError> {
         if self.0.contains(CURRENT)? {

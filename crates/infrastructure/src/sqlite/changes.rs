@@ -5,12 +5,13 @@ use keel_application::ids;
 use rusqlite::{Connection, OptionalExtension, params};
 use std::cell::RefCell;
 
+pub mod again;
 pub mod shared;
 #[cfg(test)]
 mod tests;
 
 /// They are not in the migrations: whoever does not share anything lacks them.
-pub const TABLES: &[&str] = &["changes", "device"];
+pub const TABLES: &[&str] = &["changes", "device", "reached", "refused"];
 
 /// A request that wrote something.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,16 +76,15 @@ pub fn device(c: &Connection) -> rusqlite::Result<Option<String>> {
     Ok(name.flatten())
 }
 
-/// Starts noting what is written, with a name that nobody else has.
-pub fn follow(c: &Connection, name: &str) -> rusqlite::Result<()> {
+fn prepare(c: &Connection) -> rusqlite::Result<()> {
     c.execute_batch(
         "CREATE TABLE IF NOT EXISTS device (
              number INTEGER PRIMARY KEY AUTOINCREMENT,
-             id TEXT UNIQUE
+             id TEXT
          ) STRICT;
          CREATE TABLE IF NOT EXISTS changes (
-             number INTEGER PRIMARY KEY AUTOINCREMENT,
              device TEXT NOT NULL,
+             number INTEGER NOT NULL,
              id TEXT NOT NULL,
              turn INTEGER NOT NULL,
              at INTEGER NOT NULL,
@@ -92,9 +92,29 @@ pub fn follow(c: &Connection, name: &str) -> rusqlite::Result<()> {
              path TEXT NOT NULL,
              kind TEXT,
              body BLOB NOT NULL,
+             PRIMARY KEY (device, number),
              UNIQUE (device, id)
+         ) STRICT;
+         -- The last one of each device that is already here.
+         CREATE TABLE IF NOT EXISTS reached (
+             device TEXT PRIMARY KEY,
+             number INTEGER NOT NULL,
+             turn INTEGER NOT NULL
+         ) STRICT;
+         -- Those that could not be done, until someone chooses.
+         CREATE TABLE IF NOT EXISTS refused (
+             device TEXT NOT NULL,
+             number INTEGER NOT NULL,
+             packed BLOB NOT NULL,
+             why TEXT NOT NULL,
+             PRIMARY KEY (device, number)
          ) STRICT;",
-    )?;
+    )
+}
+
+/// Starts noting what is written, with a name that nobody else has.
+pub fn follow(c: &Connection, name: &str) -> rusqlite::Result<()> {
+    prepare(c)?;
     c.execute("INSERT INTO device (id) VALUES (?1)", [name])?;
     Ok(())
 }
@@ -114,13 +134,34 @@ pub fn note(c: &Connection, before: u64) -> rusqlite::Result<()> {
         return Ok(());
     }
     let Some(device) = device(c)? else { return Ok(()) };
-    c.prepare_cached(
-        "INSERT INTO changes (device, id, turn, at, method, path, kind, body)
-         VALUES (?1, ?2, max(?3, coalesce((SELECT max(turn) FROM changes), 0) + 1),
-                 ?3, ?4, ?5, ?6, ?7)
-         ON CONFLICT (device, id) DO NOTHING",
-    )?
-    .execute(params![device, d.id, d.at, d.method, d.path, d.kind, d.body])?;
+    let sql = "SELECT 1 FROM changes WHERE device = ?1 AND id = ?2";
+    if c.prepare_cached(sql)?.exists([&device, &d.id])? {
+        return Ok(());
+    }
+    let last = "SELECT coalesce(max(turn), 0),
+                       coalesce(max(number) FILTER (WHERE device = ?1), 0) FROM reached";
+    let (turn, number): (i64, i64) =
+        c.prepare_cached(last)?.query_row([&device], |f| Ok((f.get(0)?, f.get(1)?)))?;
+    let noted = Noted { number: number + 1, turn: d.at.max(turn + 1), change: d };
+    reach(c, &device, noted.number, noted.turn)?;
+    keep(c, &device, &noted)
+}
+
+/// From now on that one of that device is here, and those before it.
+fn reach(c: &Connection, device: &str, number: i64, turn: i64) -> rusqlite::Result<()> {
+    let sql = "INSERT INTO reached (device, number, turn) VALUES (?1, ?2, ?3)
+               ON CONFLICT (device) DO UPDATE
+               SET number = max(number, excluded.number), turn = max(turn, excluded.turn)";
+    c.prepare_cached(sql)?.execute(params![device, number, turn])?;
+    Ok(())
+}
+
+fn keep(c: &Connection, device: &str, n: &Noted) -> rusqlite::Result<()> {
+    let sql = "INSERT INTO changes (device, number, id, turn, at, method, path, kind, body)
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ON CONFLICT DO NOTHING";
+    let d = &n.change;
+    c.prepare_cached(sql)?
+        .execute(params![device, n.number, d.id, n.turn, d.at, d.method, d.path, d.kind, d.body])?;
     Ok(())
 }
 

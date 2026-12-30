@@ -29,6 +29,16 @@ pub async fn reopen(
     e.finances().write(move |c| occurrences::reopen(c, &id, date, today, now)).await?;
     super::refreshed(e, edited).await
 }
+async fn record(e: &AppState, id: String, date: Date, today: Date, now: i64) -> ApiResult<bool> {
+    Ok(e.finances().write(move |c| occurrences::catch_up(c, &id, date, today, now)).await?)
+}
+
+/// One that another device already recorded by itself.
+#[cfg(target_arch = "wasm32")]
+pub async fn record_again(e: &AppState, id: String, date: Date) -> ApiResult<bool> {
+    record(e, id, date, e.clock.today(), e.clock.seconds()).await
+}
+
 /// Records the automatic ones that arrived, including those of the days Keel was off.
 /// Each one goes in its own transaction: one that fails does not hold back the others.
 pub async fn catch_up(e: &AppState) -> ApiResult<usize> {
@@ -42,8 +52,7 @@ pub async fn catch_up(e: &AppState) -> ApiResult<usize> {
         // The one of the other devices has to be the same change.
         #[cfg(target_arch = "wasm32")]
         changes::doing(Some(changes::Change::automatic(&id, &date.to_string(), at)));
-        let done =
-            e.finances().write(move |c| occurrences::catch_up(c, &id, date, today, now)).await;
+        let done = record(e, id, date, today, now).await;
         #[cfg(target_arch = "wasm32")]
         changes::doing(None);
         match done {
