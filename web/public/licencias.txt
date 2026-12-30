@@ -294,6 +294,8 @@ cfg-if (MIT OR Apache-2.0)
     Copyright (c) 2014 Alex Crichton
 chacha20 (MIT OR Apache-2.0)
     Copyright (c) 2019-2026 The RustCrypto Project Developers
+cipher (MIT OR Apache-2.0)
+    Copyright (c) 2016-2025 RustCrypto Developers
 cmov (Apache-2.0 OR MIT)
     Copyright (c) 2022-2026 The RustCrypto Project Developers
 const-oid (Apache-2.0 OR MIT)
@@ -374,6 +376,9 @@ idna_adapter (Apache-2.0 OR MIT)
     Copyright (c) The rust-url developers
 indexmap (Apache-2.0 OR MIT)
     Copyright (c) 2016--2017
+inout (MIT OR Apache-2.0)
+    Copyright (c) 2022-2025 The RustCrypto Project Developers
+    Copyright (c) 2022 Artyom Pavlov
 itoa (MIT OR Apache-2.0)
     David Tolnay
 lazy_static (MIT OR Apache-2.0)
