@@ -6,6 +6,7 @@ import { AccountDetail } from "../features/accounts/containers/AccountDetail.tsx
 import { Accounts } from "../features/accounts/containers/Accounts.tsx";
 import { Around, Behind, Corner } from "../features/appearance/containers/around.tsx";
 import { Banker } from "../features/banker/containers/Banker.tsx";
+import { Bubble } from "../features/banker/containers/Bubble.tsx";
 import { BankerLink } from "../features/companion/containers/BankerLink.tsx";
 import { Company } from "../features/companion/containers/Company.tsx";
 import { useBankerName } from "../features/companion/facades/company.ts";
@@ -142,7 +143,7 @@ function Shell() {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const typing = (e.target as HTMLElement).closest("input, select, textarea, [role=dialog]");
+      const typing = (e.target as HTMLElement).closest("input, select, textarea, dialog, [role=dialog]");
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "n") {
         e.preventDefault();
@@ -164,14 +165,11 @@ function Shell() {
     record();
   }, [record]);
 
-  const links = menu.map((v) => {
-    const Way = v.path === BANKER.path ? BankerLink : Link;
-    return (
-      <Way key={v.path} href={v.path} aria-current={v.path === inMenu ? (v.path === view.path ? "page" : "true") : undefined}>
-        {nameOf(v)}
-      </Way>
-    );
-  });
+  const links = menu.map((v) => (
+    <Link key={v.path} href={v.path} aria-current={v.path === inMenu ? (v.path === view.path ? "page" : "true") : undefined}>
+      {nameOf(v)}
+    </Link>
+  ));
   const newButton = (
     <button type="button" className="button strong record" onClick={() => record()}>
       {rich("Registrar{value}", { value: wide && <kbd>N</kbd> })}
@@ -218,6 +216,7 @@ function Shell() {
         <RecordPanel />
       </main>
       <Around />
+      {wide && view.path !== BANKER.path && <Bubble />}
       <Company path={view.path} />
       <Celebration />
     </div>

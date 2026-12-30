@@ -127,10 +127,10 @@
 }
 .face {
   flex: none;
-  width: 28px;
-  height: 28px;
-  margin-right: 0.5rem;
   border-radius: 50%;
+}
+.button > .face {
+  margin-right: 0.5rem;
 }
 .face.own {
   background-color: var(--track);

@@ -19,7 +19,6 @@
     "src/features/appearance/facades/preferences.ts": 2,
     "src/features/appearance/model/calendar.ts": 2,
     "src/features/appearance/model/look.ts": 1,
-    "src/features/banker/containers/Banker.tsx": 3,
     "src/features/banker/containers/Bot.tsx": 1,
     "src/features/banker/containers/Proposal.tsx": 1,
     "src/features/banker/model/banker.ts": 2,
@@ -77,7 +76,6 @@
     "src/features/transactions/containers/Transactions.tsx": 1
   },
   "react-hooks(exhaustive-deps)": {
-    "src/features/banker/containers/Banker.tsx": 1,
     "src/features/transactions/containers/Filters.tsx": 1
   }
 }

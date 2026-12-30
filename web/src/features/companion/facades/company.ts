@@ -41,3 +41,11 @@ const subscribe = (f: () => void) => {
   return () => void (listeners = listeners.filter((x) => x !== f));
 };
 export const useMood = () => useSyncExternalStore(subscribe, () => mood);
+
+let isTalking = false;
+/** Whether they are writing to the Banker over another page, so that who keeps it company comes too. */
+export function setTalking(next: boolean) {
+  isTalking = next;
+  listeners.forEach((f) => f());
+}
+export const useTalking = () => useSyncExternalStore(subscribe, () => isTalking);

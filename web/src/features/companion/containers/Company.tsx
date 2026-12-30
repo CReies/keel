@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { later } from "../../../shared/ui/blocks/later.tsx";
-import { useCompany, useOut } from "../facades/company.ts";
+import { useCompany, useOut, useTalking } from "../facades/company.ts";
 import { useFriend } from "../facades/friends.ts";
 
 /**
@@ -31,12 +31,13 @@ export function Company({ path }: { path: string }) {
   const out = useOut() === "out";
   const friend = useFriend(unlocked && out ? companion : undefined);
   const inChat = path === "/banker";
+  const isTalking = useTalking();
   if (!useRested()) return null;
   return (
     <Suspense>
       {!unlocked && <Egg path={path} />}
       {unlocked && !asked && inChat && <FirstTime />}
-      {friend && <Companion key={friend.id} friend={friend} inChat={inChat} />}
+      {friend && <Companion key={friend.id} friend={friend} inChat={inChat || isTalking} />}
     </Suspense>
   );
 }

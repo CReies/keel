@@ -6,17 +6,16 @@ import { COMPANIONS, HEIGHT, WIDTH } from "../model/companions.ts";
 import { cellOf, type Friend } from "../model/friends.ts";
 
 const PORTRAITS = { light, dark };
-const SIZE = 28;
 
 /** Who keeps the Banker company, as its icon: with its eyes shut while it is at home. */
-export function Face({ friend, isHome }: { friend: Friend; isHome: boolean }) {
+export function Face({ friend, isHome, size = 28 }: { friend: Friend; isHome: boolean; size?: number }) {
   const mode = useShownMode();
   const own = useOwnPicture(friend, mode);
   if (friend.own) {
     const { column, columns } = cellOf(isHome ? "sleep0" : "sit0", friend);
-    const tall = (SIZE * HEIGHT) / WIDTH;
-    return <span className="face own" aria-hidden="true" style={{ backgroundImage: `url("${own}")`, backgroundSize: `${SIZE * columns}px ${tall}px`, backgroundPosition: `${-column * SIZE}px center` }} />;
+    const tall = (size * HEIGHT) / WIDTH;
+    return <span className="face own" aria-hidden="true" style={{ width: size, height: size, backgroundImage: `url("${own}")`, backgroundSize: `${size * columns}px ${tall}px`, backgroundPosition: `${-column * size}px center` }} />;
   }
   const column = COMPANIONS.findIndex((c) => c.id === friend.id);
-  return <span className="face" aria-hidden="true" style={{ backgroundImage: `url("${PORTRAITS[mode]}")`, backgroundSize: `${SIZE * COMPANIONS.length}px ${SIZE * 2}px`, backgroundPosition: `${-column * SIZE}px ${isHome ? -SIZE : 0}px` }} />;
+  return <span className="face" aria-hidden="true" style={{ width: size, height: size, backgroundImage: `url("${PORTRAITS[mode]}")`, backgroundSize: `${size * COMPANIONS.length}px ${size * 2}px`, backgroundPosition: `${-column * size}px ${isHome ? -size : 0}px` }} />;
 }

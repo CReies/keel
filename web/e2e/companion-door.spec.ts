@@ -62,7 +62,7 @@ test("it is pulled out of its icon, and a touch still goes to the chat", async (
   const { page } = await someone(admin, browser, playwright, baseURL!, { eggs: { theme: "5" }, banker: { theme: "dragon", name: "Nube" } });
   await page.addInitScript(() => localStorage.getItem("keel-companion") ?? localStorage.setItem("keel-companion", "away"));
   await page.goto("/");
-  const icon = page.getByRole("link", { name: "Nube", exact: true });
+  const icon = info.project.name === "desktop" ? page.getByRole("button", { name: "Chat con Nube" }) : page.getByRole("link", { name: "Nube", exact: true });
   await expect(icon.locator(".face")).toBeVisible();
   await accessible(page);
   await page.waitForTimeout(500);
@@ -72,7 +72,7 @@ test("it is pulled out of its icon, and a touch still goes to the chat", async (
     const b = (await icon.boundingBox())!;
     await page.mouse.move(b.x + 20, b.y + b.height / 2);
     await page.mouse.down();
-    await page.mouse.move(b.x + 45, b.y + b.height / 2 + 15, { steps: 3 });
+    await page.mouse.move(b.x + 5, b.y + b.height / 2 - 20, { steps: 3 });
     await expect(pet(page)).toBeVisible();
     await page.mouse.move(to.x, to.y, { steps: 6 });
   };
@@ -86,5 +86,6 @@ test("it is pulled out of its icon, and a touch still goes to the chat", async (
   await expect(pet(page)).toBeVisible();
 
   await icon.click();
-  await expect(page).toHaveURL(/\/banker$/);
+  if (info.project.name === "desktop") await expect(page.getByRole("dialog", { name: "Nube" })).toBeVisible();
+  else await expect(page).toHaveURL(/\/banker$/);
 });
