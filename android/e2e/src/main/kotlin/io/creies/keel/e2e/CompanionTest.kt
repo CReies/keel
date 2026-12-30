@@ -65,6 +65,8 @@ class CompanionTest : Phone() {
         findEgg().click()
         tag("dots")
         shot("91-puntos")
+        // The settings, where it hides some days, also have something with the name of the tab.
+        tab("Cuentas")
         tab("Banker")
         text("¿Quién te acompaña?")
         shot("92-quien-te-acompana")
