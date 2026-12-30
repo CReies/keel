@@ -119,7 +119,7 @@ test("a purchase cannot be of the category that the system uses", async ({ page 
   await expect(category.getByRole("option", { name: "4x1000" })).toHaveCount(0);
 });
 
-test("an emergency fund goes by stages and says how long it lasts", async ({ page }) => {
+test("an emergency fund goes by stages and says how long it lasts", { tag: "@server" }, async ({ page }) => {
   const m = unique();
   const bank = await createAccount(page.request, `Bank ${m}`, 1_000_000);
   await page.goto("/objetivos");

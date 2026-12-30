@@ -71,7 +71,7 @@ test("records the monthly interest and renews at the end", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Se renovó en otro CDT" })).toBeVisible();
 });
 
-test("follows a fund with its public price", async ({ page }) => {
+test("follows a fund with its public price", { tag: "@server" }, async ({ page }) => {
   const m = unique();
   await page.goto("/inversiones");
   await page.getByRole("button", { name: "Buscar fondo" }).click();
@@ -136,7 +136,7 @@ test("a typed price changes what a stock is worth, but not the income of the mon
   await expect(total(page)).toHaveText(money("425.000"));
 });
 
-test("suggests the official dollar and lets another one be typed", async ({ page }) => {
+test("suggests the official dollar and lets another one be typed", { tag: "@server" }, async ({ page }) => {
   const m = unique();
   await createAccount(page.request, `Local ${m}`, 1_000_000);
   await createAccount(page.request, `Dólares ${m}`, 0, "USD");
@@ -171,7 +171,7 @@ test("a CDT about to end is announced on the dashboard and the calendar", async 
   await expect(page.getByRole("link", { name: `Ending ${m}` })).toBeHidden();
 });
 
-test("an investment platform is born the same way from the accounts, and leads to what it holds", async ({ page }) => {
+test("an investment platform is born the same way from the accounts, and leads to what it holds", { tag: "@server" }, async ({ page }) => {
   const m = unique();
   await page.goto("/cuentas");
   await page.getByRole("button", { name: "Agregar cuenta" }).click();

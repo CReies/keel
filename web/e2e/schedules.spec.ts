@@ -34,7 +34,7 @@ test("schedules a subscription that records itself only once", async ({ page }) 
   expect(await count(page, m)).toBe(1);
 });
 
-test("if the answer is lost, confirming again does not duplicate", async ({ page }) => {
+test("if the answer is lost, confirming again does not duplicate", { tag: "@server" }, async ({ page }) => {
   const m = unique();
   const account = await createAccount(page.request, `Light ${m}`, 500_000);
   const id = await createSchedule(page.request, account, `Power ${m}`, 180_000);
@@ -103,6 +103,8 @@ test("a higher price is announced and leaves the history alone", async ({ page }
 test("pauses, resumes and cancels without touching what was recorded", async ({ page }) => {
   const m = unique();
   const account = await createAccount(page.request, `Gym ${m}`, 500_000);
+  // With none going on, the list of the canceled ones would already be open.
+  await createSchedule(page.request, account, `Other ${m}`, 10_000, { start: addDays(today(), 5) });
   const id = await createSchedule(page.request, account, `Fee ${m}`, 90_000, { automatic: true });
   await page.goto(`/programado?id=${id}`);
   await page.getByRole("button", { name: "Pausar" }).click();

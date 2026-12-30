@@ -51,7 +51,7 @@ test("a full day says how many more it has and lists all of them", async ({ page
   await expect(page.getByRole("dialog").getByLabel("Descripción")).toHaveValue(`Thing 4 ${m}`);
 });
 
-test("a month with more than a page of transactions is complete", async ({ page }) => {
+test("a month with more than a page of transactions is complete", { tag: "@server" }, async ({ page }) => {
   const tx = (n: number) => ({ id: `page-${n}`, date: "2018-05-07", kind: "expense", description: `Page ${n}`, note: "", tags: [], version: 1, assistant: false, entries: [], card: null, files: [] });
   await page.route("**/api/transactions?from=2018-05-01*", (r) => {
     const second = new URL(r.request().url()).searchParams.has("before");
@@ -89,7 +89,7 @@ async function december(page: Page, neighbours: "answer" | "fail") {
   await page.goto("/calendario?mes=2015-12");
 }
 
-test("the days beside the month show what they have, without counting for it, and go there", async ({ page, isMobile }) => {
+test("the days beside the month show what they have, without counting for it, and go there", { tag: "@server" }, async ({ page, isMobile }) => {
   await december(page, "answer");
   const before = dayButton(page, "2015-11-30");
   await expect(before).toHaveAttribute("aria-label", /1 programado/);
@@ -108,7 +108,7 @@ test("the days beside the month show what they have, without counting for it, an
   await expect(dayList(page)).toContainText("Beside 2015-11-30");
 });
 
-test("a month beside that fails does not spoil the shown one", async ({ page }) => {
+test("a month beside that fails does not spoil the shown one", { tag: "@server" }, async ({ page }) => {
   await december(page, "fail");
   await expect(dayButton(page, "2015-11-30")).toBeVisible();
   await expect(page.getByText(/Por pagar/)).toContainText("100");
@@ -161,7 +161,7 @@ test("the calendar is right below the transactions in the menu", async ({ page, 
   expect(links[links.indexOf("Movimientos") + 1]).toBe("Calendario");
 });
 
-test("the name of a long month fits in one line in every language", async ({ page }) => {
+test("the name of a long month fits in one line in every language", { tag: "@server" }, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   for (const language of ["es", "en", "fr", "de", "ru"]) {
     await page.route("**/api/language", (r) => r.fulfill({ json: { language } }));

@@ -14,7 +14,7 @@ async function worth(page: Page, m: string): Promise<number> {
   return accounts.filter((a) => a.name.includes(m)).reduce((s, a) => s + a.value, 0) / 100;
 }
 
-test("borrows, pays with interest even if the answer is lost, and undoes it", async ({ page }) => {
+test("borrows, pays with interest even if the answer is lost, and undoes it", { tag: "@server" }, async ({ page }) => {
   const m = unique();
   await createAccount(page.request, `Bank ${m}`, 500_000);
   await page.goto("/prestamos");
@@ -109,7 +109,7 @@ test("uses the movements of the bank instead of counting them twice", async ({ p
   expect(await balance(page, `Bank ${m}`)).toBe(880_000);
 });
 
-test("says what is missing when no account has the currency of the loan", async ({ page }) => {
+test("says what is missing when no account has the currency of the loan", { tag: "@server" }, async ({ page }) => {
   const m = unique();
   const id = await createLoan(page.request, `Credit ${m}`, "borrowed", 500_000);
   await page.route("**/api/accounts", async (r) => {

@@ -17,7 +17,7 @@ test("exports what the filter shows", async ({ page, isMobile }) => {
   expect(lines[1]).toContain(`;Gasto;Exported ${m};COP;-2000,50;Gastos cotidianos;Mercado;Row ${m} 2;`);
 });
 
-test("copies everything and downloads the copy", async ({ page }) => {
+test("copies everything and downloads the copy", { tag: "@server" }, async ({ page }) => {
   await page.goto("/datos");
   await expect(page.getByRole("link", { name: "Exportar movimientos" })).toHaveAttribute("href", "/api/transactions/export");
   await page.getByRole("button", { name: "Copiar ahora" }).click();

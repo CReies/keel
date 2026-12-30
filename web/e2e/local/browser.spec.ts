@@ -37,7 +37,7 @@ test("keeps in the browser what is recorded, without a server", async ({ page })
   await expect(account(page, "River Bank")).toContainText("150.000");
   // What needs a server is not offered.
   await expect(page.getByRole("link", { name: "Banker" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Importar" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Plugins" })).toHaveCount(0);
 });
 
 test("puts back a copy, also in another browser", async ({ page, browser }) => {
@@ -95,4 +95,23 @@ test("saves the transactions as a file", async ({ page }) => {
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Exportar movimientos" }).click()]);
   expect(file.suggestedFilename()).toMatch(/\.csv$/);
   expect(readFileSync(await file.path(), "utf8")).toContain("River Bank");
+});
+
+test("starts over, and the copy from before brings everything back", async ({ page }) => {
+  await addAccount(page, "River Bank", "150000");
+  await page.goto("/datos");
+  await page.getByRole("button", { name: "Eliminar todo" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Sí, eliminar todo" }).click();
+  await expect(page.getByText("Todo eliminado")).toBeVisible();
+  await page.getByText("Si algo salió mal").click();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar la copia anterior" }).click()]);
+  const before = readFileSync(await file.path());
+  await page.goto("/cuentas");
+  await expect(page.getByText("Agrega tus bancos, billeteras y efectivo")).toBeVisible();
+  await page.goto("/datos");
+  await putBack(page, "before.db", before);
+  await expect(page.getByText("Copia restaurada")).toBeVisible();
+  await page.goto("/cuentas");
+  await expect(account(page, "River Bank")).toContainText("150.000");
 });

@@ -12,7 +12,7 @@ async function undo(page: Page, createdText: string) {
   await expect(page.getByText("Importación deshecha")).toBeVisible();
 }
 
-test("imports a PDF statement, does not repeat it and undoes it", async ({ page }) => {
+test("imports a PDF statement, does not repeat it and undoes it", { tag: "@server" }, async ({ page }) => {
   await page.goto("/importar");
   await choose(page, "november.pdf", "application/pdf", pdf(DEMO_STATEMENT));
   await page.getByRole("button", { name: "Crear la cuenta Demo" }).click();
@@ -37,7 +37,7 @@ test("imports a PDF statement, does not repeat it and undoes it", async ({ page 
   expect(await balance(page, "Demo")).toBe(0);
 });
 
-test("asks for the PDF password and explains if it does not open", async ({ page }) => {
+test("asks for the PDF password and explains if it does not open", { tag: "@server" }, async ({ page }) => {
   await page.goto("/importar");
   await choose(page, "protected.pdf", "application/pdf", pdf(DEMO_STATEMENT, "123456"));
   await expect(page.getByText("protected.pdf pide contraseña.")).toBeVisible();

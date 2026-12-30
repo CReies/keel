@@ -5,6 +5,8 @@ import { setPlace } from "./place.ts";
 type Waiting = { done: (value: unknown) => void; failed: (e: Error) => void };
 
 let worker: Worker | undefined;
+/** What is asked while the tab waits for its turn is answered when it has it. */
+let turn = Promise.withResolvers<Worker>();
 let count = 0;
 const waiting = new Map<number, Waiting>();
 let changed = () => {};
@@ -30,6 +32,8 @@ function stop(why: "elsewhere" | "failed") {
   worker?.terminate();
   worker = undefined;
   setPlace(why);
+  turn.promise.catch(() => {});
+  turn.reject(new Error(why));
   for (const { failed } of waiting.values()) failed(new Error(why));
   waiting.clear();
 }
@@ -37,24 +41,27 @@ function stop(why: "elsewhere" | "failed") {
 /** Opens Keel in this tab. With `steal`, the one that had it lets it go. */
 export function openHere(steal = false) {
   setPlace("opening");
+  if (steal) turn = Promise.withResolvers();
   isBack = steal;
   const hold = (lock: Lock | null) => {
     if (!lock) return stop("elsewhere");
     worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
     worker.addEventListener("message", hear);
     worker.addEventListener("error", () => stop("failed"));
+    turn.resolve(worker);
     // Kept for as long as the tab lives.
     return new Promise<void>(() => {});
   };
   void navigator.locks.request("keel", steal ? { steal } : { ifAvailable: true }, hold).catch(() => stop("elsewhere"));
 }
 
-function ask<T>(asked: Asked, transfer: Transferable[] = []): Promise<T> {
+async function ask<T>(asked: Asked, transfer: Transferable[] = []): Promise<T> {
+  const mine = await turn.promise;
+  if (mine !== worker) throw new Error("closed");
   return new Promise<T>((done, failed) => {
-    if (!worker) return failed(new Error("closed"));
     const id = ++count;
     waiting.set(id, { done: done as (value: unknown) => void, failed });
-    worker.postMessage({ id, ...asked }, transfer);
+    mine.postMessage({ id, ...asked }, transfer);
   });
 }
 

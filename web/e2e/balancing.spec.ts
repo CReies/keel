@@ -100,7 +100,7 @@ test("a refund adds to the account", async ({ page }) => {
   expect(await balance(page, account)).toBe(15_000);
 });
 
-test("the open form stays usable when a delayed account list arrives empty", async ({ page }) => {
+test("the open form stays usable when a delayed account list arrives empty", { tag: "@server" }, async ({ page }) => {
   const { promise, resolve } = Promise.withResolvers<void>();
   await page.route("**/api/accounts", async (route) => {
     await promise;

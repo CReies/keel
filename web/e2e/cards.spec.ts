@@ -144,7 +144,7 @@ test("a refund goes to the purchase it returns", async ({ page }) => {
   expect(await balance(page, name)).toBe(-1_550_000);
 });
 
-test("imports the rows of card statements once and undoes them", async ({ page }) => {
+test("imports the rows of card statements once and undoes them", { tag: "@server" }, async ({ page }) => {
   const files = CARD_STATEMENTS.map((lines, i) => ({ name: `card-${i}.pdf`, mimeType: "application/pdf", buffer: pdf(lines) }));
   const choose = () => page.getByLabel("Archivos", { exact: true }).setInputFiles(files);
   await page.goto("/importar");
