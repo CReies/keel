@@ -1,22 +1,22 @@
 package io.creies.keel.companion.ui
 
 import android.os.SystemClock
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,18 +25,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.creies.keel.companion.domain.Extra
 import io.creies.keel.companion.domain.Friend
+import io.creies.keel.companion.domain.Spot
 import io.creies.keel.companion.domain.TALL
 import io.creies.keel.companion.domain.WIDE
 import io.creies.keel.core.design.effects.rememberEffects
@@ -45,11 +47,15 @@ import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
 
+/** How long it takes to go in, in milliseconds. */
+private const val GOES_IN = 180
+
 /** Who was chosen, on its own around the page. It only decorates: whoever does not see it misses nothing. */
 @Composable
-internal fun Walker(friend: Friend, name: String?, here: Place, around: Surroundings, drift: Drift, isHidden: Boolean) {
+internal fun Walker(friend: Friend, name: String?, here: Place, around: Surroundings, drift: Drift, den: Den, isHidden: Boolean) {
     val session = LocalSession.current
-    val stage = remember(friend) { Stage(friend, around, drift) }
+    val pets = session.device.pets
+    val stage = remember(friend) { Stage(friend, around, drift, den) { !pets.knowsDoor } }
     val moves by session.device.effects.collectAsState()
     val spares by session.device.effectsSpare.collectAsState()
     val isStill = !rememberEffects(moves, spares, needed = true)
@@ -58,6 +64,18 @@ internal fun Walker(friend: Friend, name: String?, here: Place, around: Surround
     LaunchedEffect(stage, isStill) { stage.life.beStill(isStill) }
     LaunchedEffect(stage, inChat) { stage.life.visit(inChat) }
     LaunchedEffect(stage, mood) { stage.life.feel(mood) }
+    DisposableEffect(stage) {
+        den.enter(stage)
+        onDispose { den.leave(stage) }
+    }
+    val shrink = remember(stage) { Animatable(1f) }
+    LaunchedEffect(stage.isGoingIn) {
+        if (!stage.isGoingIn) return@LaunchedEffect
+        shrink.animateTo(0.2f, tween(GOES_IN))
+        pets.learnDoor()
+        pets.setOut(false)
+        session.notices.say(tr("{name} está en casa. Para que salga, arrástrala desde su icono.", "name" to (name ?: tr("Tu mascota")))) { pets.setOut(true) }
+    }
     // What it left was on that page.
     LaunchedEffect(stage, here) { stage.messes.clear() }
     // Something to fill in covers the page, and there it would only be in the way.
@@ -69,12 +87,22 @@ internal fun Walker(friend: Friend, name: String?, here: Place, around: Surround
     val picture = rememberPicture(friend) ?: return
     // What they leave behind is in the one of Keel.
     val sheet = rememberPets() ?: return
+    // Held, it goes over the bar: whoever draws the door draws it too.
+    LaunchedEffect(stage.isHeld, picture) {
+        den.carried = if (!stage.isHeld) null else ({
+            stage.beat
+            val life = stage.life
+            val x = life.x.dp.toPx()
+            val y = life.y.dp.toPx()
+            scale(shrink.value, Offset(x, y - (TALL / 2).dp.toPx())) { drawFriend(picture, friend, life.frame, x, y, life.direction) }
+        })
+    }
     Canvas(Modifier.fillMaxSize()) {
         stage.beat
         val now = SystemClock.uptimeMillis()
         stage.messes.forEach { drawExtra(sheet, it.what, it.x.dp.toPx(), it.y.dp.toPx() + stage.shiftOf(it)) }
         val life = stage.life
-        drawFriend(picture, friend, life.frame, life.x.dp.toPx(), (life.y - life.hop).dp.toPx(), life.direction)
+        if (den.carried == null) drawFriend(picture, friend, life.frame, life.x.dp.toPx(), (life.y - life.hop).dp.toPx(), life.direction)
         stage.puffs.forEach {
             val t = ((now - it.born) / PUFF.toFloat()).coerceIn(0f, 1f)
             val x = it.x.dp.toPx()
@@ -100,12 +128,6 @@ internal fun Walker(friend: Friend, name: String?, here: Place, around: Surround
         }.pointerInput(stage) { grab(stage) }.testTag("companion"),
     )
     stage.words?.let { Above(stage, 56) { Said(it) } }
-    if (stage.offers) Above(stage, 92) {
-        PutAway {
-            session.device.setCompanionOut(false)
-            session.notices.say(tr("{name} te espera en Ajustes → Banker", "name" to (name ?: tr("Tu mascota")))) { session.device.setCompanionOut(true) }
-        }
-    }
 }
 
 /** Over it, and whole even next to an edge. */
@@ -129,22 +151,13 @@ private fun Said(text: String) = Text(
     palette.paper, fontSize = 15.sp,
 )
 
-@Composable
-private fun PutAway(onClick: () -> Unit) {
-    val round = RoundedCornerShape(22.dp)
-    Box(
-        Modifier.clip(round).background(palette.paper).border(1.dp, palette.rule, round).clickable(role = Role.Button, onClick = onClick)
-            .testTag("put-away").heightIn(min = 44.dp).padding(horizontal = 16.dp),
-        Alignment.Center,
-    ) { Text(tr("Guardar"), color = palette.ink, fontSize = 15.sp) }
-}
-
 /** A touch makes it answer, and with the finger it goes wherever it is taken or thrown. */
 private suspend fun PointerInputScope.grab(stage: Stage) = awaitEachGesture {
     val down = awaitFirstDown()
     down.consume()
     val pace = VelocityTracker()
     var isHeld = false
+    var at = spotOf(stage, down.position)
     while (true) {
         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
         pace.addPosition(change.uptimeMillis, change.position)
@@ -152,13 +165,14 @@ private suspend fun PointerInputScope.grab(stage: Stage) = awaitEachGesture {
         change.consume()
         if (!change.pressed) break
         if (!isHeld) continue
-        val at = change.position / density
-        stage.life.hold(stage.gripX - WIDE / 2 + at.x, stage.gripY - TALL + at.y + TALL * 0.6)
-        stage.nudge()
+        at = spotOf(stage, change.position)
+        stage.hold(at)
     }
     if (isHeld) {
         val speed = pace.calculateVelocity()
-        stage.life.drop(speed.x / density.toDouble(), speed.y / density.toDouble())
-        stage.nudge()
+        stage.letGo(at, speed.x / density.toDouble(), speed.y / density.toDouble())
     } else stage.poke()
 }
+
+/** Where on the page that is of the place where it is grabbed. */
+private fun Density.spotOf(stage: Stage, point: Offset) = Spot(stage.gripX - WIDE / 2 + point.x / density, stage.gripY - TALL + point.y / density)

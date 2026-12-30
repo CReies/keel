@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.IntSize
 import io.creies.keel.companion.domain.Area
 import io.creies.keel.companion.domain.Ledge
+import io.creies.keel.companion.domain.Spot
 import io.creies.keel.companion.domain.TALL
 import io.creies.keel.companion.domain.WIDE
 import io.creies.keel.core.design.effects.Solid
@@ -63,6 +64,9 @@ internal class Surroundings(private val view: View, val density: Float) {
 
     private var solids = emptyMap<Int, SemanticsNode>()
     private var readAt = 0L
+
+    /** From the whole screen to the page. */
+    fun spotOf(point: Offset) = Spot((point.x - origin.x) / density.toDouble(), (point.y - origin.y) / density.toDouble())
 
     private fun nodes() = (view as? RootForTest)?.semanticsOwner?.getAllSemanticsNodes(mergingEnabled = false).orEmpty()
 

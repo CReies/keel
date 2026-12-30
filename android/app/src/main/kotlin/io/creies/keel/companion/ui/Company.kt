@@ -65,7 +65,7 @@ internal fun friends(): List<Friend> {
 fun hasCompany(): Boolean {
     val session = LocalSession.current
     val look by session.wardrobe.look.collectAsState()
-    val out by session.device.companionOut.collectAsState()
+    val out by session.device.pets.isOut.collectAsState()
     val pet = look.company.pet
     return friends().any { it.id == pet } && out && look.isUnlocked
 }
@@ -75,10 +75,10 @@ private const val REST = 1200L
 
 /** The egg until it is found enough times, and then who was chosen. It goes over the page. */
 @Composable
-fun Company(here: Place, drift: Drift, modifier: Modifier = Modifier) {
+fun Company(here: Place, drift: Drift, den: Den, modifier: Modifier = Modifier) {
     val session = LocalSession.current
     val look by session.wardrobe.look.collectAsState()
-    val out by session.device.companionOut.collectAsState()
+    val out by session.device.pets.isOut.collectAsState()
     var isRested by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(REST)
@@ -107,7 +107,7 @@ fun Company(here: Place, drift: Drift, modifier: Modifier = Modifier) {
         val friend = friends().find { it.id == company.pet }
         when {
             !look.isUnlocked -> Egg(here, around, drift)
-            friend != null && out -> Walker(friend, company.name, here, around, drift, isHidden = here.isForm)
+            friend != null && out -> Walker(friend, company.name, here, around, drift, den, isHidden = here.isForm)
         }
     }
     if (look.isUnlocked && !look.company.asked && here is Place.Banker) FirstTime { name, pet -> session.dresser.change(chosen(name, pet)) }

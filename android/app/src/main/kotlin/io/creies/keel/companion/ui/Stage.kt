@@ -7,12 +7,18 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.Offset
+import io.creies.keel.companion.domain.Area
 import io.creies.keel.companion.domain.Extra
 import io.creies.keel.companion.domain.Friend
 import io.creies.keel.companion.domain.Ledge
 import io.creies.keel.companion.domain.Life
+import io.creies.keel.companion.domain.Spot
 import io.creies.keel.companion.domain.State
+import io.creies.keel.companion.domain.TALL
 import io.creies.keel.companion.domain.World
+import io.creies.keel.companion.domain.doorAt
+import io.creies.keel.companion.domain.isNear
 import io.creies.keel.core.language.tr
 import kotlin.math.min
 import kotlin.random.Random
@@ -30,13 +36,16 @@ private const val SELDOM = 200L
 /** How long what it leaves lasts, in milliseconds. */
 internal const val PUFF = 1000L
 private const val MESS = 25_000L
-private const val OFFER = 3500L
+
+/** Its answer to a touch, and how long the door is seen after it, in milliseconds. */
+private const val ANSWERS = 1500L
+private const val SHOWS = 3500L
 
 /** One of the small drawings, with its feet there. A mess goes with the page: `drift` is where that was. */
 internal class Small(val what: Extra, val x: Double, val y: Double, val direction: Int, val born: Long, val drift: Float = 0f)
 
 /** Puts a life on the page. Only from the main thread. */
-internal class Stage(friend: Friend, private val around: Surroundings, private val drift: Drift) : World {
+internal class Stage(friend: Friend, private val around: Surroundings, private val drift: Drift, private val den: Den, private val isNew: () -> Boolean) : World {
     val life = Life(friend, this)
 
     /** It changes with each picture: whoever draws reads it. */
@@ -45,8 +54,10 @@ internal class Stage(friend: Friend, private val around: Surroundings, private v
     var words by mutableStateOf<String?>(null)
         private set
 
-    /** For a while, how to put it away. */
-    var offers by mutableStateOf(false)
+    /** Whether a finger has it, and whether it was left at its door. */
+    var isHeld by mutableStateOf(false)
+        private set
+    var isGoingIn by mutableStateOf(false)
         private set
 
     /** Where it is grabbed: it stays there while the finger holds it. */
@@ -58,7 +69,10 @@ internal class Stage(friend: Friend, private val around: Surroundings, private v
     val messes = mutableStateListOf<Small>()
 
     private var quietAt = 0L
-    private var hideAt = 0L
+
+    /** When it tells how to put it away, and when the door goes. */
+    private var tellAt = Long.MAX_VALUE
+    private var hideAt = Long.MAX_VALUE
     private val nudges = Channel<Unit>(Channel.CONFLATED)
 
     fun nudge() {
@@ -86,7 +100,8 @@ internal class Stage(friend: Friend, private val around: Surroundings, private v
 
     private fun expire(now: Long) {
         if (now > quietAt) words = null
-        if (now > hideAt) offers = false
+        if (now > tellAt) teach(now)
+        if (now > hideAt) hideDoor()
         puffs.removeAll { now - it.born > PUFF }
         messes.removeAll { now - it.born > MESS }
     }
@@ -101,10 +116,61 @@ internal class Stage(friend: Friend, private val around: Surroundings, private v
 
     fun poke() {
         life.poke()
-        offers = true
-        hideAt = SystemClock.uptimeMillis() + OFFER
+        tellAt = if (isNew()) SystemClock.uptimeMillis() + ANSWERS else Long.MAX_VALUE
         nudge()
     }
+
+    /** Until it was done once, after its answer it tells how to put it away. */
+    private fun teach(now: Long) {
+        tellAt = Long.MAX_VALUE
+        if (isHeld) return
+        say(tr("Llévame a mi puerta para guardarme"), SHOWS / 1000.0)
+        showDoor()
+        hideAt = now + SHOWS
+    }
+
+    private fun showDoor() {
+        hideAt = Long.MAX_VALUE
+        val icon = den.icon?.let {
+            val from = around.spotOf(it.topLeft)
+            val to = around.spotOf(it.bottomRight)
+            Area(from.x, from.y, to.x, to.y)
+        }
+        den.door = doorAt(icon, floor())
+        den.isDoorSeen = true
+    }
+
+    private fun hideDoor() {
+        hideAt = Long.MAX_VALUE
+        den.isDoorSeen = false
+        den.isDoorOpen = false
+    }
+
+    /** With a finger, that may have begun on its icon. */
+    fun hold(at: Spot) {
+        if (isGoingIn) return
+        if (!isHeld) showDoor()
+        isHeld = true
+        den.isDoorOpen = isNear(at, den.door)
+        life.hold(at.x, at.y + TALL * 0.6)
+        nudge()
+    }
+
+    fun letGo(at: Spot, speedX: Double = 0.0, speedY: Double = 0.0) {
+        if (!isHeld || isGoingIn) return
+        if (isNear(at, den.door)) {
+            isGoingIn = true
+        } else {
+            isHeld = false
+            hideDoor()
+            life.drop(speedX, speedY)
+        }
+        nudge()
+    }
+
+    fun holdAt(point: Offset) = hold(around.spotOf(point))
+
+    fun letGoAt(point: Offset) = letGo(around.spotOf(point))
 
     fun clean(mess: Small) {
         messes.remove(mess)

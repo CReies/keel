@@ -135,7 +135,7 @@ internal fun FirstTime(onAnswer: (name: String, pet: String?) -> Unit) {
 fun CompanySettings() {
     val session = LocalSession.current
     val look by session.wardrobe.look.collectAsState()
-    val out by session.device.companionOut.collectAsState()
+    val out by session.device.pets.isOut.collectAsState()
     if (!look.isUnlocked) return
     val company = look.company
     // What arrives from another device is seen here too.
@@ -151,7 +151,7 @@ fun CompanySettings() {
             session.dresser.change(chosen(name, here.takeIf { it != NOBODY }))
             session.notices.say(tr("Guardado"))
         }
-        if (company.pet != null && here != NOBODY) Check(tr("Que ande por la pantalla en este celular"), out, Modifier.testTag("companion-out")) { session.device.setCompanionOut(it) }
+        if (company.pet != null && here != NOBODY) Check(tr("Que ande por la pantalla en este celular"), out, Modifier.testTag("companion-out")) { session.device.pets.setOut(it) }
     }
     shown?.let { PetDialog(it, model) }
 }

@@ -35,7 +35,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.creies.keel.companion.ui.Den
+import io.creies.keel.companion.ui.Face
 import io.creies.keel.companion.ui.bankerName
+import io.creies.keel.companion.ui.pullsOut
+import io.creies.keel.companion.ui.tenant
 import io.creies.keel.core.design.components.IconAction
 import io.creies.keel.core.design.components.Pictures
 import io.creies.keel.core.design.components.Rule
@@ -53,7 +57,7 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.transactions.domain.Form
 
 @Composable
-internal fun BottomBar(navigator: Navigator, behind: Behind?, modifier: Modifier) {
+internal fun BottomBar(navigator: Navigator, behind: Behind?, den: Den, modifier: Modifier) {
     val root = navigator.places.getOrNull(1) ?: Place.Accounts
     val haptic = LocalHapticFeedback.current
     val round = finish.corners.bar
@@ -83,20 +87,26 @@ internal fun BottomBar(navigator: Navigator, behind: Behind?, modifier: Modifier
                 }
             }
             Tab(tr("Panel"), Pictures.Pie, root is Place.Panel) { navigator.tab(Place.Panel()) }
-            Tab(bankerName().name, Pictures.Chat, root is Place.Banker) { navigator.tab(Place.Banker()) }
+            val tenant = tenant()
+            val face: (@Composable () -> Unit)? = if (tenant == null) null else ({ Face(tenant, den) })
+            Tab(bankerName().name, Pictures.Chat, root is Place.Banker, if (tenant == null) Modifier else Modifier.pullsOut(den), face) { navigator.tab(Place.Banker()) }
         }
     }
 }
 
 @Composable
-private fun RowScope.Tab(name: String, icon: ImageVector, on: Boolean, onClick: () -> Unit) {
+private fun RowScope.Tab(
+    name: String, icon: ImageVector, on: Boolean, touched: Modifier = Modifier,
+    /** In the place of the icon. */ face: (@Composable () -> Unit)? = null, onClick: () -> Unit,
+) {
     val color by animateColorAsState(if (on) palette.ink else palette.muted, label = "tab")
     val pill by animateColorAsState(if (on) palette.track else palette.track.copy(alpha = 0f), label = "pill")
     Column(
-        Modifier.weight(1f).selectable(on, role = Role.Tab, onClick = onClick).heightIn(min = 52.dp),
+        Modifier.weight(1f).selectable(on, role = Role.Tab, onClick = onClick).then(touched).heightIn(min = 52.dp),
         Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
-        Icon(icon, null, Modifier.background(pill, CircleShape).padding(horizontal = 14.dp, vertical = 3.dp).size(22.dp), color)
+        if (face != null) Box(Modifier.background(pill, CircleShape).padding(horizontal = 11.dp)) { face() }
+        else Icon(icon, null, Modifier.background(pill, CircleShape).padding(horizontal = 14.dp, vertical = 3.dp).size(22.dp), color)
         Text(name, color = color, fontWeight = if (on) Strong else null, fontSize = 12.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }

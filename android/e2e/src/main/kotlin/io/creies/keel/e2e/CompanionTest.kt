@@ -89,7 +89,7 @@ class CompanionTest : Phone() {
     }
 
     @Test
-    fun b_itIsTakenSomewhereElseAndPutAway() {
+    fun b_itIsTakenSomewhereElseToItsDoorAndOutOfIt() {
         openWithNube()
         tab("Cuentas")
         val before = find(pet).visibleCenter
@@ -99,12 +99,22 @@ class CompanionTest : Phone() {
         assertTrue("From $before to $after", after.y < before.y - 100 || kotlin.math.abs(after.x - before.x) > 50)
         shot("96-movida")
         find(pet).click()
-        tag("put-away")
-        shot("97-guardar")
-        tag("put-away").click()
+        // Its words are only drawn: they are seen in the picture, with the door.
+        Thread.sleep(2_200)
+        shot("97-puerta")
+        find(pet).drag(find(By.text("Nube")).visibleCenter, 1_500)
         gone(pet)
-        containing("te espera en Ajustes")
+        containing("está en casa")
+        shot("97-en-casa")
+
+        // Out of its icon, without going to the chat.
+        find(By.text("Nube")).drag(Point(device.displayWidth / 2, device.displayHeight / 2), 1_500)
+        find(pet)
+        assertFalse("It went to the chat", device.hasObject(By.res("message")))
+        shot("97-afuera")
         settings("Banker")
+        downTo(By.res("companion-out")).click()
+        gone(pet)
         downTo(By.res("companion-out")).click()
         find(pet)
         shot("98-ajustes")
@@ -192,7 +202,6 @@ class CompanionTest : Phone() {
         tab("Cuentas")
         toTheTop()
         find(pet).click()
-        tag("put-away")
         shot("a3-mascota-en-cuentas")
     }
 

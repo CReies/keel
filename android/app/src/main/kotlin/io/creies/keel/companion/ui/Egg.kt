@@ -68,7 +68,7 @@ private class Spot(val at: Area, val drift: Float, val page: Area, val which: In
 internal fun Egg(here: Place, around: Surroundings, drift: Drift) {
     val session = LocalSession.current
     val look by session.wardrobe.look.collectAsState()
-    val hiding by session.device.eggs.collectAsState()
+    val hiding by session.device.pets.eggs.collectAsState()
     val name = nameOf(here)
     val found = look.eggs
     val day = remember(here) { today() }
@@ -96,7 +96,7 @@ internal fun Egg(here: Place, around: Surroundings, drift: Drift) {
     DisposableEffect(key, name, isHere) {
         around.isFull = false
         onDispose {
-            if (isHere && around.isFull) session.device.setEggs(key, skipped + 1)
+            if (isHere && around.isFull) session.device.pets.setEggs(key, skipped + 1)
             around.isFull = false
         }
     }
@@ -105,7 +105,7 @@ internal fun Egg(here: Place, around: Surroundings, drift: Drift) {
         last = spot
         spot = null
         // Never twice in a row in the same screen.
-        session.device.setEggs("$day ${found + 1}", if (screensOn(day, found + 1).first() == name) 1 else 0)
+        session.device.pets.setEggs("$day ${found + 1}", if (screensOn(day, found + 1).first() == name) 1 else 0)
         session.dresser.change(oneMore(look))
         session.notices.found(found + 1)
     }

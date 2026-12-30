@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import io.creies.keel.bank.domain.formOf
 import io.creies.keel.companion.ui.Attendance
 import io.creies.keel.companion.ui.Company
+import io.creies.keel.companion.ui.Den
+import io.creies.keel.companion.ui.Doorway
 import io.creies.keel.companion.ui.Drift
 import io.creies.keel.companion.ui.FoundEggs
 import io.creies.keel.companion.ui.LocalAttendance
@@ -145,6 +147,7 @@ internal fun Shell() {
     val harbor = remember { Harbor() }
     val attendance = remember { Attendance() }
     val drift = remember { Drift() }
+    val den = remember { Den() }
     CompositionLocalProvider(LocalNavigator provides navigator, LocalHarbor provides harbor, LocalAttendance provides attendance) {
         val style = finish
         // In the theme of glass the page goes on behind the bar.
@@ -166,13 +169,14 @@ internal fun Shell() {
                 ) { places ->
                     screens.SaveableStateProvider(places.entry()) { WithModels(navigator, places.entry()) { Screen(places.last()) } }
                 }
-                Company(navigator.here, drift)
+                Company(navigator.here, drift, den)
                 SnackbarHost(bar, Modifier.align(Alignment.BottomCenter).padding(bottom = below)) { Notice(it) }
                 Celebration(session)
                 Voyage(Modifier.align(Alignment.BottomCenter).padding(bottom = below))
             }
             }
-            if (hasBar) BottomBar(navigator, behind, Modifier.onSizeChanged { covered = with(density) { it.height.toDp() } })
+            Doorway(den)
+            if (hasBar) BottomBar(navigator, behind, den, Modifier.onSizeChanged { covered = with(density) { it.height.toDp() } })
         }
     }
 }
@@ -186,15 +190,17 @@ private fun WithModels(navigator: Navigator, entry: String, content: @Composable
     CompositionLocalProvider(LocalScreenStore provides store, content)
 }
 
-/** The page and, below it or over its end, the bar. */
+/** The page, what goes over everything and, below the page or over its end, the bar. */
 @Composable
-private fun Stacked(over: Boolean, modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { parts, limits ->
+private fun Stacked(floats: Boolean, modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { parts, limits ->
     val wide = limits.copy(minWidth = 0, minHeight = 0)
-    val bar = parts.getOrNull(1)?.measure(wide)
-    val rest = if (over) limits.maxHeight else limits.maxHeight - (bar?.height ?: 0)
+    val bar = parts.getOrNull(2)?.measure(wide)
+    val rest = if (floats) limits.maxHeight else limits.maxHeight - (bar?.height ?: 0)
     val page = parts[0].measure(wide.copy(maxHeight = rest.coerceAtLeast(0)))
+    val over = parts[1].measure(wide)
     layout(limits.maxWidth, limits.maxHeight) {
         page.place(0, 0)
+        over.place(0, 0, zIndex = 1f)
         bar?.place(0, limits.maxHeight - bar.height)
     }
 }

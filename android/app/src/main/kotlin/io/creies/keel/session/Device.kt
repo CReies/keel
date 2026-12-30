@@ -164,24 +164,7 @@ class Device(context: Context) {
         file.edit { putBoolean("effects_saver", value) }
     }
 
-    /** Whether who keeps the Banker company walks around on this phone. */
-    private val walking = MutableStateFlow(file.getBoolean("companion", true))
-    val companionOut: StateFlow<Boolean> = walking
-    fun setCompanionOut(value: Boolean) {
-        walking.value = value
-        file.edit { putBoolean("companion", value) }
-    }
-
-    /** The day and the eggs, and how many screens were left behind because the next one did not fit in them. */
-    private val hiding = MutableStateFlow(file.getString("eggs", null).orEmpty() to file.getInt("eggs_skipped", 0))
-    val eggs: StateFlow<Pair<String, Int>> = hiding
-    fun setEggs(key: String, skipped: Int) {
-        hiding.value = key to skipped
-        file.edit {
-            putString("eggs", key)
-            putInt("eggs_skipped", skipped)
-        }
-    }
+    val pets = PetPreferences(file)
 
     private val chosenWidget = MutableStateFlow(WidgetStyle.entries.firstOrNull { it.name == file.getString("widget", null) } ?: WidgetStyle.Keel)
     val widgetStyle: StateFlow<WidgetStyle> = chosenWidget
