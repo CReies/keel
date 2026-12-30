@@ -1,5 +1,5 @@
 use crate::plugins::package::MAX_SIZE as MAX_PLUGIN;
-use crate::{Hub, assistant, backups, chats, http, import, session, start_over, users};
+use crate::{Hub, assistant, backups, chats, http, session, users};
 use axum::{
     Router,
     extract::DefaultBodyLimit,
@@ -20,21 +20,6 @@ const CSP: &str = "default-src 'self'; img-src 'self' data:; style-src 'self'; \
                    object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 pub fn create_app(state: Hub) -> Router {
-    let imports = Router::new()
-        .route("/imports", get(import::list))
-        .route("/imports/{id}/undo", post(import::undo))
-        .route("/imports/statements", post(import::statements::read_statements))
-        .route("/imports/csv", post(import::columns::read))
-        .route("/imports/investments", post(import::platforms::confirm))
-        .route("/imports/investments/preview", post(import::platforms::preview))
-        .route("/imports/reading", post(import::reading::confirm))
-        .route("/imports/reading/preview", post(import::reading::preview))
-        .route("/imports/categories", post(import::cashew::confirm))
-        .route("/imports/categories/preview", post(import::cashew::preview))
-        .route("/imports/actual", post(import::actual::confirm))
-        .route("/imports/actual/preview", post(import::actual::preview))
-        .route("/csv-templates/{name}", put(import::columns::save_template))
-        .layer(DefaultBodyLimit::max(import::MAX_SIZE));
     let messages = Router::new()
         .route("/conversations/{id}/messages", post(assistant::send))
         .layer(DefaultBodyLimit::max(assistant::MAX_SIZE));
@@ -73,9 +58,7 @@ pub fn create_app(state: Hub) -> Router {
         .route("/funds", get(http::prices::search_funds))
         .route("/prices/quote", get(http::prices::quote))
         .route("/prices/refresh", post(http::prices::refresh))
-        .route("/start-over", post(start_over::start_over))
         .merge(http::routes::finances())
-        .merge(imports)
         .merge(messages)
         .merge(chats::routes(chats::Service::Discord))
         .merge(chats::routes(chats::Service::Telegram))

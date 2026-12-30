@@ -24,6 +24,7 @@ ts-rs.workspace = true
 jiff = { workspace = true, features = ["tzdb-bundle-always"] }
 rusqlite = { version = "=0.44.0", features = ["backup", "bundled", "hooks", "limits", "serialize"] }
 csv = "=1.4.0"
+zip = { version = "=9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 uuid.workspace = true
 sha2.workspace = true
 getrandom = "=0.4.4"
@@ -35,7 +36,6 @@ tracing = "=0.1.45"
 axum = { version = "=0.8.9", features = ["macros", "multipart"] }
 tokio = { version = "=1.55.0", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tower-http = { version = "=0.7.1", features = ["compression-gzip", "fs", "set-header", "trace"] }
-zip = { version = "=9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 wasmi = { version = "=2.0.6", default-features = false, features = ["auto-dispatch", "std", "stable", "validate"] }
 argon2 = "=0.6.0"
 ring = "=0.17.14"

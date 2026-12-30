@@ -109,7 +109,7 @@ function Menu({ here }: { here: string | undefined }) {
     "/apariencia": tr("Tema {name}, modo {name2} y montos", { name: look.name, name2: MODE_NAME[mode].toLowerCase() }),
     "/finanzas": tr("País, moneda y categorías"),
     "/asistente": tr("Proveedor, tope, conversaciones, Discord y Telegram"),
-    "/datos": isLocal ? tr("Exportar y copias") : tr("Importar, exportar y copias"),
+    "/datos": tr("Importar, exportar y copias"),
     "/plugins": tr("Extractos y precios que Keel sabe leer"),
     "/sistema": aboutSystem(user?.admin ?? false),
   };

@@ -3,21 +3,44 @@
 use rsqlite_vfs::{VfsFilesManager, transfer::DbTransfer};
 use sqlite_wasm_rs::WasmOsCallback;
 use sqlite_wasm_vfs::sahpool::{OpfsSAHPoolCfg, OpfsSAHPoolUtil, install};
+use std::cell::RefCell;
+use std::rc::Rc;
 use wasm_bindgen::JsError;
 
 pub const CURRENT: &str = "keel.db";
-/// What there was before the last big change: another version, or a copy that was put back.
+/// What there was before the last big change: another version, an import, or a copy that was put back.
 pub const BEFORE: &str = "before.db";
 const INCOMING: &str = "incoming.db";
 
-pub struct Files(OpfsSAHPoolUtil);
+/// The files of this worker, that has them for as long as it lives.
+#[derive(Clone)]
+pub struct Files(Rc<OpfsSAHPoolUtil>);
+
+thread_local! {
+    static TAKEN: RefCell<Option<Files>> = const { RefCell::new(None) };
+}
+
+/// The copy from before a big change, for whoever only has the state of Keel.
+pub fn keep(bytes: &[u8]) -> Result<(), String> {
+    let files = TAKEN.with_borrow(Clone::clone).ok_or("the files are not open")?;
+    let kept = files.0.remove(BEFORE).map_err(|e| e.to_string());
+    kept.and_then(|_| files.0.import_db(BEFORE, bytes).map_err(|e| e.to_string()))
+}
 
 impl Files {
     /// Only one tab can have them: in another one it fails.
     pub async fn take() -> Result<Self, JsError> {
-        let files = Self(install::<WasmOsCallback>(&OpfsSAHPoolCfg::default(), true).await?);
+        let pool = install::<WasmOsCallback>(&OpfsSAHPoolCfg::default(), true).await?;
+        let files = Self(Rc::new(pool));
         files.finish()?;
+        TAKEN.set(Some(files.clone()));
         Ok(files)
+    }
+
+    /// What there was before the last big change, if there was one.
+    pub fn before(&self) -> Result<Option<Vec<u8>>, JsError> {
+        let is_there = self.0.contains(BEFORE)?;
+        Ok(if is_there { Some(self.0.export_db(BEFORE)?) } else { None })
     }
 
     pub fn forget(&self, name: &str) -> Result<(), JsError> {

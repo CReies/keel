@@ -74,6 +74,8 @@ export async function send(path: string, { method = "GET", body }: { method?: st
 }
 
 export const copy = () => ask<Uint8Array<ArrayBuffer>>({ what: "copy" });
+/** The one from before the last big change, if there was one. */
+export const copyBefore = () => ask<Uint8Array<ArrayBuffer> | undefined>({ what: "before" });
 export async function restore(file: Blob) {
   const bytes = await file.arrayBuffer();
   await ask({ what: "restore", bytes }, [bytes]);

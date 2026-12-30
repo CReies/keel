@@ -3,7 +3,7 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod assistant;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", path = "backups/browser.rs")]
 pub mod backups;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod chats;
@@ -17,12 +17,11 @@ pub mod files;
 pub mod http;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod hub;
-#[cfg(not(target_arch = "wasm32"))]
 pub mod import;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod outgoing;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", path = "plugins/browser.rs")]
 pub mod plugins;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod prices;
@@ -32,7 +31,6 @@ pub mod secrets;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod session;
 pub mod sqlite;
-#[cfg(not(target_arch = "wasm32"))]
 pub mod start_over;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod telegram;
@@ -68,8 +66,10 @@ pub struct AppState {
     pub price_wanted: Arc<tokio::sync::Notify>,
     #[cfg(not(target_arch = "wasm32"))]
     pub funds: Arc<prices::FundList>,
-    #[cfg(not(target_arch = "wasm32"))]
     pub shelf: plugins::Shelf,
+    /// Keeps a copy of everything before a big change.
+    #[cfg(target_arch = "wasm32")]
+    pub keep: fn(&[u8]) -> Result<(), String>,
     #[cfg(not(target_arch = "wasm32"))]
     pub services: assistant::Services,
 }

@@ -48,7 +48,7 @@ import { rich } from "../shared/language/Rich.tsx";
 const Elsewhere = __LOCAL__ ? lazy(() => import("../features/local/containers/Elsewhere.tsx")) : undefined;
 
 /** What needs a server, for now. */
-const ONLY_WITH_SERVER = ["/banker", "/asistente", "/plugins", "/usuarios", "/importar"];
+const ONLY_WITH_SERVER = ["/banker", "/asistente", "/plugins", "/usuarios"];
 
 const VIEWS = [
   { path: "/", name: tr("Panel"), View: Dashboard },

@@ -21,7 +21,6 @@ pub async fn show(e: AppState, Path(id): Path<String>) -> ApiResult<Json<AssetDe
 }
 
 /// Whether the plugin is there is only known by the installation, not by the finances.
-#[cfg(not(target_arch = "wasm32"))]
 async fn check_plugin(e: &AppState, quote: Option<&AssetQuote>) -> ApiResult<()> {
     match quote {
         Some(quote) if !e.shelf.has_prices(&quote.plugin).await? => {
@@ -29,12 +28,6 @@ async fn check_plugin(e: &AppState, quote: Option<&AssetQuote>) -> ApiResult<()>
         }
         _ => Ok(()),
     }
-}
-
-/// Inside the browser there are no plugins yet.
-#[cfg(target_arch = "wasm32")]
-async fn check_plugin(_: &AppState, quote: Option<&AssetQuote>) -> ApiResult<()> {
-    quote.map_or(Ok(()), |_| Err(ApiError::NotFound(ErrorCode::PluginNotFound)))
 }
 
 pub async fn create(e: AppState, JsonBody(d): JsonBody<NewAsset>) -> ApiResult<Json<AssetDetail>> {

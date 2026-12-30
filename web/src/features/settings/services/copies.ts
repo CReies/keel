@@ -1,8 +1,15 @@
-import { copy, restore as putBack } from "../../../infrastructure/local/keel.ts";
+import { copy, copyBefore, restore as putBack } from "../../../infrastructure/local/keel.ts";
 import { save } from "../../../infrastructure/local/links.ts";
 
-export async function download(name: string) {
-  save(new Blob([await copy()], { type: "application/vnd.sqlite3" }), name);
+const saveCopy = (bytes: Uint8Array<ArrayBuffer>, name: string) => save(new Blob([bytes], { type: "application/vnd.sqlite3" }), name);
+
+export const download = async (name: string) => saveCopy(await copy(), name);
+
+/** Whether there was one. */
+export async function downloadBefore(name: string) {
+  const bytes = await copyBefore();
+  if (bytes) saveCopy(bytes, name);
+  return !!bytes;
 }
 
 export const restore = (file: File) => putBack(file);

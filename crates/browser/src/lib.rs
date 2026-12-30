@@ -11,7 +11,7 @@ use axum::{
 use files::Files;
 use http_body_util::BodyExt;
 use keel_application::Database;
-use keel_infrastructure::{AppState, clock::Clock, db, http, schedules};
+use keel_infrastructure::{AppState, clock::Clock, db, http, plugins, schedules};
 use std::cell::RefCell;
 use std::sync::Arc;
 use tower::ServiceExt;
@@ -60,6 +60,8 @@ async fn open(files: &Files) -> Result<Open, JsError> {
         user: "local".into(),
         db,
         clock,
+        shelf: plugins::Shelf,
+        keep: files::keep,
         price_wanted: Arc::new(tokio::sync::Notify::new()),
     };
     let routes = Router::new()
@@ -113,6 +115,11 @@ impl Keel {
     /// Everything, in a file like the backups of the server.
     pub fn copy(&self) -> Result<Vec<u8>, JsError> {
         self.current()?.state.db.bytes().map_err(wrong)
+    }
+
+    /// The copy from before the last big change, if there is one.
+    pub fn before(&self) -> Result<Option<Vec<u8>>, JsError> {
+        self.files.before()
     }
 
     /// Puts a copy in the place of what there is, which is kept until the next time.

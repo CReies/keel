@@ -13,6 +13,7 @@ declare module "keel-browser" {
     answer(method: string, path: string, kind: string | undefined, body: Uint8Array): Promise<Answer>;
     catch_up(): Promise<number>;
     copy(): Uint8Array<ArrayBuffer>;
+    before(): Uint8Array<ArrayBuffer> | undefined;
     restore(bytes: Uint8Array): Promise<void>;
   }
 }

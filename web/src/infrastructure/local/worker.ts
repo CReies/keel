@@ -29,6 +29,7 @@ async function open() {
 
 async function doIt(keel: Keel, d: Asked): Promise<unknown> {
   if (d.what === "copy") return keel.copy();
+  if (d.what === "before") return keel.before();
   if (d.what === "restore") return keel.restore(new Uint8Array(d.bytes));
   const a = await keel.answer(d.method, d.path, d.kind, new Uint8Array(d.body ?? new ArrayBuffer(0)));
   const answered: Answered = { status: a.status, kind: a.kind, disposition: a.disposition, body: a.body };

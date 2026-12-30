@@ -13,7 +13,7 @@ use axum::{
     Json,
     extract::{Multipart, multipart::MultipartError},
 };
-use jiff::civil::Date;
+use jiff::{Timestamp, civil::Date};
 use keel_application::accounts::{self, AccountKind, NewAccount};
 use keel_application::cards;
 use keel_application::categories::{self, CategoryKind, CategoryReads};
@@ -35,7 +35,7 @@ use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{Cursor, Read};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tokio::sync::Semaphore;
 use ts_rs::TS;
 use uuid::Uuid;
@@ -125,8 +125,11 @@ fn distrust(c: &mut Connection, limit: Duration) -> rusqlite::Result<()> {
     c.set_db_config(DbConfig::SQLITE_DBCONFIG_DEFENSIVE, true)?;
     c.set_db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA, false)?;
     c.set_limit(Limit::SQLITE_LIMIT_LENGTH, MAX_TEXT)?;
-    let started = Instant::now();
-    c.progress_handler(10_000, Some(move || started.elapsed() > limit))
+    let started = Timestamp::now();
+    c.progress_handler(
+        10_000,
+        Some(move || Timestamp::now().duration_since(started).unsigned_abs() > limit),
+    )
 }
 
 /// What is used from the Actual database.

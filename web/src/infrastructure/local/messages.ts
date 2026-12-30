@@ -2,6 +2,7 @@
 export type Asked =
   | { what: "answer"; method: string; path: string; kind?: string; body?: ArrayBuffer }
   | { what: "copy" }
+  | { what: "before" }
   | { what: "restore"; bytes: ArrayBuffer };
 
 export type Answered = { status: number; kind: string; disposition: string; body: Uint8Array<ArrayBuffer> };

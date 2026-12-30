@@ -2,7 +2,7 @@
 
 use super::{cards, investments};
 use crate::error::{ApiError, ErrorCode};
-use crate::{files, http, schedules};
+use crate::{files, http, import, schedules, start_over};
 use axum::{
     Router,
     extract::DefaultBodyLimit,
@@ -10,6 +10,21 @@ use axum::{
 };
 
 pub fn finances<S: Clone + Send + Sync + 'static>() -> Router<S> {
+    let imports = Router::new()
+        .route("/imports", get(import::list))
+        .route("/imports/{id}/undo", post(import::undo))
+        .route("/imports/statements", post(import::statements::read_statements))
+        .route("/imports/csv", post(import::columns::read))
+        .route("/imports/investments", post(import::platforms::confirm))
+        .route("/imports/investments/preview", post(import::platforms::preview))
+        .route("/imports/reading", post(import::reading::confirm))
+        .route("/imports/reading/preview", post(import::reading::preview))
+        .route("/imports/categories", post(import::cashew::confirm))
+        .route("/imports/categories/preview", post(import::cashew::preview))
+        .route("/imports/actual", post(import::actual::confirm))
+        .route("/imports/actual/preview", post(import::actual::preview))
+        .route("/csv-templates/{name}", put(import::columns::save_template))
+        .layer(DefaultBodyLimit::max(import::MAX_SIZE));
     let attachments = Router::new()
         .route("/transactions/{id}/files", post(files::attach))
         .layer(DefaultBodyLimit::max(files::MAX_SIZE));
@@ -81,6 +96,7 @@ pub fn finances<S: Clone + Send + Sync + 'static>() -> Router<S> {
             "/schedules/{id}/occurrences/{date}",
             put(schedules::occurrences::resolve).delete(schedules::occurrences::reopen),
         )
+        .route("/start-over", post(start_over::start_over))
         .route("/transactions", get(http::transactions::list).post(http::transactions::create))
         .route("/transactions/export", get(http::export::transactions))
         .route("/transactions/batch", post(http::transactions::batch))
@@ -95,6 +111,7 @@ pub fn finances<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/suggestions", get(http::transactions::suggestions))
         .route("/summary", get(http::summary::show))
         .route("/trends", get(http::trends::show))
+        .merge(imports)
         .merge(attachments)
 }
 

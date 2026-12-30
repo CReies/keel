@@ -3,6 +3,7 @@ import { messageOf } from "../../../shared/lib/errors.ts";
 import type { ParsedStatements } from "../../../api/types/import/ParsedStatements";
 import type { PlatformStatements } from "../../../api/types/import/PlatformStatements";
 import { pluralize } from "../../../shared/lib/money/money.ts";
+import { isLocal } from "../../../shared/lib/edition.ts";
 import { newId } from "../../../shared/lib/id.ts";
 import { useSession } from "../../session/facades/session.ts";
 import { later } from "../../../shared/ui/blocks/later.tsx";
@@ -51,7 +52,7 @@ export default function Import() {
     }
     const unrecognized = [...loaded.unrecognized, ...statements.unread, ...loaded.locked.map((b) => b.name)];
     if (parts.length) setStep({ at: "review", parts, unrecognized });
-    else setStep({ at: "start", error: tr("Ninguno de esos archivos se reconoce. Sirven extractos de los bancos y plataformas que tengas en Plugins, el ZIP de Actual y archivos CSV.") });
+    else setStep({ at: "start", error: isLocal ? tr("Ninguno de esos archivos se reconoce. Aquí sirven el ZIP de Actual y archivos CSV.") : tr("Ninguno de esos archivos se reconoce. Sirven extractos de los bancos y plataformas que tengas en Plugins, el ZIP de Actual y archivos CSV.") });
   }
 
   async function choose(files: File[]) {
@@ -100,9 +101,11 @@ export default function Import() {
       </header>
       {step.at === "start" && (
         <>
-          <Suspense>
-            <BankNotice admin={admin} />
-          </Suspense>
+          {!isLocal && (
+            <Suspense>
+              <BankNotice admin={admin} />
+            </Suspense>
+          )}
           <ChooseFiles error={step.error} onChoose={(a) => void choose(a)} />
           <ImportHistory />
         </>
@@ -151,7 +154,7 @@ function Review({ part, remaining, unrecognized, onDone }: { part: ImportPart; r
 function ChooseFiles({ error, onChoose }: { error: string | undefined; onChoose: (a: File[]) => void }) {
   return (
     <div className="choose">
-      <Field label={tr("Archivos")} error={error} help={tr("Extractos en PDF de los bancos y plataformas que tengas en Plugins, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y el CSV de cualquier banco: tú dices qué es cada columna. Del CSV de Cashew entran las categorías.")}>
+      <Field label={tr("Archivos")} error={error} help={isLocal ? tr("El ZIP que exporta Actual y el CSV de cualquier banco: tú dices qué es cada columna. Del CSV de Cashew entran las categorías. Los extractos en PDF todavía no se leen aquí.") : tr("Extractos en PDF de los bancos y plataformas que tengas en Plugins, uno o varios, o todos en un ZIP. También el ZIP que exporta Actual y el CSV de cualquier banco: tú dices qué es cada columna. Del CSV de Cashew entran las categorías.")}>
         {(a) => <input {...a} type="file" multiple accept=".pdf,.zip,.csv,.txt" onChange={(e) => onChoose([...(e.target.files ?? [])])} />}
       </Field>
       <p className="muted">{tr("Verás qué entra antes de guardar nada. Los PDF se abren en este dispositivo.")}</p>

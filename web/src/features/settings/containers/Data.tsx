@@ -15,15 +15,13 @@ import { tr } from "../../../shared/language/tr.ts";
 export function Data() {
   return (
     <>
-      {!isLocal && (
-        <section>
-          <h2>{tr("Importar")}</h2>
-          <p className="muted">{tr("Extractos en PDF, tu historial de Actual o el CSV de cualquier banco.")}</p>
-          <Link className="button" href="/importar">
-            {tr("Importar movimientos")}
-          </Link>
-        </section>
-      )}
+      <section>
+        <h2>{tr("Importar")}</h2>
+        <p className="muted">{tr("Extractos en PDF, tu historial de Actual o el CSV de cualquier banco.")}</p>
+        <Link className="button" href="/importar">
+          {tr("Importar movimientos")}
+        </Link>
+      </section>
       <section>
         <h2>{tr("Exportar")}</h2>
         <p className="muted">
@@ -36,11 +34,9 @@ export function Data() {
       {isLocal ? (
         <Copies />
       ) : (
-        <>
-          <Backups />
-          <StartOver />
-        </>
+        <Backups />
       )}
+      <StartOver />
     </>
   );
 }
@@ -79,7 +75,7 @@ function StartOver() {
             <p>
               {tr("Se eliminan las cuentas y sus saldos, los movimientos, las tarjetas, los programados, las inversiones, los objetivos, los presupuestos, los préstamos, lo importado y las conversaciones con el Banker. Las categorías vuelven a las iniciales.")}
             </p>
-            <p>{tr("Se conservan tu contraseña, tus dispositivos, la apariencia y la configuración del Banker. Antes se guarda una copia de seguridad.")}</p>
+            <p>{isLocal ? tr("Se conservan tu país y la apariencia. Antes se guarda una copia, que puedes descargar en esta pantalla.") : tr("Se conservan tu contraseña, tus dispositivos, la apariencia y la configuración del Banker. Antes se guarda una copia de seguridad.")}</p>
             <button type="button" className="button" onClick={() => setStep("sure")}>
               {tr("Continuar")}
             </button>
