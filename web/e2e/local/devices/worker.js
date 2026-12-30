@@ -1,5 +1,5 @@
 // The Keel of one device of the test, with the time that the test says.
-import init, { Keel } from "./keel_browser.js";
+import init, { Keel, Vault } from "./keel_browser.js";
 
 let at;
 const Real = Date;
@@ -10,6 +10,7 @@ globalThis.Date = class extends Real {
   static now = () => at ?? Real.now();
 };
 let keel;
+let vault;
 
 const jobs = {
   async open() {
@@ -21,6 +22,16 @@ const jobs = {
   wrote: (after) => keel.wrote(after),
   join: (copy, others) => keel.join(copy, others),
   catchUp: () => keel.catch_up(),
+  lock(phrase) {
+    const made = Vault.create(phrase);
+    vault = made.vault();
+    return made.keyring;
+  },
+  unlock(keyring, phrase) {
+    vault = Vault.unlock(keyring, phrase);
+  },
+  seal: (name, bytes) => vault.seal(name, bytes),
+  unseal: (name, bytes) => vault.open(name, bytes),
   async ask(method, path, body) {
     const a = await keel.answer(method, `/api${path}`, body && "application/json", new TextEncoder().encode(body ?? ""));
     return { status: a.status, body: new TextDecoder().decode(a.body) };

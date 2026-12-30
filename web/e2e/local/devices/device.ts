@@ -6,7 +6,7 @@ import { serveWorker } from "../serve-worker.ts";
 const OWN = ["changes", "device", "reached", "sqlite_sequence"];
 
 /** In base 64: a list of numbers takes many times longer to reach the browser. */
-type Bytes = { base64: string };
+export type Bytes = { base64: string };
 
 /** What all of them can see. Nothing in it is ever changed, as in a folder of Drive. */
 export class Folder {
@@ -30,7 +30,7 @@ export class Device {
     this.folder = folder;
   }
 
-  static async start(browser: Browser, name: string, folder: Folder, now: number) {
+  static async start(browser: Browser, name: string, folder: Folder, now: number, shares = true) {
     const page = await (await browser.newContext()).newPage();
     await serveWorker(page, "devices");
     await page.evaluate(() => {
@@ -50,11 +50,11 @@ export class Device {
     const device = new Device(page, name, folder);
     device.now = now;
     await device.call("open");
-    await device.call("follow", name);
+    if (shares) await device.follow();
     return device;
   }
 
-  private call<T = unknown>(job: string, ...args: unknown[]): Promise<T> {
+  call<T = unknown>(job: string, ...args: unknown[]): Promise<T> {
     return this.page.evaluate(
       async ({ now, job, args }) => {
         type Based = { fromBase64: (t: string) => Uint8Array };
@@ -83,6 +83,8 @@ export class Device {
     if (!a.ok) throw new Error(`${path}: ${JSON.stringify(a.body)}`);
     return a.body as T;
   }
+
+  follow = () => this.call("follow", this.name);
 
   /** Records the automatic ones that arrived. */
   catchUp = () => this.call<number>("catchUp");
