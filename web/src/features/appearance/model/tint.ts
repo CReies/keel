@@ -166,7 +166,7 @@ export function tint(base: Palette, colors: Colors, suggestions: Record<keyof Co
   return p;
 }
 
-const mix = (a: string, b: string, part: number) =>
+export const mix = (a: string, b: string, part: number) =>
   `#${[1, 3, 5].map((i) => Math.floor(parseInt(a.slice(i, i + 2), 16) * (1 - part) + parseInt(b.slice(i, i + 2), 16) * part + 0.5).toString(16).padStart(2, "0")).join("")}`;
 
 /** What passes behind a text, as close to the background as it takes to read everything over it. */

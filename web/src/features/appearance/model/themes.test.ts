@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { files, written } from "../../../../scripts/themes.ts";
 import { paletteOf } from "./look.ts";
 import { SCENE_COLORS, SEASONS, SUGGESTIONS, THEMES, type Colors, type Mode, type Palette, type SceneId, type SeasonId, type Theme } from "./themes.ts";
-import { behind, contrast, hexOf, isHex, lchOf, looksLikeAlert, MARK, TEXT, wasAdjusted } from "./tint.ts";
+import { behind, contrast, hexOf, isHex, lchOf, looksLikeAlert, MARK, mix, TEXT, wasAdjusted } from "./tint.ts";
 
 const MODES: Mode[] = ["light", "dark"];
 
@@ -66,6 +66,17 @@ describe.each(ALL)("$called", (theme) => {
     for (let l = 0; l <= 1; l += 0.125)
       for (const c of [0, 0.05, 0.15, 0.3])
         for (let h = 0; h < 360; h += 20) checkPair(l, c, h);
+  });
+
+  // By day they are over the track, that is already checked. The same numbers are in `month.css` and `MonthGrid.kt`.
+  test("the days beside the month are read by night, with any color", () => {
+    for (let l = 0; l <= 1; l += 0.125)
+      for (let h = 0; h < 360; h += 20) {
+        const p = paletteOf(theme, { paper: hexOf([l, 0.15, h]) }, "dark");
+        const shade = mix(p.paper, "#000000", 0.28);
+        for (const day of [shade, p.paper]) expect(contrast(mix(day, p.muted, 0.8), day)).toBeGreaterThanOrEqual(TEXT);
+        expect(contrast(p.alert, shade)).toBeGreaterThanOrEqual(TEXT);
+      }
   });
 
   test.each(MODES)("what goes by behind the texts is seen, %s", (mode) => {

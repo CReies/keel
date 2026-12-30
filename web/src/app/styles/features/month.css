@@ -19,14 +19,17 @@
 .month-slide button {
   touch-action: pinch-zoom;
 }
-/* Days of the months beside: shaded and quieter, still easy to read. */
+/* Days of the months beside: darker than the page and quieter, still easy to read. By night the track is lighter than the page. */
 .marks button.outside,
 .day-cell.outside {
-  background: color-mix(in oklab, var(--track) 70%, transparent);
-  color: var(--muted);
+  background: light-dark(var(--track), rgb(0 0 0 / 28%));
+  color: light-dark(var(--muted), color-mix(in srgb, var(--muted) 80%, transparent));
 }
 .day-cell.outside .event.recorded {
-  background: var(--sheet);
+  background: light-dark(var(--sheet), var(--paper));
+}
+.day-cell.outside .event-more {
+  color: inherit;
 }
 @media (prefers-reduced-motion: no-preference) {
   .month-slide > .from-next {

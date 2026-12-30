@@ -37,6 +37,7 @@ import io.creies.keel.core.design.components.Muted
 import io.creies.keel.core.design.theme.Strong
 import io.creies.keel.core.design.theme.chosenColor
 import io.creies.keel.core.design.theme.finish
+import io.creies.keel.core.design.theme.isDark
 import io.creies.keel.core.design.theme.onChosen
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.format.today
@@ -93,8 +94,10 @@ internal fun MonthGrid(month: String, days: Map<String, DayThings>, chosen: Stri
 private fun RowScope.Day(date: String, things: DayThings?, outside: Boolean, on: Boolean, onDay: (String) -> Unit) {
     val p = palette
     val isToday = date == today()
-    // The days of the months beside are shaded, with quieter numbers.
-    val rest = if (outside) p.track.copy(alpha = 0.7f) else if (things != null) p.sheet else Color.Transparent
+    // The days of the months beside are darker than the page, with quieter numbers. By night the track is lighter than the page.
+    val shade = if (isDark) Color.Black.copy(alpha = 0.28f) else p.track
+    val quiet = if (isDark) p.muted.copy(alpha = 0.8f) else p.muted
+    val rest = if (outside) shade else if (things != null) p.sheet else Color.Transparent
     val back by animateColorAsState(if (on) chosenColor else rest, label = "day")
     val shape = finish.bubble
     val says = dayLabel(date, things)
@@ -103,7 +106,7 @@ private fun RowScope.Day(date: String, things: DayThings?, outside: Boolean, on:
             .selectable(on, role = Role.Button) { onDay(date) }.semantics { contentDescription = says },
         Arrangement.Center, Alignment.CenterHorizontally,
     ) {
-        Text("${date.takeLast(2).toInt()}", Modifier.clearAndSetSemantics {}, color = if (on) onChosen else if (outside) p.muted else p.ink, fontWeight = if (isToday) Strong else null, maxLines = 1)
+        Text("${date.takeLast(2).toInt()}", Modifier.clearAndSetSemantics {}, color = if (on) onChosen else if (outside) quiet else p.ink, fontWeight = if (isToday) Strong else null, maxLines = 1)
         Row(Modifier.height(8.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
             things?.states?.forEach { Mark(it, over = onChosen.takeIf { on }) }
         }
