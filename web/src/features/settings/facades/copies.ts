@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWrite } from "../../../infrastructure/query/write.ts";
 import { today } from "../../../shared/lib/dates.ts";
+export { useDevices } from "../../../infrastructure/local/devices.ts";
 import { askToKeep, download, downloadBefore, isKept, restore } from "../services/copies.ts";
 
 /** Everything of this browser in one file, like the copies of a server. */

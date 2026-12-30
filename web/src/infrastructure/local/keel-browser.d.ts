@@ -15,5 +15,21 @@ declare module "keel-browser" {
     copy(): Uint8Array<ArrayBuffer>;
     before(): Uint8Array<ArrayBuffer> | undefined;
     restore(bytes: Uint8Array): Promise<void>;
+    follow(name: string): void;
+    device(): string | undefined;
+    keep(): void;
+    wrote(after: number): Uint8Array[];
+    join(copy: Uint8Array | undefined, others: Uint8Array[]): Promise<number>;
+  }
+  /** Its errors are one word: `wrong`, `damaged`, `newer`, `short` or `device`. */
+  export class Vault {
+    static create(phrase: string): { keyring: Uint8Array; code: string; vault(): Vault };
+    static unlock(keyring: Uint8Array, phrase: string): Vault;
+    static recover(keyring: Uint8Array, code: string): Vault;
+    static kept(key: Uint8Array): Vault;
+    key(): Uint8Array;
+    rephrase(keyring: Uint8Array, phrase: string): Uint8Array;
+    seal(name: string, data: Uint8Array): Uint8Array;
+    open(name: string, file: Uint8Array): Uint8Array;
   }
 }

@@ -1,4 +1,5 @@
 import { copy, copyBefore, restore as putBack } from "../../../infrastructure/local/keel.ts";
+import { checkDevice } from "../../../infrastructure/local/devices.ts";
 export { askToKeep, isKept } from "../../../infrastructure/local/kept.ts";
 import { save } from "../../../infrastructure/local/links.ts";
 
@@ -13,4 +14,7 @@ export async function downloadBefore(name: string) {
   return !!bytes;
 }
 
-export const restore = (file: File) => putBack(file);
+export async function restore(file: File) {
+  await putBack(file);
+  await checkDevice();
+}

@@ -8,7 +8,7 @@ import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { exportPath } from "../../transactions/model/transactions.ts";
-import { Copies } from "./rare.tsx";
+import { Copies, Devices } from "./rare.tsx";
 import { localNumber } from "../../../shared/lib/money/money.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
@@ -32,7 +32,10 @@ export function Data() {
         </a>
       </section>
       {isLocal ? (
-        <Copies />
+        <>
+          <Devices />
+          <Copies />
+        </>
       ) : (
         <Backups />
       )}

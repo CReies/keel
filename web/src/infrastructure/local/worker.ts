@@ -1,6 +1,7 @@
 /** Keel itself, away from the page so that it never stops it. */
 import init, { Keel } from "keel-browser";
-import type { Answered, Asked, FromWorker, ToWorker } from "./messages.ts";
+import { isSharing, share } from "./share.ts";
+import type { Answered, Asked, FromWorker, Sharing, ToWorker } from "./messages.ts";
 
 const EVERY = 5 * 60_000;
 const say = (m: FromWorker) => postMessage(m);
@@ -27,7 +28,7 @@ async function open() {
   return keel;
 }
 
-async function doIt(keel: Keel, d: Asked): Promise<unknown> {
+async function doIt(keel: Keel, d: Exclude<Asked, Sharing>): Promise<unknown> {
   if (d.what === "copy") return keel.copy();
   if (d.what === "before") return keel.before();
   if (d.what === "restore") return keel.restore(new Uint8Array(d.bytes));
@@ -54,6 +55,13 @@ opened.then(
 );
 
 addEventListener("message", ({ data }: MessageEvent<ToWorker>) => {
+  if (isSharing(data)) {
+    share(data, (f) => inTurn(async () => f(await opened))).then(
+      (value) => say({ id: data.id, value }),
+      (e: unknown) => say({ id: data.id, error: textOf(e) }),
+    );
+    return;
+  }
   inTurn(async () => doIt(await opened, data)).then(
     (value) => say({ id: data.id, value }),
     (e: unknown) => say({ id: data.id, error: textOf(e) }),

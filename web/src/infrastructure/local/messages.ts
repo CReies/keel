@@ -1,9 +1,24 @@
+import type { Result } from "../drive/sync.ts";
+import type { State } from "../drive/sharing.ts";
+
 /** What the page asks its worker, and what it gets back. */
 export type Asked =
   | { what: "answer"; method: string; path: string; kind?: string; body?: ArrayBuffer }
   | { what: "copy" }
   | { what: "before" }
-  | { what: "restore"; bytes: ArrayBuffer };
+  | { what: "restore"; bytes: ArrayBuffer }
+  | Sharing;
+
+/** What has to do with the other devices. The token of Google lives in the page and goes with each one. */
+export type Sharing =
+  | { what: "member" }
+  | { what: "state"; token: string }
+  | { what: "close"; phrase: string }
+  | { what: "begin" }
+  | { what: "enter"; token: string; how: { phrase: string } | { code: string } }
+  | { what: "sync"; token: string };
+
+export type { Result, State };
 
 export type Answered = { status: number; kind: string; disposition: string; body: Uint8Array<ArrayBuffer> };
 

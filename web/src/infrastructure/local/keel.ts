@@ -1,5 +1,5 @@
 import type { SessionStatus } from "../../api/types/session/SessionStatus";
-import type { Answered, Asked, FromWorker } from "./messages.ts";
+import type { Answered, Asked, FromWorker, Result, State } from "./messages.ts";
 import { keepOnce } from "./kept.ts";
 import { setPlace } from "./place.ts";
 
@@ -13,6 +13,9 @@ const waiting = new Map<number, Waiting>();
 let changed = () => {};
 /** When what is on screen may be old: Keel wrote something by itself, or another tab did. */
 export const onChanged = (f: () => void) => void (changed = f);
+let wrote = () => {};
+/** When the person writes something, that the other devices do not have yet. */
+export const onWrite = (f: () => void) => void (wrote = f);
 /** Whether another tab may have written since this one was open. */
 let isBack = false;
 
@@ -81,6 +84,7 @@ export async function send(path: string, { method = "GET", body }: { method?: st
   const bytes = await packed?.arrayBuffer();
   const a = await ask<Answered>({ what: "answer", method, path, ...(kind && { kind }), ...(bytes && { body: bytes }) }, bytes ? [bytes] : []);
   if (method !== "GET" && a.status < 400 && !PREFERENCES.includes(path)) keepOnce();
+  if (method !== "GET" && a.status < 400) wrote();
   const headers = { "Content-Type": a.kind, "Content-Disposition": a.disposition };
   return new Response(a.body.length ? a.body : null, { status: a.status, headers });
 }
@@ -92,3 +96,11 @@ export async function restore(file: Blob) {
   const bytes = await file.arrayBuffer();
   await ask({ what: "restore", bytes }, [bytes]);
 }
+
+export const isMember = () => ask<boolean>({ what: "member" });
+export const sharingState = (token: string) => ask<State>({ what: "state", token });
+/** The recovery code. Nothing leaves the device until `beginSharing`. */
+export const closeWith = (phrase: string) => ask<string>({ what: "close", phrase });
+export const beginSharing = () => ask<void>({ what: "begin" });
+export const enterSharing = (token: string, how: { phrase: string } | { code: string }) => ask<void>({ what: "enter", token, how });
+export const synchronize = (token: string) => ask<Result>({ what: "sync", token });

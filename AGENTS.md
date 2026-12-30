@@ -38,7 +38,7 @@ Para personas y agentes. La arquitectura y sus motivos están en [README.md](REA
 | `ui` | Recibe datos y avisa lo que pasa |
 | `containers` | Une `facades` con `ui` |
 
-La edición sin servidor vive en `web/src/infrastructure/local` y se construye con `pnpm build:local`; lo que no aplica en ella se oculta con `isLocal`.
+La edición sin servidor vive en `web/src/infrastructure/local` y se construye con `pnpm build:local`; lo que no aplica en ella se oculta con `isLocal`. La sincronización entre dispositivos está en `web/src/infrastructure/drive`; el cliente de Google llega al construir, en `VITE_GOOGLE_CLIENT`.
 
 Lo que usan dos funcionalidades va en `web/src/shared`. El arranque y las rutas, en `web/src/app`.
 
