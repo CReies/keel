@@ -46,6 +46,22 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # What whoever installs Keel builds: it only has the files that the Dockerfile takes.
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t keel .
+      - name: It starts and answers
+        run: |
+          docker run -d --name keel --read-only --cap-drop ALL -p 8080:8080 keel
+          for _ in $(seq 20); do docker exec keel /keel health && break; sleep 1; done
+          docker exec keel /keel health
+          curl -fsS http://localhost:8080/ | grep -q "<title>"
+
   # The same Keel, for the browser.
   browser:
     runs-on: ubuntu-24.04
