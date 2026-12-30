@@ -1,16 +1,23 @@
-import { COMPANIONS, EXTRAS, HEIGHT, WIDTH, type Extra } from "../model/companions.ts";
+import { HEIGHT, WIDTH } from "../model/companions.ts";
+import type { Point } from "../model/den.ts";
 import { cellOf, type Friend } from "../model/friends.ts";
 import { Life } from "../model/life.ts";
-import { TALL, WIDE, type Place, type World } from "../model/world.ts";
+import { TALL, type Place, type World } from "../model/world.ts";
 import { tr } from "../../../shared/language/tr.ts";
+import type { Doorway } from "./doorway.ts";
+import { Leavings } from "./leavings.ts";
 
 /** What may have an edge to stand on. */
 const PIECES = "main :is(section, article, form, li, table, .button, .track, .chart, .card-row, .panel)";
 const NARROWEST = 90;
 const MOST = 40;
-const MESSES = 2;
 /** Between two pictures, in milliseconds: while it moves and at rest. */
 const [OFTEN, SELDOM] = [30, 200];
+/** How long it takes to go in, its answer to a touch, and the door to be seen after it, in milliseconds. */
+const [GOES_IN, ANSWERS, SHOWS] = [180, 1500, 3500];
+
+/** Its door, whether they still have to be told what it is for, and what to do once it is inside. */
+export type Home = { door: Doorway; isNew: () => boolean; onHome: () => void };
 
 /** Whether its upper edge is seen. */
 function hasEdge(e: Element) {
@@ -26,28 +33,29 @@ export class Stage {
   #who: Friend;
   #canvas: HTMLCanvasElement;
   #says: HTMLElement;
-  #away: HTMLElement;
+  #home: Home;
   #picture = new Image();
-  /** The one of Keel, with what it leaves behind. */
-  #sheet = "";
   #shown = "";
   #open = new AbortController();
   #quiet?: ReturnType<typeof setTimeout>;
-  #hide?: ReturnType<typeof setTimeout>;
+  #goesIn?: ReturnType<typeof setTimeout>;
+  #tells?: ReturnType<typeof setTimeout>;
   #next?: ReturnType<typeof setTimeout>;
   #frame = 0;
   #last = performance.now();
-  /** The small things it leaves around. */
-  #small: HTMLElement[] = [];
+  #world: World;
+  #leavings: Leavings;
 
-  constructor(host: HTMLElement, who: Friend) {
+  constructor(host: HTMLElement, who: Friend, home: Home) {
     this.#host = host;
     this.#who = who;
     this.#canvas = host.querySelector("canvas")!;
     this.#says = host.querySelector(".says")!;
-    this.#away = host.querySelector(".put-away")!;
+    this.#home = home;
     [this.#canvas.width, this.#canvas.height] = [WIDTH, HEIGHT];
-    this.life = new Life(who.character, this.#world());
+    this.#leavings = new Leavings(host);
+    this.#world = this.#look();
+    this.life = new Life(who.character, this.#world);
     this.#grab();
     // What it stands on moves with the page.
     addEventListener("scroll", () => this.#tick(), { passive: true, signal: this.#open.signal });
@@ -56,7 +64,7 @@ export class Stage {
   }
 
   wear(picture: string, sheet: string) {
-    this.#sheet = sheet;
+    this.#leavings.sheet = sheet;
     this.#picture.onload = () => {
       this.#shown = "";
       this.#draw();
@@ -66,12 +74,13 @@ export class Stage {
 
   close() {
     this.#open.abort();
-    [this.#quiet, this.#hide, this.#next].forEach(clearTimeout);
+    [this.#quiet, this.#goesIn, this.#tells, this.#next].forEach(clearTimeout);
+    this.#home.door.close();
     cancelAnimationFrame(this.#frame);
-    this.#small.forEach((e) => e.remove());
+    this.#leavings.clear();
   }
 
-  #world(): World {
+  #look(): World {
     const floor = (): Place => {
       const bar = document.querySelector(".bottom-bar")?.getBoundingClientRect();
       const side = document.querySelector(".sidebar")?.getBoundingClientRect();
@@ -100,8 +109,8 @@ export class Stage {
         return e ? placeOf(e) : undefined;
       },
       say: (text, seconds) => this.#say(text, seconds),
-      puff: (what, up) => this.#puff(what, up),
-      mess: () => this.#mess(),
+      puff: (what, up) => this.#leavings.puff(what, up, this.life),
+      mess: () => this.#leavings.mess(this.life, () => this.#say(tr("Uy, gracias"), 1.5)),
       random: Math.random,
     };
   }
@@ -133,10 +142,8 @@ export class Stage {
     this.#host.style.transform = `translate(${Math.round(life.x)}px, ${Math.round(life.y - life.hop)}px)`;
     this.#canvas.style.scale = `${life.direction} 1`;
     // Whole, even next to an edge.
-    for (const e of [this.#says, this.#away]) {
-      const half = e.offsetWidth / 2 + 8;
-      e.style.left = `${Math.max(half - life.x, Math.min(0, document.documentElement.clientWidth - half - life.x))}px`;
-    }
+    const half = this.#says.offsetWidth / 2 + 8;
+    this.#says.style.left = `${Math.max(half - life.x, Math.min(0, document.documentElement.clientWidth - half - life.x))}px`;
   }
 
   #say(text: string, seconds: number) {
@@ -146,45 +153,26 @@ export class Stage {
     this.#quiet = setTimeout(() => this.#says.classList.remove("on"), seconds * 1000);
   }
 
-  /** One of the small drawings, with its feet there. Outside of it, so that it does not follow it. */
-  #put(what: Extra, x: number, y: number, name: string) {
-    const e = document.createElement("i");
-    e.className = `companion-small ${name}`;
-    e.setAttribute("aria-hidden", "true");
-    e.style.backgroundImage = `url("${this.#sheet}")`;
-    e.style.backgroundPosition = `${-EXTRAS.indexOf(what) * WIDE}px ${-COMPANIONS.length * TALL}px`;
-    e.style.left = `${x - WIDE / 2}px`;
-    e.style.top = `${y - TALL}px`;
-    this.#host.after(e);
-    this.#small.push(e);
-    return e;
+  /** With a finger, that may have begun on its icon. */
+  hold(at: Point) {
+    this.#host.classList.add("held");
+    if (this.life.state !== "held") this.#home.door.show(this.#world.floor());
+    this.#home.door.open(at);
+    this.life.hold(at.x, at.y + TALL * 0.6);
+    this.#tick();
   }
 
-  #take(e: HTMLElement) {
-    e.remove();
-    this.#small = this.#small.filter((x) => x !== e);
-  }
-
-  #puff(what: Extra, up: number) {
-    const { x, y, direction } = this.life;
-    const fire = what === "fire0";
-    const e = this.#put(what, fire ? x + direction * 44 : x + 8, y - up, fire ? "fire" : "puff");
-    if (fire) e.style.scale = `${direction} 1`;
-    setTimeout(() => this.#take(e), 1000);
-  }
-
-  #mess() {
-    if (this.#small.filter((e) => e.classList.contains("mess")).length >= MESSES) return false;
-    const { x, y, direction } = this.life;
-    // On the page and not on the screen: it stays where it was left.
-    const e = this.#put("poop", x - direction * 24 + scrollX, y + scrollY, "mess");
-    const timer = setTimeout(() => this.#take(e), 25_000);
-    e.addEventListener("click", () => {
-      clearTimeout(timer);
-      this.#take(e);
-      this.#say(tr("Uy, gracias"), 1.5);
-    });
-    return true;
+  letGo(at: Point, speed: Point = { x: 0, y: 0 }) {
+    const isHome = this.#home.door.open(at);
+    this.#home.door.hide(isHome ? GOES_IN : 0);
+    if (isHome) {
+      this.#host.classList.add("goes-in");
+      this.#goesIn = setTimeout(this.#home.onHome, GOES_IN);
+    } else {
+      this.#host.classList.remove("held");
+      this.life.drop(speed.x, speed.y);
+    }
+    this.#tick();
   }
 
   #grab() {
@@ -201,22 +189,22 @@ export class Stage {
     listen("pointermove", (e) => {
       if (!from) return;
       if (this.life.state !== "held" && Math.hypot(e.clientX - from[1], e.clientY - from[2]) < 6) return;
-      this.life.hold(e.clientX, e.clientY + TALL * 0.6);
+      this.hold({ x: e.clientX, y: e.clientY });
       trail = [...trail.slice(-4), [e.timeStamp, e.clientX, e.clientY]];
-      this.#tick();
     });
     const drop = (e: PointerEvent) => {
       if (!from) return;
       from = undefined;
       if (this.life.state !== "held") {
         this.life.poke();
-        this.#offer();
+        this.#teach();
       } else {
         const [first, last] = [trail[0]!, trail.at(-1)!];
         const time = Math.max((last[0] - first[0]) / 1000, 0.016);
         // It is only thrown if the finger was still moving.
         const thrown = e.timeStamp - last[0] < 80;
-        this.life.drop(thrown ? (last[1] - first[1]) / time : 0, thrown ? (last[2] - first[2]) / time : 0);
+        const speed = { x: thrown ? (last[1] - first[1]) / time : 0, y: thrown ? (last[2] - first[2]) / time : 0 };
+        this.letGo({ x: e.clientX, y: e.clientY }, speed);
       }
       this.#tick();
     };
@@ -224,10 +212,15 @@ export class Stage {
     listen("pointercancel", drop);
   }
 
-  /** For a while, how to put it away. */
-  #offer() {
-    this.#away.classList.add("on");
-    clearTimeout(this.#hide);
-    this.#hide = setTimeout(() => this.#away.classList.remove("on"), 3500);
+  /** Until it was done once, after its answer it tells how to put it away. */
+  #teach() {
+    clearTimeout(this.#tells);
+    if (!this.#home.isNew()) return;
+    this.#tells = setTimeout(() => {
+      if (this.life.state === "held") return;
+      this.#say(tr("Llévame a mi puerta para guardarme"), SHOWS / 1000);
+      this.#home.door.show(this.#world.floor());
+      this.#home.door.hide(SHOWS);
+    }, ANSWERS);
   }
 }

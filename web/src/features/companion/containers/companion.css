@@ -66,21 +66,65 @@
   visibility: hidden;
   pointer-events: none;
 }
-.companion .put-away {
-  position: absolute;
-  bottom: 92px;
-  translate: -50% 0;
-  min-height: 44px;
-  padding: 0 1rem;
-  border: 1px solid var(--rule);
-  border-radius: 22px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 0.9375rem;
-  visibility: hidden;
-}
 .companion .on {
   visibility: visible;
+}
+/* Over the bar and the menu, where its door is. */
+.companion.held {
+  z-index: 4;
+}
+.companion.goes-in canvas {
+  animation: goes-in 180ms ease-in forwards;
+}
+@keyframes goes-in {
+  to { transform: scale(0.2); opacity: 0; }
+}
+.companion-door {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 64px;
+  height: 64px;
+  visibility: hidden;
+  opacity: 0;
+  scale: 0.6;
+  transition: opacity 140ms, scale 180ms var(--ease-out), visibility 0s 140ms;
+  pointer-events: none;
+}
+.companion-door.on {
+  visibility: visible;
+  opacity: 1;
+  scale: 1;
+  transition-delay: 0s;
+}
+.companion-door.open {
+  scale: 1.15;
+}
+.companion-door .frame {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 3;
+}
+.companion-door .inside {
+  fill: #0b0b0b;
+}
+.companion-door .leaf {
+  fill: var(--fill);
+  transform-origin: 12px 0;
+  transition: transform 180ms var(--ease-out);
+}
+.companion-door .leaf circle {
+  fill: var(--on-fill);
+}
+.companion-door.open .leaf {
+  transform: scaleX(0.22);
+}
+@media (prefers-reduced-motion: reduce) {
+  .companion-door,
+  .companion-door .leaf {
+    transition: none;
+  }
 }
 .companion-small {
   position: fixed;

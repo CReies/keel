@@ -125,6 +125,18 @@
   from { transform: translateX(-8rem); }
   to { transform: translateX(calc(100vw + 1rem)); }
 }
+.face {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+}
+.face.own {
+  background-color: var(--track);
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
 .head {
   display: flex;
   flex-wrap: wrap;

@@ -6,6 +6,7 @@ import { AccountDetail } from "../features/accounts/containers/AccountDetail.tsx
 import { Accounts } from "../features/accounts/containers/Accounts.tsx";
 import { Around, Behind, Corner } from "../features/appearance/containers/around.tsx";
 import { Banker } from "../features/banker/containers/Banker.tsx";
+import { BankerLink } from "../features/companion/containers/BankerLink.tsx";
 import { Company } from "../features/companion/containers/Company.tsx";
 import { useBankerName } from "../features/companion/facades/company.ts";
 import { Dashboard } from "../features/dashboard/containers/Dashboard.tsx";
@@ -163,11 +164,14 @@ function Shell() {
     record();
   }, [record]);
 
-  const links = menu.map((v) => (
-    <Link key={v.path} href={v.path} aria-current={v.path === inMenu ? (v.path === view.path ? "page" : "true") : undefined}>
-      {nameOf(v)}
-    </Link>
-  ));
+  const links = menu.map((v) => {
+    const Way = v.path === BANKER.path ? BankerLink : Link;
+    return (
+      <Way key={v.path} href={v.path} aria-current={v.path === inMenu ? (v.path === view.path ? "page" : "true") : undefined}>
+        {nameOf(v)}
+      </Way>
+    );
+  });
   const newButton = (
     <button type="button" className="button strong record" onClick={() => record()}>
       {rich("Registrar{value}", { value: wide && <kbd>N</kbd> })}
@@ -204,9 +208,9 @@ function Shell() {
             <div className="top-actions">
               <Brand />
               {eye}
-              <Link className="button" href="/banker">
+              <BankerLink className="button" href="/banker">
                 {banker}
-              </Link>
+              </BankerLink>
             </div>
           )}
           <view.View />
