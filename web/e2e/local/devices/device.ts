@@ -1,9 +1,7 @@
 import type { Browser, Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { extname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { serveWorker } from "../serve-worker.ts";
 
-const KINDS: Record<string, string> = { ".js": "text/javascript", ".wasm": "application/wasm" };
 /** What each device may have different: its own name and what it keeps of what it wrote. */
 const OWN = ["changes", "device", "reached", "sqlite_sequence"];
 
@@ -34,13 +32,7 @@ export class Device {
 
   static async start(browser: Browser, name: string, folder: Folder, now: number) {
     const page = await (await browser.newContext()).newPage();
-    await page.route("**/devices/**", (r) => {
-      const file = new URL(r.request().url()).pathname.split("/").pop()!;
-      if (!file) return r.fulfill({ contentType: "text/html", body: "<!doctype html><title>Device</title>" });
-      const from = file === "worker.js" ? import.meta.dirname : join(import.meta.dirname, "../../../wasm");
-      return r.fulfill({ contentType: KINDS[extname(file)]!, body: readFileSync(join(from, file)) });
-    });
-    await page.goto("/devices/");
+    await serveWorker(page, "devices");
     await page.evaluate(() => {
       const worker = new Worker("/devices/worker.js", { type: "module" });
       const waiting = new Map<number, [(v: unknown) => void, (e: Error) => void]>();

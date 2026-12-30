@@ -25,6 +25,7 @@ Para personas y agentes. La arquitectura y sus motivos están en [README.md](REA
 | `crates/infrastructure/migrations` | Un archivo por cambio. Los publicados no se editan | |
 | `crates/infrastructure/src/http/routes.rs` | Las rutas que también responde el navegador | Lo que necesita un servidor: va en `web.rs` |
 | `crates/browser` | Keel dentro del navegador: sus archivos y la puerta a las rutas | Reglas |
+| `crates/vault` | Cifrar lo que sale del dispositivo: la llave, la frase y el código de recuperación | Guardar o enviar archivos |
 | `crates/infrastructure/src/plugins` | Abrir, comprobar y ejecutar plugins | Nada de un banco en particular: eso va en su plugin |
 
 **Web.** `web/src/features/<funcionalidad>`; `pnpm lint` revisa lo que cada capa puede importar.

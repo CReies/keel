@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/domain", "crates/application", "crates/infrastructure", "crates/browser"]
+members = ["crates/domain", "crates/application", "crates/infrastructure", "crates/vault", "crates/browser"]
 
 [workspace.package]
 version = "1.2.1"
@@ -40,4 +40,9 @@ opt-level = 3
 [profile.dev.package.wasmi_ir]
 opt-level = 3
 [profile.dev.package.wasmi_collections]
+opt-level = 3
+# Trying a phrase is slow on purpose, and without optimizing it is dozens of times slower.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
 opt-level = 3

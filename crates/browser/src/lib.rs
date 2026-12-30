@@ -3,6 +3,7 @@
 
 mod files;
 mod sharing;
+mod vault;
 
 use axum::{
     Extension, Router,
