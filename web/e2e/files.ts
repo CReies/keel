@@ -62,26 +62,29 @@ export function pdf(lines: string[], password?: string): Buffer {
   return Buffer.from(output, "latin1");
 }
 
+/** Always the same bytes: with the time of now inside, the same file would have another hash a moment later. */
+const zip = (files: Record<string, Uint8Array>) => Buffer.from(zipSync(files, { mtime: "2026-01-01T12:00:00" }));
+
 const PLUGIN = join(import.meta.dirname, "../../crates/infrastructure/tests/plugin");
 
 export const pluginCard = (fields: Record<string, unknown>): Record<string, unknown> => ({ ...JSON.parse(readFileSync(join(PLUGIN, "plugin.json"), "utf8")), ...fields });
 
 /** The plugin of a made-up bank, with changes in its card. Its statements say in JSON what it has to answer. */
 export function plugin(fields: Record<string, unknown> = {}): Buffer {
-  return Buffer.from(zipSync({ "plugin.json": Buffer.from(JSON.stringify(pluginCard(fields))), "plugin.wasm": readFileSync(join(PLUGIN, "plugin.wasm")) }));
+  return zip({ "plugin.json": Buffer.from(JSON.stringify(pluginCard(fields))), "plugin.wasm": readFileSync(join(PLUGIN, "plugin.wasm")) });
 }
 
 export const brokerCard = (fields: Record<string, unknown> = {}): Record<string, unknown> => ({ ...JSON.parse(readFileSync(join(PLUGIN, "investment.json"), "utf8")), ...fields });
 
 /** The one of a made-up platform, that reads statements and brings prices. */
 export function broker(fields: Record<string, unknown> = {}): Buffer {
-  return Buffer.from(zipSync({ "plugin.json": Buffer.from(JSON.stringify(brokerCard(fields))), "plugin.wasm": readFileSync(join(PLUGIN, "investment.wasm")) }));
+  return zip({ "plugin.json": Buffer.from(JSON.stringify(brokerCard(fields))), "plugin.wasm": readFileSync(join(PLUGIN, "investment.wasm")) });
 }
 
 /** A made-up companion: its card and four drawings. */
 export function plum(fields: Record<string, unknown> = {}): Buffer {
   const card = { ...JSON.parse(readFileSync(join(PLUGIN, "companion.json"), "utf8")), ...fields };
-  return Buffer.from(zipSync({ "plugin.json": Buffer.from(JSON.stringify(card)), "companion.png": readFileSync(join(PLUGIN, "companion.png")) }));
+  return zip({ "plugin.json": Buffer.from(JSON.stringify(card)), "companion.png": readFileSync(join(PLUGIN, "companion.png")) });
 }
 
 /** The lines of its PDF. A row per field: none is wider than the page. */
@@ -155,7 +158,7 @@ export function actualZip(unique: string): Buffer {
         ('ta','a',NULL,-20000000,NULL,'Move',20261012,'tb',1,0,0,NULL,4),
         ('tb','b',NULL,20000000,NULL,'Move',20261012,'ta',1,0,0,NULL,5);`);
     db.close();
-    return Buffer.from(zipSync({ "db.sqlite": readFileSync(path), "metadata.json": Buffer.from("{}") }));
+    return zip({ "db.sqlite": readFileSync(path), "metadata.json": Buffer.from("{}") });
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
