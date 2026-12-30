@@ -1,6 +1,6 @@
 //! What the devices of a person do to end up with the same.
 
-use crate::{Keel, Open, changes, open, with, wrong};
+use crate::{Keel, Open, changes, files, open, with, wrong};
 use js_sys::Uint8Array;
 use keel_infrastructure::sqlite::changes::again::{self, Own};
 use keel_infrastructure::sqlite::changes::shared::Shared;
@@ -27,6 +27,16 @@ impl Keel {
     /// From here on it notes what it writes, with that name among the devices.
     pub fn follow(&self, name: &str) -> Result<(), JsError> {
         self.current()?.state.db.with(|c| changes::follow(c, name)).map_err(wrong)
+    }
+
+    /// Its name among the devices. None if it shares nothing.
+    pub fn device(&self) -> Result<Option<String>, JsError> {
+        self.current()?.state.db.with(changes::device).map_err(wrong)
+    }
+
+    /// Leaves what there is as the copy from before: joining the others replaces it.
+    pub fn keep(&self) -> Result<(), JsError> {
+        files::keep(&self.copy()?).map_err(wrong)
     }
 
     /// What this device wrote after that number, each one ready to be sent.
