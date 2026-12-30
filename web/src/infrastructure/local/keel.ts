@@ -1,0 +1,80 @@
+import type { SessionStatus } from "../../api/types/session/SessionStatus";
+import type { Answered, Asked, FromWorker } from "./messages.ts";
+import { setPlace } from "./place.ts";
+
+type Waiting = { done: (value: unknown) => void; failed: (e: Error) => void };
+
+let worker: Worker | undefined;
+let count = 0;
+const waiting = new Map<number, Waiting>();
+let changed = () => {};
+/** When what is on screen may be old: Keel wrote something by itself, or another tab did. */
+export const onChanged = (f: () => void) => void (changed = f);
+/** Whether another tab may have written since this one was open. */
+let isBack = false;
+
+function hear({ data }: MessageEvent<FromWorker>) {
+  if ("what" in data) {
+    if (data.what === "recorded") changed();
+    else setPlace(data.what === "opened" ? "here" : "failed");
+    if (data.what === "opened" && isBack) changed();
+    return;
+  }
+  const asked = waiting.get(data.id);
+  waiting.delete(data.id);
+  if ("error" in data) asked?.failed(new Error(data.error));
+  else asked?.done(data.value);
+}
+
+function stop(why: "elsewhere" | "failed") {
+  worker?.terminate();
+  worker = undefined;
+  setPlace(why);
+  for (const { failed } of waiting.values()) failed(new Error(why));
+  waiting.clear();
+}
+
+/** Opens Keel in this tab. With `steal`, the one that had it lets it go. */
+export function openHere(steal = false) {
+  setPlace("opening");
+  isBack = steal;
+  const hold = (lock: Lock | null) => {
+    if (!lock) return stop("elsewhere");
+    worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    worker.addEventListener("message", hear);
+    worker.addEventListener("error", () => stop("failed"));
+    // Kept for as long as the tab lives.
+    return new Promise<void>(() => {});
+  };
+  void navigator.locks.request("keel", steal ? { steal } : { ifAvailable: true }, hold).catch(() => stop("elsewhere"));
+}
+
+function ask<T>(asked: Asked, transfer: Transferable[] = []): Promise<T> {
+  return new Promise<T>((done, failed) => {
+    if (!worker) return failed(new Error("closed"));
+    const id = ++count;
+    waiting.set(id, { done: done as (value: unknown) => void, failed });
+    worker.postMessage({ id, ...asked }, transfer);
+  });
+}
+
+/** There is nobody to ask for a password: the one who opens this browser. */
+const SESSION: SessionStatus = { configured: true, active: true, user: { id: "local", name: "", admin: false }, version: __VERSION__ };
+
+/** What `fetch` would bring from a server. */
+export async function send(path: string, { method = "GET", body }: { method?: string; body?: BodyInit } = {}): Promise<Response> {
+  if (path === "/api/session") return Response.json(SESSION);
+  // The browser itself puts together the files of a form.
+  const packed = body === undefined ? undefined : new Response(body);
+  const kind = typeof body === "string" ? "application/json" : packed?.headers.get("Content-Type");
+  const bytes = await packed?.arrayBuffer();
+  const a = await ask<Answered>({ what: "answer", method, path, ...(kind && { kind }), ...(bytes && { body: bytes }) }, bytes ? [bytes] : []);
+  const headers = { "Content-Type": a.kind, "Content-Disposition": a.disposition };
+  return new Response(a.body.length ? a.body : null, { status: a.status, headers });
+}
+
+export const copy = () => ask<Uint8Array<ArrayBuffer>>({ what: "copy" });
+export async function restore(file: Blob) {
+  const bytes = await file.arrayBuffer();
+  await ask({ what: "restore", bytes }, [bytes]);
+}

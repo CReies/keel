@@ -4,7 +4,7 @@
   "plugins": ["eslint", "typescript", "react", "jsx-a11y", "import", "oxc"],
   "categories": { "correctness": "error" },
   "options": { "reportUnusedDisableDirectives": "error" },
-  "ignorePatterns": ["dist", "src/api/types"],
+  "ignorePatterns": ["dist", "dist-local", "wasm", "src/api/types"],
   "rules": {
     "max-depth": ["error", 3],
     "max-lines": ["error", 250],

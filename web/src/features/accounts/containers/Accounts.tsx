@@ -7,6 +7,7 @@ import { Amount } from "../../../shared/ui/elements/Amount.tsx";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { accountPath, groupAccounts, type AccountGroup, type AccountSection } from "../model/accounts.ts";
 import { AccountSheet } from "./AccountSheet.tsx";
+import { ImportLink } from "../../../shared/ui/elements/ImportLink.tsx";
 import { tr } from "../../../shared/language/tr.ts";
 import { rich } from "../../../shared/language/Rich.tsx";
 
@@ -30,9 +31,7 @@ export function Accounts() {
       ) : (
         <div className="empty">
           <p>{tr("Agrega tus bancos, billeteras y efectivo con el saldo que tienen hoy, o importa tus extractos.")}</p>
-          <Link className="button" href="/importar">
-            {tr("Importar")}
-          </Link>
+          <ImportLink />
         </div>
       )}
       {active.length > 0 && (

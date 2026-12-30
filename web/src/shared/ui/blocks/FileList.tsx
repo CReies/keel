@@ -1,6 +1,8 @@
 import { localNumber } from "../../lib/money/money.ts";
 import { useEffect, useState, type ReactNode } from "react";
 import type { FileView } from "../../../api/types/transactions/FileView";
+import { isLocal } from "../../lib/edition.ts";
+import { readKeelFile } from "../../lib/keelFiles.ts";
 import { asDataUrl } from "../../lib/device/photos.ts";
 import { tr } from "../../language/tr.ts";
 
@@ -42,10 +44,12 @@ const Name = ({ file: f }: { file: Shown }) => (
 
 function Preview({ file: f }: { file: Shown }) {
   const isImage = ["image/jpeg", "image/png", "image/webp"].includes(f.mime);
-  const [url, setUrl] = useState(f.blob ? "" : `/api/files/${f.id}`);
+  const [url, setUrl] = useState(f.blob || isLocal ? "" : `/api/files/${f.id}`);
   useEffect(() => {
-    if (f.blob && isImage) void asDataUrl(f.blob).then(setUrl, () => {});
-  }, [f.blob, isImage]);
+    if (!isImage || !(f.blob || isLocal)) return;
+    const content = f.blob ? Promise.resolve(f.blob) : readKeelFile(f.id);
+    void content.then(asDataUrl).then(setUrl, () => {});
+  }, [f.id, f.blob, isImage]);
   if (isImage && url) return <img src={url} alt="" loading="lazy" onError={() => setUrl("")} />;
   return <span className="file-kind">{/\.(\w{1,4})$/.exec(f.name)?.[1]?.toUpperCase() ?? tr("Archivo")}</span>;
 }

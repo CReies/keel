@@ -12,6 +12,7 @@ function rare(read: () => Promise<{ default: ComponentType }>) {
   );
 }
 
+export const Copies = __LOCAL__ ? rare(() => import("./Copies.tsx")) : () => null;
 export const Users = rare(() => import("../../session/containers/Users.tsx"));
 export const RegionSettings = rare(() => import("../../region/containers/RegionSettings.tsx"));
 export const BankerSettings = rare(() => import("../../banker/containers/BankerSettings.tsx"));

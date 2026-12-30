@@ -13,6 +13,7 @@ import { missingText } from "../model/cards.ts";
 import { LimitBar, LimitFoot } from "../ui/Limit.tsx";
 import { Progress } from "./Progress.tsx";
 import { SettingsSheet } from "./SettingsSheet.tsx";
+import { ImportLink } from "../../../shared/ui/elements/ImportLink.tsx";
 import { tr } from "../../../shared/language/tr.ts";
 import { rich } from "../../../shared/language/Rich.tsx";
 
@@ -90,9 +91,7 @@ const NotConfigured = ({ summary, onConfigure }: { summary: CardSummary; onConfi
       <button type="button" className="button strong" onClick={onConfigure}>
         {tr("Configurar tarjeta")}
       </button>
-      <Link className="button" href="/importar">
-        {tr("Importar")}
-      </Link>
+      <ImportLink />
     </div>
   </div>
 );

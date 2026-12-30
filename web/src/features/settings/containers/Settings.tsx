@@ -6,6 +6,7 @@ import { worn } from "../../appearance/model/look.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { usePath } from "../../../shared/lib/route.ts";
 import { useMode } from "../../appearance/facades/preferences.ts";
+import { isLocal } from "../../../shared/lib/edition.ts";
 import { useWide } from "../../../shared/lib/device/media.ts";
 import { Account } from "../../session/containers/Account.tsx";
 import { LanguageSettings } from "../../language/containers/LanguageSettings.tsx";
@@ -33,7 +34,7 @@ const SECTIONS: Section[] = [
   SYSTEM,
 ];
 
-const sectionsFor = (admin: boolean) => SECTIONS.filter((s) => admin || !s.admin);
+const sectionsFor = (admin: boolean) => SECTIONS.filter((s) => (admin || !s.admin) && !(isLocal && s.View === BankerSettings));
 
 /** Screens inside a section. */
 const INNER: Record<string, { name: string; of: Section; View: ComponentType; admin?: true }> = {
@@ -45,7 +46,7 @@ function Mine() {
   return (
     <>
       <LanguageSettings />
-      <Account />
+      {!isLocal && <Account />}
     </>
   );
 }
@@ -94,6 +95,11 @@ export function Settings() {
   );
 }
 
+function aboutSystem(admin: boolean) {
+  if (isLocal) return tr("Versión y licencias");
+  return admin ? tr("Usuarios, versión y uso sin conexión") : tr("Versión y uso sin conexión");
+}
+
 function Menu({ here }: { here: string | undefined }) {
   const user = useSession().data?.user;
   const mode = useMode();
@@ -103,9 +109,9 @@ function Menu({ here }: { here: string | undefined }) {
     "/apariencia": tr("Tema {name}, modo {name2} y montos", { name: look.name, name2: MODE_NAME[mode].toLowerCase() }),
     "/finanzas": tr("País, moneda y categorías"),
     "/asistente": tr("Proveedor, tope, conversaciones, Discord y Telegram"),
-    "/datos": tr("Importar, exportar y copias"),
+    "/datos": isLocal ? tr("Exportar y copias") : tr("Importar, exportar y copias"),
     "/plugins": tr("Extractos y precios que Keel sabe leer"),
-    "/sistema": user?.admin ? tr("Usuarios, versión y uso sin conexión") : tr("Versión y uso sin conexión"),
+    "/sistema": aboutSystem(user?.admin ?? false),
   };
   return (
     <nav aria-label={tr("Ajustes")}>

@@ -7,6 +7,7 @@ export default defineConfig({
   root: "phone",
   base: "/",
   publicDir: false,
+  define: { __LOCAL__: "false" },
   plugins: [
     {
       name: "notices",

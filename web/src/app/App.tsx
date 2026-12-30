@@ -1,6 +1,6 @@
 import { Celebration } from "../features/plans/containers/Celebration.tsx";
 import { InstallmentsPage } from "../features/installments/containers/InstallmentsPage.tsx";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Brand } from "./Brand.tsx";
 import { AccountDetail } from "../features/accounts/containers/AccountDetail.tsx";
 import { Accounts } from "../features/accounts/containers/Accounts.tsx";
@@ -33,6 +33,7 @@ import { ConnectionNotice } from "../features/transactions/containers/Pending.ts
 import { Settings } from "../features/settings/containers/Settings.tsx";
 import { setAmountVisibility, useAmountVisibility } from "../shared/lib/money/amounts.ts";
 import { useRegion } from "../shared/lib/region.ts";
+import { isLocal } from "../shared/lib/edition.ts";
 import { useWide } from "../shared/lib/device/media.ts";
 import { navigate, usePath } from "../shared/lib/route.ts";
 import { Failure, Loading } from "../shared/ui/blocks/states.tsx";
@@ -43,6 +44,11 @@ import { RecordProvider, useRecord } from "../features/transactions/containers/R
 import { Transactions } from "../features/transactions/containers/Transactions.tsx";
 import { tr } from "../shared/language/tr.ts";
 import { rich } from "../shared/language/Rich.tsx";
+
+const Elsewhere = __LOCAL__ ? lazy(() => import("../features/local/containers/Elsewhere.tsx")) : undefined;
+
+/** What needs a server, for now. */
+const ONLY_WITH_SERVER = ["/banker", "/asistente", "/plugins", "/usuarios", "/importar"];
 
 const VIEWS = [
   { path: "/", name: tr("Panel"), View: Dashboard },
@@ -62,7 +68,7 @@ const BANKER = { path: "/banker", name: tr("Banker"), View: Banker, parent: "/" 
 const BUDGETS = { path: "/presupuestos", name: tr("Presupuestos"), View: Budgets, parent: "/" };
 
 /** Screens that hang from one in the menu. */
-const INNER_VIEWS = [
+const ALL_INNER_VIEWS = [
   { path: "/cuenta", name: tr("Cuenta"), View: AccountDetail, parent: "/cuentas" },
   // One screen, that does not start over when going from one section to another.
   { path: "/mi-cuenta", name: tr("Mi cuenta"), View: Settings, parent: "/ajustes" },
@@ -91,13 +97,22 @@ const INNER_VIEWS = [
   { path: "/programado", name: tr("Programado"), View: SchedulePage, parent: "/calendario" },
   { path: "/tarjeta", name: tr("Tarjeta"), View: CardPage, parent: "/tarjetas" },
 ];
+const INNER_VIEWS = isLocal ? ALL_INNER_VIEWS.filter((v) => !ONLY_WITH_SERVER.includes(v.path)) : ALL_INNER_VIEWS;
 
 export function App() {
   return (
     <>
       <Behind />
       <Beside value={<Corner />}>
-        <Inside />
+        {Elsewhere ? (
+          <Suspense>
+            <Elsewhere>
+              <Inside />
+            </Elsewhere>
+          </Suspense>
+        ) : (
+          <Inside />
+        )}
       </Beside>
     </>
   );
@@ -132,7 +147,7 @@ function Shell() {
   const title = nameOf(view);
   const wide = useWide();
   // The calendar goes right after the transactions.
-  const menu = wide ? VIEWS.toSpliced(3, 0, CARDS, INVESTMENTS, LOANS, INSTALLMENTS, GOALS, BUDGETS).toSpliced(2, 0, CALENDAR).toSpliced(1, 0, BANKER) : VIEWS;
+  const menu = wide ? VIEWS.toSpliced(3, 0, CARDS, INVESTMENTS, LOANS, INSTALLMENTS, GOALS, BUDGETS).toSpliced(2, 0, CALENDAR).toSpliced(1, 0, ...(isLocal ? [] : [BANKER])) : VIEWS;
   let inMenu = view.path;
   while (!menu.some((v) => v.path === inMenu)) inMenu = INNER_VIEWS.find((v) => v.path === inMenu)?.parent ?? "/";
   const record = useRecord();
@@ -206,9 +221,11 @@ function Shell() {
             <div className="top-actions">
               <Brand />
               {eye}
-              <BankerLink className="button" href="/banker">
-                {banker}
-              </BankerLink>
+              {!isLocal && (
+                <BankerLink className="button" href="/banker">
+                  {banker}
+                </BankerLink>
+              )}
             </div>
           )}
           <view.View />
@@ -216,8 +233,8 @@ function Shell() {
         <RecordPanel />
       </main>
       <Around />
-      {wide && view.path !== BANKER.path && <Bubble />}
-      <Company path={view.path} />
+      {!isLocal && wide && view.path !== BANKER.path && <Bubble />}
+      {!isLocal && <Company path={view.path} />}
       <Celebration />
     </div>
   );

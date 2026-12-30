@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:local": "vite build --mode browser",
     "budget": "node scripts/budget.ts",
     "build:phone": "vite build --config phone.config.ts",
     "themes": "node scripts/themes.ts",
@@ -21,8 +22,9 @@
     "texts": "node scripts/texts.ts",
     "test": "vitest run",
     "compare": "node e2e/compare.ts",
-    "e2e": "pnpm run \"/^e2e:/\"",
+    "e2e": "pnpm run \"/^e2e:(mobile|desktop)$/\"",
     "e2e:mobile": "playwright test -c e2e/mobile.config.ts",
+    "e2e:local": "playwright test -c e2e/local.config.ts",
     "e2e:desktop": "playwright test -c e2e/desktop.config.ts"
   },
   "dependencies": {

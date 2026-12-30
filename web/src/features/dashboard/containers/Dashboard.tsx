@@ -16,6 +16,7 @@ import { RegionProposal } from "../../region/containers/RegionProposal.tsx";
 import { Month } from "./Month.tsx";
 import { currencyName } from "../../../shared/lib/money/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
+import { ImportLink } from "../../../shared/ui/elements/ImportLink.tsx";
 import { tr } from "../../../shared/language/tr.ts";
 import { rich } from "../../../shared/language/Rich.tsx";
 
@@ -33,9 +34,7 @@ export function Dashboard() {
           <Link className="button strong" href="/cuentas">
             {tr("Agregar cuentas")}
           </Link>
-          <Link className="button" href="/importar">
-            {tr("Importar")}
-          </Link>
+          <ImportLink />
         </div>
         <RegionProposal />
       </div>

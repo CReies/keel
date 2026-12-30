@@ -12,6 +12,9 @@ function outOfReach() {
   return new ApiError("offline", tr("No hay conexión con Keel. Revisa tu red e intenta de nuevo."));
 }
 
+/** The server, or the Keel of this browser. */
+const send = async (path: string, d: RequestInit & { body?: BodyInit }) => (__LOCAL__ ? (await import("../local/keel.ts")).send(path, d) : fetch(path, d));
+
 /** With `patience`, in milliseconds, it does not wait longer for an answer. */
 export async function request<T>(method: string, path: string, body?: unknown, patience?: number): Promise<T> {
   let r: Response;
@@ -19,7 +22,7 @@ export async function request<T>(method: string, path: string, body?: unknown, p
   const isFile = body instanceof FormData || body instanceof Blob;
   const user = ownerId();
   try {
-    r = await fetch(`/api${path}`, {
+    r = await send(`/api${path}`, {
       method,
       headers: {
         // If the session is of someone else, Keel does nothing.

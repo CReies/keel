@@ -25,6 +25,7 @@ onOpen(openRegion);
 onOpen(openLook);
 /** Not at the top level: what is read later shares its pieces with this file, and then it could not. */
 async function open() {
+  if (__LOCAL__) (await import("./local.ts")).startLocal();
   await resume(queryClient);
   startSync({ keep, look: { isWaiting: isLookWaiting, sync: syncLook } });
   createRoot(document.getElementById("root")!).render(

@@ -8,6 +8,7 @@ import { totalsOf, type Totals } from "../model/cards.ts";
 import { CardRow } from "../ui/CardRow.tsx";
 import { LimitBar, LimitFoot } from "../ui/Limit.tsx";
 import { ToPay } from "../ui/ToPay.tsx";
+import { ImportLink } from "../../../shared/ui/elements/ImportLink.tsx";
 import { tr } from "../../../shared/language/tr.ts";
 
 export function Cards() {
@@ -68,9 +69,7 @@ const NoCards = () => (
       <Link className="button strong" href="/cuentas">
         {tr("Ir a cuentas")}
       </Link>
-      <Link className="button" href="/importar">
-        {tr("Importar")}
-      </Link>
+      <ImportLink />
     </div>
   </div>
 );

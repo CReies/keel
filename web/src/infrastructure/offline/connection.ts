@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isLocal } from "../../shared/lib/edition.ts";
 
 /** Whether Keel answers. The phone may have a network and still not reach the server. */
 export interface Connection {
@@ -7,7 +8,7 @@ export interface Connection {
   seenAt: number;
 }
 
-let state: Connection = { online: navigator.onLine, seenAt: 0 };
+let state: Connection = { online: isLocal || navigator.onLine, seenAt: 0 };
 const listeners = new Set<(now: Connection, before: Connection) => void>();
 
 function set(change: Partial<Connection>) {
@@ -27,4 +28,5 @@ export function onConnection(f: (now: Connection, before: Connection) => void) {
 
 export const useConnection = () => useSyncExternalStore(onConnection, () => state);
 
-addEventListener("offline", () => reportOnline(false));
+// Without a server there is nobody to lose.
+if (!isLocal) addEventListener("offline", () => reportOnline(false));

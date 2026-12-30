@@ -2,6 +2,7 @@ import { useSession } from "../../session/facades/session.ts";
 import { useUsers } from "../../session/facades/users.ts";
 import { OfflineStatus } from "../../transactions/containers/Pending.tsx";
 import { Icon, NEXT, USERS } from "../../../shared/ui/elements/Icon.tsx";
+import { isLocal } from "../../../shared/lib/edition.ts";
 import { pluralize } from "../../../shared/lib/money/money.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { tr } from "../../../shared/language/tr.ts";
@@ -24,12 +25,14 @@ export function System() {
           </Link>
         </section>
       )}
+      {!isLocal && (
+        <section>
+          <h2>{tr("Uso sin conexión")}</h2>
+          <OfflineStatus />
+        </section>
+      )}
       <section>
-        <h2>{tr("Uso sin conexión")}</h2>
-        <OfflineStatus />
-      </section>
-      <section>
-        <h2>{tr("Servidor")}</h2>
+        <h2>{isLocal ? tr("Keel") : tr("Servidor")}</h2>
         <dl className="facts">
           <div>
             <dt>{tr("Dirección")}</dt>

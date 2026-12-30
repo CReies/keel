@@ -23,6 +23,8 @@ Para personas y agentes. La arquitectura y sus motivos están en [README.md](REA
 | `crates/infrastructure/src/http` | Leer la petición y llamar al caso de uso | Reglas |
 | `crates/infrastructure/src/sqlite` | Los puertos, sobre SQLite | Reglas |
 | `crates/infrastructure/migrations` | Un archivo por cambio. Los publicados no se editan | |
+| `crates/infrastructure/src/http/routes.rs` | Las rutas que también responde el navegador | Lo que necesita un servidor: va en `web.rs` |
+| `crates/browser` | Keel dentro del navegador: sus archivos y la puerta a las rutas | Reglas |
 | `crates/infrastructure/src/plugins` | Abrir, comprobar y ejecutar plugins | Nada de un banco en particular: eso va en su plugin |
 
 **Web.** `web/src/features/<funcionalidad>`; `pnpm lint` revisa lo que cada capa puede importar.
@@ -34,6 +36,8 @@ Para personas y agentes. La arquitectura y sus motivos están en [README.md](REA
 | `facades` | Hooks que unen datos y estado |
 | `ui` | Recibe datos y avisa lo que pasa |
 | `containers` | Une `facades` con `ui` |
+
+La edición sin servidor vive en `web/src/infrastructure/local` y se construye con `pnpm build:local`; lo que no aplica en ella se oculta con `isLocal`.
 
 Lo que usan dos funcionalidades va en `web/src/shared`. El arranque y las rutas, en `web/src/app`.
 

@@ -1,6 +1,9 @@
 target/
 node_modules/
 dist/
+dist-local/
+# Keel for the browser, built from `crates/browser`
+web/wasm/
 # The PDF reader of the web, built for the app with `pnpm build:phone`
 android/app/src/main/assets/pdf/
 data/

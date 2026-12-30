@@ -45,7 +45,7 @@ async fn send(p: &TestApp, cookie: &str, r: &Step) -> (StatusCode, String) {
     (status, String::from_utf8_lossy(&bytes).into_owned())
 }
 
-/// One request to one of the routes, written as in `web.rs`.
+/// One request to one of the routes, written as in `web.rs` and `http/routes.rs`.
 #[derive(Clone)]
 struct Step {
     method: String,
@@ -54,12 +54,13 @@ struct Step {
     body: Value,
 }
 
-/// The routes that `web.rs` declares, so that a new one cannot be forgotten here.
+/// The routes that both declare, so that a new one cannot be forgotten here.
 fn declared() -> BTreeSet<(String, String)> {
     let mut all = BTreeSet::new();
     let source = include_str!("../../src/web.rs");
-    let api = &source[..source.find("let web = &state.config.web").unwrap()];
-    for part in api.split(".route(").skip(1) {
+    let own = &source[..source.find("let web = &state.config.web").unwrap()];
+    let shared = include_str!("../../src/http/routes.rs");
+    for part in [own, shared].into_iter().flat_map(|s| s.split(".route(").skip(1)) {
         let path = part.split('"').nth(1).unwrap();
         for method in [Method::GET, Method::POST, Method::PUT, Method::DELETE] {
             let call = format!("{}(", method.as_str().to_lowercase());

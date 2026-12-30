@@ -2,24 +2,28 @@ import { useState } from "react";
 import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { useBackups, useStartOver, useCreateBackup } from "../facades/backups.ts";
 import type { BackupFile } from "../../../api/types/settings/BackupFile";
+import { isLocal } from "../../../shared/lib/edition.ts";
 import { dayOf, shortDate, timeOf } from "../../../shared/lib/dates.ts";
 import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { notify, notifyError } from "../../../shared/lib/toasts.ts";
 import { Failure, Loading } from "../../../shared/ui/blocks/states.tsx";
 import { exportPath } from "../../transactions/model/transactions.ts";
+import { Copies } from "./rare.tsx";
 import { localNumber } from "../../../shared/lib/money/money.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 export function Data() {
   return (
     <>
-      <section>
-        <h2>{tr("Importar")}</h2>
-        <p className="muted">{tr("Extractos en PDF, tu historial de Actual o el CSV de cualquier banco.")}</p>
-        <Link className="button" href="/importar">
-          {tr("Importar movimientos")}
-        </Link>
-      </section>
+      {!isLocal && (
+        <section>
+          <h2>{tr("Importar")}</h2>
+          <p className="muted">{tr("Extractos en PDF, tu historial de Actual o el CSV de cualquier banco.")}</p>
+          <Link className="button" href="/importar">
+            {tr("Importar movimientos")}
+          </Link>
+        </section>
+      )}
       <section>
         <h2>{tr("Exportar")}</h2>
         <p className="muted">
@@ -29,8 +33,14 @@ export function Data() {
           {tr("Exportar movimientos")}
         </a>
       </section>
-      <Backups />
-      <StartOver />
+      {isLocal ? (
+        <Copies />
+      ) : (
+        <>
+          <Backups />
+          <StartOver />
+        </>
+      )}
     </>
   );
 }
