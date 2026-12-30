@@ -5,6 +5,7 @@ export default defineConfig({
   testDir: "./local",
   outputDir: "../test-results/local",
   globalSetup: "./local/serve.ts",
-  workers: 1,
+  workers: 2,
+  fullyParallel: true,
   use: { ...devices["Desktop Chrome"], baseURL: "http://127.0.0.1:4790", locale: "es-CO", timezoneId: "America/Bogota", serviceWorkers: "block", trace: "retain-on-failure" },
 });
