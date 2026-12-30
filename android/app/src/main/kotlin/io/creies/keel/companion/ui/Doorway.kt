@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.unit.dp
 import io.creies.keel.companion.domain.DOOR
 import io.creies.keel.core.design.theme.Palette
 import io.creies.keel.core.design.theme.palette
@@ -37,12 +36,15 @@ internal fun Doorway(den: Den) {
 }
 
 private fun DrawScope.drawDoor(den: Den, seen: Float, open: Float, colors: Palette) {
-    val half = (DOOR / 2).dp.toPx()
-    val grown = density * (0.6f + 0.4f * seen) * (1 + 0.15f * open)
+    val pixels = density
+    val half = (DOOR / 2).toFloat()
+    val grown = (0.6f + 0.4f * seen) * (1 + 0.15f * open)
+    val left = den.door.x.toFloat() * pixels - half * pixels
+    val top = den.door.y.toFloat() * pixels - half * pixels
     withTransform({
-        translate(den.door.x.dp.toPx() - half, den.door.y.dp.toPx() - half)
-        scale(grown / density, grown / density, Offset(half, half))
-        scale(density, density, Offset.Zero)
+        translate(left, top)
+        scale(pixels, pixels, Offset.Zero)
+        scale(grown, grown, Offset(half, half))
     }) {
         drawPath(FRAME, colors.ink, seen)
         drawPath(FRAME, colors.paper, seen, Stroke(3f))
