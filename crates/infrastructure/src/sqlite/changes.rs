@@ -5,6 +5,7 @@ use keel_application::ids;
 use rusqlite::{Connection, OptionalExtension, params};
 use std::cell::RefCell;
 
+pub mod shared;
 #[cfg(test)]
 mod tests;
 
