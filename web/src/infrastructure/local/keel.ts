@@ -1,5 +1,6 @@
 import type { SessionStatus } from "../../api/types/session/SessionStatus";
 import type { Answered, Asked, FromWorker } from "./messages.ts";
+import { keepOnce } from "./kept.ts";
 import { setPlace } from "./place.ts";
 
 type Waiting = { done: (value: unknown) => void; failed: (e: Error) => void };
@@ -68,6 +69,9 @@ async function ask<T>(asked: Asked, transfer: Transferable[] = []): Promise<T> {
 /** There is nobody to ask for a password: the one who opens this browser. */
 const SESSION: SessionStatus = { configured: true, active: true, user: { id: "local", name: "", admin: false }, version: __VERSION__ };
 
+/** Keel writes them by itself when it opens: with only them there is nothing to lose yet. */
+const PREFERENCES = ["/api/language", "/api/region"];
+
 /** What `fetch` would bring from a server. */
 export async function send(path: string, { method = "GET", body }: { method?: string; body?: BodyInit } = {}): Promise<Response> {
   if (path === "/api/session") return Response.json(SESSION);
@@ -76,6 +80,7 @@ export async function send(path: string, { method = "GET", body }: { method?: st
   const kind = typeof body === "string" ? "application/json" : packed?.headers.get("Content-Type");
   const bytes = await packed?.arrayBuffer();
   const a = await ask<Answered>({ what: "answer", method, path, ...(kind && { kind }), ...(bytes && { body: bytes }) }, bytes ? [bytes] : []);
+  if (method !== "GET" && a.status < 400 && !PREFERENCES.includes(path)) keepOnce();
   const headers = { "Content-Type": a.kind, "Content-Disposition": a.disposition };
   return new Response(a.body.length ? a.body : null, { status: a.status, headers });
 }

@@ -1,4 +1,5 @@
 import { copy, copyBefore, restore as putBack } from "../../../infrastructure/local/keel.ts";
+export { askToKeep, isKept } from "../../../infrastructure/local/kept.ts";
 import { save } from "../../../infrastructure/local/links.ts";
 
 const saveCopy = (bytes: Uint8Array<ArrayBuffer>, name: string) => save(new Blob([bytes], { type: "application/vnd.sqlite3" }), name);

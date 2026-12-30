@@ -1,5 +1,5 @@
 /**
- * Takes the place of `@playwright/test` in the tests of both editions (see `tsconfig.json` beside it): what they ask
+ * Takes the place of `@playwright/test` in the tests of both editions (see `shared.json` beside it): what they ask
  * the server, here they ask the Keel of the page.
  */
 import { readdirSync } from "node:fs";

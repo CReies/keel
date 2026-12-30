@@ -115,3 +115,27 @@ test("starts over, and the copy from before brings everything back", async ({ pa
   await page.goto("/cuentas");
   await expect(account(page, "River Bank")).toContainText("150.000");
 });
+
+test("asks the browser to keep the data once there is some, and says so if it refuses", async ({ page }) => {
+  await page.addInitScript(() => {
+    const said = () => sessionStorage.getItem("said") ?? "";
+    navigator.storage.persisted = async () => said() === "yes";
+    navigator.storage.persist = async () => {
+      sessionStorage.setItem("asked", `${Number(sessionStorage.getItem("asked")) + 1}`);
+      return said() === "yes";
+    };
+  });
+  const asked = () => page.evaluate(() => sessionStorage.getItem("asked"));
+  await page.goto("/cuentas");
+  await expect(page.getByText("o importa un archivo CSV o de Actual")).toBeVisible();
+  expect(await asked()).toBeNull();
+  await addAccount(page, "River Bank", "150000");
+  expect(await asked()).toBe("1");
+  await page.goto("/datos");
+  const keep = page.getByRole("button", { name: "Pedirle que los conserve" });
+  await keep.click();
+  await expect(page.getByText("El navegador no lo prometió")).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem("said", "yes"));
+  await keep.click();
+  await expect(keep).toHaveCount(0);
+});

@@ -1,6 +1,7 @@
 {
   "Abonos": "Погашения",
   "Agrega tus bancos, billeteras y efectivo con el saldo que tienen hoy, o importa tus extractos.": "Добавьте банки, электронные кошельки и наличные с сегодняшним остатком или импортируйте выписки.",
+  "Agrega tus bancos, billeteras y efectivo con el saldo que tienen hoy, o importa un archivo CSV o de Actual.": "Добавьте свои банки, кошельки и наличные с сегодняшним остатком или импортируйте файл CSV или Actual.",
   "Agregar el {taxName}": "Добавить {taxName}",
   "Agregar un CDT, un fondo o acciones": "Добавить CDT, фонд или акции",
   "Agregar un préstamo": "Добавить заём",

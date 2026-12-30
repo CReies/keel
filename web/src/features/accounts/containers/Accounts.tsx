@@ -8,6 +8,7 @@ import { Link } from "../../../shared/ui/elements/Link.tsx";
 import { accountPath, groupAccounts, type AccountGroup, type AccountSection } from "../model/accounts.ts";
 import { AccountSheet } from "./AccountSheet.tsx";
 import { ImportLink } from "../../../shared/ui/elements/ImportLink.tsx";
+import { isLocal } from "../../../shared/lib/edition.ts";
 import { tr } from "../../../shared/language/tr.ts";
 import { rich } from "../../../shared/language/Rich.tsx";
 
@@ -30,7 +31,7 @@ export function Accounts() {
         groupAccounts(active).map((g) => <List key={g.title} group={g} />)
       ) : (
         <div className="empty">
-          <p>{tr("Agrega tus bancos, billeteras y efectivo con el saldo que tienen hoy, o importa tus extractos.")}</p>
+          <p>{isLocal ? tr("Agrega tus bancos, billeteras y efectivo con el saldo que tienen hoy, o importa un archivo CSV o de Actual.") : tr("Agrega tus bancos, billeteras y efectivo con el saldo que tienen hoy, o importa tus extractos.")}</p>
           <ImportLink />
         </div>
       )}

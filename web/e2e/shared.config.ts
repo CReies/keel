@@ -8,7 +8,7 @@ export default defineConfig({
   grepInvert: /@server/,
   outputDir: "../test-results/shared",
   globalSetup: "./local/serve.ts",
-  tsconfig: "./local/tsconfig.json",
+  tsconfig: "./local/shared.json",
   workers: 2,
   fullyParallel: true,
   use: { ...devices["Desktop Chrome"], baseURL: "http://127.0.0.1:4790", locale: "es-CO", timezoneId: "America/Bogota", serviceWorkers: "block", trace: "retain-on-failure" },

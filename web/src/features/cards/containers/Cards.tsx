@@ -9,6 +9,7 @@ import { CardRow } from "../ui/CardRow.tsx";
 import { LimitBar, LimitFoot } from "../ui/Limit.tsx";
 import { ToPay } from "../ui/ToPay.tsx";
 import { ImportLink } from "../../../shared/ui/elements/ImportLink.tsx";
+import { isLocal } from "../../../shared/lib/edition.ts";
 import { tr } from "../../../shared/language/tr.ts";
 
 export function Cards() {
@@ -64,12 +65,12 @@ function Group({ totals: t, main }: { totals: Totals; main: boolean }) {
 const NoCards = () => (
   <div className="empty">
     <h1>{tr("Tarjetas")}</h1>
-    <p>{tr("Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos.")}</p>
+    <p>{isLocal ? tr("Agrega una cuenta de tipo tarjeta de crédito.") : tr("Agrega una cuenta de tipo tarjeta de crédito, o importa sus extractos.")}</p>
     <div className="actions">
       <Link className="button strong" href="/cuentas">
         {tr("Ir a cuentas")}
       </Link>
-      <ImportLink />
+      {!isLocal && <ImportLink />}
     </div>
   </div>
 );

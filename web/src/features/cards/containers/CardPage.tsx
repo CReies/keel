@@ -14,6 +14,7 @@ import { LimitBar, LimitFoot } from "../ui/Limit.tsx";
 import { Progress } from "./Progress.tsx";
 import { SettingsSheet } from "./SettingsSheet.tsx";
 import { ImportLink } from "../../../shared/ui/elements/ImportLink.tsx";
+import { isLocal } from "../../../shared/lib/edition.ts";
 import { tr } from "../../../shared/language/tr.ts";
 import { rich } from "../../../shared/language/Rich.tsx";
 
@@ -85,13 +86,15 @@ const Limit = ({ summary, status, onAddRate }: { summary: CardSummary; status: C
 const NotConfigured = ({ summary, onConfigure }: { summary: CardSummary; onConfigure: () => void }) => (
   <div className="empty">
     <p>
-      {rich("Debes {amount}. Escribe el cupo, el corte y el pago para calcular cada mínimo, o importa un extracto de la tarjeta.", { amount: <Amount value={summary.debt} currency={summary.currency} /> })}
+      {isLocal
+        ? rich("Debes {amount}. Escribe el cupo, el corte y el pago para calcular cada mínimo.", { amount: <Amount value={summary.debt} currency={summary.currency} /> })
+        : rich("Debes {amount}. Escribe el cupo, el corte y el pago para calcular cada mínimo, o importa un extracto de la tarjeta.", { amount: <Amount value={summary.debt} currency={summary.currency} /> })}
     </p>
     <div className="actions">
       <button type="button" className="button strong" onClick={onConfigure}>
         {tr("Configurar tarjeta")}
       </button>
-      <ImportLink />
+      {!isLocal && <ImportLink />}
     </div>
   </div>
 );
