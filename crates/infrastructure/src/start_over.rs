@@ -2,7 +2,7 @@
 
 use crate::AppState;
 use crate::error::{ApiError, ApiResult};
-use crate::sqlite::Sqlite;
+use crate::sqlite::{Sqlite, changes};
 use crate::{backups, db};
 use axum::Json;
 use keel_application::language::{self, LanguageReads};
@@ -33,7 +33,8 @@ fn clear(c: &Connection) -> ApiResult<()> {
         )?
         .query_map([], |f| f.get(0))?
         .collect::<Result<_, _>>()?;
-    for table in tables.iter().filter(|t| !KEPT.contains(&t.as_str())) {
+    let stays = |t: &str| KEPT.contains(&t) || changes::TABLES.contains(&t);
+    for table in tables.iter().filter(|t| !stays(t)) {
         c.execute(&format!("DELETE FROM \"{table}\""), [])?;
     }
     // The categories of a new installation.

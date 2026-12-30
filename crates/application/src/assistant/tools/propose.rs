@@ -7,7 +7,6 @@ use keel_domain::cards::CardNature;
 use keel_domain::money::MAX_AMOUNT;
 use keel_domain::transactions::TransactionKind;
 use serde_json::Value;
-use uuid::Uuid;
 
 /// A transaction the model understood, and the number of the proposal it corrects.
 pub struct Proposed {
@@ -94,7 +93,7 @@ pub(super) fn propose(book: &Book, a: &Value) -> Told<Proposed> {
     let is_transfer = kind == TransactionKind::Transfer;
     let refund = kind == TransactionKind::Expense && a["refund"] == true;
 
-    let id = Uuid::now_v7().to_string();
+    let id = crate::ids::new();
     let date = date(a, "date")?.unwrap_or(book.today);
     if date > book.today {
         return Err(

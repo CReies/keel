@@ -17,6 +17,7 @@ use jiff::{Timestamp, civil::Date};
 use keel_application::accounts::{self, AccountKind, NewAccount};
 use keel_application::cards;
 use keel_application::categories::{self, CategoryKind, CategoryReads};
+use keel_application::ids;
 use keel_application::import::actual::{
     ByProduct, Crosscheck, SourceAccount, SourceCategory, Tx, common_date, crosscheck, group,
     likely_kind,
@@ -38,7 +39,6 @@ use std::io::{Cursor, Read};
 use std::time::Duration;
 use tokio::sync::Semaphore;
 use ts_rs::TS;
-use uuid::Uuid;
 
 #[derive(Default, Deserialize, TS)]
 #[ts(export, export_to = "import/")]
@@ -481,7 +481,7 @@ fn open_account(
     let opening_date = first.min().or(target.to).ok_or_else(|| {
         ApiError::Invalid(ErrorCode::AccountWithoutTransactions { name: name.clone() })
     })?;
-    let id = Uuid::now_v7().to_string();
+    let id = ids::new();
     let new = NewAccount {
         id: id.clone(),
         name,
@@ -588,7 +588,7 @@ impl<'a> Job<'a> {
         let (source, target) = if t.amount < 0 { (one, other) } else { (other, one) };
         let note = if outflow.note.is_empty() { &inflow.note } else { &outflow.note };
         let mut input = TransactionInput::new(
-            Uuid::now_v7().to_string(),
+            ids::new(),
             outflow.date,
             TransactionKind::Transfer,
             source,
@@ -609,13 +609,8 @@ impl<'a> Job<'a> {
         let splits: Vec<&Tx> = t.splits.iter().filter(|p| p.amount != 0).collect();
         let kind = self.ledger.kind_of(splits.first().copied().unwrap_or(t));
         let sign = if kind == TransactionKind::Expense { -1 } else { 1 };
-        let mut input = TransactionInput::new(
-            Uuid::now_v7().to_string(),
-            t.date,
-            kind,
-            account_id,
-            sign * t.amount,
-        );
+        let mut input =
+            TransactionInput::new(ids::new(), t.date, kind, account_id, sign * t.amount);
         let note = if t.note.is_empty() {
             let notes: Vec<&str> =
                 splits.iter().map(|p| p.note.as_str()).filter(|n| !n.is_empty()).collect();

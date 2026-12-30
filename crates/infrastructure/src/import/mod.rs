@@ -14,6 +14,7 @@ use crate::{AppState, backups};
 use axum::{Json, extract::Path};
 use jiff::civil::Date;
 use keel_application::cards;
+use keel_application::ids;
 use keel_application::import::undo::{LogEntry, UndoTransaction};
 pub use keel_application::import::{Comparison, Effect};
 use keel_application::reconciliation::ReconciliationReads;
@@ -21,7 +22,6 @@ use keel_application::transactions::TransactionWrites;
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 use ts_rs::TS;
-use uuid::Uuid;
 
 pub const MAX_SIZE: usize = 64 * 1024 * 1024;
 /// Of a file. Decades of anyone's movements are far fewer.
@@ -59,7 +59,7 @@ pub struct Record<'c> {
 
 impl<'c> Record<'c> {
     pub fn open(c: &'c Connection, source: &str, file: &str, now: i64) -> ApiResult<Self> {
-        let id = Uuid::now_v7().to_string();
+        let id = ids::new();
         let file: String = file.chars().take(200).collect();
         c.execute(
             "INSERT INTO imports (id, source, file, created_at) VALUES (?1, ?2, ?3, ?4)",

@@ -23,7 +23,7 @@ async function open() {
   await init();
   const keel = await start();
   await catchUp(keel);
-  setInterval(() => void catchUp(keel).then((n) => n && say({ what: "recorded" })), EVERY);
+  setInterval(() => void inTurn(() => catchUp(keel)).then((n) => n && say({ what: "recorded" })), EVERY);
   return keel;
 }
 
@@ -39,20 +39,23 @@ async function doIt(keel: Keel, d: Asked): Promise<unknown> {
 
 const textOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-const opened = open();
+// One at a time and in order, as they were asked: what one writes is never taken for part of another.
+let last: Promise<unknown> = Promise.resolve();
+function inTurn<T>(f: () => Promise<T>): Promise<T> {
+  const mine = last.then(f);
+  last = mine.catch(() => {});
+  return mine;
+}
+
+const opened = inTurn(open);
 opened.then(
   () => say({ what: "opened" }),
   (e: unknown) => say({ what: "failed", error: textOf(e) }),
 );
 
-// One at a time and in order, as they were asked.
-let last: Promise<unknown> = opened;
 addEventListener("message", ({ data }: MessageEvent<ToWorker>) => {
-  last = last
-    .catch(() => {})
-    .then(async () => doIt(await opened, data))
-    .then(
-      (value) => say({ id: data.id, value }),
-      (e: unknown) => say({ id: data.id, error: textOf(e) }),
-    );
+  inTurn(async () => doIt(await opened, data)).then(
+    (value) => say({ id: data.id, value }),
+    (e: unknown) => say({ id: data.id, error: textOf(e) }),
+  );
 });

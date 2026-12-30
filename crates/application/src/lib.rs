@@ -15,6 +15,7 @@ pub mod export;
 pub mod files;
 pub mod fingerprint;
 pub mod goals;
+pub mod ids;
 pub mod input;
 pub mod language;
 pub mod loans;

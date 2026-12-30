@@ -10,7 +10,9 @@ use axum::{
 };
 use files::Files;
 use http_body_util::BodyExt;
-use keel_application::Database;
+use jiff::Timestamp;
+use keel_application::{Database, ids};
+use keel_infrastructure::sqlite::changes::{self, Change};
 use keel_infrastructure::{AppState, clock::Clock, db, http, plugins, schedules};
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -46,6 +48,12 @@ fn wrong(e: impl std::fmt::Display) -> JsError {
     JsError::new(&e.to_string())
 }
 
+/// During a change it is always the same moment: it has to leave the same when it is done again.
+fn now() -> Timestamp {
+    let fixed = changes::moment().and_then(|at| Timestamp::from_millisecond(at).ok());
+    fixed.unwrap_or_else(Timestamp::now)
+}
+
 async fn open(files: &Files) -> Result<Open, JsError> {
     let db = db::Db::open(files::CURRENT, |c, _| {
         files.forget(files::BEFORE).map_err(|_| db::DbError::Unreadable)?;
@@ -53,7 +61,7 @@ async fn open(files: &Files) -> Result<Open, JsError> {
         Ok(())
     })
     .map_err(wrong)?;
-    let clock = Clock::system().map_err(wrong)?;
+    let clock = Clock::with(now).map_err(wrong)?;
     let region = Database::read(&db, |c| c.region()).await.map_err(wrong)?;
     clock.move_to(&region.zone);
     let state = AppState {
@@ -90,12 +98,31 @@ impl Keel {
         kind: Option<String>,
         body: Vec<u8>,
     ) -> Result<Answer, JsError> {
+        let routes = self.current()?.routes;
+        if method != "GET" {
+            let (id, at) = (ids::new(), Timestamp::now().as_millisecond());
+            let (method, path, kind, body) =
+                (method.clone(), path.clone(), kind.clone(), body.clone());
+            changes::doing(Some(Change { id, at, method, path, kind, body }));
+        }
+        let answer = Self::ask(routes, method, path, kind, body).await;
+        changes::doing(None);
+        answer
+    }
+
+    async fn ask(
+        routes: Router,
+        method: String,
+        path: String,
+        kind: Option<String>,
+        body: Vec<u8>,
+    ) -> Result<Answer, JsError> {
         let mut request = Request::builder().method(method.as_str()).uri(path);
         if let Some(kind) = kind {
             request = request.header(header::CONTENT_TYPE, kind);
         }
         let request = request.body(Body::from(body)).map_err(wrong)?;
-        let response = self.current()?.routes.oneshot(request).await.map_err(wrong)?;
+        let response = routes.oneshot(request).await.map_err(wrong)?;
         let status = response.status().as_u16();
         let said = |name| {
             let value = response.headers().get(name).and_then(|v| v.to_str().ok());
@@ -125,7 +152,7 @@ impl Keel {
     /// Puts a copy in the place of what there is, which is kept until the next time.
     /// If it is not a readable copy of Keel, nothing changes.
     pub async fn restore(&self, bytes: Vec<u8>) -> Result<(), JsError> {
-        db::check_copy(&bytes).map_err(wrong)?;
+        let bytes = db::from_copy(&bytes).map_err(wrong)?;
         self.open.replace(None);
         let replaced = self.files.replace(&bytes);
         let opened = open(&self.files).await?;

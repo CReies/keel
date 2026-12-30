@@ -9,6 +9,7 @@ use axum::Json;
 use jiff::civil::Date;
 use keel_application::accounts;
 use keel_application::error::AppResult;
+use keel_application::ids;
 use keel_application::import::{Effect, undo::LogEntry};
 use keel_application::investments::assets;
 use keel_application::investments::importing::{
@@ -23,7 +24,6 @@ use rusqlite::Connection;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use ts_rs::TS;
-use uuid::Uuid;
 
 #[derive(Serialize, TS)]
 #[ts(export, export_to = "import/")]
@@ -119,7 +119,7 @@ fn import(
 
 impl PlatformLog for Record<'_> {
     fn new_id(&self) -> String {
-        Uuid::now_v7().to_string()
+        ids::new()
     }
 
     fn found(&self, item: Item, key: &str) -> AppResult<Option<String>> {

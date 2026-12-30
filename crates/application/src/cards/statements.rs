@@ -18,7 +18,6 @@ use keel_domain::transactions::TransactionKind;
 use serde::Deserialize;
 use std::collections::HashSet;
 use ts_rs::TS;
-use uuid::Uuid;
 
 /// What a statement says, typed by hand.
 #[derive(Debug, Deserialize, TS)]
@@ -98,7 +97,7 @@ pub fn record_costs(
         if amount == 0 {
             continue;
         }
-        let new_id = Uuid::now_v7().to_string();
+        let new_id = crate::ids::new();
         let input = TransactionInput {
             description: language.say(description).into(),
             category_id: category_for(c, nature)?,

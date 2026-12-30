@@ -8,7 +8,7 @@ fn record(
     amount: i64,
     now: i64,
 ) -> AppResult<()> {
-    let id = Uuid::now_v7().to_string();
+    let id = crate::ids::new();
     let d = TransactionInput {
         to_account_id: s.to_account_id.clone(),
         category_id: s.category_id.clone(),

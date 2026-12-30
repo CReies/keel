@@ -6,7 +6,6 @@ use crate::{Reading, Writing};
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
-use uuid::Uuid;
 
 /// What stops an automatic one from being recorded without asking.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

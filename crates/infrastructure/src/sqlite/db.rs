@@ -14,7 +14,7 @@ use browser as place;
 use server as place;
 
 #[cfg(target_arch = "wasm32")]
-pub use browser::check_copy;
+pub use browser::from_copy;
 pub(crate) use place::in_thread;
 #[cfg(not(target_arch = "wasm32"))]
 pub use server::copy;
@@ -109,7 +109,11 @@ impl Db {
         in_thread(move || {
             let mut connection = writer.lock().unwrap_or_else(PoisonError::into_inner);
             let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            #[cfg(target_arch = "wasm32")]
+            let before = tx.total_changes();
             let value = f(&tx)?;
+            #[cfg(target_arch = "wasm32")]
+            super::changes::note(&tx, before)?;
             tx.commit()?;
             Ok(value)
         })

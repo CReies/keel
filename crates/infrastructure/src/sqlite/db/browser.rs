@@ -2,6 +2,7 @@
 
 use super::{Db, DbError, MIGRATIONS, check, is_system, migrate, prepare};
 use crate::error::ApiResult;
+use crate::sqlite::changes;
 use rusqlite::Connection;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -35,15 +36,17 @@ impl Db {
     }
 }
 
-/// Whether those bytes are the finances of someone, whole and usable by this program.
-pub fn check_copy(bytes: &[u8]) -> Result<(), DbError> {
+/// The finances of someone from a copy: whole, usable by this program and of no device.
+pub fn from_copy(bytes: &[u8]) -> Result<Vec<u8>, DbError> {
     let mut c = Connection::open_in_memory()?;
-    let read = c.deserialize_read_exact("main", bytes, bytes.len(), true);
+    let read = c.deserialize_read_exact("main", bytes, bytes.len(), false);
     read.map_err(|_| DbError::Unreadable)?;
     if is_system(&c).map_err(|_| DbError::Unreadable)? {
         return Err(DbError::Unreadable);
     }
-    check(&c).map(|_| ())
+    check(&c)?;
+    changes::leave_nameless(&c)?;
+    Ok(c.serialize("main")?.to_vec())
 }
 
 /// There are no other threads to leave free.

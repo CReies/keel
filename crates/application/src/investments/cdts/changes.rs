@@ -120,7 +120,7 @@ pub fn edit(c: &dyn Writing, id: String, d: CdtEdit, today: Date, now: i64) -> A
     let source = c.cdt_source(cdt.transaction_id.as_deref())?;
     if let (true, Some((account_id, charges_gmf))) = (moved, source) {
         take_back(c, cdt.transaction_id.as_deref(), now)?;
-        let transaction_id = uuid::Uuid::now_v7().to_string();
+        let transaction_id = crate::ids::new();
         let f = Funding { transaction_id, account_id, charges_gmf };
         let new = fund(c, &f, &name, &d.terms, &cdt.account_id, now)?;
         c.set_cdt_funding(&id, &new)?;

@@ -8,7 +8,6 @@ use jiff::civil::Date;
 use keel_domain::transactions::TransactionKind;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
-use uuid::Uuid;
 
 #[cfg(test)]
 mod tests;
@@ -120,7 +119,7 @@ pub fn add(
     parent: Option<&str>,
 ) -> AppResult<Category> {
     let category = Category {
-        id: Uuid::now_v7().to_string(),
+        id: crate::ids::new(),
         name: check_name(name)?,
         kind,
         parent_id: parent.map(str::to_owned),

@@ -5,6 +5,7 @@ mod assistant;
 mod budgets;
 pub mod cards;
 mod categories;
+pub mod changes;
 mod companions;
 mod concepts;
 pub mod db;

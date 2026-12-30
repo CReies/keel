@@ -7,6 +7,7 @@ use crate::sqlite::Sqlite;
 use crate::{AppState, backups};
 use axum::Json;
 use jiff::civil::Date;
+use keel_application::ids;
 use keel_application::transactions::{self, Transaction, TransactionInput, TransactionWrites};
 use keel_application::{accounts, cards};
 use keel_application::{
@@ -16,7 +17,6 @@ use keel_application::{
 use keel_domain::banks::{Banks, CardStyle};
 use keel_domain::statements::{CardStatement, Product, Row};
 use rusqlite::{Connection, OptionalExtension, params};
-use uuid::Uuid;
 
 pub async fn preview(
     e: AppState,
@@ -186,7 +186,7 @@ fn join(r: &Record, id: &str, account_id: &str, f: &Row) -> ApiResult<()> {
 }
 
 fn create(r: &Record, account_id: &str, f: &Row) -> ApiResult<String> {
-    let id = Uuid::now_v7().to_string();
+    let id = ids::new();
     let (kind, amount) = application::transaction_amount(f);
     let description: String = f.description.chars().take(200).collect();
     // The category last given to something with that same description.
