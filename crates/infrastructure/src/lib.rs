@@ -1,34 +1,53 @@
 //! Keel server: API, web and tasks in a single process.
+//! Inside the browser there is only what works without a server: the finances of one person.
 
+#[cfg(not(target_arch = "wasm32"))]
 pub mod assistant;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod backups;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod chats;
 pub mod clock;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod config;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod discord;
 pub mod error;
 pub mod files;
 pub mod http;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod hub;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod import;
 
+#[cfg(not(target_arch = "wasm32"))]
 mod outgoing;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod plugins;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod prices;
 pub use http::schedules;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod secrets;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod session;
 pub mod sqlite;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod start_over;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod telegram;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod users;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod web;
 
+#[cfg(not(target_arch = "wasm32"))]
 pub use hub::Hub;
 pub use sqlite::db;
 
 use axum::{extract::FromRequestParts, http::request::Parts};
 use keel_application::Database;
+#[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -38,14 +57,20 @@ use std::sync::Arc;
 pub struct AppState {
     pub user: Arc<str>,
     pub db: db::Db,
+    #[cfg(not(target_arch = "wasm32"))]
     pub backups: PathBuf,
+    #[cfg(not(target_arch = "wasm32"))]
     pub secrets: secrets::Secrets,
     pub clock: clock::Clock,
+    #[cfg(not(target_arch = "wasm32"))]
     pub config: Arc<config::Config>,
     /// Asks for the prices without waiting for the next round.
     pub price_wanted: Arc<tokio::sync::Notify>,
+    #[cfg(not(target_arch = "wasm32"))]
     pub funds: Arc<prices::FundList>,
+    #[cfg(not(target_arch = "wasm32"))]
     pub shelf: plugins::Shelf,
+    #[cfg(not(target_arch = "wasm32"))]
     pub services: assistant::Services,
 }
 

@@ -2,8 +2,8 @@
 
 use super::{Comparison, Effect, Record};
 use crate::error::ApiResult;
+use crate::http::JsonBody;
 use crate::sqlite::Sqlite;
-use crate::web::JsonBody;
 use crate::{AppState, backups};
 use axum::Json;
 use jiff::civil::Date;

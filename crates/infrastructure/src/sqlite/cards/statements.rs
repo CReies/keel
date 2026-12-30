@@ -15,7 +15,7 @@ impl StatementReads for Sqlite<'_> {
     }
 
     fn imported_charge(&self, key: &str) -> AppResult<Option<String>> {
-        Ok(crate::import::entity(self.0, "reading", "transaction", key)?)
+        Ok(crate::sqlite::imported::entity(self.0, "reading", "transaction", key)?)
     }
 
     fn transaction_exists(&self, id: &str) -> AppResult<bool> {

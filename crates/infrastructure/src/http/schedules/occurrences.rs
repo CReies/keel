@@ -1,4 +1,4 @@
-use crate::{AppState, Hub, error::ApiResult, web::JsonBody};
+use crate::{AppState, error::ApiResult, http::JsonBody};
 use axum::{Json, extract::Path};
 use jiff::civil::Date;
 use keel_application::{
@@ -8,7 +8,7 @@ use keel_application::{
         occurrences::{self, Resolution},
     },
 };
-use std::time::Duration;
+
 pub async fn resolve(
     e: AppState,
     Path((id, date)): Path<(String, Date)>,
@@ -43,18 +43,4 @@ pub async fn catch_up(e: &AppState) -> ApiResult<usize> {
         }
     }
     Ok(recorded)
-}
-
-/// Checks at startup and every few minutes, so nothing depends on the machine being on at midnight.
-pub async fn watch(h: Hub) {
-    loop {
-        for e in h.people().await {
-            match catch_up(&e).await {
-                Ok(0) => {}
-                Ok(n) => tracing::info!(n, "scheduled transactions recorded"),
-                Err(x) => tracing::error!(error = %x, "scheduled transactions failed"),
-            }
-        }
-        tokio::time::sleep(Duration::from_secs(5 * 60)).await;
-    }
 }

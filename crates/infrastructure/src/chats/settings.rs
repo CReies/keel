@@ -3,8 +3,8 @@
 use super::{Service, links};
 use crate::assistant::KeyState;
 use crate::error::{ApiError, ApiResult};
+use crate::http::JsonBody;
 use crate::session::{Admin, Visitor};
-use crate::web::JsonBody;
 use crate::{Hub, discord, telegram};
 use axum::{
     Json, Router,

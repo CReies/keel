@@ -1,0 +1,122 @@
+//! Keel inside a dedicated worker: it answers what the server would.
+#![cfg(target_arch = "wasm32")]
+
+mod files;
+
+use axum::{
+    Extension, Router,
+    body::Body,
+    http::{Request, header},
+};
+use files::Files;
+use http_body_util::BodyExt;
+use keel_application::Database;
+use keel_infrastructure::{AppState, clock::Clock, db, http, schedules};
+use std::cell::RefCell;
+use std::sync::Arc;
+use tower::ServiceExt;
+use wasm_bindgen::prelude::*;
+
+#[wasm_bindgen]
+pub struct Keel {
+    files: Files,
+    /// None only while its file is being replaced.
+    open: RefCell<Option<Open>>,
+}
+
+#[derive(Clone)]
+struct Open {
+    routes: Router,
+    state: AppState,
+}
+
+#[wasm_bindgen]
+pub struct Answer {
+    pub status: u16,
+    #[wasm_bindgen(getter_with_clone)]
+    pub kind: String,
+    #[wasm_bindgen(getter_with_clone)]
+    pub body: Vec<u8>,
+}
+
+fn wrong(e: impl std::fmt::Display) -> JsError {
+    JsError::new(&e.to_string())
+}
+
+async fn open(files: &Files) -> Result<Open, JsError> {
+    let db = db::Db::open(files::CURRENT, |c, _| {
+        files.forget(files::BEFORE).map_err(|_| db::DbError::Unreadable)?;
+        c.execute("VACUUM INTO ?1", [files::BEFORE])?;
+        Ok(())
+    })
+    .map_err(wrong)?;
+    let clock = Clock::system().map_err(wrong)?;
+    let region = Database::read(&db, |c| c.region()).await.map_err(wrong)?;
+    clock.move_to(&region.zone);
+    let state = AppState {
+        user: "local".into(),
+        db,
+        clock,
+        price_wanted: Arc::new(tokio::sync::Notify::new()),
+    };
+    let routes = Router::new()
+        .nest("/api", http::routes::finances().fallback(http::routes::unknown))
+        .layer(Extension(state.clone()));
+    Ok(Open { routes, state })
+}
+
+#[wasm_bindgen]
+impl Keel {
+    /// Opens what this browser keeps, or starts from nothing.
+    pub async fn start() -> Result<Keel, JsError> {
+        let files = Files::take().await?;
+        let open = open(&files).await?;
+        Ok(Self { files, open: RefCell::new(Some(open)) })
+    }
+
+    fn current(&self) -> Result<Open, JsError> {
+        self.open.borrow().clone().ok_or_else(|| JsError::new("closed"))
+    }
+
+    pub async fn answer(
+        &self,
+        method: String,
+        path: String,
+        kind: Option<String>,
+        body: Vec<u8>,
+    ) -> Result<Answer, JsError> {
+        let mut request = Request::builder().method(method.as_str()).uri(path);
+        if let Some(kind) = kind {
+            request = request.header(header::CONTENT_TYPE, kind);
+        }
+        let request = request.body(Body::from(body)).map_err(wrong)?;
+        let response = self.current()?.routes.oneshot(request).await.map_err(wrong)?;
+        let status = response.status().as_u16();
+        let kind = response.headers().get(header::CONTENT_TYPE).and_then(|k| k.to_str().ok());
+        let kind = kind.unwrap_or_default().to_owned();
+        let body = response.into_body().collect().await.map_err(wrong)?.to_bytes().to_vec();
+        Ok(Answer { status, kind, body })
+    }
+
+    /// Records the automatic ones that arrived. How many there were.
+    pub async fn catch_up(&self) -> Result<usize, JsError> {
+        let state = self.current()?.state;
+        schedules::occurrences::catch_up(&state).await.map_err(wrong)
+    }
+
+    /// Everything, in a file like the backups of the server.
+    pub fn copy(&self) -> Result<Vec<u8>, JsError> {
+        self.current()?.state.db.bytes().map_err(wrong)
+    }
+
+    /// Puts a copy in the place of what there is, which is kept until the next time.
+    /// If it is not a readable copy of Keel, nothing changes.
+    pub async fn restore(&self, bytes: Vec<u8>) -> Result<(), JsError> {
+        db::check_copy(&bytes).map_err(wrong)?;
+        self.open.replace(None);
+        let replaced = self.files.replace(&bytes);
+        let opened = open(&self.files).await?;
+        self.open.replace(Some(opened));
+        replaced
+    }
+}

@@ -1,3 +1,4 @@
+#[cfg(not(target_arch = "wasm32"))]
 pub mod assets;
 pub mod cdts;
 use crate::{AppState, error::ApiResult};

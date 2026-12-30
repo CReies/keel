@@ -1,8 +1,8 @@
 use crate::{
     AppState,
     error::{ApiError, ApiResult, ErrorCode},
+    http::JsonBody,
     prices::{funds, sync},
-    web::JsonBody,
 };
 use axum::{Json, extract::Query};
 use jiff::{ToSpan, civil::Date};

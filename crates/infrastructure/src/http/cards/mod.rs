@@ -1,7 +1,7 @@
 pub mod statements;
 use crate::AppState;
 use crate::error::ApiResult;
-use crate::web::JsonBody;
+use crate::http::JsonBody;
 use axum::{
     Json,
     extract::{Path, Query},

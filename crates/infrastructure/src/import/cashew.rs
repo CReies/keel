@@ -3,8 +3,8 @@
 use super::columns::{cells, check_size};
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::http::JsonBody;
 use crate::sqlite::Sqlite;
-use crate::web::JsonBody;
 use axum::Json;
 use jiff::civil::Date;
 use keel_application::categories::{self, Category, CategoryKind, CategoryReads};

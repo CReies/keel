@@ -9,7 +9,7 @@ pub mod reading;
 pub mod statements;
 
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::sqlite::Sqlite;
+use crate::sqlite::{Sqlite, imported::entity};
 use crate::{AppState, backups};
 use axum::{Json, extract::Path};
 use jiff::civil::Date;
@@ -112,14 +112,6 @@ impl<'c> Record<'c> {
         }
         Ok(Comparison { to, bank, keel })
     }
-}
-
-pub fn entity(c: &Connection, source: &str, kind: &str, key: &str) -> ApiResult<Option<String>> {
-    Ok(c.prepare_cached(
-        "SELECT entity_id FROM imported WHERE source = ?1 AND kind = ?2 AND key = ?3",
-    )?
-    .query_row([source, kind, key], |f| f.get(0))
-    .optional()?)
 }
 
 pub async fn list(e: AppState) -> ApiResult<Json<Vec<ImportRecord>>> {

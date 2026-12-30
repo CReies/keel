@@ -3,7 +3,7 @@
 use super::MAX_ROWS;
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::web::JsonBody;
+use crate::http::JsonBody;
 use axum::{Json, extract::Path};
 use jiff::civil::Date;
 use keel_domain::statements::Row;

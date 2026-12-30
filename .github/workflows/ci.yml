@@ -46,6 +46,33 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The same Keel, for the browser.
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo clippy --locked --target wasm32-unknown-unknown -p keel-browser -- -D warnings
+      - run: cargo build --release --locked --target wasm32-unknown-unknown -p keel-browser
+      # The tool has to be of the same version as the library.
+      - run: |
+          version="$(cargo pkgid wasm-bindgen | sed 's/.*@//')"
+          name="wasm-bindgen-$version-x86_64-unknown-linux-musl"
+          for f in "$name.tar.gz" "$name.tar.gz.sha256sum"; do curl -fsSLO "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$f"; done
+          echo "$(cut -d' ' -f1 "$name.tar.gz.sha256sum")  $name.tar.gz" | sha256sum -c
+          tar xzf "$name.tar.gz"
+          "$name/wasm-bindgen" --target web --out-dir wasm target/wasm32-unknown-unknown/release/keel_browser.wasm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wasm
+          path: wasm
+          if-no-files-found: error
+          retention-days: 1
+
   web:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

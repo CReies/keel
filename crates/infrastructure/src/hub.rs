@@ -211,7 +211,7 @@ impl Hub {
     /// Runs the tasks of everyone until Keel stops.
     pub fn start_tasks(&self) {
         tokio::spawn(backups::watch(self.clone()));
-        tokio::spawn(crate::schedules::occurrences::watch(self.clone()));
+        tokio::spawn(crate::schedules::watch::watch(self.clone()));
         tokio::spawn(prices::watch(self.clone(), self.price_wanted.clone()));
         tokio::spawn(assistant::watch(self.clone()));
         tokio::spawn(discord::watch(self.clone()));

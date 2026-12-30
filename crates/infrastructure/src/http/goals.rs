@@ -1,4 +1,4 @@
-use crate::web::JsonBody;
+use crate::http::JsonBody;
 use crate::{AppState, error::ApiResult};
 use axum::Json;
 use axum::extract::{Path, Query};

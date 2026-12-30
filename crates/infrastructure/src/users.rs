@@ -3,8 +3,8 @@
 
 use crate::Hub;
 use crate::error::{ApiError, ApiResult, ErrorCode, is_duplicate};
+use crate::http::JsonBody;
 use crate::session::{self, Admin, Person, Visitor};
-use crate::web::JsonBody;
 use axum::{
     Json,
     extract::{Path, State},

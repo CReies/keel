@@ -1,10 +1,10 @@
 //! Everyone sees which plugins there are. Only the administrator installs, updates or removes them.
 
 use crate::error::ApiResult;
+use crate::http::JsonBody;
 use crate::plugins::package;
 use crate::session::Admin;
 use crate::sqlite::{Sqlite, db::in_thread};
-use crate::web::JsonBody;
 use crate::{AppState, Hub};
 use axum::{
     Json,

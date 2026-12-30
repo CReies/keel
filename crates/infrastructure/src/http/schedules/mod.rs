@@ -1,5 +1,7 @@
 pub mod occurrences;
-use crate::web::JsonBody;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod watch;
+use crate::http::JsonBody;
 use crate::{AppState, error::ApiResult};
 use axum::{
     Json,

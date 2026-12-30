@@ -3,8 +3,8 @@
 use crate::Hub;
 use crate::db::Db;
 use crate::error::{ApiError, ApiResult, ErrorCode};
+use crate::http::JsonBody;
 use crate::session::Admin;
-use crate::web::JsonBody;
 use axum::{Json, extract::State};
 use keel_application::assistant::services::{MAX_SERVICES, check_service, is_local};
 use keel_application::assistant::settings::LocalServices;

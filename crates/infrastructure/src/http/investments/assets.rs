@@ -1,7 +1,7 @@
 use super::cdts::Version;
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::web::JsonBody;
+use crate::http::JsonBody;
 use axum::{
     Json,
     extract::{Path, Query},

@@ -2,7 +2,7 @@
 
 use crate::AppState;
 use crate::error::{ApiError, ApiResult, ErrorCode};
-use crate::web::JsonBody;
+use crate::http::JsonBody;
 use axum::Json;
 use keel_application::assistant::credentials::{
     MODEL_KEY, StoredSettings, VOICE_KEY, check_model, check_url, origin, seal,

@@ -1,5 +1,5 @@
 use crate::AppState;
-use crate::web::JsonBody;
+use crate::http::JsonBody;
 use axum::{
     Json,
     extract::{Path, Query},

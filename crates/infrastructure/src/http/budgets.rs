@@ -1,6 +1,6 @@
 use crate::AppState;
 use crate::error::ApiResult;
-use crate::web::JsonBody;
+use crate::http::JsonBody;
 use axum::{Json, extract::Query};
 use jiff::civil::Date;
 use keel_application::Database;

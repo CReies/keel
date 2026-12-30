@@ -1,12 +1,9 @@
-use crate::error::{ApiError, ErrorCode};
-use crate::http::{cards, investments};
+use crate::http::investments;
 use crate::plugins::package::MAX_SIZE as MAX_PLUGIN;
-use crate::{
-    Hub, assistant, backups, chats, files, http, import, schedules, session, start_over, users,
-};
+use crate::{Hub, assistant, backups, chats, http, import, session, start_over, users};
 use axum::{
-    Json, Router,
-    extract::{DefaultBodyLimit, FromRequest, rejection::JsonRejection},
+    Router,
+    extract::DefaultBodyLimit,
     http::{HeaderName, HeaderValue, header},
     middleware::{from_fn, from_fn_with_state},
     routing::{delete, get, post, put},
@@ -16,18 +13,6 @@ use tower_http::{
     services::{ServeDir, ServeFile},
     set_header::SetResponseHeaderLayer,
 };
-
-/// JSON whose parsing error answers in the same format as the others.
-#[derive(FromRequest)]
-#[from_request(via(Json), rejection(ApiError))]
-pub struct JsonBody<T>(pub T);
-
-impl From<JsonRejection> for ApiError {
-    fn from(r: JsonRejection) -> Self {
-        tracing::debug!(detail = %r.body_text(), "request rejected");
-        ApiError::Invalid(ErrorCode::InvalidData)
-    }
-}
 
 /// The voice notes of the Banker use the microphone; nothing else of the device is asked for.
 const PERMISSIONS: &str = "camera=(), geolocation=(), microphone=(self), payment=(), usb=()";
@@ -66,9 +51,6 @@ pub fn create_app(state: Hub) -> Router {
         .route("/companions/preview", post(http::companions::preview))
         .route("/companions/{id}", delete(http::companions::remove))
         .layer(DefaultBodyLimit::max(MAX_PLUGIN));
-    let attachments = Router::new()
-        .route("/transactions/{id}/files", post(files::attach))
-        .layer(DefaultBodyLimit::max(files::MAX_SIZE));
     let private_routes = Router::new()
         .route("/assistant", get(assistant::show).put(assistant::save))
         .route("/assistant/unlock", post(assistant::unlock))
@@ -87,37 +69,8 @@ pub fn create_app(state: Hub) -> Router {
         .route("/proposals/{id}/confirm", post(assistant::confirm))
         .route("/proposals/{id}/cancel", post(assistant::cancel))
         .route("/proposals/{id}/undo", post(assistant::undo))
-        .route("/accounts", get(http::accounts::list).post(http::accounts::create))
-        .route("/accounts/{id}", put(http::accounts::edit))
-        .route("/accounts/{id}/reconciliation", get(http::reconciliation::show))
-        .route("/accounts/{id}/closings", post(http::reconciliation::close))
-        .route("/accounts/{id}/closings/{date}", delete(http::reconciliation::reopen))
         .route("/backups", get(backups::list).post(backups::back_up_now))
         .route("/backups/{name}", get(backups::download))
-        .route("/budgets", get(http::budgets::show).put(http::budgets::set))
-        .route("/calendar", get(http::calendar::show))
-        .route("/cards", get(cards::list))
-        .route("/cards/{id}", get(cards::show).put(cards::edit))
-        .route("/cards/{id}/simulation", get(cards::simulation))
-        .route(
-            "/cards/{id}/statements/{cutoff}",
-            put(cards::statements::put).delete(cards::statements::delete),
-        )
-        .route("/cards/{id}/statements/{cutoff}/costs", post(cards::statements::record_costs))
-        .route("/categories", get(http::categories::list).post(http::categories::create))
-        .route("/categories/{id}", put(http::categories::edit))
-        .route("/concepts", get(http::concepts::show).put(http::concepts::learn))
-        .route("/cdts", post(investments::cdts::create))
-        .route("/cdts/{id}", put(investments::cdts::edit).delete(investments::cdts::delete))
-        .route(
-            "/cdts/{id}/payments/{date}",
-            put(investments::cdts::receive).delete(investments::cdts::forget_payment),
-        )
-        .route(
-            "/cdts/{id}/closing",
-            put(investments::cdts::close).delete(investments::cdts::reopen),
-        )
-        .route("/cdts/{id}/renewal", post(investments::cdts::renew))
         .route("/assets", post(investments::assets::create))
         .route(
             "/assets/{id}",
@@ -129,54 +82,14 @@ pub fn create_app(state: Hub) -> Router {
         .route("/assets/{id}/operations/{operation}", delete(investments::assets::delete_operation))
         .route("/assets/{id}/prices", put(investments::assets::save_price))
         .route("/assets/{id}/prices/{date}", delete(investments::assets::delete_price))
-        .route("/files/{id}", get(files::download))
         .route("/funds", get(http::prices::search_funds))
-        .route("/goals", get(http::goals::list).post(http::goals::create))
-        .route("/goals/{id}", put(http::goals::edit).delete(http::goals::delete))
-        .route("/goals/{id}/shares", put(http::goals::share_out))
-        .route("/goals/{id}/closing", put(http::goals::close).delete(http::goals::reopen))
-        .route("/investments", get(investments::list))
-        .route("/loans", get(http::loans::list).post(http::loans::create))
-        .route("/loans/{id}", put(http::loans::edit).delete(http::loans::delete))
-        .route("/loans/{id}/payments", post(http::loans::pay))
-        .route("/loans/{id}/payments/{transaction}", delete(http::loans::forget))
-        .route("/loans/{id}/payments/{transaction}/interest", put(http::loans::set_interest))
-        .route("/language", get(http::language::show).put(http::language::save))
-        .route("/look", get(http::look::show).put(http::look::save))
         .route("/prices/quote", get(http::prices::quote))
         .route("/prices/refresh", post(http::prices::refresh))
         .route("/rates", get(http::prices::rates).put(http::prices::save_rate))
-        .route("/region", get(http::region::show).put(http::region::save))
-        .route("/region/options", get(http::region::options))
-        .route("/schedules", get(schedules::list).post(schedules::create))
-        .route(
-            "/schedules/{id}",
-            get(schedules::show).put(schedules::edit).delete(schedules::delete),
-        )
-        .route("/schedules/{id}/price", put(schedules::change_price))
-        .route("/schedules/{id}/status", put(schedules::change_status))
-        .route(
-            "/schedules/{id}/occurrences/{date}",
-            put(schedules::occurrences::resolve).delete(schedules::occurrences::reopen),
-        )
-        .route("/transactions", get(http::transactions::list).post(http::transactions::create))
-        .route("/transactions/export", get(http::export::transactions))
-        .route("/transactions/batch", post(http::transactions::batch))
         .route("/start-over", post(start_over::start_over))
-        .route("/transactions/restore", post(http::transactions::restore))
-        .route(
-            "/transactions/{id}",
-            get(http::transactions::show)
-                .put(http::transactions::edit)
-                .delete(http::transactions::delete),
-        )
-        .route("/transactions/{id}/files/{file}", delete(files::detach))
-        .route("/suggestions", get(http::transactions::suggestions))
-        .route("/summary", get(http::summary::show))
-        .route("/trends", get(http::trends::show))
+        .merge(http::routes::finances())
         .merge(imports)
         .merge(messages)
-        .merge(attachments)
         .merge(chats::routes(chats::Service::Discord))
         .merge(chats::routes(chats::Service::Telegram))
         .merge(plugins)
@@ -187,7 +100,7 @@ pub fn create_app(state: Hub) -> Router {
         .route("/session", delete(session::logout))
         .route("/setup", post(session::setup))
         .merge(private_routes)
-        .fallback(|| async { ApiError::NotFound(ErrorCode::RouteNotFound) })
+        .fallback(http::routes::unknown)
         .layer(from_fn(session::same_origin))
         .layer(header(header::CACHE_CONTROL, "no-store"));
 
