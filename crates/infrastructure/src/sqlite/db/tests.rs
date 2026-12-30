@@ -1,3 +1,4 @@
+use super::server::migrate_files;
 use super::*;
 use std::time::Duration;
 
@@ -6,11 +7,11 @@ fn migrates_once_and_copies_before_updating() {
     let dir = tempfile::tempdir().unwrap();
     let mut c = Connection::open(dir.path().join("x.db")).unwrap();
     let v1 = "CREATE TABLE a (n INTEGER); INSERT INTO a VALUES (7);";
-    migrate(&mut c, dir.path(), 1, &[v1]).unwrap();
-    migrate(&mut c, dir.path(), 1, &[v1]).unwrap();
+    migrate_files(&mut c, dir.path(), 1, &[v1]).unwrap();
+    migrate_files(&mut c, dir.path(), 1, &[v1]).unwrap();
     assert!(!dir.path().join("before-migrate-v1-1.db").exists());
 
-    migrate(&mut c, dir.path(), 2, &[v1, "ALTER TABLE a ADD COLUMN m INTEGER;"]).unwrap();
+    migrate_files(&mut c, dir.path(), 2, &[v1, "ALTER TABLE a ADD COLUMN m INTEGER;"]).unwrap();
     assert!(c.prepare("SELECT m FROM a").is_ok());
     let copy = Connection::open(dir.path().join("before-migrate-v1-2.db")).unwrap();
     assert!(copy.prepare("SELECT m FROM a").is_err());
@@ -61,7 +62,7 @@ async fn a_slow_read_does_not_hold_up_the_next() {
 fn a_failed_migration_leaves_no_changes() {
     let dir = tempfile::tempdir().unwrap();
     let mut c = Connection::open_in_memory().unwrap();
-    assert!(migrate(&mut c, dir.path(), 1, &["CREATE TABLE a (n); BROKEN;"]).is_err());
+    assert!(migrate_files(&mut c, dir.path(), 1, &["CREATE TABLE a (n); BROKEN;"]).is_err());
     let n: i64 = c.query_row("SELECT count(*) FROM sqlite_master", [], |f| f.get(0)).unwrap();
     assert_eq!(n, 0);
 }
@@ -78,7 +79,7 @@ fn a_keel_of_three_currencies_opens_with_all_its_rows() {
     let dir = tempfile::tempdir().unwrap();
     let mut c = Connection::open(dir.path().join(FILE)).unwrap();
     prepare(&c).unwrap();
-    migrate(&mut c, dir.path(), 1, &MIGRATIONS[..12]).unwrap();
+    migrate_files(&mut c, dir.path(), 1, &MIGRATIONS[..12]).unwrap();
     c.execute_batch(
         "INSERT INTO accounts (id, name, kind, currency, charges_gmf, position, role) VALUES
            ('a', 'Bank', 'bank', 'COP', 1, 1, 'available'),
@@ -167,7 +168,7 @@ fn does_not_open_a_newer_database() {
     let mut c = Connection::open_in_memory().unwrap();
     c.pragma_update(None, "user_version", 999).unwrap();
     assert!(matches!(
-        migrate(&mut c, dir.path(), 1, MIGRATIONS),
+        migrate_files(&mut c, dir.path(), 1, MIGRATIONS),
         Err(DbError::FutureVersion { found: 999, .. })
     ));
 }

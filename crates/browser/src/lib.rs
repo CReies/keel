@@ -35,6 +35,9 @@ pub struct Answer {
     pub status: u16,
     #[wasm_bindgen(getter_with_clone)]
     pub kind: String,
+    /// How to save it, when it is a file.
+    #[wasm_bindgen(getter_with_clone)]
+    pub disposition: String,
     #[wasm_bindgen(getter_with_clone)]
     pub body: Vec<u8>,
 }
@@ -92,10 +95,13 @@ impl Keel {
         let request = request.body(Body::from(body)).map_err(wrong)?;
         let response = self.current()?.routes.oneshot(request).await.map_err(wrong)?;
         let status = response.status().as_u16();
-        let kind = response.headers().get(header::CONTENT_TYPE).and_then(|k| k.to_str().ok());
-        let kind = kind.unwrap_or_default().to_owned();
+        let said = |name| {
+            let value = response.headers().get(name).and_then(|v| v.to_str().ok());
+            value.unwrap_or_default().to_owned()
+        };
+        let (kind, disposition) = (said(header::CONTENT_TYPE), said(header::CONTENT_DISPOSITION));
         let body = response.into_body().collect().await.map_err(wrong)?.to_bytes().to_vec();
-        Ok(Answer { status, kind, body })
+        Ok(Answer { status, kind, disposition, body })
     }
 
     /// Records the automatic ones that arrived. How many there were.

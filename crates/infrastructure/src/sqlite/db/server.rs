@@ -68,11 +68,7 @@ impl Db {
         // FULL: a committed transaction survives a power cut.
         writer.pragma_update(None, "synchronous", "FULL")?;
         prepare(&writer)?;
-        migrate(&mut writer, migrations, |c, version| {
-            let copy = copy(c, backups, &format!("before-migrate-v{version}-{stamp}"))?;
-            tracing::info!(copy = %copy.display(), "backup taken before migrating");
-            Ok(())
-        })?;
+        migrate_files(&mut writer, backups, stamp, migrations)?;
         let readers = Arc::new(Readers::open(&path)?);
         Ok(Self { writer: Arc::new(Mutex::new(writer)), readers })
     }
@@ -100,4 +96,18 @@ pub fn copy(c: &Connection, folder: &Path, name: &str) -> Result<PathBuf, DbErro
     let target = folder.join(format!("{name}.db"));
     c.execute("VACUUM INTO ?1", [target.to_string_lossy()])?;
     Ok(target)
+}
+
+/// Before changing a database of another version, it leaves a copy among the backups.
+pub(super) fn migrate_files(
+    c: &mut Connection,
+    backups: &Path,
+    stamp: i64,
+    migrations: &[&str],
+) -> Result<(), DbError> {
+    migrate(c, migrations, |c, version| {
+        let copy = copy(c, backups, &format!("before-migrate-v{version}-{stamp}"))?;
+        tracing::info!(copy = %copy.display(), "backup taken before migrating");
+        Ok(())
+    })
 }
