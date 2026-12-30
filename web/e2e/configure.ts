@@ -17,6 +17,8 @@ export function configure(name: string, port: number, device: Partial<Playwright
   const session = `test-results/${run}-session.json`;
   return defineConfig({
     testDir: ".",
+    // Those of the edition without a server have their own.
+    testIgnore: /e2e\/local\//,
     outputDir: output,
     globalSetup: "./server.ts",
     workers: 1,

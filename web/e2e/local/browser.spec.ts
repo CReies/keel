@@ -20,7 +20,8 @@ async function downloadCopy(page: Page) {
 }
 
 async function putBack(page: Page, name: string, buffer: Buffer) {
-  await page.getByLabel("Restaurar una copia").setInputFiles({ name, mimeType: "application/octet-stream", buffer });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.locator("input[type=file]").setInputFiles({ name, mimeType: "application/octet-stream", buffer });
   await page.getByRole("button", { name: "Sí, reemplazar todo" }).click();
 }
 
