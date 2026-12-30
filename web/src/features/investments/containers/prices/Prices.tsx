@@ -8,6 +8,7 @@ import { RateLine } from "../../ui/prices/RateLine.tsx";
 import { Sources } from "../../ui/prices/Sources.tsx";
 import { RateSheet } from "./ValueSheets.tsx";
 import { sortCurrencies } from "../../../../shared/lib/money/currencies.ts";
+import { isLocal } from "../../../../shared/lib/edition.ts";
 import { mainCurrency } from "../../../../shared/lib/region.ts";
 import { tr } from "../../../../shared/language/tr.ts";
 
@@ -37,7 +38,7 @@ export function Prices({ portfolio }: { portfolio: Portfolio }) {
           }}
         />
       ))}
-      {updates && (
+      {updates && !isLocal && (
         <div className="actions">
           <button
             type="button"
@@ -54,7 +55,7 @@ export function Prices({ portfolio }: { portfolio: Portfolio }) {
           </button>
         </div>
       )}
-      {(official || others) && <Sources official={official} others={others} />}
+      {!isLocal && (official || others) && <Sources official={official} others={others} />}
       {rate && <RateSheet currency={rate} open={writing} onClose={() => setWriting(false)} />}
     </section>
   );

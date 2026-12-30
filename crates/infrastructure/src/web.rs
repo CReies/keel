@@ -1,4 +1,3 @@
-use crate::http::investments;
 use crate::plugins::package::MAX_SIZE as MAX_PLUGIN;
 use crate::{Hub, assistant, backups, chats, http, import, session, start_over, users};
 use axum::{
@@ -71,21 +70,9 @@ pub fn create_app(state: Hub) -> Router {
         .route("/proposals/{id}/undo", post(assistant::undo))
         .route("/backups", get(backups::list).post(backups::back_up_now))
         .route("/backups/{name}", get(backups::download))
-        .route("/assets", post(investments::assets::create))
-        .route(
-            "/assets/{id}",
-            get(investments::assets::show)
-                .put(investments::assets::edit)
-                .delete(investments::assets::delete),
-        )
-        .route("/assets/{id}/operations", put(investments::assets::operate))
-        .route("/assets/{id}/operations/{operation}", delete(investments::assets::delete_operation))
-        .route("/assets/{id}/prices", put(investments::assets::save_price))
-        .route("/assets/{id}/prices/{date}", delete(investments::assets::delete_price))
         .route("/funds", get(http::prices::search_funds))
         .route("/prices/quote", get(http::prices::quote))
         .route("/prices/refresh", post(http::prices::refresh))
-        .route("/rates", get(http::prices::rates).put(http::prices::save_rate))
         .route("/start-over", post(start_over::start_over))
         .merge(http::routes::finances())
         .merge(imports)

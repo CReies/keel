@@ -16,6 +16,7 @@ pub mod look;
 pub mod plugins;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod prices;
+pub mod rates;
 pub mod reconciliation;
 pub mod region;
 pub mod routes;

@@ -19,6 +19,17 @@ pub fn finances<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/accounts/{id}/reconciliation", get(http::reconciliation::show))
         .route("/accounts/{id}/closings", post(http::reconciliation::close))
         .route("/accounts/{id}/closings/{date}", delete(http::reconciliation::reopen))
+        .route("/assets", post(investments::assets::create))
+        .route(
+            "/assets/{id}",
+            get(investments::assets::show)
+                .put(investments::assets::edit)
+                .delete(investments::assets::delete),
+        )
+        .route("/assets/{id}/operations", put(investments::assets::operate))
+        .route("/assets/{id}/operations/{operation}", delete(investments::assets::delete_operation))
+        .route("/assets/{id}/prices", put(investments::assets::save_price))
+        .route("/assets/{id}/prices/{date}", delete(investments::assets::delete_price))
         .route("/budgets", get(http::budgets::show).put(http::budgets::set))
         .route("/calendar", get(http::calendar::show))
         .route("/cards", get(cards::list))
@@ -56,6 +67,7 @@ pub fn finances<S: Clone + Send + Sync + 'static>() -> Router<S> {
         .route("/loans/{id}/payments/{transaction}/interest", put(http::loans::set_interest))
         .route("/language", get(http::language::show).put(http::language::save))
         .route("/look", get(http::look::show).put(http::look::save))
+        .route("/rates", get(http::rates::rates).put(http::rates::save_rate))
         .route("/region", get(http::region::show).put(http::region::save))
         .route("/region/options", get(http::region::options))
         .route("/schedules", get(schedules::list).post(schedules::create))

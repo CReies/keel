@@ -15,10 +15,14 @@ import { useRefreshPrices } from "../../facades/rates.ts";
 import { assetPath } from "../../model/investments.ts";
 import { AssetForm, type AssetDraft } from "../../ui/asset/AssetForm.tsx";
 import { FundPicker } from "./FundPicker.tsx";
+import { isLocal } from "../../../../shared/lib/edition.ts";
 import { QuotePicker } from "./QuotePicker.tsx";
 import { tr } from "../../../../shared/language/tr.ts";
 
 type Props = { asset?: AssetView; account?: string | undefined; /** The one proposed for a new one. */ kind?: AssetKind; onClose: () => void };
+
+/** Without a server nobody looks for prices: they are written by hand. */
+const pickers = isLocal ? { FundPicker: () => null, QuotePicker: () => null } : { FundPicker, QuotePicker };
 
 /** Adds a fund or a stock, or edits one. */
 export function AssetSheet({ open, ...p }: Props & { open: boolean }) {
@@ -57,7 +61,7 @@ function Add({ account, kind, onClose }: Props) {
         },
       },
     );
-  return <AssetForm account={account} kind={kind} accounts={accounts} currencies={currencies} FundPicker={FundPicker} QuotePicker={QuotePicker} pending={isPending} error={error} onSubmit={save} />;
+  return <AssetForm account={account} kind={kind} accounts={accounts} currencies={currencies} {...pickers} pending={isPending} error={error} onSubmit={save} />;
 }
 
 function Edit({ asset, onClose }: { asset: AssetView; onClose: () => void }) {
@@ -74,5 +78,5 @@ function Edit({ asset, onClose }: { asset: AssetView; onClose: () => void }) {
         },
       },
     );
-  return <AssetForm asset={asset} accounts={[]} FundPicker={FundPicker} QuotePicker={QuotePicker} pending={isPending} error={error} onSubmit={save} />;
+  return <AssetForm asset={asset} accounts={[]} {...pickers} pending={isPending} error={error} onSubmit={save} />;
 }
