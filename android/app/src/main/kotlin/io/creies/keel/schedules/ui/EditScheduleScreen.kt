@@ -55,9 +55,9 @@ import io.creies.keel.schedules.domain.ScheduleForm
 import io.creies.keel.schedules.domain.ScheduleReading
 import io.creies.keel.schedules.domain.everyLabel
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.WhenSaved
-import io.creies.keel.session.rememberSaving
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.form.WhenSaved
+import io.creies.keel.session.form.rememberSaving
+import io.creies.keel.session.screen.screenModel
 import io.creies.keel.transactions.domain.TransactionKind
 import kotlin.math.abs
 

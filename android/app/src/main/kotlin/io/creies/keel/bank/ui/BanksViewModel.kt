@@ -14,9 +14,9 @@ import io.creies.keel.core.network.json
 import io.creies.keel.plugins.data.PluginsApi
 import io.creies.keel.plugins.domain.NoticeRules
 import io.creies.keel.session.Device
-import io.creies.keel.session.ScreenModel
-import io.creies.keel.session.Submit
-import io.creies.keel.session.Tools
+import io.creies.keel.session.form.Submit
+import io.creies.keel.session.form.Tools
+import io.creies.keel.session.screen.ScreenModel
 import java.text.Normalizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

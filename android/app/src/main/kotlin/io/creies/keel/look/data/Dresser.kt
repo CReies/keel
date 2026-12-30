@@ -3,7 +3,7 @@ package io.creies.keel.look.data
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.look.domain.LookPiece
 import io.creies.keel.session.Session
-import io.creies.keel.session.apart
+import io.creies.keel.session.server.apart
 import kotlinx.coroutines.launch
 
 /** Sends how the person wants Keel to look, and takes what changed on another device. */

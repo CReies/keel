@@ -66,9 +66,9 @@ import io.creies.keel.navigation.Navigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.entry
 import io.creies.keel.navigation.isForm
-import io.creies.keel.session.LocalScreenStore
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Session
+import io.creies.keel.session.screen.LocalScreenStore
 import io.creies.keel.transactions.domain.Form
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope

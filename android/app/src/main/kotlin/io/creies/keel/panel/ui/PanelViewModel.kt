@@ -4,7 +4,7 @@ import io.creies.keel.core.network.ApiError
 import io.creies.keel.panel.data.Board
 import io.creies.keel.panel.domain.Period
 import io.creies.keel.panel.domain.Summary
-import io.creies.keel.session.ScreenModel
+import io.creies.keel.session.screen.ScreenModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine

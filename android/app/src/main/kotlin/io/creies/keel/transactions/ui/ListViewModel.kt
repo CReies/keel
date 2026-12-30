@@ -6,11 +6,11 @@ import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.schedules.domain.Candidate
-import io.creies.keel.session.Link
-import io.creies.keel.session.PageModel
-import io.creies.keel.session.ScreenModel
-import io.creies.keel.session.Tasks
-import io.creies.keel.session.Tools
+import io.creies.keel.session.form.PageModel
+import io.creies.keel.session.form.Tools
+import io.creies.keel.session.screen.ScreenModel
+import io.creies.keel.session.screen.Tasks
+import io.creies.keel.session.server.Link
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.Occurrence
 import io.creies.keel.transactions.domain.Queued

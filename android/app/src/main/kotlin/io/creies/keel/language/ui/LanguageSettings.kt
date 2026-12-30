@@ -10,7 +10,7 @@ import io.creies.keel.core.language.choose
 import io.creies.keel.core.language.language
 import io.creies.keel.core.language.tr
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.form.rememberDoing
 
 /** Each one with its own name: whoever cannot read this screen still finds theirs. */
 @Composable

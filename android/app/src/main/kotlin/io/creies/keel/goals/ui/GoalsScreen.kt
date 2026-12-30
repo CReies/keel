@@ -48,8 +48,8 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Unseen
-import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.screen.Unseen
+import io.creies.keel.session.screen.rememberAsked
 
 @Composable
 fun GoalsScreen() {

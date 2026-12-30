@@ -23,7 +23,7 @@ import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.form.rememberDoing
 
 /** Which model of the network is used. The administrator says which ones there are. */
 @Composable

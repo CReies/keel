@@ -48,8 +48,8 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.schedules.data.answer
 import io.creies.keel.schedules.data.linkTo
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.WhenEnded
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.WhenEnded
+import io.creies.keel.session.screen.screenModel
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.Line
 import io.creies.keel.transactions.domain.Queued

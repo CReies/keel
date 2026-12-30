@@ -31,9 +31,9 @@ import io.creies.keel.plugins.domain.Plugins
 import io.creies.keel.plugins.domain.summary
 import io.creies.keel.plugins.domain.updateOf
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Unseen
-import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.form.rememberDoing
+import io.creies.keel.session.screen.Unseen
+import io.creies.keel.session.screen.rememberAsked
 
 /** Only the administrator gets here. */
 @Composable

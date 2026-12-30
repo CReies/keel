@@ -21,10 +21,10 @@ import io.creies.keel.goals.domain.find
 import io.creies.keel.goals.domain.formOf
 import io.creies.keel.goals.domain.readShares
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.DELETE
-import io.creies.keel.session.FormModel
-import io.creies.keel.session.PageModel
-import io.creies.keel.session.Tools
+import io.creies.keel.session.form.DELETE
+import io.creies.keel.session.form.FormModel
+import io.creies.keel.session.form.PageModel
+import io.creies.keel.session.form.Tools
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.builtins.MapSerializer

@@ -65,9 +65,9 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.WhenSaved
-import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.form.WhenSaved
+import io.creies.keel.session.screen.rememberAsked
+import io.creies.keel.session.screen.screenModel
 
 private val ICON = 40.dp
 

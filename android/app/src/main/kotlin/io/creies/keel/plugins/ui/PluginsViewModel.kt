@@ -12,9 +12,9 @@ import io.creies.keel.plugins.domain.Plugin
 import io.creies.keel.plugins.domain.PluginPreview
 import io.creies.keel.plugins.domain.Plugins
 import io.creies.keel.plugins.domain.missesKey
-import io.creies.keel.session.Notices
-import io.creies.keel.session.ScreenModel
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.Notices
+import io.creies.keel.session.screen.ScreenModel
+import io.creies.keel.session.screen.screenModel
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

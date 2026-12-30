@@ -50,7 +50,7 @@ import io.creies.keel.schedules.domain.answeredIn
 import io.creies.keel.schedules.domain.percentUp
 import io.creies.keel.schedules.placeOf
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.form.rememberDoing
 import io.creies.keel.transactions.domain.TransactionKind
 
 /** With the drawing of its category, like the transactions it records. */

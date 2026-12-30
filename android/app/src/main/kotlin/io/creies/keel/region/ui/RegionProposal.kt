@@ -23,8 +23,8 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.region.domain.proposalText
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.form.rememberDoing
+import io.creies.keel.session.screen.rememberAsked
 
 /** For who starts: what fits their phone, to take it as it is or to change it. */
 @Composable

@@ -46,10 +46,10 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Unseen
-import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberSaving
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.form.rememberSaving
+import io.creies.keel.session.screen.Unseen
+import io.creies.keel.session.screen.rememberAsked
+import io.creies.keel.session.screen.screenModel
 
 private val KEEP = listOf(null to tr("Siempre"), 365 to tr("Un año"), 90 to tr("90 días"), 30 to tr("30 días"))
 

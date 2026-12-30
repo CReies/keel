@@ -19,8 +19,8 @@ import io.creies.keel.goals.domain.How
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.WhenSaved
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.form.WhenSaved
+import io.creies.keel.session.screen.screenModel
 import io.creies.keel.transactions.domain.TransactionKind
 import io.creies.keel.transactions.ui.MovementPicker
 

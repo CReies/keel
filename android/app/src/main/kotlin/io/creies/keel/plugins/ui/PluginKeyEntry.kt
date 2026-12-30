@@ -18,7 +18,7 @@ import io.creies.keel.core.design.components.Look
 import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.language.tr
 import io.creies.keel.plugins.domain.PluginKey
-import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.form.rememberSaving
 
 /** The key that the site of a plugin asks for. Once saved, nobody sees it again. */
 @Composable

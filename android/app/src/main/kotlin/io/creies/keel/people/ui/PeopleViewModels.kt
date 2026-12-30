@@ -8,9 +8,9 @@ import io.creies.keel.people.data.PeopleApi
 import io.creies.keel.people.domain.Device
 import io.creies.keel.people.domain.Person
 import io.creies.keel.people.domain.User
-import io.creies.keel.session.Notices
-import io.creies.keel.session.ScreenModel
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.Notices
+import io.creies.keel.session.screen.ScreenModel
+import io.creies.keel.session.screen.screenModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

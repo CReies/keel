@@ -11,8 +11,8 @@ import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.json
-import io.creies.keel.session.Link
-import io.creies.keel.session.ScreenModel
+import io.creies.keel.session.screen.ScreenModel
+import io.creies.keel.session.server.Link
 import io.creies.keel.transactions.domain.TransactionPage
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay

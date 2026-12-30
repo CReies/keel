@@ -8,11 +8,11 @@ import io.creies.keel.categories.ui.EditCategoryViewModel
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.Attempt
-import io.creies.keel.session.Link
-import io.creies.keel.session.Notices
-import io.creies.keel.session.Outcome
-import io.creies.keel.session.Writer
+import io.creies.keel.session.form.Attempt
+import io.creies.keel.session.form.Outcome
+import io.creies.keel.session.form.Writer
+import io.creies.keel.session.screen.Notices
+import io.creies.keel.session.server.Link
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

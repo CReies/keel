@@ -58,10 +58,10 @@ import io.creies.keel.navigation.now
 import io.creies.keel.people.domain.Invitation
 import io.creies.keel.people.domain.User
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Unseen
-import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberDoing
-import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.form.rememberDoing
+import io.creies.keel.session.form.rememberSaving
+import io.creies.keel.session.screen.Unseen
+import io.creies.keel.session.screen.rememberAsked
 
 private fun stateOf(u: User) = when {
     u.admin -> tr("Administra este Keel")

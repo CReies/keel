@@ -37,7 +37,7 @@ import io.creies.keel.importing.domain.ImportPart
 import io.creies.keel.importing.domain.Target
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.form.rememberSaving
 
 @Composable
 fun ReviewActual(part: ImportPart.Actual, left: LazyListScope.() -> Unit, hasNext: Boolean, onDone: () -> Unit) {

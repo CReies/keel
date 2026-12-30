@@ -8,10 +8,10 @@ import io.creies.keel.look.domain.LookState
 import io.creies.keel.look.domain.WITH_ADORNMENTS
 import io.creies.keel.look.domain.WidgetStyle
 import io.creies.keel.session.Device
-import io.creies.keel.session.Notices
-import io.creies.keel.session.ScreenModel
 import io.creies.keel.session.ThemeChoice
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.Notices
+import io.creies.keel.session.screen.ScreenModel
+import io.creies.keel.session.screen.screenModel
 import kotlinx.coroutines.flow.StateFlow
 
 /** The synchronized appearance and the preferences that stay on this phone. */

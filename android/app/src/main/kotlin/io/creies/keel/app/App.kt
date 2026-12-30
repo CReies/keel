@@ -37,10 +37,10 @@ import io.creies.keel.login.ui.PhoneLock
 import io.creies.keel.login.ui.PinLock
 import io.creies.keel.look.domain.isAdorned
 import io.creies.keel.look.domain.wornOn
-import io.creies.keel.session.LocalScreenStore
 import io.creies.keel.session.LocalSession
 import io.creies.keel.session.Session
 import io.creies.keel.session.ThemeChoice
+import io.creies.keel.session.screen.LocalScreenStore
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalComposeUiApi::class)

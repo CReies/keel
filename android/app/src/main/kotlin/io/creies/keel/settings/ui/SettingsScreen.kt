@@ -49,7 +49,7 @@ import io.creies.keel.plugins.ui.PluginSettings
 import io.creies.keel.region.domain.summaryOf
 import io.creies.keel.schedules.ReminderSettings
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.mismatch
+import io.creies.keel.session.server.mismatch
 import io.creies.keel.settings.domain.RELEASES
 import io.creies.keel.settings.domain.SPONSORS
 import io.creies.keel.settings.domain.SettingsPart

@@ -32,12 +32,12 @@ import io.creies.keel.region.domain.RegionReading
 import io.creies.keel.region.domain.allZones
 import io.creies.keel.region.domain.countryName
 import io.creies.keel.region.domain.zoneName
-import io.creies.keel.session.FormState
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Unseen
-import io.creies.keel.session.WhenSaved
-import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.form.FormState
+import io.creies.keel.session.form.WhenSaved
+import io.creies.keel.session.screen.Unseen
+import io.creies.keel.session.screen.rememberAsked
+import io.creies.keel.session.screen.screenModel
 
 private val TITLE = tr("País y moneda")
 

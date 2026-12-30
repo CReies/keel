@@ -22,8 +22,8 @@ import io.creies.keel.core.design.components.TextEntry
 import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.WhenSaved
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.form.WhenSaved
+import io.creies.keel.session.screen.screenModel
 
 @Composable
 fun EditCategoryScreen(place: Place.EditCategory) {

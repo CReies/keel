@@ -44,10 +44,10 @@ import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Unseen
-import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberDoing
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.form.rememberDoing
+import io.creies.keel.session.screen.Unseen
+import io.creies.keel.session.screen.rememberAsked
+import io.creies.keel.session.screen.screenModel
 import kotlinx.coroutines.delay
 
 /** How often it is looked at: what happens in the chat is seen here by itself. */

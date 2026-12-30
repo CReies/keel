@@ -59,11 +59,11 @@ import io.creies.keel.schedules.domain.Schedule
 import io.creies.keel.schedules.domain.ScheduleStatus
 import io.creies.keel.schedules.domain.answeredIn
 import io.creies.keel.schedules.domain.frequencyText
-import io.creies.keel.session.DELETE
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.WhenEnded
-import io.creies.keel.session.rememberDoing
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.form.DELETE
+import io.creies.keel.session.form.rememberDoing
+import io.creies.keel.session.screen.WhenEnded
+import io.creies.keel.session.screen.screenModel
 import io.creies.keel.transactions.domain.TransactionKind
 
 @Composable

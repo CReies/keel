@@ -7,11 +7,11 @@ import io.creies.keel.investments.domain.AssetKind
 import io.creies.keel.investments.domain.AssetPrice
 import io.creies.keel.investments.domain.AssetQuote
 import io.creies.keel.investments.domain.PriceSource
-import io.creies.keel.investments.ui.AssetForm
-import io.creies.keel.investments.ui.AssetFormReading
-import io.creies.keel.investments.ui.AssetWriter
-import io.creies.keel.investments.ui.EditAssetViewModel
-import io.creies.keel.investments.ui.QuoteViewModel
+import io.creies.keel.investments.ui.asset.AssetForm
+import io.creies.keel.investments.ui.asset.AssetFormReading
+import io.creies.keel.investments.ui.asset.AssetWriter
+import io.creies.keel.investments.ui.asset.EditAssetViewModel
+import io.creies.keel.investments.ui.asset.QuoteViewModel
 import io.creies.keel.navigation.Place
 import io.creies.keel.plugins.domain.Plugin
 import io.creies.keel.plugins.domain.PluginPrices

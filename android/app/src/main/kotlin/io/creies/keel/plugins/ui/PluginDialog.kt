@@ -35,7 +35,7 @@ import io.creies.keel.plugins.domain.PluginSource
 import io.creies.keel.plugins.domain.does
 import io.creies.keel.plugins.domain.originOf
 import io.creies.keel.plugins.domain.reads
-import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.form.rememberSaving
 
 /** What a plugin is and what it can do, before installing it or taking it away. */
 @Composable

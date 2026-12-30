@@ -21,8 +21,8 @@ import io.creies.keel.goals.domain.ShareDraft
 import io.creies.keel.goals.domain.readShare
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.WhenSaved
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.form.WhenSaved
+import io.creies.keel.session.screen.screenModel
 
 @Composable
 fun ShareGoalScreen(place: Place.ShareGoal) {

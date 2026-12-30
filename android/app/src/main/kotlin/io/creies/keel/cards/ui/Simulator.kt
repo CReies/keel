@@ -47,7 +47,7 @@ import io.creies.keel.core.format.toInput
 import io.creies.keel.core.format.today
 import io.creies.keel.core.language.tr
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.screenModel
 
 /** What paying an amount would do. Nothing is saved. */
 @Composable

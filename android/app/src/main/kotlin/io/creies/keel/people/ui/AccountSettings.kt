@@ -47,10 +47,10 @@ import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
 import io.creies.keel.people.domain.Person
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Unseen
-import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberDoing
-import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.form.rememberDoing
+import io.creies.keel.session.form.rememberSaving
+import io.creies.keel.session.screen.Unseen
+import io.creies.keel.session.screen.rememberAsked
 
 /** Who is in: the name, the password and where else the account is open. */
 @Composable

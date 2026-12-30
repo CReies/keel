@@ -10,11 +10,11 @@ import io.creies.keel.core.language.loadLanguage
 import io.creies.keel.core.language.tr
 import io.creies.keel.people.data.Access
 import io.creies.keel.session.Device
-import io.creies.keel.session.Pass
 import io.creies.keel.session.Session
+import io.creies.keel.session.server.Pass
+import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlin.concurrent.thread
 
 class KeelApp : Application(), Configuration.Provider {
     val device by lazy { Device(this) }

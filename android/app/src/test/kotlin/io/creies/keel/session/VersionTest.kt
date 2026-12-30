@@ -1,5 +1,6 @@
 package io.creies.keel.session
 
+import io.creies.keel.session.server.mismatch
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -16,9 +16,9 @@ import io.creies.keel.importing.domain.PlatformReading
 import io.creies.keel.importing.domain.ProductStatements
 import io.creies.keel.importing.domain.Readings
 import io.creies.keel.importing.domain.openingFor
-import io.creies.keel.session.Notices
-import io.creies.keel.session.ScreenModel
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.Notices
+import io.creies.keel.session.screen.ScreenModel
+import io.creies.keel.session.screen.screenModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

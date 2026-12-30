@@ -7,8 +7,8 @@ import io.creies.keel.region.domain.RegionForm
 import io.creies.keel.region.domain.RegionReading
 import io.creies.keel.region.domain.formOf
 import io.creies.keel.region.domain.of
-import io.creies.keel.session.FormModel
-import io.creies.keel.session.Tools
+import io.creies.keel.session.form.FormModel
+import io.creies.keel.session.form.Tools
 
 class RegionViewModel(opened: Region, private val countries: List<CountryOption>, tools: Tools, draft: String?, private val send: suspend (Region) -> Unit) :
     FormModel<RegionForm, RegionReading>(tools, RegionForm.serializer(), draft, { formOf(opened) }) {

@@ -50,7 +50,7 @@ import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.readAddress
 import io.creies.keel.language.ui.PhoneLanguage
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.screenModel
 import kotlinx.coroutines.launch
 
 private val PLAIN = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next, autoCorrectEnabled = false)

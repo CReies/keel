@@ -3,7 +3,7 @@ package io.creies.keel.login.ui
 import io.creies.keel.core.language.tr
 import io.creies.keel.people.data.Access
 import io.creies.keel.people.data.SessionApi
-import io.creies.keel.session.ScreenModel
+import io.creies.keel.session.screen.ScreenModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

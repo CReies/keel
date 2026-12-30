@@ -55,7 +55,7 @@ import io.creies.keel.panel.domain.Summary
 import io.creies.keel.panel.domain.breakdown
 import io.creies.keel.panel.domain.percentText
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.screenModel
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.TransactionKind
 import kotlin.math.abs

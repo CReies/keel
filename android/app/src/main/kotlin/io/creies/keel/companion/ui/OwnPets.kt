@@ -42,8 +42,8 @@ import io.creies.keel.core.design.theme.finish
 import io.creies.keel.core.design.theme.palette
 import io.creies.keel.core.language.tr
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberDoing
-import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.form.rememberDoing
+import io.creies.keel.session.form.rememberSaving
 
 private const val IN_A_ROW = 3
 

@@ -43,9 +43,9 @@ import io.creies.keel.core.language.tr
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Unseen
-import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.form.rememberDoing
+import io.creies.keel.session.screen.Unseen
+import io.creies.keel.session.screen.rememberAsked
 import io.creies.keel.settings.data.StartOver.Step
 import io.creies.keel.settings.data.startOverBlock
 import io.creies.keel.settings.domain.BackupFile

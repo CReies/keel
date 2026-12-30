@@ -20,8 +20,8 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.plugins.domain.installAll
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.form.rememberDoing
+import io.creies.keel.session.screen.rememberAsked
 import io.creies.keel.settings.domain.SettingsPart
 
 /** Before importing: that the plugins of their banks are missing, and how to have them. */

@@ -9,11 +9,12 @@ import io.creies.keel.core.design.components.FormPage
 import io.creies.keel.core.design.components.LocalHidden
 import io.creies.keel.core.format.format
 import io.creies.keel.core.language.tr
+import io.creies.keel.investments.ui.prices.CorrectCashViewModel
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.WhenSaved
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.form.WhenSaved
+import io.creies.keel.session.screen.screenModel
 
 /** The cash the platform shows: the difference is saved as an adjustment. */
 @Composable

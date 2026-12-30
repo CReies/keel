@@ -10,7 +10,7 @@ import io.creies.keel.loans.domain.NewLoan
 import io.creies.keel.people.data.PeopleApi
 import io.creies.keel.people.data.SessionApi
 import io.creies.keel.people.domain.Person
-import io.creies.keel.session.SessionApis
+import io.creies.keel.session.server.SessionApis
 import io.creies.keel.settings.data.StartOver
 import io.creies.keel.settings.data.startOverIfReady
 import io.creies.keel.transactions.data.QueuedFile

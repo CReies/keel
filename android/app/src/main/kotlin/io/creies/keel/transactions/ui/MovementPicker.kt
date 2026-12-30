@@ -41,8 +41,8 @@ import io.creies.keel.core.format.Currency
 import io.creies.keel.core.format.shortDate
 import io.creies.keel.core.language.tr
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.WhenEnded
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.WhenEnded
+import io.creies.keel.session.screen.screenModel
 import io.creies.keel.transactions.domain.EntryRole
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.Line

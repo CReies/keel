@@ -40,8 +40,8 @@ import io.creies.keel.importing.domain.RowStatus
 import io.creies.keel.importing.domain.readingFor
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberDoing
-import io.creies.keel.session.rememberSaving
+import io.creies.keel.session.form.rememberDoing
+import io.creies.keel.session.form.rememberSaving
 import io.creies.keel.transactions.domain.Line
 import io.creies.keel.transactions.domain.Transaction
 import io.creies.keel.transactions.ui.rememberDescribe

@@ -51,8 +51,8 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.jsonSaver
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Outcome
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.form.Outcome
+import io.creies.keel.session.screen.screenModel
 import io.creies.keel.transactions.data.NewFile
 import io.creies.keel.transactions.data.remove
 import io.creies.keel.transactions.data.send

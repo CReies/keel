@@ -12,9 +12,9 @@ import io.creies.keel.core.network.ApiError
 import io.creies.keel.core.network.ErrorDetail
 import io.creies.keel.look.data.Dresser
 import io.creies.keel.look.data.Wardrobe
-import io.creies.keel.session.Notices
-import io.creies.keel.session.ScreenModel
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.Notices
+import io.creies.keel.session.screen.ScreenModel
+import io.creies.keel.session.screen.screenModel
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

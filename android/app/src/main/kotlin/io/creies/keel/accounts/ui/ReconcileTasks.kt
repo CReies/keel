@@ -5,8 +5,8 @@ import io.creies.keel.accounts.domain.Closing
 import io.creies.keel.core.format.newId
 import io.creies.keel.core.format.pluralize
 import io.creies.keel.core.language.tr
-import io.creies.keel.session.PageModel
-import io.creies.keel.session.Tools
+import io.creies.keel.session.form.PageModel
+import io.creies.keel.session.form.Tools
 import io.creies.keel.transactions.data.TransactionsClient
 import io.creies.keel.transactions.domain.Transaction
 import io.creies.keel.transactions.domain.TransactionInput

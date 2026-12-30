@@ -26,9 +26,9 @@ import io.creies.keel.loans.domain.label
 import io.creies.keel.loans.domain.writtenInstallment
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
-import io.creies.keel.session.FormState
-import io.creies.keel.session.WhenSaved
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.form.FormState
+import io.creies.keel.session.form.WhenSaved
+import io.creies.keel.session.screen.screenModel
 import io.creies.keel.transactions.domain.TransactionKind
 
 @Composable

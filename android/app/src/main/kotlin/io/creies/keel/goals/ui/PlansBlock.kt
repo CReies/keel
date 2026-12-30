@@ -58,7 +58,7 @@ import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.panel.ui.ReadRow
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.rememberAsked
+import io.creies.keel.session.screen.rememberAsked
 import kotlin.math.abs
 
 /** What there is to say of a section in one look. */

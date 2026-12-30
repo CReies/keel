@@ -7,6 +7,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.creies.keel.navigation.Navigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.entry
+import io.creies.keel.session.screen.ScreenModel
+import io.creies.keel.session.screen.Screens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame

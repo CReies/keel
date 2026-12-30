@@ -5,9 +5,9 @@ import io.creies.keel.accounts.domain.Account
 import io.creies.keel.categories.domain.Category
 import io.creies.keel.core.network.ApiError
 import io.creies.keel.investments.domain.ExchangeRate
-import io.creies.keel.session.FormModel
-import io.creies.keel.session.Tasks
-import io.creies.keel.session.Tools
+import io.creies.keel.session.form.FormModel
+import io.creies.keel.session.form.Tools
+import io.creies.keel.session.screen.Tasks
 import io.creies.keel.transactions.data.NewFile
 import io.creies.keel.transactions.domain.Form
 import io.creies.keel.transactions.domain.Reading

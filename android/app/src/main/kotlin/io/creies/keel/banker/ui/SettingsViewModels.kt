@@ -8,8 +8,8 @@ import io.creies.keel.banker.domain.BotStatus
 import io.creies.keel.banker.domain.LocalServices
 import io.creies.keel.banker.domain.SetupReading
 import io.creies.keel.core.language.tr
-import io.creies.keel.session.Notices
-import io.creies.keel.session.ScreenModel
+import io.creies.keel.session.screen.Notices
+import io.creies.keel.session.screen.ScreenModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

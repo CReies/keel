@@ -21,13 +21,15 @@ import io.creies.keel.core.design.components.Page
 import io.creies.keel.core.design.components.Title
 import io.creies.keel.core.design.theme.turnOf
 import io.creies.keel.core.language.tr
+import io.creies.keel.investments.ui.prices.Prices
+import io.creies.keel.investments.ui.prices.PricesViewModel
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Unseen
-import io.creies.keel.session.WhenEnded
-import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.Unseen
+import io.creies.keel.session.screen.WhenEnded
+import io.creies.keel.session.screen.rememberAsked
+import io.creies.keel.session.screen.screenModel
 
 @Composable
 fun InvestmentsScreen() {

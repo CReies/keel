@@ -43,8 +43,8 @@ import io.creies.keel.core.language.tr
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.navigation.Place
 import io.creies.keel.navigation.now
-import io.creies.keel.session.WhenEnded
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.WhenEnded
+import io.creies.keel.session.screen.screenModel
 import io.creies.keel.transactions.domain.Filter
 
 @Composable

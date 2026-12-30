@@ -2,8 +2,8 @@ package io.creies.keel.transactions.ui
 
 import androidx.compose.runtime.Immutable
 import io.creies.keel.core.network.ApiError
-import io.creies.keel.session.PageModel
-import io.creies.keel.session.Tools
+import io.creies.keel.session.form.PageModel
+import io.creies.keel.session.form.Tools
 import io.creies.keel.transactions.domain.Filter
 import io.creies.keel.transactions.domain.TransactionPage
 import kotlinx.coroutines.delay

@@ -56,9 +56,9 @@ import io.creies.keel.importing.domain.Step
 import io.creies.keel.navigation.LocalNavigator
 import io.creies.keel.plugins.ui.BankNotice
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.Unseen
-import io.creies.keel.session.rememberAsked
-import io.creies.keel.session.rememberDoing
+import io.creies.keel.session.form.rememberDoing
+import io.creies.keel.session.screen.Unseen
+import io.creies.keel.session.screen.rememberAsked
 
 @Composable
 fun ImportScreen() {

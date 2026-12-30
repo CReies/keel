@@ -14,8 +14,8 @@ import io.creies.keel.banker.domain.AssistantStatus
 import io.creies.keel.banker.domain.Conversation
 import io.creies.keel.banker.domain.ConversationSummary
 import io.creies.keel.core.network.ApiError
-import io.creies.keel.session.ScreenModel
-import io.creies.keel.session.screenModel
+import io.creies.keel.session.screen.ScreenModel
+import io.creies.keel.session.screen.screenModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

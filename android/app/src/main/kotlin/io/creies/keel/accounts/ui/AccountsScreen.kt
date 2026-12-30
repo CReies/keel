@@ -68,7 +68,7 @@ import io.creies.keel.panel.ui.MonthCard
 import io.creies.keel.region.ui.RegionProposal
 import io.creies.keel.schedules.ui.SoonBlock
 import io.creies.keel.session.LocalSession
-import io.creies.keel.session.mismatch
+import io.creies.keel.session.server.mismatch
 import kotlinx.coroutines.launch
 
 /** Each kind opens the page that says more about it. */
