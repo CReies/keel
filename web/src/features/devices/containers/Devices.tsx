@@ -4,6 +4,7 @@ import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { tr } from "../../../shared/language/tr.ts";
 import { prepareGoogle, useConnect, useDevices, useReconnect } from "../facades/devices.ts";
 import { reason } from "../model/words.ts";
+import { Clashes } from "./Clashes.tsx";
 import { Enter } from "./Enter.tsx";
 import { FirstOne } from "./FirstOne.tsx";
 
@@ -42,7 +43,7 @@ export default function Devices() {
 }
 
 function Status({ onTaken }: { onTaken: () => void }) {
-  const { phase, at, refused } = useDevices();
+  const { phase, at } = useDevices();
   const again = useReconnect();
   const when = at && `${shortDate(dayOf(at / 1000))}, ${timeOf(at / 1000)}`;
   const texts = {
@@ -61,7 +62,7 @@ function Status({ onTaken }: { onTaken: () => void }) {
   return (
     <>
       <output>{texts[phase]}</output>
-      {refused > 0 && <p className="muted">{tr("Cambios que chocaron con los de otro dispositivo: {count}. Quedaron guardados aparte.", { count: refused })}</p>}
+      <Clashes />
       {phase === "taken" ? (
         <button type="button" className="button" onClick={onTaken}>
           {tr("Entrar con la frase")}

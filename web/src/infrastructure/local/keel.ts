@@ -97,6 +97,14 @@ export async function restore(file: Blob) {
   await ask({ what: "restore", bytes }, [bytes]);
 }
 
+/** What could not be done after what another device did, as JSON. */
+export const refusedChanges = () => ask<string>({ what: "refused" });
+/** The person chose: the other devices have to know it too. */
+export async function forgetRefused(device: string, number: number) {
+  await ask({ what: "forget", device, number });
+  wrote();
+}
+
 export const isMember = () => ask<boolean>({ what: "member" });
 export const sharingState = (token: string) => ask<State>({ what: "state", token });
 /** The recovery code. Nothing leaves the device until `beginSharing`. */

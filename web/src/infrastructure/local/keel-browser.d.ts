@@ -18,6 +18,8 @@ declare module "keel-browser" {
     follow(name: string): void;
     device(): string | undefined;
     keep(): void;
+    refused(): string;
+    forget(device: string, number: number): Promise<void>;
     wrote(after: number): Uint8Array[];
     join(copy: Uint8Array | undefined, others: Uint8Array[]): Promise<number>;
   }

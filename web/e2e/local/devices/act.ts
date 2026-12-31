@@ -38,6 +38,15 @@ export async function act(d: Device, random: () => number): Promise<[string, boo
   // The newest ones, so that they often touch the same one.
   const recent = transactions.filter((t) => t.kind === "expense").slice(0, 4);
   const what = random();
+  // Not always: some have to be left without choosing.
+  if (what > 0.98) {
+    const refused = JSON.parse(await d.call<string>("refused")) as { device: string; number: number }[];
+    if (refused.length) {
+      const r = pick(refused);
+      await d.call("forget", r.device, r.number);
+      return ["choose", true];
+    }
+  }
   if (what < 0.22 || !recent.length) return said("record", "POST", "/transactions", expense(id));
   if (what < 0.4) {
     const t = pick(recent);

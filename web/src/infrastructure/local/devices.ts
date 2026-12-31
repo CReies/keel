@@ -7,12 +7,12 @@ import { isMember, onWrite, synchronize } from "./keel.ts";
  * `taken`: another device began first, and this one has to enter with its phrase.
  */
 export type Phase = "alone" | "saved" | "pending" | "syncing" | "login" | "offline" | "full" | "waiting" | "taken" | "newer" | "failed";
-export type Devices = { phase: Phase; hasUnsent: boolean; at?: number; refused: number };
+export type Devices = { phase: Phase; hasUnsent: boolean; at?: number };
 
 const SOON = 4000;
 const RETRY = 60_000;
 
-let now: Devices = { phase: "alone", hasUnsent: false, refused: 0 };
+let now: Devices = { phase: "alone", hasUnsent: false };
 const listeners = new Set<() => void>();
 function set(next: Partial<Devices>) {
   now = { ...now, ...next };
@@ -49,11 +49,11 @@ async function run() {
   const seen = writes;
   set({ phase: "syncing" });
   try {
-    const { received, waiting, refused } = await synchronize(token);
+    const { received, waiting } = await synchronize(token);
     if (received) refresh();
     const hasUnsent = writes !== seen;
     const phase = hasUnsent ? "pending" : "saved";
-    set({ phase: waiting ? "waiting" : phase, hasUnsent, at: Date.now(), ...(refused !== undefined && { refused }) });
+    set({ phase: waiting ? "waiting" : phase, hasUnsent, at: Date.now() });
     if (hasUnsent) later(SOON);
     else if (waiting) later(RETRY);
   } catch (e) {
@@ -72,7 +72,7 @@ export async function shareFromNow() {
 
 /** A copy that was put back is of no device: this one stops sharing until it enters again. */
 export async function checkDevice() {
-  if (now.phase !== "alone" && !(await isMember().catch(() => true))) set({ phase: "alone", hasUnsent: false, refused: 0 });
+  if (now.phase !== "alone" && !(await isMember().catch(() => true))) set({ phase: "alone", hasUnsent: false });
 }
 
 export async function startDevices(onReceived: () => void) {

@@ -6,6 +6,8 @@ export type Asked =
   | { what: "answer"; method: string; path: string; kind?: string; body?: ArrayBuffer }
   | { what: "copy" }
   | { what: "before" }
+  | { what: "refused" }
+  | { what: "forget"; device: string; number: number }
   | { what: "restore"; bytes: ArrayBuffer }
   | Sharing;
 

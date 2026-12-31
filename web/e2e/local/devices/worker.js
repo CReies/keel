@@ -21,6 +21,8 @@ const jobs = {
   copy: () => keel.copy(),
   wrote: (after) => keel.wrote(after),
   join: (copy, others) => keel.join(copy, others),
+  refused: () => keel.refused(),
+  forget: (device, number) => keel.forget(device, number),
   catchUp: () => keel.catch_up(),
   lock(phrase) {
     const made = Vault.create(phrase);
