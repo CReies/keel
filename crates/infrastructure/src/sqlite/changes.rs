@@ -6,6 +6,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use std::cell::RefCell;
 
 pub mod again;
+pub mod refused;
 pub mod shared;
 #[cfg(test)]
 mod tests;
