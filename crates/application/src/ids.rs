@@ -24,6 +24,11 @@ pub fn new() -> String {
     asked.map_or_else(|| Uuid::now_v7().to_string(), |text| of(&text))
 }
 
+/// The first one that a change makes.
+pub fn first_of(change: &str) -> String {
+    of(&format!("{change} 1"))
+}
+
 /// Always the same one for the same text.
 pub fn of(text: &str) -> String {
     let mut bytes = [0_u8; 16];
@@ -45,6 +50,7 @@ mod tests {
         };
         let ids = made();
         assert_eq!(ids, made());
+        assert_eq!(ids[0], first_of("a change"));
         assert_ne!(ids[0], ids[1]);
         assert!(ids.iter().all(|id| Uuid::parse_str(id).is_ok()));
         assert_ne!(new(), new());

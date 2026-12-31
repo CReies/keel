@@ -65,3 +65,26 @@ for (const seed of [1, 2, 3]) {
     await Promise.all(all.map((d) => d.close()));
   });
 }
+
+test("a category that two devices make apart is only one", async ({ browser }) => {
+  const folder = new Folder();
+  const [a, b] = (await Promise.all(["a", "b"].map((n) => Device.start(browser, n, folder, START)))) as [Device, Device];
+  const account = idOf("account");
+  await a.ask("POST", "/accounts", { id: account, name: "North Bank", currency: "COP", charges_gmf: true, kind: "bank", opening_balance: 900_000, opening_date: "2026-10-01" });
+  await a.upload();
+  await b.download();
+  for (const d of [a, b]) {
+    d.now += HOUR;
+    const { body } = await d.ask("POST", "/categories", { name: d === a ? "Pets" : "pets", kind: "expense", parent_id: null });
+    const spent = { date: "2027-03-15", kind: "expense", account_id: account, to_account_id: null, amount: 5000, to_amount: null, category_id: (body as { id: string }).id, description: "Food", note: "", tags: [], charges_gmf: false };
+    expect((await d.ask("POST", "/transactions", { id: idOf(`spent on ${d.name}`), ...spent })).ok).toBe(true);
+    await d.upload();
+  }
+  expect(await Promise.all([a.download(), b.download()])).toEqual([0, 0]);
+  expect(await a.dump()).toEqual(await b.dump());
+  const pets = (await a.read<{ id: string; name: string }[]>("/categories")).filter((c) => /pets/i.test(c.name));
+  expect(pets).toHaveLength(1);
+  const { transactions } = await a.read<{ transactions: { kind: string; entries: { category_id: string }[] }[] }>("/transactions");
+  expect(transactions.filter((t) => t.kind === "expense").map((t) => t.entries[0]!.category_id)).toEqual([pets[0]!.id, pets[0]!.id]);
+  await Promise.all([a, b].map((d) => d.close()));
+});

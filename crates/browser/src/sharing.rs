@@ -4,8 +4,8 @@ use crate::{Keel, Open, changes, files, open, with, wrong};
 use jiff::Timestamp;
 use js_sys::Uint8Array;
 use keel_infrastructure::sqlite::changes::again::{self, Own};
-use keel_infrastructure::sqlite::changes::refused;
 use keel_infrastructure::sqlite::changes::{Change, shared::Shared};
+use keel_infrastructure::sqlite::changes::{refused, same};
 use keel_infrastructure::{db, schedules};
 use wasm_bindgen::prelude::*;
 
@@ -29,6 +29,9 @@ async fn repeat(o: &Open, s: &Shared) -> Result<Option<String>, JsError> {
     let answer = Keel::ask(o.routes.clone(), c.method, c.path, c.kind, c.body).await?;
     // Someone else deleted it before: it is what both wanted.
     if is_delete && answer.status == 404 {
+        return Ok(None);
+    }
+    if answer.status == 409 && o.state.db.with(|d| same::is_there(d, &s.change)).map_err(wrong)? {
         return Ok(None);
     }
     let said = || String::from_utf8_lossy(&answer.body).into_owned();
@@ -90,7 +93,8 @@ impl Keel {
         let others: Vec<Vec<u8>> = others.iter().map(Uint8Array::to_vec).collect();
         let left = db.with(|c| again::missing(c, &own, &others)).map_err(wrong)?;
         let new = with(db, |_| Ok(())).await?;
-        for s in left.map_err(wrong)? {
+        for mut s in left.map_err(wrong)? {
+            s.change = new.state.db.with(|c| same::renamed(c, s.change)).map_err(wrong)?;
             changes::doing(Some(s.change.clone()));
             let why = repeat(&new, &s).await;
             changes::doing(None);

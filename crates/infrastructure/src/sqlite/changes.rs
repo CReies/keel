@@ -7,12 +7,13 @@ use std::cell::RefCell;
 
 pub mod again;
 pub mod refused;
+pub mod same;
 pub mod shared;
 #[cfg(test)]
 mod tests;
 
 /// They are not in the migrations: whoever does not share anything lacks them.
-pub const TABLES: &[&str] = &["changes", "device", "reached", "refused"];
+pub const TABLES: &[&str] = &["changes", "device", "reached", "refused", "same"];
 
 /// A request that wrote something.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -109,6 +110,11 @@ fn prepare(c: &Connection) -> rusqlite::Result<()> {
              packed BLOB NOT NULL,
              why TEXT NOT NULL,
              PRIMARY KEY (device, number)
+         ) STRICT;
+         -- What two devices made twice, and the one that stayed.
+         CREATE TABLE IF NOT EXISTS same (
+             gone TEXT PRIMARY KEY,
+             stays TEXT NOT NULL
          ) STRICT;",
     )
 }

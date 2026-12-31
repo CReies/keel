@@ -46,7 +46,8 @@ const ACTIONS: Record<string, string> = { POST: tr("Agregar"), PUT: tr("Cambiar"
 
 export const areaName = (r: Refused) => NAMES[areaOf(r)] ?? tr("Ajustes");
 export const actionName = (r: Refused) => ACTIONS[r.method] ?? "";
-export const ownName = (r: Refused) => (typeof r.data?.name === "string" ? r.data.name : undefined);
+/** How the person calls it. */
+export const ownName = (r: Clash) => [r.data?.name, r.data?.description, r.now?.description].find((n): n is string => typeof n === "string" && n !== "");
 
 const isOld = (r: Refused) => Boolean(r.why?.code.endsWith("_changed"));
 
