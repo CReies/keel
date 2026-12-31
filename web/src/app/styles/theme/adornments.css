@@ -121,6 +121,10 @@
   :root[data-has~="ground"] .shell main {
     padding-bottom: calc(3rem + 64px);
   }
+  /* Beside a chat, the form is as tall as the window: it goes over that space too. */
+  :root[data-has~="ground"] .shell main:has(.chat) > .panel {
+    margin-bottom: -6.5rem;
+  }
   :root[data-has~="edge"] .shell main {
     padding-top: calc(2rem + 12px);
   }

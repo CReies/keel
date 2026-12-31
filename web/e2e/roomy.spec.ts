@@ -132,7 +132,9 @@ test("a proposal of the Banker is reviewed beside the chat, that does not move",
   await expect(panel(page).getByRole("heading", { name: "Registrar" })).toBeVisible();
 });
 
-test("what fits in the window does not scroll", async ({ page }) => {
+// On New Year's Eve the theme of the seasons draws the ground, which takes room.
+for (const day of ["2027-01-15", "2026-12-31"]) test(`what fits in the window does not scroll, ${day}`, async ({ page }) => {
+  await page.clock.setSystemTime(new Date(`${day}T15:00:00-05:00`));
   await put(page.request, "/assistant", {
     provider: "compatible", url: process.env.KEEL_MODEL, model: "made-up", key: "made-up-key", reads_images: true,
     price: { input: 100_000, cached: 10_000, output: 500_000 }, voice: null, monthly_limit: 5_000_000, keep_days: null, accepted: true,
