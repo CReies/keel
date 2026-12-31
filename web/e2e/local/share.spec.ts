@@ -1,45 +1,8 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { Google } from "./google.ts";
-
-const PHRASE = "tres gatos en el balcón";
-
-async function addAccount(page: Page, name: string) {
-  await page.goto("/cuentas");
-  await page.getByRole("button", { name: "Agregar cuenta" }).click();
-  await page.getByLabel("Nombre").fill(name);
-  await page.getByLabel("Saldo inicial").fill("150000");
-  await page.getByRole("button", { name: "Guardar cuenta" }).click();
-  await expect(page.getByText("Cuenta guardada")).toBeVisible();
-}
+import { addAccount, begin, device, go, PHRASE } from "./people.ts";
 
 const account = (page: Page, name: string) => page.locator("main").getByRole("link", { name: new RegExp(name) });
-/** Without loading the page again: the permission of Google lives in it. */
-const go = (page: Page, path: string) => page.evaluate((p) => {
-  history.pushState(null, "", p);
-  dispatchEvent(new PopStateEvent("popstate"));
-}, path);
-
-async function device(browser: Browser, google: Google) {
-  const context = await browser.newContext({ baseURL: "http://127.0.0.1:4790", locale: "es-CO", timezoneId: "America/Bogota", serviceWorkers: "block" });
-  await google.reach(context);
-  const page = await context.newPage();
-  page.on("pageerror", (e) => expect.soft(e.message).toBe(""));
-  return page;
-}
-
-/** The recovery code. */
-async function begin(page: Page) {
-  await page.goto("/datos");
-  await page.getByRole("button", { name: "Conectar Google Drive" }).click();
-  await page.getByLabel("Frase", { exact: true }).fill(PHRASE);
-  await page.getByLabel("Repite la frase").fill(PHRASE);
-  await page.getByRole("button", { name: "Continuar" }).click();
-  const code = await page.locator("code").innerText();
-  await page.getByLabel("Ya guardé el código").check();
-  await page.getByRole("button", { name: "Empezar a sincronizar" }).click();
-  await expect(page.getByText("Guardado en Drive")).toBeVisible();
-  return code;
-}
 
 test("two browsers end up with the same, and Drive cannot read it", async ({ browser }) => {
   const google = new Google();
