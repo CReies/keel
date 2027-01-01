@@ -1,7 +1,7 @@
-import { batchName, bestCopy, changesIn, copyName, copyOf, whole } from "./names.ts";
+import { batchName, bestCopy, changesIn, copyName, copyOf, spareCopies, whole } from "./names.ts";
 import { join, split } from "./pack.ts";
 
-/** Where all the devices leave their files. Nothing in it is ever changed, only removed all at once. */
+/** Where all the devices leave their files. Nothing in it is ever changed, only removed. */
 export interface Folder {
   names(): Promise<string[]>;
   read(name: string): Promise<Uint8Array>;
@@ -109,6 +109,8 @@ export class Sync {
     const name = copyName(seen, this.now(), this.mine.device);
     await this.folder.add(name, await this.vault.seal(name, bytes));
     names.push(name);
+    // If it is not possible now, the next copy does it.
+    for (const old of spareCopies(names)) await this.folder.remove(old).catch(() => {});
   }
 
   private async open(name: string) {

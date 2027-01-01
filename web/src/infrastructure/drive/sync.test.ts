@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batchName, bestCopy, copyName, whole } from "./names.ts";
+import { batchName, bestCopy, copyName, spareCopies, whole } from "./names.ts";
 import { join, split } from "./pack.ts";
 import { type Folder, type Mine, Sync, type Vault } from "./sync.ts";
 
@@ -66,6 +66,16 @@ describe("the files", () => {
     const found = whole(names);
     expect(found.get("a")!.map((b) => [b.first, b.last])).toEqual([[1, 5], [6, 6]]);
     expect(found.has("b")).toBe(false);
+  });
+
+  it("keep the last copies, and the last one of each month", () => {
+    const on = (day: string, seen: number) => copyName(seen, Date.parse(`${day}T12:00:00Z`), "a");
+    const january = [on("2027-01-05", 200), on("2027-01-20", 400)];
+    const march = ["01", "02", "03", "04", "05", "06"].map((d, i) => on(`2027-03-${d}`, 600 + i * 200));
+    const names = [...january, ...march, "keyring", batchName("a", 1, 1600)];
+    expect(spareCopies(names).toSorted()).toEqual([january[0], march[0]]);
+    expect(spareCopies(names.toReversed()).toSorted()).toEqual([january[0], march[0]]);
+    expect(spareCopies(names)).not.toContain(bestCopy(names));
   });
 
   it("give every device the same copy", () => {
@@ -163,6 +173,24 @@ describe("the synchronization", () => {
     };
     await ofA.run();
     expect(bestCopy([...shelf.files.keys()])).toBeUndefined();
+  });
+
+  it("removes the old copies, and goes on if Drive does not let it", async () => {
+    for (const isRefused of [false, true]) {
+      const [shelf, a] = [new Shelf(), new Words("a")];
+      if (isRefused) shelf.remove = () => Promise.reject(new Error("busy"));
+      let now = 0;
+      const sync = new Sync(a, shelf, vault, () => ++now);
+      for (let i = 0; i < 8; i++) {
+        for (let w = 0; w < 200; w++) a.write(`${i} ${w}`);
+        await sync.run();
+      }
+      const copies = [...shelf.files.keys()].filter((n) => n.startsWith("copy_"));
+      expect(copies.length).toBe(isRefused ? 8 : 5);
+      const late = new Words("b");
+      await new Sync(late, shelf, vault).run();
+      expect(sorted(late)).toEqual(sorted(a));
+    }
   });
 
   it("leaves another copy when there are many changes, and a new device starts from it", async () => {

@@ -1,4 +1,4 @@
-/** The files of a person in Drive. Each one says in its name what it carries, because the rest is sealed. None is ever changed. */
+/** The files of a person in Drive. Each one says in its name what it carries, because the rest is sealed. None is ever changed: the old copies are only removed. */
 
 const pad = (n: number, size = 9) => String(n).padStart(size, "0");
 
@@ -42,6 +42,22 @@ export function whole(names: string[]): Map<string, Batch[]> {
 
 /** The copies that can be brought back, the newest first. */
 export const copiesIn = (names: string[]) => names.flatMap((n) => copyOf(n) ?? []).toSorted((a, b) => b.at - a.at);
+
+const monthOf = (c: Copy) => new Date(c.at).toISOString().slice(0, 7);
+
+/**
+ * The copies that take up space for nothing. The last ones stay, and also the last one of each month, to go back further.
+ * The one from which the devices start is always among the last ones.
+ */
+export function spareCopies(names: string[], most = 5) {
+  const copies = names.flatMap((n) => copyOf(n) ?? []).toSorted((a, b) => (a.name < b.name ? 1 : -1));
+  const months = new Set<string>();
+  return copies.flatMap((c, i) => {
+    const isFirst = !months.has(monthOf(c));
+    months.add(monthOf(c));
+    return isFirst || i < most ? [] : [c.name];
+  });
+}
 
 /** How many changes there are in them. */
 export const changesIn = (all: Map<string, Batch[]>) => [...all.values()].reduce((n, l) => n + (l.at(-1)?.last ?? 0), 0);
