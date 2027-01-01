@@ -7,5 +7,10 @@ export default defineConfig({
   globalSetup: "./local/serve.ts",
   workers: 2,
   fullyParallel: true,
-  use: { ...devices["Desktop Chrome"], baseURL: "http://127.0.0.1:4790", locale: "es-CO", timezoneId: "America/Bogota", serviceWorkers: "block", trace: "retain-on-failure" },
+  use: { baseURL: "http://127.0.0.1:4790", locale: "es-CO", timezoneId: "America/Bogota", serviceWorkers: "block", trace: "retain-on-failure" },
+  projects: [
+    { name: "chromium", use: devices["Desktop Chrome"] },
+    // Only what the person does: the other ones are about Keel, that is the same inside any browser.
+    { name: "webkit", use: devices["Desktop Safari"], testMatch: /(browser|share|erase|clashes|vault)\.spec\.ts/ },
+  ],
 });
