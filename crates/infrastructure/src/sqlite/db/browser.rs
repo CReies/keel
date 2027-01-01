@@ -73,6 +73,15 @@ pub fn from_copy(bytes: &[u8]) -> Result<Vec<u8>, DbError> {
     Ok(c.serialize("main")?.to_vec())
 }
 
+/// A copy for the other devices, without what is already whole in Drive.
+pub fn to_share(bytes: &[u8]) -> Result<Vec<u8>, DbError> {
+    let mut c = Connection::open_in_memory()?;
+    c.deserialize_read_exact("main", bytes, bytes.len(), false)?;
+    changes::sent::lighten(&c)?;
+    c.execute_batch("VACUUM")?;
+    Ok(c.serialize("main")?.to_vec())
+}
+
 /// There are no other threads to leave free.
 pub(crate) async fn in_thread<T: Send + 'static>(
     f: impl FnOnce() -> ApiResult<T> + Send + 'static,

@@ -175,6 +175,25 @@ describe("the synchronization", () => {
     expect(bestCopy([...shelf.files.keys()])).toBeUndefined();
   });
 
+  it("brings its own changes from Drive when the copy lacks them and here they are no longer whole", async () => {
+    const { a, ofA, b, ofB } = two();
+    a.write("rent");
+    await ofA.run();
+    await ofB.run();
+    b.write("food");
+    await ofB.run();
+    const join = a.join.bind(a);
+    const asked: string[][] = [];
+    a.join = async (copy, others) => {
+      asked.push(others.map(text));
+      if (asked.length === 1) throw new Error("sent");
+      return join(copy, others);
+    };
+    await ofA.run();
+    expect(asked).toEqual([["food"], ["food", "rent"]]);
+    expect(sorted(a)).toEqual(["food", "rent"]);
+  });
+
   it("removes the old copies, and goes on if Drive does not let it", async () => {
     for (const isRefused of [false, true]) {
       const [shelf, a] = [new Shelf(), new Words("a")];

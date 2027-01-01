@@ -14,7 +14,7 @@ use browser as place;
 use server as place;
 
 #[cfg(target_arch = "wasm32")]
-pub use browser::from_copy;
+pub use browser::{from_copy, to_share};
 pub(crate) use place::in_thread;
 #[cfg(not(target_arch = "wasm32"))]
 pub use server::copy;

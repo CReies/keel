@@ -50,7 +50,7 @@ const sharingWith = (withKeel: WithKeel) =>
         isFirst,
         wrote: (after) => withKeel((k) => k.wrote(after)),
         join: (copy, others) => withKeel((k) => k.join(copy, others)),
-        copy: (last) => withKeel((k) => (k.wrote(last).length ? undefined : k.copy())),
+        copy: (last) => withKeel((k) => (k.wrote(last).length ? undefined : k.copy_to_share())),
       }),
     },
     memory,

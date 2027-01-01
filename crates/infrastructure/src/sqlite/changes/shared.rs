@@ -24,6 +24,9 @@ pub enum Unpacked {
     Damaged,
     #[error("it was written by a newer Keel")]
     Newer,
+    /// Here it is only known that it was done: whole, it is in Drive.
+    #[error("sent")]
+    Sent,
 }
 
 #[derive(Serialize, Deserialize)]

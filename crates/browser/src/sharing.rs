@@ -5,7 +5,7 @@ use jiff::Timestamp;
 use js_sys::Uint8Array;
 use keel_infrastructure::sqlite::changes::again::{self, Own};
 use keel_infrastructure::sqlite::changes::{Change, shared::Shared};
-use keel_infrastructure::sqlite::changes::{refused, same};
+use keel_infrastructure::sqlite::changes::{refused, same, sent};
 use keel_infrastructure::{db, schedules};
 use wasm_bindgen::prelude::*;
 
@@ -80,12 +80,21 @@ impl Keel {
         let own = self.current()?.state.db.with(Own::of).map_err(wrong)?;
         let own = own.ok_or_else(|| JsError::new("alone"))?;
         #[allow(clippy::cast_precision_loss)]
-        let new = own.wrote().iter().filter(|s| s.number as f64 > after);
-        new.map(|s| Ok(Uint8Array::from(&*s.pack().map_err(wrong)?))).collect()
+        let new: Vec<_> = own.wrote().iter().filter(|s| s.number as f64 > after).collect();
+        if new.iter().any(|s| sent::is_sent(s)) {
+            return Err(JsError::new("sent"));
+        }
+        new.iter().map(|s| Ok(Uint8Array::from(&*s.pack().map_err(wrong)?))).collect()
+    }
+
+    /// Everything, for the other devices. Only when all that this one wrote is already in Drive.
+    pub fn copy_to_share(&self) -> Result<Vec<u8>, JsError> {
+        db::to_share(&self.copy()?).map_err(wrong)
     }
 
     /// Leaves what results from doing the changes of everyone, over a copy or from nothing.
     /// How many could not be done. If it fails, nothing changes.
+    /// `sent`: that copy lacks some of its own that are only whole in Drive, and they have to come too.
     pub async fn join(
         &self,
         copy: Option<Vec<u8>>,

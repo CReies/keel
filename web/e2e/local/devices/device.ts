@@ -97,7 +97,7 @@ export class Device {
 
   /** Its copy has everything that it saw, and nothing that the folder lacks. */
   async uploadCopy() {
-    const bytes = await this.call<Bytes>("copy");
+    const bytes = await this.call<Bytes>("copyToShare");
     this.folder.copies.push({ size: this.seen, bytes });
   }
 

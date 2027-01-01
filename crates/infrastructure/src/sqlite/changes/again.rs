@@ -1,5 +1,6 @@
 //! Doing the changes of all the devices again, over a copy that already has some of them.
 
+use super::sent::is_sent;
 use super::shared::{Shared, Unpacked, in_order};
 use super::{device, follow, keep, noted, prepare, reach};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -43,13 +44,15 @@ pub fn missing(
     others: &[Vec<u8>],
 ) -> rusqlite::Result<Result<Vec<Shared>, Unpacked>> {
     prepare(copy)?;
-    let mut all = own.wrote.clone();
+    let mut all = vec![];
     for packed in others {
         match Shared::unpack(packed) {
             Ok(s) => all.push(s),
             Err(x) => return Ok(Err(x)),
         }
     }
+    // After those that came from Drive: of the same one, the one that is whole.
+    all.extend(own.wrote.iter().cloned());
     let mut last = copy.prepare("SELECT number FROM reached WHERE device = ?1")?;
     let mut left = vec![];
     for s in in_order(all) {
@@ -57,6 +60,9 @@ pub fn missing(
         if s.number > reached.unwrap_or(0) {
             left.push(s);
         }
+    }
+    if left.iter().any(is_sent) {
+        return Ok(Err(Unpacked::Sent));
     }
     Ok(Ok(left))
 }
@@ -84,7 +90,7 @@ pub fn refused(c: &Connection) -> rusqlite::Result<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Change, doing, note};
+    use super::super::{Change, doing, note, sent::lighten};
     use super::*;
     use crate::sqlite::db::blank;
 
@@ -147,6 +153,24 @@ mod tests {
         let all: Vec<_> = own.wrote().iter().map(|s| (&*s.change.id, s.number, s.turn)).collect();
         // Written after having seen what the laptop did, it goes after it.
         assert_eq!(all, [("a", 1, 10), ("b", 2, 20), ("d", 3, 5001)]);
+    }
+
+    #[test]
+    fn one_that_was_already_sent_comes_from_drive_if_the_copy_lacks_it() {
+        let (c, whole) = device_with("phone", &[("a", 10), ("b", 20)]);
+        c.execute("UPDATE changes SET body = zeroblob(5000) WHERE id = 'b'", []).unwrap();
+        let from_drive = packed(&Own::of(&c).unwrap().unwrap());
+        lighten(&c).unwrap();
+        let light = Own::of(&c).unwrap().unwrap();
+        assert!(!is_sent(&light.wrote()[0]) && is_sent(&light.wrote()[1]));
+
+        // With the copy that has it, it is not needed.
+        assert_eq!(missing(&c, &light, &[]).unwrap(), Ok(vec![]));
+        let copy = blank().unwrap();
+        assert_eq!(missing(&copy, &light, &[]).unwrap(), Err(Unpacked::Sent));
+        let all = missing(&copy, &light, &from_drive).unwrap().unwrap();
+        assert_eq!(ids(&all), ids(whole.wrote()));
+        assert_eq!(all[1].change.body.len(), 5000);
     }
 
     #[test]

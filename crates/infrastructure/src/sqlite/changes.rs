@@ -9,6 +9,7 @@ pub mod again;
 mod automatic;
 pub mod refused;
 pub mod same;
+pub mod sent;
 pub mod shared;
 #[cfg(test)]
 mod tests;

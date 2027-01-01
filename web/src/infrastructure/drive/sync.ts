@@ -19,7 +19,7 @@ export interface Mine {
   isFirst: boolean;
   /** What it wrote after that number, in order. */
   wrote(after: number): Promise<Uint8Array[]>;
-  /** Leaves the result of doing the changes of everyone. How many could not be done. */
+  /** Leaves the result of doing the changes of everyone. How many could not be done. It fails with `sent` if it also needs its own. */
   join(copy: Uint8Array, others: Uint8Array[]): Promise<number>;
   /** Everything, only if nothing was written after that number. */
   copy(lastWritten: number): Promise<Uint8Array | undefined>;
@@ -74,7 +74,12 @@ export class Sync {
     const received = wanted !== this.joined;
     if (received) {
       const changes = await this.openAll(others);
-      refused = await this.mine.join(await this.open(best), changes.flatMap(split));
+      const join = (all: Uint8Array[]) => this.open(best).then((copy) => this.mine.join(copy, all.flatMap(split)));
+      refused = await join(changes).catch(async (e: unknown) => {
+        if (!(e instanceof Error && e.message === "sent")) throw e;
+        const own = (all.get(this.mine.device) ?? []).map((b) => b.name);
+        return join([...changes, ...(await this.openAll(own))]);
+      });
       this.joined = wanted;
     }
     await this.leaveCopy(names, best, all);
