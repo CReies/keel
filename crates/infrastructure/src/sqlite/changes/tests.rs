@@ -70,13 +70,6 @@ fn a_change_that_writes_twice_is_one() {
 }
 
 #[test]
-fn an_automatic_one_is_the_same_everywhere() {
-    let phone = Change::automatic("rent", "2026-12-01", 1);
-    assert_eq!(phone.id, Change::automatic("rent", "2026-12-01", 2).id);
-    assert_ne!(phone.id, Change::automatic("rent", "2027-01-01", 1).id);
-}
-
-#[test]
 fn a_copy_in_another_place_does_not_go_on_with_the_name() {
     let mut c = blank().unwrap();
     leave_nameless(&c).unwrap();

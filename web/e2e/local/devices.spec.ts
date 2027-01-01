@@ -88,3 +88,29 @@ test("a category that two devices make apart is only one", async ({ browser }) =
   expect(transactions.filter((t) => t.kind === "expense").map((t) => t.entries[0]!.category_id)).toEqual([pets[0]!.id, pets[0]!.id]);
   await Promise.all([a, b].map((d) => d.close()));
 });
+
+test("an automatic one that is undone is recorded again, and only once", async ({ browser }) => {
+  const folder = new Folder();
+  const [a, b] = (await Promise.all(["a", "b"].map((n) => Device.start(browser, n, folder, START)))) as [Device, Device];
+  const [account, id] = [idOf("account"), idOf("rent")];
+  await a.ask("POST", "/accounts", { id: account, name: "North Bank", currency: "COP", charges_gmf: true, kind: "bank", opening_balance: 900_000, opening_date: "2026-10-01" });
+  const date = "2027-03-16";
+  const rent = { id, amount: 5000, name: "Rent", kind: "expense", account_id: account, to_account_id: null, category_id: "vivienda", charges_gmf: false, subscription: false, automatic: true };
+  expect((await a.ask("POST", "/schedules", { ...rent, recurrence: { start: date, unit: "month", every: 1, month_end: false, until: null } })).ok).toBe(true);
+  await a.upload();
+  await b.download();
+  for (const d of [a, b]) d.now += 24 * HOUR;
+  expect(await a.catchUp()).toBe(1);
+  expect((await a.ask("DELETE", `/schedules/${id}/occurrences/${date}`)).ok).toBe(true);
+  await a.upload();
+  await b.download();
+  // Each one by itself, without knowing about the other.
+  expect([await a.catchUp(), await b.catchUp()]).toEqual([1, 1]);
+  await a.upload();
+  await b.upload();
+  expect(await Promise.all([a.download(), b.download()])).toEqual([0, 0]);
+  expect(await a.dump()).toEqual(await b.dump());
+  const { transactions } = await b.read<{ transactions: { kind: string }[] }>("/transactions");
+  expect(transactions.filter((t) => t.kind === "expense")).toHaveLength(1);
+  await Promise.all([a, b].map((d) => d.close()));
+});

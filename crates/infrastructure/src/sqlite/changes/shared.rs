@@ -102,6 +102,7 @@ pub fn in_order(mut all: Vec<Shared>) -> Vec<Shared> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sqlite::changes::AUTOMATIC;
 
     fn shared(device: &str, number: i64, turn: i64, id: &str) -> Shared {
         let change = Change {
@@ -123,7 +124,14 @@ mod tests {
     fn arrives_as_it_was_sent() {
         let one = shared("phone", 3, 50, "a");
         assert_eq!(Shared::unpack(&one.pack().unwrap()), Ok(one));
-        let automatic = Change::automatic("rent", "2026-12-01", 7);
+        let automatic = Change {
+            id: "b".into(),
+            at: 7,
+            method: AUTOMATIC.into(),
+            path: "rent/2026-12-01".into(),
+            kind: None,
+            body: vec![],
+        };
         let one = Shared { device: "phone".into(), number: 4, turn: 51, change: automatic };
         assert_eq!(Shared::unpack(&one.pack().unwrap()), Ok(one));
     }

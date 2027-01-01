@@ -6,11 +6,14 @@ use rusqlite::{Connection, OptionalExtension, params};
 use std::cell::RefCell;
 
 pub mod again;
+mod automatic;
 pub mod refused;
 pub mod same;
 pub mod shared;
 #[cfg(test)]
 mod tests;
+
+pub use automatic::AUTOMATIC;
 
 /// They are not in the migrations: whoever does not share anything lacks them.
 pub const TABLES: &[&str] = &["changes", "device", "reached", "refused", "same"];
@@ -34,18 +37,6 @@ pub struct Noted {
     /// Its place among those of all the devices. Unlike the time, it never goes back.
     pub turn: i64,
     pub change: Change,
-}
-
-/// Not a request: Keel recorded an automatic one that arrived.
-pub const AUTOMATIC: &str = "AUTOMATIC";
-
-impl Change {
-    /// The same one on every device, so it is not recorded twice.
-    pub fn automatic(schedule: &str, date: &str, at: i64) -> Self {
-        let path = format!("{schedule}/{date}");
-        let id = ids::of(&format!("{AUTOMATIC} {path}"));
-        Self { id, at, method: AUTOMATIC.into(), path, kind: None, body: vec![] }
-    }
 }
 
 thread_local! {
