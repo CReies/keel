@@ -71,7 +71,7 @@ export class DriveFolder implements Folder {
     const cut = `keel${crypto.randomUUID()}`;
     const about = JSON.stringify({ name, parents: ["appDataFolder"] });
     const head = `--${cut}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${about}\r\n--${cut}\r\nContent-Type: application/octet-stream\r\n\r\n`;
-    const body = new Blob([head, bytes as Uint8Array<ArrayBuffer>, `\r\n--${cut}--`]);
+    const body = await new Blob([head, bytes as Uint8Array<ArrayBuffer>, `\r\n--${cut}--`]).arrayBuffer();
     const headers = { "Content-Type": `multipart/related; boundary=${cut}` };
     const made = (await (await this.call(`${UPLOAD}?uploadType=multipart&fields=id`, { method: "POST", body, headers })).json()) as { id: string };
     this.ids.set(name, [...(this.ids.get(name) ?? []), made.id]);

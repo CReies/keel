@@ -128,8 +128,9 @@ test("starts over, and the copy from before brings everything back", async ({ pa
 test("asks the browser to keep the data once there is some, and says so if it refuses", async ({ page }) => {
   await page.addInitScript(() => {
     const said = () => sessionStorage.getItem("said") ?? "";
-    navigator.storage.persisted = async () => said() === "yes";
-    navigator.storage.persist = async () => {
+    // In the prototype: WebKit gives another object each time.
+    StorageManager.prototype.persisted = async () => said() === "yes";
+    StorageManager.prototype.persist = async () => {
       sessionStorage.setItem("asked", `${Number(sessionStorage.getItem("asked")) + 1}`);
       return said() === "yes";
     };
