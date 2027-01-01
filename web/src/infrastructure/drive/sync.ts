@@ -8,6 +8,8 @@ export interface Folder {
   add(name: string, bytes: Uint8Array): Promise<void>;
   /** All those with that name. */
   remove(name: string): Promise<void>;
+  /** What it read did not open: the next time it asks for it again. */
+  forget?(name: string): Promise<void>;
 }
 
 /** The Keel of this device. */
@@ -112,7 +114,10 @@ export class Sync {
   private async open(name: string) {
     const known = this.read.get(name);
     if (known) return known;
-    const bytes = await this.vault.open(name, await this.folder.read(name));
+    const bytes = await this.vault.open(name, await this.folder.read(name)).catch(async (e: unknown) => {
+      await this.folder.forget?.(name);
+      throw e;
+    });
     this.read.set(name, bytes);
     return bytes;
   }

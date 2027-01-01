@@ -64,4 +64,10 @@ test("the recovery code opens it, and the hour of Google ending loses nothing", 
   await phone.goto("/datos");
   await phone.getByRole("button", { name: "Reconectar con Google" }).click();
   await expect(phone.getByText("Guardado en Drive")).toBeVisible();
+  // What the other one had already downloaded is not downloaded again.
+  google.downloaded = [];
+  await laptop.goto("/datos");
+  await laptop.getByRole("button", { name: "Reconectar con Google" }).click();
+  await expect(laptop.getByText("Guardado en Drive")).toBeVisible();
+  expect(new Set(google.downloaded)).toEqual(new Set(["keyring"]));
 });

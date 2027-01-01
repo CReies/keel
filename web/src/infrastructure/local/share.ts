@@ -1,8 +1,10 @@
 import { Dexie, type EntityTable } from "dexie";
 import { type Keel, Vault } from "keel-browser";
 import { DriveError, DriveFolder } from "../drive/files.ts";
+import { Remembered } from "../drive/remembered.ts";
 import { type Lock, type Membership, type Memory, Sharing } from "../drive/sharing.ts";
 import type { Asked, Sharing as Message } from "./messages.ts";
+import { emptyShelf, shelf } from "./shelf.ts";
 
 /** Does something with Keel when it is its turn. Drive is slow: nobody waits for it with the turn taken. */
 type WithKeel = <T>(f: (keel: Keel) => T | Promise<T>) => Promise<T>;
@@ -39,7 +41,10 @@ const sharingWith = (withKeel: WithKeel) =>
           if (replaced) k.keep();
           k.follow(name);
         }),
-      leave: () => withKeel((k) => k.leave()),
+      async leave() {
+        await withKeel((k) => k.leave());
+        await emptyShelf().catch(() => {});
+      },
       mine: (device, isFirst) => ({
         device,
         isFirst,
@@ -53,9 +58,9 @@ const sharingWith = (withKeel: WithKeel) =>
   ));
 
 /** The same folder while it is the same token, that lasts an hour. */
-let folder: { token: string; files: DriveFolder } | undefined;
+let folder: { token: string; files: Remembered } | undefined;
 function folderOf(token: string) {
-  if (folder?.token !== token) folder = { token, files: new DriveFolder(() => token) };
+  if (folder?.token !== token) folder = { token, files: new Remembered(new DriveFolder(() => token), shelf) };
   return folder.files;
 }
 

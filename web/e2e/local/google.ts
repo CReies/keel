@@ -5,6 +5,8 @@ type File = { id: string; name: string; bytes: Buffer };
 /** Google as Keel sees it: the login window that says yes, and a hidden folder that all the browsers of the person share. */
 export class Google {
   files: File[] = [];
+  /** The names of those that were downloaded. */
+  downloaded: string[] = [];
   private count = 0;
   /** What it answers instead, while the test wants it to fail. */
   answers: number | undefined;
@@ -40,7 +42,10 @@ export class Google {
         return r.fulfill({ status: 204, headers });
       }
       const file = this.files.find((f) => pathname.endsWith(`/${f.id}`));
-      if (file) return r.fulfill({ headers, body: file.bytes });
+      if (file) {
+        this.downloaded.push(file.name);
+        return r.fulfill({ headers, body: file.bytes });
+      }
       return r.fulfill({ headers, json: { files: this.files.map(({ id, name }) => ({ id, name })) } });
     });
   }
