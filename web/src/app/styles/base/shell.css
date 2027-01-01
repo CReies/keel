@@ -1,5 +1,6 @@
 /* Shell: phone */
 .shell main {
+  overflow-x: clip;
   max-width: 44rem;
   margin: 0 auto;
   padding: calc(1rem + env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
