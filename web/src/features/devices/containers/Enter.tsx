@@ -3,6 +3,7 @@ import { notify } from "../../../shared/lib/toasts.ts";
 import { Field } from "../../../shared/ui/blocks/Field.tsx";
 import { tr } from "../../../shared/language/tr.ts";
 import { useEnter } from "../facades/devices.ts";
+import { Erase } from "./InDrive.tsx";
 import { reason } from "../model/words.ts";
 
 /** Another device already shares: with its phrase, this one ends up with the same. */
@@ -42,6 +43,13 @@ export function Enter({ onDone }: { onDone: () => void }) {
       >
         {withCode ? tr("Usar la frase") : tr("Olvidé la frase")}
       </button>
+      {withCode && (
+        <details>
+          <summary>{tr("Tampoco tengo el código")}</summary>
+          <p>{tr("Sin la frase ni el código nadie puede abrir esos datos. Puedes borrarlos y empezar de nuevo con los de este dispositivo.")}</p>
+          <Erase onDone={onDone} />
+        </details>
+      )}
     </form>
   );
 }

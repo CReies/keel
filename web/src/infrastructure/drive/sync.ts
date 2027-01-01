@@ -1,11 +1,13 @@
 import { batchName, bestCopy, changesIn, copyName, copyOf, whole } from "./names.ts";
 import { join, split } from "./pack.ts";
 
-/** Where all the devices leave their files. Nothing in it is ever changed. */
+/** Where all the devices leave their files. Nothing in it is ever changed, only removed all at once. */
 export interface Folder {
   names(): Promise<string[]>;
   read(name: string): Promise<Uint8Array>;
   add(name: string, bytes: Uint8Array): Promise<void>;
+  /** All those with that name. */
+  remove(name: string): Promise<void>;
 }
 
 /** The Keel of this device. */

@@ -12,6 +12,7 @@ class Shelf implements Folder {
   names = async () => [...new Set(this.files.map(([n]) => n))];
   read = async (n: string) => this.files.find(([name]) => name === n)![1];
   add = async (n: string, b: Uint8Array) => void this.files.push([n, b]);
+  remove = async (n: string) => void (this.files = this.files.filter(([name]) => name !== n));
 }
 
 /** The keyring says the phrase out loud, which is enough here. */
@@ -39,6 +40,7 @@ function device(name: string) {
     async follow(d, replaced) {
       Object.assign(at, { name: d, replaced });
     },
+    leave: async () => void (at.name = undefined),
     mine: (d, isFirst) => ({ device: d, isFirst, wrote: async () => [], copy: async () => bytes("all"), join }),
   };
   const memory = { load: async () => at.saved, save: async (m: Membership) => void (at.saved = m) };
@@ -100,5 +102,52 @@ describe("sharing", () => {
     expect(await a.sharing.isMember()).toBe(false);
     await expect(a.sharing.run(shelf)).rejects.toThrow("alone");
     expect(await a.sharing.state(shelf)).toBe("locked");
+  });
+
+  it("erases everything, and the others stop without uploading it again", async () => {
+    const [shelf, a, b] = [new Shelf(), device("a"), device("b")];
+    a.sharing.close("gatos");
+    await a.sharing.begin();
+    await a.sharing.run(shelf);
+    await b.sharing.enter(shelf, { phrase: "gatos" });
+    await b.sharing.run(shelf);
+    await b.sharing.erase(shelf);
+    expect([shelf.files, b.at.name]).toEqual([[], undefined]);
+    await expect(a.sharing.run(shelf)).rejects.toThrow("erased");
+    expect(shelf.files).toEqual([]);
+    // Its data stays, and it may begin again.
+    await a.sharing.leave();
+    expect(await a.sharing.state(shelf)).toBe("new");
+  });
+
+  it("begins clean after an erasure that was cut", async () => {
+    const [shelf, a] = [new Shelf(), device("a")];
+    await shelf.add("copy_000000900_000000000000001_old", bytes("old"));
+    a.sharing.close("gatos");
+    await a.sharing.begin();
+    await a.sharing.run(shelf);
+    expect((await shelf.names()).some((n) => n.endsWith("_old"))).toBe(false);
+  });
+
+  it("stops if someone began again with another phrase", async () => {
+    const [shelf, a, b] = [new Shelf(), device("a"), device("b")];
+    a.sharing.close("gatos");
+    await a.sharing.begin();
+    await a.sharing.run(shelf);
+    await b.sharing.enter(shelf, { phrase: "gatos" });
+    await a.sharing.erase(shelf);
+    a.sharing.close("perros");
+    await a.sharing.begin();
+    await a.sharing.run(shelf);
+    await expect(b.sharing.run(shelf)).rejects.toThrow("taken");
+  });
+
+  it("opens a copy of those that are kept", async () => {
+    const [shelf, a] = [new Shelf(), device("a")];
+    a.sharing.close("gatos");
+    await a.sharing.begin();
+    await a.sharing.run(shelf);
+    const [copy] = await a.sharing.copies(shelf);
+    expect(text(await a.sharing.openCopy(shelf, copy!.name))).toBe("all");
   });
 });

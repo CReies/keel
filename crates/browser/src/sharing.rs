@@ -55,6 +55,11 @@ impl Keel {
         files::keep(&self.copy()?).map_err(wrong)
     }
 
+    /// From here on it shares nothing. What there is stays.
+    pub fn leave(&self) -> Result<(), JsError> {
+        self.current()?.state.db.with(changes::leave_nameless).map_err(wrong)
+    }
+
     /// Those that could not be done and wait for the person, as JSON.
     pub fn refused(&self) -> Result<String, JsError> {
         let all = self.current()?.state.db.with(refused::list).map_err(wrong)?;

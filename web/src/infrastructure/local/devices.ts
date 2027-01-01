@@ -4,9 +4,9 @@ import { isMember, onWrite, synchronize } from "./keel.ts";
 
 /**
  * How this device is with the others. `alone`: it does not share. `login`: Google has to be entered again.
- * `taken`: another device began first, and this one has to enter with its phrase.
+ * `taken`: Drive has another phrase, and this device has to enter with it. `erased`: another device deleted everything from there.
  */
-export type Phase = "alone" | "saved" | "pending" | "syncing" | "login" | "offline" | "full" | "waiting" | "taken" | "newer" | "failed";
+export type Phase = "alone" | "saved" | "pending" | "syncing" | "login" | "offline" | "full" | "waiting" | "taken" | "erased" | "newer" | "failed";
 export type Devices = { phase: Phase; hasUnsent: boolean; at?: number };
 
 const SOON = 4000;
@@ -35,7 +35,7 @@ function later(ms: number) {
 }
 
 /** The ones that Drive or Keel say with one word. */
-const PHASES: Record<string, Phase> = { login: "login", offline: "offline", full: "full", taken: "taken", newer: "newer", alone: "alone" };
+const PHASES: Record<string, Phase> = { login: "login", offline: "offline", full: "full", taken: "taken", erased: "erased", newer: "newer", alone: "alone" };
 
 /** Each write counts: what is written while it uploads is still unsent when it ends. */
 let writes = 0;

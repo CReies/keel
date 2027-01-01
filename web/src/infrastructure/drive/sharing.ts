@@ -1,8 +1,8 @@
-import { KEYRING } from "./names.ts";
+import { type Copy, copiesIn, KEYRING } from "./names.ts";
 import { type Folder, type Mine, type Result, Sync, type Vault } from "./sync.ts";
 
-/** What a device keeps to not ask for the phrase every time. */
-export type Membership = { device: string; isFirst: boolean; key: Uint8Array; keyring: Uint8Array };
+/** What a device keeps to not ask for the phrase every time. `hasShared`: its keyring was already in Drive. */
+export type Membership = { device: string; isFirst: boolean; key: Uint8Array; keyring: Uint8Array; hasShared?: true };
 
 export interface Lock {
   create(phrase: string): { key: Uint8Array; keyring: Uint8Array; code: string };
@@ -17,6 +17,8 @@ export interface Home {
   device(): Promise<string | undefined>;
   /** Starts noting what it writes. With `replaced`, what there is stays as the copy from before. */
   follow(device: string, replaced: boolean): Promise<void>;
+  /** From here on it shares nothing. What there is stays. */
+  leave(): Promise<void>;
   mine(device: string, isFirst: boolean): Mine;
 }
 
@@ -80,7 +82,7 @@ export class Sharing {
     if (!(await folder.names()).includes(KEYRING)) throw new Error("new");
     const keyring = await folder.read(KEYRING);
     const key = "phrase" in how ? this.lock.unlock(keyring, how.phrase) : this.lock.recover(keyring, how.code);
-    await this.belong({ device: this.newName(), isFirst: false, key, keyring }, true);
+    await this.belong({ device: this.newName(), isFirst: false, key, keyring, hasShared: true }, true);
   }
 
   /** First written down and then followed: if it is cut in between, the names differ and it is as if it had not begun. */
@@ -93,18 +95,54 @@ export class Sharing {
   async run(folder: Folder): Promise<Result> {
     const m = await this.member();
     if (!m) throw new Error("alone");
-    await this.leaveKeyring(folder, m);
+    await this.checkKeyring(folder, m);
     this.sync ??= new Sync(this.home.mine(m.device, m.isFirst), folder, this.lock.vault(m.key));
     return this.sync.run();
   }
 
-  /** Two devices may begin at the same time: the first keyring is the good one, and the other device has to enter with it. */
-  private async leaveKeyring(folder: Folder, m: Membership) {
-    if (!m.isFirst) return;
+  /** What this device can open of what was left there. */
+  async copies(folder: Folder): Promise<Copy[]> {
+    return copiesIn(await folder.names());
+  }
+
+  async openCopy(folder: Folder, name: string) {
+    const m = await this.member();
+    if (!m) throw new Error("alone");
+    await folder.names();
+    return this.lock.vault(m.key).open(name, await folder.read(name));
+  }
+
+  /** This device goes on alone, with what it has. */
+  async leave() {
+    await this.home.leave();
+    this.sync = undefined;
+  }
+
+  /** Nobody can bring it back. The keyring goes first: without it the other devices stop, instead of doing half again. */
+  async erase(folder: Folder) {
+    await folder.names();
+    await folder.remove(KEYRING);
+    await clear(folder);
+    if (await this.member()) await this.leave();
+  }
+
+  /**
+   * Two devices may begin at the same time: the first keyring is the good one, and the other device has to enter with it.
+   * If the one with which it shared is not there, someone erased everything: uploading it again would undo that.
+   */
+  private async checkKeyring(folder: Folder, m: Membership) {
     if (!(await folder.names()).includes(KEYRING)) {
+      if (m.hasShared) throw new Error("erased");
+      // Without a keyring nobody can open them: they were left by an erasure that was cut.
+      await clear(folder);
       await folder.add(KEYRING, m.keyring);
       await folder.names();
     }
     if (!same(await folder.read(KEYRING), m.keyring)) throw new Error("taken");
+    if (!m.hasShared) await this.memory.save({ ...m, hasShared: true });
   }
+}
+
+async function clear(folder: Folder) {
+  for (const name of await folder.names()) if (name !== KEYRING) await folder.remove(name);
 }

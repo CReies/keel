@@ -39,6 +39,7 @@ const sharingWith = (withKeel: WithKeel) =>
           if (replaced) k.keep();
           k.follow(name);
         }),
+      leave: () => withKeel((k) => k.leave()),
       mine: (device, isFirst) => ({
         device,
         isFirst,
@@ -58,13 +59,17 @@ function folderOf(token: string) {
   return folder.files;
 }
 
-export const isSharing = <T extends Asked>(d: T): d is T & Message => ["member", "state", "close", "begin", "enter", "sync"].includes(d.what);
+export const isSharing = <T extends Asked>(d: T): d is T & Message => ["member", "state", "close", "begin", "enter", "sync", "copies", "openCopy", "leave", "erase"].includes(d.what);
 
 async function doIt(d: Message, s: Sharing) {
   if (d.what === "member") return s.isMember();
   if (d.what === "close") return s.close(d.phrase);
   if (d.what === "begin") return s.begin();
   if (d.what === "state") return s.state(folderOf(d.token));
+  if (d.what === "leave") return s.leave();
+  if (d.what === "copies") return s.copies(folderOf(d.token));
+  if (d.what === "openCopy") return s.openCopy(folderOf(d.token), d.name);
+  if (d.what === "erase") return s.erase(folderOf(d.token));
   if (d.what === "enter") return s.enter(folderOf(d.token), d.how);
   return s.run(folderOf(d.token));
 }

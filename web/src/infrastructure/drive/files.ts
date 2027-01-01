@@ -4,7 +4,7 @@ const API = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
 
 /** `reason` says what to do: enter again, wait, or tell the person. */
-export type DriveReason = "login" | "busy" | "full" | "offline" | "other";
+export type DriveReason = "login" | "busy" | "full" | "offline" | "gone" | "other";
 export class DriveError extends Error {
   readonly reason: DriveReason;
   constructor(reason: DriveReason, message: string) {
@@ -15,6 +15,7 @@ export class DriveError extends Error {
 
 export function reasonOf(status: number, said: string): DriveReason {
   if (status === 401) return "login";
+  if (status === 404) return "gone";
   if (/storageQuotaExceeded/.test(said)) return "full";
   if (status === 429 || status >= 500 || /rateLimitExceeded/i.test(said)) return "busy";
   // Without the box of Drive ticked when entering.
@@ -26,7 +27,8 @@ type Found = { id: string; name: string };
 
 /** The hidden folder that Drive keeps for Keel. The rest of the Drive of the person is out of reach. */
 export class DriveFolder implements Folder {
-  private readonly ids = new Map<string, string>();
+  /** Those with each name, the first that was made before. */
+  private readonly ids = new Map<string, string[]>();
   private readonly token: () => string;
 
   constructor(token: () => string) {
@@ -55,13 +57,12 @@ export class DriveFolder implements Folder {
       page = r.nextPageToken ?? "";
     } while (page);
     this.ids.clear();
-    // With the same name, the first that was made.
-    for (const f of found) if (!this.ids.has(f.name)) this.ids.set(f.name, f.id);
+    for (const f of found) this.ids.set(f.name, [...(this.ids.get(f.name) ?? []), f.id]);
     return [...this.ids.keys()];
   }
 
   async read(name: string) {
-    const id = this.ids.get(name);
+    const id = this.ids.get(name)?.[0];
     if (!id) throw new DriveError("other", "it is not there");
     return new Uint8Array(await (await this.call(`${API}/${id}?alt=media`)).arrayBuffer());
   }
@@ -73,6 +74,16 @@ export class DriveFolder implements Folder {
     const body = new Blob([head, bytes as Uint8Array<ArrayBuffer>, `\r\n--${cut}--`]);
     const headers = { "Content-Type": `multipart/related; boundary=${cut}` };
     const made = (await (await this.call(`${UPLOAD}?uploadType=multipart&fields=id`, { method: "POST", body, headers })).json()) as { id: string };
-    this.ids.set(name, made.id);
+    this.ids.set(name, [...(this.ids.get(name) ?? []), made.id]);
+  }
+
+  async remove(name: string) {
+    for (const id of this.ids.get(name) ?? []) {
+      await this.call(`${API}/${id}`, { method: "DELETE" }).catch((e: unknown) => {
+        // Another device was removing it too.
+        if (!(e instanceof DriveError && e.reason === "gone")) throw e;
+      });
+    }
+    this.ids.delete(name);
   }
 }

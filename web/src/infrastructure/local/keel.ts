@@ -1,5 +1,5 @@
 import type { SessionStatus } from "../../api/types/session/SessionStatus";
-import type { Answered, Asked, FromWorker, Result, State } from "./messages.ts";
+import type { Answered, Asked, Copy, FromWorker, Result, State } from "./messages.ts";
 import { keepOnce } from "./kept.ts";
 import { setPlace } from "./place.ts";
 
@@ -112,3 +112,8 @@ export const closeWith = (phrase: string) => ask<string>({ what: "close", phrase
 export const beginSharing = () => ask<void>({ what: "begin" });
 export const enterSharing = (token: string, how: { phrase: string } | { code: string }) => ask<void>({ what: "enter", token, how });
 export const synchronize = (token: string) => ask<Result>({ what: "sync", token });
+/** The copies that the devices left in Drive. */
+export const driveCopies = (token: string) => ask<Copy[]>({ what: "copies", token });
+export const openDriveCopy = (token: string, name: string) => ask<Uint8Array<ArrayBuffer>>({ what: "openCopy", token, name });
+export const leaveSharing = () => ask<void>({ what: "leave" });
+export const eraseDrive = (token: string) => ask<void>({ what: "erase", token });

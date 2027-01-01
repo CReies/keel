@@ -22,7 +22,7 @@ function syncOf(d: Device, isFirst: boolean, files: Map<string, Uint8Array>) {
     seal: async (n, b) => plain(await d.call<Bytes>("seal", n, based(b))),
     open: async (n, b) => plain(await d.call<Bytes>("unseal", n, based(b))),
   };
-  const drive: Drive = { names: async () => [...files.keys()], read: async (n) => files.get(n)!, add: async (n, b) => void files.set(n, b) };
+  const drive: Drive = { names: async () => [...files.keys()], read: async (n) => files.get(n)!, add: async (n, b) => void files.set(n, b), remove: async (n) => void files.delete(n) };
   return new Sync(mine, drive, vault, () => d.now);
 }
 

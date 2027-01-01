@@ -13,6 +13,7 @@ class Shelf implements Folder {
   hidden = "";
   names = async () => [...this.files.keys()].filter((n) => n !== this.hidden);
   read = async (n: string) => this.files.get(n)!;
+  remove = async (n: string) => void this.files.delete(n);
   async add(n: string, b: Uint8Array) {
     const how = this.breaks;
     this.breaks = undefined;

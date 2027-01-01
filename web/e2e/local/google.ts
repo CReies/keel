@@ -5,6 +5,7 @@ type File = { id: string; name: string; bytes: Buffer };
 /** Google as Keel sees it: the login window that says yes, and a hidden folder that all the browsers of the person share. */
 export class Google {
   files: File[] = [];
+  private count = 0;
   /** What it answers instead, while the test wants it to fail. */
   answers: number | undefined;
 
@@ -20,7 +21,7 @@ export class Google {
     );
     await context.route("https://www.googleapis.com/**", async (r) => {
       const q = r.request();
-      const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+      const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
       if (q.method() === "OPTIONS") return r.fulfill({ status: 204, headers });
       if (this.answers) return r.fulfill({ status: this.answers, headers, body: "{}" });
       if (q.headers().authorization !== "Bearer made-up") return r.fulfill({ status: 401, headers, body: "{}" });
@@ -30,9 +31,13 @@ export class Google {
         const cut = /boundary=(.+)$/.exec(q.headers()["content-type"]!)![1]!;
         const second = body.indexOf("\r\n\r\n", body.indexOf("application/octet-stream")) + 4;
         const name = JSON.parse(/\{.*\}/.exec(body.subarray(0, second).toString())![0]).name as string;
-        const id = `file${this.files.length}`;
+        const id = `file${this.count++}`;
         this.files.push({ id, name, bytes: body.subarray(second, body.lastIndexOf(`\r\n--${cut}--`)) });
         return r.fulfill({ headers, json: { id } });
+      }
+      if (q.method() === "DELETE") {
+        this.files = this.files.filter((f) => !pathname.endsWith(`/${f.id}`));
+        return r.fulfill({ status: 204, headers });
       }
       const file = this.files.find((f) => pathname.endsWith(`/${f.id}`));
       if (file) return r.fulfill({ headers, body: file.bytes });

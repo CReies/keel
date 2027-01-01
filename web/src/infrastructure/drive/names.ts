@@ -40,5 +40,8 @@ export function whole(names: string[]): Map<string, Batch[]> {
   return byDevice;
 }
 
+/** The copies that can be brought back, the newest first. */
+export const copiesIn = (names: string[]) => names.flatMap((n) => copyOf(n) ?? []).toSorted((a, b) => b.at - a.at);
+
 /** How many changes there are in them. */
 export const changesIn = (all: Map<string, Batch[]>) => [...all.values()].reduce((n, l) => n + (l.at(-1)?.last ?? 0), 0);
