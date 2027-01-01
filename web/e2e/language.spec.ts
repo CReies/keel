@@ -61,4 +61,19 @@ test("no page overflows with the longest words", async ({ page, browser, baseURL
     const over = await theirs.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(over, path).toBeLessThanOrEqual(0);
   }
+  // Nor while a section comes in from the side.
+  await theirs.goto("/pais");
+  await theirs.locator(".setting select").first().waitFor();
+  const over = await theirs.evaluate(() => {
+    const section = document.querySelector<HTMLElement>(".setting")!;
+    section.style.animation = "none";
+    void section.offsetWidth;
+    section.style.animation = "";
+    for (const a of section.getAnimations()) {
+      a.pause();
+      a.currentTime = 0;
+    }
+    return [section.getAnimations().length, document.documentElement.scrollWidth - document.documentElement.clientWidth];
+  });
+  expect(over).toEqual([1, 0]);
 });
