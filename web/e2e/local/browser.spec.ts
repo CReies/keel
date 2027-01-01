@@ -1,5 +1,14 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page, test as base } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { open } from "./open.ts";
+
+const test = base.extend({
+  async context({ browser }, give) {
+    const context = await open(browser);
+    await give(context);
+    await context.close();
+  },
+});
 
 async function addAccount(page: Page, name: string, balance: string) {
   await page.goto("/cuentas");
@@ -52,7 +61,7 @@ test("puts back a copy, also in another browser", async ({ page, browser }) => {
   await expect(account(page, "River Bank")).toBeVisible();
   await expect(account(page, "Later Bank")).toHaveCount(0);
 
-  const other = await browser.newContext({ baseURL: "http://127.0.0.1:4790", locale: "es-CO", serviceWorkers: "block" });
+  const other = await open(browser);
   const there = await other.newPage();
   await there.goto("/datos");
   await putBack(there, "keel.db", copy);

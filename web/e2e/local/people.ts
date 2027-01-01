@@ -1,5 +1,6 @@
 import { type Browser, expect, type Page } from "@playwright/test";
 import type { Google } from "./google.ts";
+import { open } from "./open.ts";
 
 export const PHRASE = "tres gatos en el balcón";
 
@@ -19,7 +20,7 @@ export const go = (page: Page, path: string) => page.evaluate((p) => {
 }, path);
 
 export async function device(browser: Browser, google: Google) {
-  const context = await browser.newContext({ baseURL: "http://127.0.0.1:4790", locale: "es-CO", timezoneId: "America/Bogota", serviceWorkers: "block" });
+  const context = await open(browser);
   await google.reach(context);
   const page = await context.newPage();
   page.on("pageerror", (e) => expect.soft(e.message).toBe(""));

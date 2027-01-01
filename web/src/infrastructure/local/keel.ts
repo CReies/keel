@@ -22,7 +22,10 @@ let isBack = false;
 function hear({ data }: MessageEvent<FromWorker>) {
   if ("what" in data) {
     if (data.what === "recorded") changed();
-    else setPlace(data.what === "opened" ? "here" : "failed");
+    else {
+      if (data.what === "failed") console.error("Keel could not open:", data.error);
+      setPlace(data.what === "opened" ? "here" : "failed");
+    }
     if (data.what === "opened" && isBack) changed();
     return;
   }
