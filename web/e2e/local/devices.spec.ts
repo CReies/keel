@@ -100,17 +100,21 @@ test("an automatic one that is undone is recorded again, and only once", async (
   await a.upload();
   await b.download();
   for (const d of [a, b]) d.now += 24 * HOUR;
-  expect(await a.catchUp()).toBe(1);
-  expect((await a.ask("DELETE", `/schedules/${id}/occurrences/${date}`)).ok).toBe(true);
-  await a.upload();
-  await b.download();
+  const spent = async (d: Device) => (await d.read<{ transactions: { id: string; kind: string }[] }>("/transactions")).transactions.filter((t) => t.kind === "expense").map((t) => t.id);
   // Each one by itself, without knowing about the other.
   expect([await a.catchUp(), await b.catchUp()]).toEqual([1, 1]);
+  const first = await spent(a);
+  expect(await spent(b)).toEqual(first);
+  // It is still due: undoing it records another one at once.
+  for (const d of [a, b]) {
+    expect((await d.ask("DELETE", `/schedules/${id}/occurrences/${date}`)).ok).toBe(true);
+    expect(await spent(d)).toHaveLength(1);
+  }
+  expect(await spent(a)).not.toEqual(first);
   await a.upload();
   await b.upload();
   expect(await Promise.all([a.download(), b.download()])).toEqual([0, 0]);
   expect(await a.dump()).toEqual(await b.dump());
-  const { transactions } = await b.read<{ transactions: { kind: string }[] }>("/transactions");
-  expect(transactions.filter((t) => t.kind === "expense")).toHaveLength(1);
+  expect(await spent(b)).toHaveLength(1);
   await Promise.all([a, b].map((d) => d.close()));
 });
