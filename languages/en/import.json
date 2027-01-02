@@ -105,6 +105,7 @@
   "Para importar un CSV necesitas la cuenta a la que pertenece.": "To import a CSV you need the account it belongs to.",
   "Posteriores que quedan por fuera: {count}.": "Later ones left out: {count}.",
   "Primeras filas del archivo": "First rows of the file",
+  "Puede que falte el plugin de ese banco, que haya una versión nueva o que el banco haya cambiado su extracto.": "The plugin of that bank may be missing, there may be a newer version, or the bank may have changed its statement.",
   "Repetidos: {count}.": "Duplicates: {count}.",
   "Saldo": "Balance",
   "Saldos que no coinciden con {who}: {count} de {total}.": "Balances that don't match {who}: {count} of {total}.",
@@ -158,11 +159,13 @@
   "{count}, del {date} al {date2}.": "{count}, from {date} to {date2}.",
   "{date}: {who} dice {amount} y Keel, {amount2}.": "{date}: {who} says {amount} and Keel, {amount2}.",
   "{file} pide contraseña.": "{file} asks for a password.",
+  "{file} se abrió bien, pero ningún plugin lo entiende.": "{file} opened fine, but no plugin understands it.",
   "{length} archivos quedan por fuera": "{length} files left out",
   "{length} filas no se pueden leer": "{length} rows can't be read",
   "{name}, al {date}: la plataforma dice {units} y Keel, {units2}.": "{name}, on {date}: the platform says {units} and Keel, {units2}.",
   "{n} archivos no abren con esa contraseña.": "{n} files don't open with that password.",
   "{n} archivos piden contraseña.": "{n} files ask for a password.",
+  "{n} archivos se abrieron bien, pero ningún plugin los entiende.": "{n} files opened fine, but no plugin understands them.",
   "{value} de {name}": "{value} of {name}",
   "{zero_amounts} movimientos en cero no se importan.": "{zero_amounts} zero transactions are not imported."
 }

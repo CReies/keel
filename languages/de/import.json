@@ -105,6 +105,7 @@
   "Para importar un CSV necesitas la cuenta a la que pertenece.": "Zum Importieren einer CSV-Datei brauchst du das Konto, zu dem sie gehört.",
   "Posteriores que quedan por fuera: {count}.": "Spätere, die außen vor bleiben: {count}.",
   "Primeras filas del archivo": "Erste Zeilen der Datei",
+  "Puede que falte el plugin de ese banco, que haya una versión nueva o que el banco haya cambiado su extracto.": "Vielleicht fehlt das Plugin dieser Bank, es gibt eine neuere Version oder die Bank hat ihren Auszug geändert.",
   "Repetidos: {count}.": "Doppelte: {count}.",
   "Saldo": "Saldo",
   "Saldos que no coinciden con {who}: {count} de {total}.": "Salden, die nicht mit {who} übereinstimmen: {count} von {total}.",
@@ -158,11 +159,13 @@
   "{count}, del {date} al {date2}.": "{count}, vom {date} bis {date2}.",
   "{date}: {who} dice {amount} y Keel, {amount2}.": "{date}: {who} sagt {amount}, Keel {amount2}.",
   "{file} pide contraseña.": "{file} verlangt ein Passwort.",
+  "{file} se abrió bien, pero ningún plugin lo entiende.": "{file} ließ sich öffnen, aber kein Plugin versteht die Datei.",
   "{length} archivos quedan por fuera": "{length} Dateien bleiben außen vor",
   "{length} filas no se pueden leer": "{length} Zeilen können nicht gelesen werden",
   "{name}, al {date}: la plataforma dice {units} y Keel, {units2}.": "{name}, am {date}: Die Plattform sagt {units}, Keel {units2}.",
   "{n} archivos no abren con esa contraseña.": "{n} Dateien lassen sich mit diesem Passwort nicht öffnen.",
   "{n} archivos piden contraseña.": "{n} Dateien verlangen ein Passwort.",
+  "{n} archivos se abrieron bien, pero ningún plugin los entiende.": "{n} Dateien ließen sich öffnen, aber kein Plugin versteht sie.",
   "{value} de {name}": "{value} von {name}",
   "{zero_amounts} movimientos en cero no se importan.": "{zero_amounts} Buchungen mit null werden nicht importiert."
 }

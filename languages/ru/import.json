@@ -105,6 +105,7 @@
   "Para importar un CSV necesitas la cuenta a la que pertenece.": "Для импорта CSV нужен счёт, к которому он относится.",
   "Posteriores que quedan por fuera: {count}.": "Более поздних не учтено: {count}.",
   "Primeras filas del archivo": "Первые строки файла",
+  "Puede que falte el plugin de ese banco, que haya una versión nueva o que el banco haya cambiado su extracto.": "Возможно, не хватает плагина этого банка, вышла новая версия или банк изменил свою выписку.",
   "Repetidos: {count}.": "Повторов: {count}.",
   "Saldo": "Остаток",
   "Saldos que no coinciden con {who}: {count} de {total}.": "Остатки, которые не совпадают с {who}: {count} из {total}.",
@@ -158,11 +159,13 @@
   "{count}, del {date} al {date2}.": "{count}, с {date} по {date2}.",
   "{date}: {who} dice {amount} y Keel, {amount2}.": "{date}: {who} показывает {amount}, а Keel — {amount2}.",
   "{file} pide contraseña.": "{file} запрашивает пароль.",
+  "{file} se abrió bien, pero ningún plugin lo entiende.": "Файл {file} открылся, но ни один плагин его не понимает.",
   "{length} archivos quedan por fuera": "Не учтено файлов: {length}",
   "{length} filas no se pueden leer": "Строк не удалось прочитать: {length}",
   "{name}, al {date}: la plataforma dice {units} y Keel, {units2}.": "{name}, на {date}: платформа показывает {units}, а Keel — {units2}.",
   "{n} archivos no abren con esa contraseña.": "Файлы ({n}) не открываются с этим паролем.",
   "{n} archivos piden contraseña.": "Файлы ({n}) запрашивают пароль.",
+  "{n} archivos se abrieron bien, pero ningún plugin los entiende.": "Файлы открылись ({n}), но ни один плагин их не понимает.",
   "{value} de {name}": "{value} — {name}",
   "{zero_amounts} movimientos en cero no se importan.": "Операции на ноль не импортируются: {zero_amounts}."
 }

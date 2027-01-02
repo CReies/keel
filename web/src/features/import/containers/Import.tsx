@@ -29,7 +29,7 @@ type ImportPart =
   | { kind: "categories"; id: string; name: string; text: string };
 
 type Step =
-  | { at: "start"; error?: string }
+  | { at: "start"; error?: string; askPlugins?: boolean }
   | { at: "reading"; done: number; total: number }
   | { at: "password"; loaded: LoadedFiles; failed: boolean }
   | { at: "review"; parts: ImportPart[]; unrecognized: string[] };
@@ -52,7 +52,7 @@ export default function Import() {
     }
     const unrecognized = [...loaded.unrecognized, ...statements.unread, ...loaded.locked.map((b) => b.name)];
     if (parts.length) setStep({ at: "review", parts, unrecognized });
-    else setStep({ at: "start", error: isLocal ? tr("Ninguno de esos archivos se reconoce. Aquí sirven el ZIP de Actual y archivos CSV.") : tr("Ninguno de esos archivos se reconoce. Sirven extractos de los bancos y plataformas que tengas en Plugins, el ZIP de Actual y archivos CSV.") });
+    else setStep({ at: "start", ...rejection(statements.unread) });
   }
 
   async function choose(files: File[]) {
@@ -107,6 +107,11 @@ export default function Import() {
             </Suspense>
           )}
           <ChooseFiles error={step.error} onChoose={(a) => void choose(a)} />
+          {step.askPlugins && (
+            <p>
+              <Link href="/plugins">{tr("Ver los plugins")}</Link>
+            </p>
+          )}
           <ImportHistory />
         </>
       )}
@@ -127,6 +132,15 @@ export default function Import() {
       {step.at === "review" && <Review key={step.parts[0]!.id} part={step.parts[0]!} remaining={step.parts.length - 1} unrecognized={step.unrecognized} onDone={() => advance([step.parts[0]!])} />}
     </>
   );
+}
+
+/** Why nothing came in. A file that opened and no plugin understood is not a damaged one. */
+function rejection(unread: string[]): { error: string; askPlugins?: boolean } {
+  if (isLocal) return { error: tr("Ninguno de esos archivos se reconoce. Aquí sirven el ZIP de Actual y archivos CSV.") };
+  if (!unread.length) return { error: tr("Ninguno de esos archivos se reconoce. Sirven extractos de los bancos y plataformas que tengas en Plugins, el ZIP de Actual y archivos CSV.") };
+  const why = tr("Puede que falte el plugin de ese banco, que haya una versión nueva o que el banco haya cambiado su extracto.");
+  const what = unread.length === 1 ? tr("{file} se abrió bien, pero ningún plugin lo entiende.", { file: unread[0]! }) : tr("{n} archivos se abrieron bien, pero ningún plugin los entiende.", { n: unread.length });
+  return { error: `${what} ${why}`, askPlugins: true };
 }
 
 function Review({ part, remaining, unrecognized, onDone }: { part: ImportPart; remaining: number; unrecognized: string[]; onDone: () => void }) {
