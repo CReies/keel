@@ -1,5 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { enter, loadGoogle } from "../../../infrastructure/drive/google.ts";
+import { tr } from "../../../shared/language/tr.ts";
+import { notify } from "../../../shared/lib/toasts.ts";
 import { shareFromNow, syncNow } from "../../../infrastructure/local/devices.ts";
 import { beginSharing, closeWith, enterSharing, sharingState } from "../../../infrastructure/local/keel.ts";
 export { useDevices } from "../../../infrastructure/local/devices.ts";
@@ -31,4 +33,6 @@ export const useEnter = () =>
       await enterSharing(await enter(), how);
       await shareFromNow();
     },
+    // Here and not where it is asked: what arrives may already have taken that screen away.
+    onSuccess: () => notify(tr("Este dispositivo ya está conectado")),
   });

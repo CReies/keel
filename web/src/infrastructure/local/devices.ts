@@ -7,12 +7,13 @@ import { isMember, onWrite, synchronize } from "./keel.ts";
  * `taken`: Drive has another phrase, and this device has to enter with it. `erased`: another device deleted everything from there.
  */
 export type Phase = "alone" | "saved" | "pending" | "syncing" | "login" | "offline" | "full" | "waiting" | "taken" | "erased" | "newer" | "failed";
-export type Devices = { phase: Phase; hasUnsent: boolean; at?: number };
+/** `isKnown`: it was already asked whether this device shares. */
+export type Devices = { phase: Phase; isKnown: boolean; hasUnsent: boolean; at?: number };
 
 const SOON = 4000;
 const RETRY = 60_000;
 
-let now: Devices = { phase: "alone", hasUnsent: false };
+let now: Devices = { phase: "alone", isKnown: false, hasUnsent: false };
 const listeners = new Set<() => void>();
 function set(next: Partial<Devices>) {
   now = { ...now, ...next };
@@ -91,5 +92,6 @@ export async function startDevices(onReceived: () => void) {
     if (currentToken()) void syncNow();
   });
   addEventListener("online", () => void syncNow());
-  if (await isMember().catch(() => false)) set({ phase: "login" });
+  const isSharing = await isMember().catch(() => false);
+  set({ isKnown: true, ...(isSharing && { phase: "login" }) });
 }

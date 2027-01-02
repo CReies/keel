@@ -28,8 +28,8 @@ export async function device(browser: Browser, google: Google) {
 }
 
 /** The recovery code. */
-export async function begin(page: Page) {
-  await page.goto("/datos");
+export async function begin(page: Page, from = "/datos") {
+  await page.goto(from);
   await page.getByRole("button", { name: "Conectar Google Drive" }).click();
   await page.getByLabel("Frase", { exact: true }).fill(PHRASE);
   await page.getByLabel("Repite la frase").fill(PHRASE);
@@ -37,7 +37,9 @@ export async function begin(page: Page) {
   const code = await page.locator("code").innerText();
   await page.getByLabel("Ya guardé el código").check();
   await page.getByRole("button", { name: "Empezar a sincronizar" }).click();
-  await expect(page.getByText("Guardado en Drive")).toBeVisible();
+  // The sheet closes when everything is up.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  if (from === "/datos") await expect(page.getByText("Guardado en Drive")).toBeVisible();
   return code;
 }
 

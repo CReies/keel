@@ -1,45 +1,32 @@
 import { useEffect, useState } from "react";
 import { shortDate, dayOf, timeOf } from "../../../shared/lib/dates.ts";
-import { Sheet } from "../../../shared/ui/layouts/Sheet.tsx";
 import { tr } from "../../../shared/language/tr.ts";
-import { prepareGoogle, useConnect, useDevices, useReconnect } from "../facades/devices.ts";
+import { prepareGoogle, useDevices, useReconnect } from "../facades/devices.ts";
 import { useLeave } from "../facades/drive.ts";
 import { reason } from "../model/words.ts";
 import { Clashes } from "./Clashes.tsx";
-import { Enter } from "./Enter.tsx";
+import { Connect, type Step, Steps } from "./Connect.tsx";
 import { InDrive } from "./InDrive.tsx";
-import { FirstOne } from "./FirstOne.tsx";
 
 /** The finances in every device of the person, through their own Google Drive. */
 export default function Devices() {
   const { phase } = useDevices();
-  const connect = useConnect();
-  const [step, setStep] = useState<"new" | "locked">();
+  const [step, setStep] = useState<Step>();
   const isAlone = phase === "alone";
   // Whoever does not share has nothing to do with Google until they ask for it.
   useEffect(() => void (isAlone || prepareGoogle()), [isAlone]);
-  const start = () => connect.mutate(undefined, { onSuccess: (state) => state !== "open" && setStep(state) });
-  const close = () => setStep(undefined);
   return (
     <section>
       <h2>{tr("Tus dispositivos")}</h2>
       {isAlone ? (
         <>
           <p className="muted">{tr("Ten lo mismo en el celular y en el computador. Keel lo guarda cifrado en tu Google Drive, en una carpeta que solo usa Keel. Ni Google ni nosotros podemos leerlo.")}</p>
-          <button type="button" className="button" disabled={connect.isPending} onClick={start}>
-            {connect.isPending ? tr("Conectando…") : tr("Conectar Google Drive")}
-          </button>
-          {connect.isError && <p role="alert">{reason(connect.error)}</p>}
+          <Connect onStep={setStep} />
         </>
       ) : (
         <Status onTaken={() => setStep("locked")} />
       )}
-      <Sheet title={tr("Protege tus datos")} open={step === "new"} onClose={close}>
-        <FirstOne onDone={close} />
-      </Sheet>
-      <Sheet title={tr("Abre tus datos")} open={step === "locked"} onClose={close}>
-        <Enter onDone={close} />
-      </Sheet>
+      <Steps step={step} onClose={() => setStep(undefined)} />
     </section>
   );
 }

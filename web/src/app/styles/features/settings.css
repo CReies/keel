@@ -229,3 +229,9 @@
 .button.support:active:not(:disabled) {
   background-color: var(--alert);
 }
+/* From one color to the other, as from one device to the other: both already read well on the paper. */
+.button.connect {
+  border: 0;
+  background: linear-gradient(100deg, var(--inflow), var(--accent)) var(--accent);
+  color: var(--paper);
+}

@@ -13,6 +13,7 @@ import { Soon } from "../../schedules/containers/Soon.tsx";
 import { rateText } from "../../investments/model/investments.ts";
 import { toMain } from "../../../shared/lib/money/decimal.ts";
 import { RegionProposal } from "../../region/containers/RegionProposal.tsx";
+import { FirstVisit } from "../../devices/containers/FirstVisit.tsx";
 import { Month } from "./Month.tsx";
 import { currencyName } from "../../../shared/lib/money/currencies.ts";
 import { mainCurrency } from "../../../shared/lib/region.ts";
@@ -27,17 +28,19 @@ export function Dashboard() {
   const active = q.data.filter((c) => !c.archived);
   if (!active.length) {
     return (
-      <div className="empty welcome">
-        <h1>{tr("Empieza por tus cuentas")}</h1>
-        <p>{tr("Agrega cada banco, billetera o efectivo con su saldo de hoy, o importa tus extractos y tu historial de Actual.")}</p>
-        <div className="actions">
-          <Link className="button strong" href="/cuentas">
-            {tr("Agregar cuentas")}
-          </Link>
-          <ImportLink />
+      <FirstVisit>
+        <div className="empty welcome">
+          <h1>{tr("Empieza por tus cuentas")}</h1>
+          <p>{tr("Agrega cada banco, billetera o efectivo con su saldo de hoy, o importa tus extractos y tu historial de Actual.")}</p>
+          <div className="actions">
+            <Link className="button strong" href="/cuentas">
+              {tr("Agregar cuentas")}
+            </Link>
+            <ImportLink />
+          </div>
+          <RegionProposal />
         </div>
-        <RegionProposal />
-      </div>
+      </FirstVisit>
     );
   }
   const groups = groupAccounts(active);

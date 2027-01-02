@@ -81,7 +81,7 @@ kbd {
   border-radius: var(--radius-small);
 }
 @media (hover: hover) and (pointer: fine) {
-  .button:hover:not(:disabled):not(.strong, .support),
+  .button:hover:not(:disabled):not(.strong, .support, .connect),
   .chip:hover {
     background-color: var(--track);
   }
@@ -89,7 +89,7 @@ kbd {
   .day-cell:hover {
     background-color: var(--track);
   }
-  .button.support:hover {
+  .button:is(.support, .connect):hover {
     filter: brightness(1.08);
   }
   .button.strong:hover:not(:disabled) {

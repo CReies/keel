@@ -28,6 +28,8 @@ function failures(p: Palette): string[] {
   check("onFill", p.onFill, "fill", p.fill, TEXT);
   // The chosen option and the notices are written the other way around.
   check("paper", p.paper, "ink", p.ink, TEXT);
+  // The button that connects the devices goes from one color to the other.
+  for (const part of [0.25, 0.5, 0.75]) check("paper", p.paper, `${part} of connect`, mix(p.inflow, p.accent, part), TEXT);
   return bad;
 }
 
