@@ -57,6 +57,14 @@ test("rejects a file it does not recognize", async ({ page }) => {
   await expect(page.getByText("Ninguno de esos archivos se reconoce")).toBeVisible();
 });
 
+test("tells a statement that no plugin understands from a damaged file", { tag: "@server" }, async ({ page }) => {
+  await page.goto("/importar");
+  await choose(page, "another-bank.pdf", "application/pdf", pdf(["Banco Inventado", "Movimientos de noviembre"]));
+  await expect(page.getByText("another-bank.pdf se abrió bien, pero ningún plugin lo entiende.")).toBeVisible();
+  await page.getByRole("link", { name: "Ver los plugins" }).click();
+  await expect(page).toHaveURL(/\/plugins$/);
+});
+
 test("imports a CSV, skips a row and remembers the columns", async ({ page }) => {
   const m = unique();
   const account = `CSV ${m}`;
