@@ -71,3 +71,21 @@ test("the recovery code opens it, and the hour of Google ending loses nothing", 
   await expect(laptop.getByText("Guardado en Drive")).toBeVisible();
   expect(new Set(google.downloaded)).toEqual(new Set(["keyring"]));
 });
+
+test("looking for what other people left does not touch how the device shares", async ({ browser }) => {
+  const google = new Google();
+  const phone = await device(browser, google);
+  await addAccount(phone, "River Bank");
+  await begin(phone);
+  const databases = () => phone.evaluate(async () => (await indexedDB.databases()).filter((d) => /sharing|drive/.test(d.name!)).map((d) => `${d.name} ${d.version}`).toSorted());
+  const own = ["keel-drive 10", "keel-sharing 10"];
+  expect(await databases()).toEqual(own);
+  // Without the name of who was in, Keel looks for what other people left in this browser.
+  await phone.evaluate(() => localStorage.clear());
+  await phone.reload();
+  await expect(phone.getByRole("button", { name: "Reconectar con Google" })).toBeVisible();
+  await phone.reload();
+  await phone.getByRole("button", { name: "Reconectar con Google" }).click();
+  await expect(phone.getByText("Guardado en Drive")).toBeVisible();
+  expect(await databases()).toEqual(own);
+});

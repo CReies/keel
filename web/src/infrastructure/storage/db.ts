@@ -1,6 +1,7 @@
 import type { Queued, QueuedFile } from "../../shared/lib/pending.ts";
 export type { Queued, QueuedFile, NewFile } from "../../shared/lib/pending.ts";
 import { Dexie, type EntityTable } from "dexie";
+import { isLocal } from "../../shared/lib/edition.ts";
 
 /** The last answer to a query, to see it without a connection. */
 export interface Saved {
@@ -41,6 +42,8 @@ export function db(): Database {
 
 /** The other databases of this device, closed when it finishes. */
 export async function inOthers(id: string, visit: (d: Database) => Promise<unknown>) {
+  // Without a server there is nobody else: what begins the same is how this device shares, and opening it from here would change its tables.
+  if (isLocal) return;
   for (const name of await Dexie.getDatabaseNames()) {
     if (name === `${OLD}-${id}` || (name !== OLD && !name.startsWith(`${OLD}-`))) continue;
     const d = databaseOf(name);
