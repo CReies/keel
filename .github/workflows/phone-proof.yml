@@ -1,0 +1,56 @@
+name: Phone proof
+
+# Only in this branch: the Rust inside the app, before deciding the rest of the 1.4.
+on:
+  push:
+    branches: [phone-proof]
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # The app reads PDFs with the reader of the web.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo clippy --locked -p keel-phone -- -D warnings
+      - run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" android/native.sh
+      - working-directory: web
+        run: corepack enable && pnpm install --frozen-lockfile && pnpm build:phone
+      - working-directory: android
+        run: ./gradlew :app:assemblePreview :app:assemblePreviewAndroidTest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: keel-prueba
+          path: android/app/build/outputs/apk/preview/*.apk
+          retention-days: 30
+      - run: ls -l android/app/build/outputs/apk/preview/
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back emulated -no-snapshot
+          script: cd android && (./gradlew :app:connectedPreviewAndroidTest; code=$?; adb logcat -d -s KeelProof AndroidRuntime; exit $code)

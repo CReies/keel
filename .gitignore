@@ -6,6 +6,8 @@ dist-local/
 web/wasm/
 # The PDF reader of the web, built for the app with `pnpm build:phone`
 android/app/src/main/assets/pdf/
+# The Rust of the app, built with `android/native.sh`
+android/app/src/main/jniLibs/
 data/
 .env
 # What is specific to one installation: domain, network and folders

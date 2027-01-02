@@ -1,0 +1,20 @@
+[package]
+name = "keel-phone"
+description = "Keel inside the Android app: the door from Kotlin to the same routes."
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = "=0.22.5"
+keel-device = { path = "../device" }
+pollster = "=1.0.3"
+thiserror.workspace = true
+
+[lints]
+workspace = true
