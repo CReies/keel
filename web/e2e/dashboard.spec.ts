@@ -59,6 +59,8 @@ test("the twelve months lead to income and expenses, and hide with the amounts",
   await months.focus();
   await page.keyboard.press("Home");
   await page.keyboard.press("End");
+  // In the first days of a month, the payroll is still in the one before.
+  if (addDays(today(), -8).slice(0, 7) !== today().slice(0, 7)) await page.keyboard.press("ArrowLeft");
   await page.getByText("Ver los meses").first().click();
   await expect(page.getByRole("region", { name: "Tabla de los meses" }).first().getByRole("row").nth(2)).toBeVisible();
   await page.getByRole("button", { name: "Ocultar montos" }).click();
@@ -73,7 +75,8 @@ test("the twelve months lead to income and expenses, and hide with the amounts",
 for (const theme of ["light", "dark"] as const) {
   test(`dashboard with charts in ${theme} theme: accessible and without overflow`, async ({ page }, info) => {
     await page.addInitScript((t) => localStorage.setItem("keel-theme", t), theme);
-    await page.goto(`/?desde=${today().slice(0, 4)}-01-01&hasta=${today().slice(0, 4)}-12-31`);
+    // Not the year: on its first day there is nothing to go through yet.
+    await page.goto(`/?desde=${addDays(today(), -60)}&hasta=${today()}`);
     await expect(page.getByText("Ver los meses").first()).toBeVisible();
     await page.getByText("Ver los meses").first().click();
     await page.getByText("Ver los días").first().click();
