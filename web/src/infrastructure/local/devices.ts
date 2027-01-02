@@ -71,9 +71,14 @@ export async function shareFromNow() {
   await syncNow();
 }
 
-/** A copy that was put back is of no device: this one stops sharing until it enters again. */
+/**
+ * Whether this device shares may have changed without it being asked here: a copy that was put back is of no device,
+ * and a tab that takes Keel from another one could not know it until then.
+ */
 export async function checkDevice() {
-  if (now.phase !== "alone" && !(await isMember().catch(() => true))) set({ phase: "alone", hasUnsent: false });
+  const isSharing = await isMember().catch(() => undefined);
+  if (isSharing === undefined || isSharing === (now.phase !== "alone")) return;
+  set(isSharing ? { phase: "login" } : { phase: "alone", hasUnsent: false });
 }
 
 export async function startDevices(onReceived: () => void) {
@@ -92,6 +97,6 @@ export async function startDevices(onReceived: () => void) {
     if (currentToken()) void syncNow();
   });
   addEventListener("online", () => void syncNow());
-  const isSharing = await isMember().catch(() => false);
-  set({ isKnown: true, ...(isSharing && { phase: "login" }) });
+  await checkDevice();
+  set({ isKnown: true });
 }

@@ -89,3 +89,15 @@ test("looking for what other people left does not touch how the device shares", 
   await expect(phone.getByText("Guardado en Drive")).toBeVisible();
   expect(await databases()).toEqual(own);
 });
+
+test("the tab that takes Keel from another one goes on sharing", async ({ browser }) => {
+  const google = new Google();
+  const page = await device(browser, google);
+  await addAccount(page, "River Bank");
+  await begin(page);
+  const second = await page.context().newPage();
+  await second.goto("/datos");
+  await second.getByRole("button", { name: "Usar aquí" }).click();
+  await second.getByRole("button", { name: "Reconectar con Google" }).click();
+  await expect(second.getByText("Guardado en Drive")).toBeVisible();
+});
