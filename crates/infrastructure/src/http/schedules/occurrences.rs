@@ -1,5 +1,5 @@
 use crate::{AppState, error::ApiResult, http::JsonBody};
-#[cfg(target_arch = "wasm32")]
+#[cfg(not(feature = "server"))]
 use crate::{error::ApiError, sqlite::changes};
 use axum::{Json, extract::Path};
 use jiff::civil::Date;
@@ -34,12 +34,12 @@ async fn record(e: &AppState, id: String, date: Date, today: Date, now: i64) -> 
 }
 
 /// One that another device already recorded by itself.
-#[cfg(target_arch = "wasm32")]
+#[cfg(not(feature = "server"))]
 pub async fn record_again(e: &AppState, id: String, date: Date) -> ApiResult<bool> {
     record(e, id, date, e.clock.today(), e.clock.seconds()).await
 }
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(not(feature = "server"))]
 fn automatic(e: &AppState, id: &str, date: Date, at: i64) -> ApiResult<changes::Change> {
     let change = e.db.with(|c| changes::Change::automatic(c, id, &date.to_string(), at));
     change.map_err(|x| ApiError::Internal(x.to_string()))
@@ -48,7 +48,7 @@ fn automatic(e: &AppState, id: &str, date: Date, at: i64) -> ApiResult<changes::
 /// Records the automatic ones that arrived, including those of the days Keel was off.
 /// Each one goes in its own transaction: one that fails does not hold back the others.
 pub async fn catch_up(e: &AppState) -> ApiResult<usize> {
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(not(feature = "server"))]
     let at = e.clock.millis();
     let (today, now) = (e.clock.today(), e.clock.seconds());
     let due = e.finances().read(move |c| occurrences::due(c, today)).await?;
@@ -56,10 +56,10 @@ pub async fn catch_up(e: &AppState) -> ApiResult<usize> {
     for (id, date) in due {
         let name = id.clone();
         // The one of the other devices has to be the same change.
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(not(feature = "server"))]
         changes::doing(Some(automatic(e, &id, date, at)?));
         let done = record(e, id, date, today, now).await;
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(not(feature = "server"))]
         changes::doing(None);
         match done {
             Ok(done) => recorded += usize::from(done),

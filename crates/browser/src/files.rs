@@ -1,81 +1,69 @@
-//! The files that the browser keeps. The one in use is never without a whole copy beside it while it changes.
+//! The files that the browser keeps for the worker of this page.
 
+use keel_device::files::{BEFORE, Files};
+use keel_device::{Done, Failed};
+use keel_infrastructure::Keep;
 use rsqlite_vfs::{VfsFilesManager, transfer::DbTransfer};
 use sqlite_wasm_rs::WasmOsCallback;
 use sqlite_wasm_vfs::sahpool::{OpfsSAHPoolCfg, OpfsSAHPoolUtil, install};
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 use wasm_bindgen::JsError;
-
-pub const CURRENT: &str = "keel.db";
-/// What there was before the last big change: another version, an import, or a copy that was put back.
-pub const BEFORE: &str = "before.db";
-const INCOMING: &str = "incoming.db";
 
 /// The files of this worker, that has them for as long as it lives.
 #[derive(Clone)]
-pub struct Files(Rc<OpfsSAHPoolUtil>);
+pub struct Pool(Rc<OpfsSAHPoolUtil>);
 
 thread_local! {
-    static TAKEN: RefCell<Option<Files>> = const { RefCell::new(None) };
+    static TAKEN: RefCell<Option<Pool>> = const { RefCell::new(None) };
 }
 
-/// The copy from before a big change, for whoever only has the state of Keel.
-pub fn keep(bytes: &[u8]) -> Result<(), String> {
-    let files = TAKEN.with_borrow(Clone::clone).ok_or("the files are not open")?;
-    let kept = files.0.remove(BEFORE).map_err(|e| e.to_string());
-    kept.and_then(|_| files.0.import_db(BEFORE, bytes).map_err(|e| e.to_string()))
+fn wrong(e: impl std::fmt::Display) -> Failed {
+    Failed(e.to_string())
 }
 
-impl Files {
+impl Pool {
     /// Only one tab can have them: in another one it fails.
     pub async fn take() -> Result<Self, JsError> {
         let pool = install::<WasmOsCallback>(&OpfsSAHPoolCfg::default(), true).await?;
         let files = Self(Rc::new(pool));
-        files.finish()?;
         TAKEN.set(Some(files.clone()));
         Ok(files)
     }
+}
 
-    /// What there was before the last big change, if there was one.
-    pub fn before(&self) -> Result<Option<Vec<u8>>, JsError> {
-        let is_there = self.0.contains(BEFORE)?;
-        Ok(if is_there { Some(self.0.export_db(BEFORE)?) } else { None })
+impl Files for Pool {
+    fn place(&self, name: &str) -> String {
+        name.into()
     }
 
-    pub fn forget(&self, name: &str) -> Result<(), JsError> {
-        self.0.remove(name)?;
-        Ok(())
+    fn has(&self, name: &str) -> Done<bool> {
+        self.0.contains(name).map_err(wrong)
     }
 
-    /// Puts another one in the place of the current one, which has to be closed.
-    pub fn replace(&self, bytes: &[u8]) -> Result<(), JsError> {
-        self.forget(INCOMING)?;
-        self.0.import_db(INCOMING, bytes)?;
-        self.forget(BEFORE)?;
-        self.0.rename(CURRENT, BEFORE)?;
-        self.finish()
+    fn read(&self, name: &str) -> Done<Vec<u8>> {
+        self.0.export_db(name).map_err(wrong)
     }
 
-    /// The same with one that only adds to it, as what the other devices did: the copy from before stays as it was.
-    pub fn renew(&self, bytes: &[u8]) -> Result<(), JsError> {
-        self.forget(INCOMING)?;
-        self.0.import_db(INCOMING, bytes)?;
-        self.forget(CURRENT)?;
-        self.finish()
+    fn write(&self, name: &str, bytes: &[u8]) -> Done<()> {
+        self.remove(name)?;
+        self.0.import_db(name, bytes).map_err(wrong)
     }
 
-    /// The tab may have been closed in the middle of a change.
-    fn finish(&self) -> Result<(), JsError> {
-        if self.0.contains(CURRENT)? {
-            return self.forget(INCOMING);
-        }
-        for name in [INCOMING, BEFORE] {
-            if self.0.contains(name)? {
-                self.0.rename(name, CURRENT)?;
-                return Ok(());
-            }
-        }
-        Ok(())
+    fn remove(&self, name: &str) -> Done<()> {
+        self.0.remove(name).map(|_| ()).map_err(wrong)
+    }
+
+    fn rename(&self, from: &str, to: &str) -> Done<()> {
+        self.0.rename(from, to).map(|_| ()).map_err(wrong)
+    }
+
+    fn keeper(&self) -> Keep {
+        // What is kept in the state of Keel has to be able to change thread, and the files cannot.
+        Arc::new(|bytes| {
+            let files = TAKEN.with_borrow(Clone::clone).ok_or("the files are not open")?;
+            files.write(BEFORE, bytes).map_err(|e| e.to_string())
+        })
     }
 }

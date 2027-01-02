@@ -1,53 +1,57 @@
 //! Keel server: API, web and tasks in a single process.
-//! Inside the browser there is only what works without a server: the finances of one person.
+//! Without `server` there is only what a device does by itself, in the browser or in the phone: the finances of one person.
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod assistant;
-#[cfg_attr(target_arch = "wasm32", path = "backups/browser.rs")]
+#[cfg_attr(not(feature = "server"), path = "backups/browser.rs")]
 pub mod backups;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod chats;
 pub mod clock;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod config;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod discord;
 pub mod error;
 pub mod files;
 pub mod http;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod hub;
 pub mod import;
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 mod outgoing;
-#[cfg_attr(target_arch = "wasm32", path = "plugins/browser.rs")]
+#[cfg_attr(not(feature = "server"), path = "plugins/browser.rs")]
 pub mod plugins;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod prices;
 pub use http::schedules;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod secrets;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod session;
 pub mod sqlite;
 pub mod start_over;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod telegram;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod users;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod web;
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub use hub::Hub;
 pub use sqlite::db;
 
 use axum::{extract::FromRequestParts, http::request::Parts};
 use keel_application::Database;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 use std::path::PathBuf;
 use std::sync::Arc;
+
+/// Keeps those bytes as the copy from before.
+#[cfg(not(feature = "server"))]
+pub type Keep = Arc<dyn Fn(&[u8]) -> Result<(), String> + Send + Sync>;
 
 /// What one person can reach. Its database only has the finances of that person, so no query has
 /// to remember whose they are.
@@ -55,22 +59,22 @@ use std::sync::Arc;
 pub struct AppState {
     pub user: Arc<str>,
     pub db: db::Db,
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(feature = "server")]
     pub backups: PathBuf,
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(feature = "server")]
     pub secrets: secrets::Secrets,
     pub clock: clock::Clock,
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(feature = "server")]
     pub config: Arc<config::Config>,
     /// Asks for the prices without waiting for the next round.
     pub price_wanted: Arc<tokio::sync::Notify>,
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(feature = "server")]
     pub funds: Arc<prices::FundList>,
     pub shelf: plugins::Shelf,
     /// Keeps a copy of everything before a big change.
-    #[cfg(target_arch = "wasm32")]
-    pub keep: fn(&[u8]) -> Result<(), String>,
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(feature = "server"))]
+    pub keep: Keep,
+    #[cfg(feature = "server")]
     pub services: assistant::Services,
 }
 

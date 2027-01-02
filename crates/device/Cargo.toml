@@ -1,0 +1,25 @@
+[package]
+name = "keel-device"
+description = "Keel without a server: the same routes over the files of a device, and what its devices share."
+version.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+jiff.workspace = true
+keel-application = { path = "../application" }
+keel-infrastructure = { path = "../infrastructure", default-features = false }
+axum = { version = "=0.8.9", default-features = false }
+http-body-util = "=0.1.5"
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { version = "=1.55.0", default-features = false, features = ["sync"] }
+tower = { version = "=0.5.3", features = ["util"] }
+
+[dev-dependencies]
+tempfile = "=3.27.0"
+
+[lints]
+workspace = true

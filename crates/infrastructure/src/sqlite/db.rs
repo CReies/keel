@@ -3,20 +3,20 @@ use rusqlite::{Connection, Transaction, TransactionBehavior};
 use std::sync::{Arc, Mutex, PoisonError};
 use thiserror::Error;
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(not(feature = "server"))]
 mod browser;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 mod server;
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(not(feature = "server"))]
 use browser as place;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 use server as place;
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(not(feature = "server"))]
 pub use browser::{from_copy, to_share};
 pub(crate) use place::in_thread;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub use server::copy;
 
 const MIGRATIONS: &[&str] = &[
@@ -109,10 +109,10 @@ impl Db {
         in_thread(move || {
             let mut connection = writer.lock().unwrap_or_else(PoisonError::into_inner);
             let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            #[cfg(target_arch = "wasm32")]
+            #[cfg(not(feature = "server"))]
             let before = tx.total_changes();
             let value = f(&tx)?;
-            #[cfg(target_arch = "wasm32")]
+            #[cfg(not(feature = "server"))]
             super::changes::note(&tx, before)?;
             tx.commit()?;
             Ok(value)

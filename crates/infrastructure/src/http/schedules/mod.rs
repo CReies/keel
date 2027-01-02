@@ -1,5 +1,5 @@
 pub mod occurrences;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod watch;
 use crate::http::JsonBody;
 use crate::{AppState, error::ApiResult};
