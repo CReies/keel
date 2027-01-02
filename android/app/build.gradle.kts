@@ -50,6 +50,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "native.pro")
+            testProguardFiles("native-test.pro")
             signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
         }
         // The same as the real one, but signed for tests and installed next to it.
