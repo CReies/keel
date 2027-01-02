@@ -24,7 +24,8 @@ Para personas y agentes. La arquitectura y sus motivos están en [README.md](REA
 | `crates/infrastructure/src/sqlite` | Los puertos, sobre SQLite | Reglas |
 | `crates/infrastructure/migrations` | Un archivo por cambio. Los publicados no se editan | |
 | `crates/infrastructure/src/http/routes.rs` | Las rutas que también responde el navegador | Lo que necesita un servidor: va en `web.rs` |
-| `crates/browser` | Keel dentro del navegador: sus archivos y la puerta a las rutas | Reglas |
+| `crates/device` | Keel sin servidor, en el navegador o en el celular: las rutas sobre sus archivos y lo que comparten los dispositivos. Usa `infrastructure` sin `server` | Reglas |
+| `crates/browser` | La puerta de la página a `crates/device`, y los archivos del navegador | Reglas |
 | `crates/vault` | Cifrar lo que sale del dispositivo: la llave, la frase y el código de recuperación | Guardar o enviar archivos |
 | `crates/infrastructure/src/plugins` | Abrir, comprobar y ejecutar plugins | Nada de un banco en particular: eso va en su plugin |
 
@@ -95,6 +96,7 @@ Cada versión lleva el mismo número en `Cargo.toml` y en su etiqueta `vX.Y.Z`.
 
 ```sh
 cargo fmt --all --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
+cargo clippy --locked -p keel-device --all-targets -- -D warnings && cargo test --locked -p keel-device
 cd web && pnpm lint && pnpm texts && pnpm test && pnpm build && pnpm budget
 ```
 

@@ -17,7 +17,7 @@ mod look;
 mod plugins;
 mod prices;
 // Without a Banker nobody makes them.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[cfg_attr(not(feature = "server"), allow(dead_code))]
 pub(crate) mod proposals;
 pub use prices::{stored_date, stored_decimal, stored_quote};
 mod language;

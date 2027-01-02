@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/domain", "crates/application", "crates/infrastructure", "crates/vault", "crates/browser"]
+members = ["crates/domain", "crates/application", "crates/infrastructure", "crates/vault", "crates/device", "crates/browser"]
+# Those of a device need `keel-infrastructure` without the server: they are built on their own, with `-p`.
+default-members = ["crates/domain", "crates/application", "crates/infrastructure", "crates/vault"]
 
 [workspace.package]
 version = "1.2.1"

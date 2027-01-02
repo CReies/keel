@@ -888,21 +888,32 @@ dependencies = [
 name = "keel-browser"
 version = "1.2.1"
 dependencies = [
- "axum",
- "http-body-util",
  "jiff",
  "js-sys",
- "keel-application",
+ "keel-device",
  "keel-infrastructure",
  "keel-vault",
  "rsqlite-vfs",
- "serde_json",
  "sqlite-wasm-rs",
  "sqlite-wasm-vfs",
- "tokio",
- "tower",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "keel-device"
+version = "1.2.1"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "jiff",
+ "keel-application",
+ "keel-infrastructure",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tower",
 ]
 
 [[package]]

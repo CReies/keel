@@ -4,7 +4,7 @@ pub mod accounts;
 mod body;
 pub mod budgets;
 pub mod categories;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod companions;
 pub mod concepts;
 pub mod export;
@@ -12,9 +12,9 @@ pub mod goals;
 pub mod language;
 pub mod loans;
 pub mod look;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod plugins;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(feature = "server")]
 pub mod prices;
 pub mod rates;
 pub mod reconciliation;
