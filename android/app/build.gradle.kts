@@ -24,7 +24,6 @@ android {
         targetSdk = 36
         versionCode = keelVersion.split(".").fold(0) { all, n -> all * 1000 + n.toInt() }
         versionName = keelVersion
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "KEEL_VERSION", "\"$keelVersion\"")
         buildConfigField("String", "TEST_NOTICES", "\"\"")
     }
@@ -50,7 +49,6 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "native.pro")
-            testProguardFiles("native-test.pro")
             signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
         }
         // The same as the real one, but signed for tests and installed next to it.
@@ -105,8 +103,6 @@ dependencies {
     implementation(libs.work)
 
     "previewImplementation"("com.google.android.gms:play-services-auth:22.0.0")
-    androidTestImplementation(libs.test.junit)
-    androidTestImplementation(libs.test.runner)
 
     testImplementation(libs.coroutines.test)
     testImplementation(libs.junit)

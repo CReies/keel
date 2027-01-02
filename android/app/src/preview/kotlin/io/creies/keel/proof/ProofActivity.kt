@@ -1,6 +1,7 @@
 package io.creies.keel.proof
 
 import android.os.Bundle
+import android.util.Log
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -30,12 +31,16 @@ class ProofActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
             setPadding(48, 48, 48, 48)
-            addView(button("1. Medir Keel dentro del celular") { measureNative(filesDir.resolve("proof")) })
+            addView(button("1. Medir Keel dentro del celular") { measure() })
             addView(Button(context).apply { text = "2. Probar Google Drive"; setOnClickListener { authorize() } })
             addView(said)
         }
         setContentView(ScrollView(this).apply { addView(page) })
+        // In the emulator there is nobody to press.
+        if (intent.hasExtra("measure")) inBackground(::measure)
     }
+
+    private fun measure() = measureNative(filesDir.resolve("proof"))
 
     private fun button(name: String, work: () -> String) = Button(this).apply {
         text = name
@@ -47,7 +52,10 @@ class ProofActivity : ComponentActivity() {
         thread { say(runCatching(work).getOrElse { "Falló: $it" }) }
     }
 
-    private fun say(text: String) = runOnUiThread { said.append("$text\n\n") }
+    private fun say(text: String) {
+        Log.i("KeelProof", text)
+        runOnUiThread { said.append("$text\n\n") }
+    }
 
     private fun authorize() {
         val request = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope("https://www.googleapis.com/auth/drive.appdata"))).build()

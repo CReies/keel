@@ -31,7 +31,7 @@ jobs:
       - working-directory: web
         run: corepack enable && pnpm install --frozen-lockfile && pnpm build:phone
       - working-directory: android
-        run: ./gradlew :app:assemblePreview :app:assemblePreviewAndroidTest
+        run: ./gradlew :app:assemblePreview
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: keel-prueba
@@ -53,4 +53,4 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back emulated -no-snapshot
-          script: cd android && (./gradlew :app:connectedPreviewAndroidTest; code=$?; adb logcat -d -s KeelProof AndroidRuntime; exit $code)
+          script: android/proof.sh android/app/build/outputs/apk/preview/app-preview.apk
